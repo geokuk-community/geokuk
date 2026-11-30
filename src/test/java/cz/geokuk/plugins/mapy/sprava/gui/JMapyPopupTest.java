@@ -1062,7 +1062,7 @@ public class JMapyPopupTest {
 		});
 	}
 
-	/** Těžký popup (nevejde se do okna) nepřijme fokus, proto v něm pole hledání není a písmena nejdou do hlavního okna. */
+	/** Těžký popup (nevejde se do okna) nepřijme fokus, proto do pole hledání v něm psát nejde; pole je vidět, aby popup nezměnil velikost. */
 	@Test(timeout = 30000)
 	public void vTezkemPopupuBezHledani() throws Exception {
 		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
@@ -1082,7 +1082,8 @@ public class JMapyPopupTest {
 			SwingUtilities.invokeAndWait(() -> {
 				Assert.assertTrue(p.isShowing());
 				Assert.assertFalse("popup je vyšší než okno, takže těžký", SwingUtilities.getWindowAncestor(p) instanceof java.awt.Frame);
-				Assert.assertFalse(p.getHledat().isVisible());
+				Assert.assertTrue(p.getHledat().isVisible());
+				Assert.assertFalse(p.getHledat().isEnabled());
 			});
 		} finally {
 			SwingUtilities.invokeAndWait(() -> {

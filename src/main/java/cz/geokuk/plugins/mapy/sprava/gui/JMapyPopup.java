@@ -244,9 +244,10 @@ public class JMapyPopup extends JPanel {
 				return;
 			}
 			if (isShowing()) {
-				// Těžký popup (přesahuje okno) nepřijme fokus, písmena by šla do hlavního okna a spouštěla jeho zkratky.
+				// Těžký popup (přesahuje okno) nepřijme fokus, písmena by šla do hlavního okna a spouštěla jeho zkratky. Pole zůstane vidět,
+				// aby se velikost popupu po zobrazení nezměnila.
 				final Window okno = SwingUtilities.getWindowAncestor(this);
-				hledat.setVisible(okno == null || okno instanceof Frame || okno instanceof Dialog);
+				hledat.setEnabled(okno == null || okno instanceof Frame || okno instanceof Dialog);
 				vidiSe = true;
 				zacniSledovatKlikyMimo();
 			} else {
@@ -266,17 +267,17 @@ public class JMapyPopup extends JPanel {
 		hledat.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
 			public void insertUpdate(final DocumentEvent e) {
-				filtruj();
+				filtrujPriPsani();
 			}
 
 			@Override
 			public void removeUpdate(final DocumentEvent e) {
-				filtruj();
+				filtrujPriPsani();
 			}
 
 			@Override
 			public void changedUpdate(final DocumentEvent e) {
-				filtruj();
+				filtrujPriPsani();
 			}
 		});
 		sestav();
@@ -305,7 +306,7 @@ public class JMapyPopup extends JPanel {
 
 	/** Dá fokus poli hledání, nebo když není, samotnému panelu (musí jít z klávesnice ovládat stejně jako myší). */
 	void zaostri() {
-		if (hledat.isShowing()) {
+		if (hledat.isShowing() && hledat.isEnabled()) {
 			posledniZadostOFokus = hledat;
 			hledat.requestFocusInWindow();
 			return;
@@ -350,7 +351,7 @@ public class JMapyPopup extends JPanel {
 	 * propadnout do hlavního okna, kde by spouštěly klávesové zkratky (o, t, z… přepínají mapu), ale vloží se do pole hledání. Ctrl/Alt/Meta, Enter a Esc jdou dál.
 	 */
 	final KeyEventDispatcher klavesy = e -> {
-		if (!cekaNaFokus || !uzivatelPise || !vidiSe || !hledat.isVisible() || hledat.isFocusOwner() || e.isControlDown() || e.isAltDown() || e.isMetaDown()) {
+		if (!cekaNaFokus || !uzivatelPise || !vidiSe || !hledat.isEnabled() || hledat.isFocusOwner() || e.isControlDown() || e.isAltDown() || e.isMetaDown()) {
 			return false;
 		}
 		final Window okno = SwingUtilities.getWindowAncestor(this);
@@ -492,6 +493,14 @@ public class JMapyPopup extends JPanel {
 	 */
 	void filtruj() {
 		filtruj(bezDiakritiky(hledat.getText().trim()));
+	}
+
+	/** Hledání odkrylo řádky ve Stažených: když se obsah do výšky popupu nevejde, popup se přestaví, jinak by seznamy spadly na nejmenší výšku. */
+	private void filtrujPriPsani() {
+		filtruj();
+		if (isShowing() && getPreferredSize().height > getHeight()) {
+			naplanujPrestavbu();
+		}
 	}
 
 	private void filtruj(final String hledany) {
