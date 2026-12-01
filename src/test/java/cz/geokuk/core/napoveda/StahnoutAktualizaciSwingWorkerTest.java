@@ -6,7 +6,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFileAttributeView;
+import java.security.KeyPair;
 import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
@@ -15,6 +20,8 @@ public class StahnoutAktualizaciSwingWorkerTest {
 
 	@Rule
 	public TemporaryFolder tmp = new TemporaryFolder();
+
+	private static final String VERZE = "6.5.1-beta.2";
 
 	private File release;
 	private File instalace;
@@ -29,10 +36,53 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	}
 
 	private void vydej(final String jmeno, final String obsah) throws Exception {
-		final byte[] data = obsah.getBytes(StandardCharsets.US_ASCII);
-		Files.write(new File(release, jmeno).toPath(), data);
-		final byte[] soucet = MessageDigest.getInstance("SHA-256").digest(data);
-		zapis(jmeno + ".sha256", String.format("%064x", new BigInteger(1, soucet)) + "  " + jmeno + "\n");
+		Files.write(new File(release, jmeno).toPath(), obsah.getBytes(StandardCharsets.US_ASCII));
+	}
+
+	/** Zapíše SHA256SUMS se součty souborů vydání a jeho podpis, jako job release. */
+	private void podepis(final String verze, final String id, final KeyPair par) throws Exception {
+		final StringBuilder sb = new StringBuilder("# verze: " + verze + "\n# klic: " + id + "\n");
+		for (final String jmeno : new String[] { "geokuk.jar", "start.jar", "java.properties" }) {
+			final File f = new File(release, jmeno);
+			if (f.isFile()) {
+				final byte[] soucet = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath()));
+				sb.append(String.format("%064x", new BigInteger(1, soucet))).append("  ").append(jmeno).append('\n');
+			}
+		}
+		final byte[] soucty = sb.toString().getBytes(StandardCharsets.US_ASCII);
+		Files.write(new File(release, "SHA256SUMS").toPath(), soucty);
+		Files.write(new File(release, "SHA256SUMS.sig").toPath(), PodpisVydaniTest.podepis(soucty, par.getPrivate()));
+	}
+
+	private static Map<String, PublicKey> klice() {
+		return Collections.singletonMap("test", PodpisVydaniTest.PAR.getPublic());
+	}
+
+	/** Podepíše vydání v aktuálním stavu a stáhne ho. */
+	private void stahni() throws Exception {
+		stahni("geokuk.jar");
+	}
+
+	private void stahni(final String spusteny) throws Exception {
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		stahniBezPodpisu(spusteny);
+	}
+
+	private void stahniBezPodpisu(final String spusteny) throws IOException {
+		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), VERZE, instalace, spusteny, klice());
+	}
+
+	/** Stažení musí selhat a v instalaci zůstane jen {@code zustane}. */
+	private IOException nestahne(final String... zustane) {
+		try {
+			stahniBezPodpisu("geokuk.jar");
+		} catch (final IOException e) {
+			final String[] je = instalace.list();
+			Arrays.sort(je);
+			Assert.assertArrayEquals(zustane, je);
+			return e;
+		}
+		throw new AssertionError("stažení mělo selhat");
 	}
 
 	private void zapis(final String jmeno, final String obsah) throws IOException {
@@ -51,7 +101,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	public void prenosnaStahneJarProSpoustecANahradiStart() throws Exception {
 		instaluj("geokuk.jar", "stary jar");
 		instaluj("start.jar", "stary start");
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+		stahni();
 		Assert.assertEquals("stary jar", obsah("geokuk.jar"));
 		Assert.assertEquals("novy jar", obsah("geokuk.jar.new"));
 		Assert.assertEquals("novy start", obsah("start.jar"));
@@ -63,7 +113,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	@Test
 	public void bezSpoustceNahradiJarHned() throws Exception {
 		instaluj("geokuk.jar", "stary jar");
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+		stahni();
 		Assert.assertEquals("novy jar", obsah("geokuk.jar"));
 		Assert.assertEquals("stary jar", obsah("geokuk.jar.bak"));
 		Assert.assertFalse(new File(instalace, "start.jar").exists());
@@ -72,7 +122,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	@Test
 	public void bezSpoustceNahradiJarZKterehoProgramBezi() throws Exception {
 		instaluj("geokuk-6.2.0.jar", "stary jar");
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace, "geokuk-6.2.0.jar");
+		stahni("geokuk-6.2.0.jar");
 		Assert.assertEquals("novy jar", obsah("geokuk-6.2.0.jar"));
 		Assert.assertEquals("stary jar", obsah("geokuk-6.2.0.jar.bak"));
 		Assert.assertFalse(new File(instalace, "geokuk.jar").exists());
@@ -90,14 +140,83 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	}
 
 	@Test
-	public void spatnySoucetNicNeulozi() throws Exception {
-		zapis("geokuk.jar.sha256", "0000  geokuk.jar\n");
-		try {
-			StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
-			Assert.fail();
-		} catch (final IOException e) {
-			Assert.assertEquals(0, instalace.list().length);
+	public void souborNesediSeSouctemNicNeulozi() throws Exception {
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		vydej("geokuk.jar", "podvrzeny jar");
+		final IOException e = nestahne();
+		Assert.assertTrue(e.getMessage(), e.getMessage().contains("nesouhlasí"));
+	}
+
+	@Test
+	public void podvrzeneJavaPropertiesNicNestahne() throws Exception {
+		instaluj("geokuk.jar", "stary jar");
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		zapis("java.properties", "minimalni=1.7\n");
+		nestahne("geokuk.jar");
+		Assert.assertEquals("stary jar", obsah("geokuk.jar"));
+	}
+
+	@Test
+	public void podpisJinymKlicemNicNestahne() throws Exception {
+		instaluj("geokuk.jar", "stary jar");
+		podepis(VERZE, "test", PodpisVydaniTest.JINY_PAR);
+		Assert.assertTrue(nestahne("geokuk.jar") instanceof PodpisVydani.YNeplatnyPodpis);
+	}
+
+	@Test
+	public void zmeneneSouctyNicNestahnou() throws Exception {
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		final File soucty = new File(release, "SHA256SUMS");
+		final String podvrzeny = new String(Files.readAllBytes(soucty.toPath()), StandardCharsets.US_ASCII).replaceFirst("[0-9a-f]{64}  geokuk.jar",
+				StahnoutAktualizaciSwingWorker.soucet("jiny jar".getBytes(StandardCharsets.US_ASCII)) + "  geokuk.jar");
+		Files.write(soucty.toPath(), podvrzeny.getBytes(StandardCharsets.US_ASCII));
+		vydej("geokuk.jar", "jiny jar");
+		Assert.assertTrue(nestahne() instanceof PodpisVydani.YNeplatnyPodpis);
+	}
+
+	@Test
+	public void chybejiciPodpisNicNestahne() throws Exception {
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		Files.delete(new File(release, "SHA256SUMS.sig").toPath());
+		final IOException e = nestahne();
+		Assert.assertTrue(e instanceof PodpisVydani.YNeplatnyPodpis);
+		Assert.assertEquals("Podpis vydání se nepodařilo ověřit.", e.getMessage());
+	}
+
+	@Test
+	public void chybejiciSouctyNicNestahnou() throws Exception {
+		Assert.assertTrue(nestahne() instanceof PodpisVydani.YNeplatnyPodpis);
+	}
+
+	@Test
+	public void neznameIdKliceNicNestahne() throws Exception {
+		podepis(VERZE, "jiny", PodpisVydaniTest.PAR);
+		Assert.assertTrue(nestahne() instanceof PodpisVydani.YNeplatnyPodpis);
+	}
+
+	@Test
+	public void souctyJineVerzeNicNestahnou() throws Exception {
+		for (final String jina : new String[] { "6.5.1-beta.1", "6.5.1", "6.5.0" }) {
+			podepis(jina, "test", PodpisVydaniTest.PAR);
+			Assert.assertTrue(jina, nestahne() instanceof PodpisVydani.YNeplatnyPodpis);
 		}
+	}
+
+	@Test
+	public void stabilniVerzeStahne() throws Exception {
+		podepis("6.5.1", "test", PodpisVydaniTest.PAR);
+		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), "6.5.1", instalace, "geokuk.jar", klice());
+		Assert.assertEquals("novy jar", obsah("geokuk.jar"));
+	}
+
+	@Test
+	public void souborMimoSouctyNicNestahne() throws Exception {
+		instaluj("start.jar", "stary start");
+		Files.delete(new File(release, "start.jar").toPath());
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		vydej("start.jar", "novy start");
+		Assert.assertTrue(nestahne("start.jar") instanceof PodpisVydani.YNeplatnyPodpis);
+		Assert.assertEquals("stary start", obsah("start.jar"));
 	}
 
 	@Test
@@ -105,7 +224,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		instaluj("start.jar", "stary start");
 		zapis("java.properties", "minimalni=999\n");
 		try {
-			StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+			stahni();
 			Assert.fail();
 		} catch (final StahnoutAktualizaciSwingWorker.YNovaJava e) {
 			Assert.assertEquals(1, instalace.list().length);
@@ -115,26 +234,22 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	@Test
 	public void dostatecnaJavaStahne() throws Exception {
 		zapis("java.properties", "doporucena=999\nminimalni=1.8\n");
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+		stahni();
 		Assert.assertEquals("novy jar", obsah("geokuk.jar"));
 	}
 
 	@Test
 	public void bezJavaPropertiesNicNeinstaluje() throws Exception {
 		instaluj("start.jar", "stary start");
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
 		Files.delete(new File(release, "java.properties").toPath());
-		try {
-			StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
-			Assert.fail();
-		} catch (final IOException e) {
-			Assert.assertArrayEquals(new String[] { "start.jar" }, instalace.list());
-		}
+		nestahne("start.jar");
 	}
 
 	@Test
 	public void poStazeniNezustanouDocasneSoubory() throws Exception {
 		instaluj("start.jar", "stary start");
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+		stahni();
 		for (final String jmeno : instalace.list()) {
 			Assert.assertFalse(jmeno, jmeno.endsWith(".part"));
 		}
@@ -163,7 +278,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		Assume.assumeNotNull(Files.getFileAttributeView(instalace.toPath(), PosixFileAttributeView.class));
 		instaluj("start.jar", "stary start");
 		instaluj("bezny", "x");
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+		stahni();
 		final Object bezna = Files.getPosixFilePermissions(new File(instalace, "bezny").toPath());
 		Assert.assertEquals(bezna, Files.getPosixFilePermissions(new File(instalace, "geokuk.jar.new").toPath()));
 		Assert.assertEquals(bezna, Files.getPosixFilePermissions(new File(instalace, "start.jar").toPath()));
@@ -175,7 +290,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		for (final String obsah : new String[] { "minimalni=\n", "doporucena=1.8\n" }) {
 			zapis("java.properties", obsah);
 			try {
-				StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+				stahni();
 				Assert.fail(obsah);
 			} catch (final IOException e) {
 				Assert.assertTrue(e.getMessage(), e.getMessage().contains("Javu"));
@@ -256,7 +371,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		instaluj("geokuk.jar.123.part", "stary");
 		instaluj("start.jar.456.part", "cerstvy");
 		Files.setLastModifiedTime(new File(instalace, "geokuk.jar.123.part").toPath(), FileTime.fromMillis(System.currentTimeMillis() - 2L * 60 * 60 * 1000));
-		StahnoutAktualizaciSwingWorker.stahni(release.toURI().toString(), instalace);
+		stahni();
 		Assert.assertFalse(new File(instalace, "geokuk.jar.123.part").exists());
 		Assert.assertTrue(new File(instalace, "start.jar.456.part").exists());
 	}

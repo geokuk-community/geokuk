@@ -291,6 +291,7 @@ jobs:
           sparse-checkout: |
             CHANGELOG.md
             src/main/resources/java.properties
+            src/main/resources/cz/geokuk/core/napoveda/podpis/
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
@@ -311,6 +312,29 @@ jobs:
           cp src/main/resources/java.properties java.properties
           for f in geokuk.jar start.jar GeoKuk-windows.zip GeoKuk-macos.dmg GeoKuk-tema.zip GeoKuk-tema-PAWS.zip; do sha256sum "$f" > "$f.sha256"; done
 
+      # Updater bere součty z podepsaného SHA256SUMS; bez podpisu vydání nevznikne.
+      - name: Podpis vydání
+        env:
+          KLIC: ${{ secrets.PODPIS_VYDANI_KLIC }}
+          ID: ${{ vars.PODPIS_VYDANI_ID }}
+        run: |
+          VEREJNY="src/main/resources/cz/geokuk/core/napoveda/podpis/$ID.pem"
+          if [ -z "$KLIC" ] || ! [[ $ID =~ ^[a-z0-9-]+$ ]] || [ ! -f "$VEREJNY" ]; then
+            echo "::error::Chybí klíč pro podpis vydání: secret PODPIS_VYDANI_KLIC a proměnná PODPIS_VYDANI_ID prostředí release s veřejným klíčem v programu."
+            exit 1
+          fi
+          SOUKROMY="$RUNNER_TEMP/podpis-vydani.pem"
+          trap 'rm -f "$SOUKROMY"' EXIT
+          (umask 077; printf '%s\n' "$KLIC" > "$SOUKROMY")
+          {
+            printf '# verze: %s\n# klic: %s\n' "${TAG#v}" "$ID"
+            sha256sum geokuk.jar start.jar GeoKuk-windows.zip GeoKuk-macos.dmg GeoKuk-tema.zip GeoKuk-tema-PAWS.zip java.properties
+          } > SHA256SUMS
+          openssl dgst -sha256 -sign "$SOUKROMY" -out SHA256SUMS.sig SHA256SUMS
+          openssl dgst -sha256 -verify "$VEREJNY" -signature SHA256SUMS.sig SHA256SUMS \
+            || { echo "::error::Podpis neodpovídá veřejnému klíči $ID v programu."; exit 1; }
+          sha256sum -c SHA256SUMS
+
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
@@ -321,6 +345,7 @@ jobs:
             GeoKuk-tema.zip
             GeoKuk-tema-PAWS.zip
             java.properties
+            SHA256SUMS
 
       # Popis vydání je oddíl CHANGELOG.md pro verzi bez přípony (6.0.1-beta.3 → 6.0.1).
       - name: Popis vydání
@@ -364,6 +389,6 @@ jobs:
             exit 1
           fi
           gh release create "$TAG" geokuk.jar geokuk.jar.sha256 start.jar start.jar.sha256 \
-            GeoKuk-windows.zip GeoKuk-windows.zip.sha256 GeoKuk-macos.dmg GeoKuk-macos.dmg.sha256 GeoKuk-tema.zip GeoKuk-tema.zip.sha256 GeoKuk-tema-PAWS.zip GeoKuk-tema-PAWS.zip.sha256 java.properties \
+            GeoKuk-windows.zip GeoKuk-windows.zip.sha256 GeoKuk-macos.dmg GeoKuk-macos.dmg.sha256 GeoKuk-tema.zip GeoKuk-tema.zip.sha256 GeoKuk-tema-PAWS.zip GeoKuk-tema-PAWS.zip.sha256 java.properties SHA256SUMS SHA256SUMS.sig \
             --draft --verify-tag --title "$TAG" --notes-file popis.md $PRIZNAK
           gh release edit "$TAG" --draft=false $PRIZNAK

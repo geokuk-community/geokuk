@@ -239,6 +239,7 @@
 - Okna, která program při startu nabídne sám (nová verze, optimalizace cache,
   průvodce map, zástupce), se ukazují po jednom a nepřekryjí otevřené okno ani
   běžící optimalizaci.
+- Aktualizace ověřují podpis vydání.
 
 ### Opravy
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
