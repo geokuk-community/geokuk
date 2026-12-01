@@ -125,15 +125,31 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 		uklidPart(adresar);
 		final Stazeny jar = stahniOverene(zakladUrl, JAR, adresar, soucty);
 		if (prenosna(adresar)) {
-			presun(jar, new File(adresar, JAR + ".new"));
-			final File start = new File(adresar, START);
-			presun(stahniOverene(zakladUrl, START, adresar, soucty), start, new File(adresar, START + ".bak"), PRESUN, false);
-			// Záloha spouštěče je jen na dobu výměny.
-			Files.deleteIfExists(new File(adresar, START + ".bak").toPath());
+			Stazeny start = null;
+			try {
+				start = stahniOverene(zakladUrl, START, adresar, soucty);
+				instalujPrenosnou(jar, start, adresar, PRESUN);
+			} finally {
+				Files.deleteIfExists(jar.soubor);
+				if (start != null) {
+					Files.deleteIfExists(start.soubor);
+				}
+			}
 		} else {
 			final File stary = new File(adresar, spusteny);
 			presun(jar, stary, new File(adresar, spusteny + ".bak"), PRESUN, true);
 		}
+	}
+
+	/**
+	 * Oba soubory jsou stažené a ověřené. Nejdřív se vymění spouštěč a jako poslední vznikne {@code geokuk.jar.new}: spouštěč instaluje jen to, co
+	 * v {@code .new} je, takže přerušení mezi přesuny nenechá novou verzi čekat se starým spouštěčem.
+	 */
+	static void instalujPrenosnou(final Stazeny jar, final Stazeny start, final File adresar, final Presun presun) throws IOException {
+		presun(start, new File(adresar, START), new File(adresar, START + ".bak"), presun, false);
+		// Záloha spouštěče je jen na dobu výměny.
+		Files.deleteIfExists(new File(adresar, START + ".bak").toPath());
+		presun(jar, new File(adresar, JAR + ".new"));
 	}
 
 	/** Verzi, kterou už čeká {@code geokuk.jar.new} na výměnu spouštěčem, není třeba stahovat znovu. */

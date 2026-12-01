@@ -240,6 +240,7 @@
   průvodce map, zástupce), se ukazují po jednom a nepřekryjí otevřené okno ani
   běžící optimalizaci.
 - Aktualizace ověřují podpis vydání.
+- Aktualizace se nainstaluje, až když jsou staženy a ověřeny všechny soubory.
 
 ### Opravy
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
