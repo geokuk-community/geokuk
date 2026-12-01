@@ -26,7 +26,7 @@ final class PodpisVydani {
 	static final String PODPIS = SOUCTY + ".sig";
 
 	/** ID veřejných klíčů, kterými můžou být vydání podepsaná; klíč {@code <id>.pem} leží ve složce {@code podpis} vedle této třídy. */
-	static final String[] ZNAME_KLICE = { "zastupny-nepouzivat" };
+	static final String[] ZNAME_KLICE = { "geokuk-2026" };
 
 	private static final Pattern HLAVICKA = Pattern.compile("#\\s*([a-z]+):\\s*(\\S+)\\s*");
 	private static final Pattern RADEK_SOUCTU = Pattern.compile("([0-9a-fA-F]{64}) [ *](\\S.*)");
