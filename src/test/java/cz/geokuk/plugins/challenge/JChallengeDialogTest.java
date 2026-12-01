@@ -497,6 +497,7 @@ public class JChallengeDialogTest {
 					sablona = c;
 				}
 			}
+			Assert.assertNotNull("v seznamu je challenge matice D/T", sablona);
 			seznam().setSelectedValue(sablona, true);
 			dialog.opakovani.setValue(4);
 			Assert.assertEquals("hned po změně se ještě neuložilo", 1, opakovaniVModelu(sablona.nazev()));
