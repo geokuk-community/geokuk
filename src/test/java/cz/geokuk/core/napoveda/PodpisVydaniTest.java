@@ -156,6 +156,21 @@ public class PodpisVydaniTest {
 		}
 	}
 
+	/** Hlavička se stejnou hodnotou dvakrát: odmítne se už samotné opakování, ne až nesouhlas verze. */
+	@Test
+	public void opakovanaHlavickaNeprojde() throws Exception {
+		final String radek = "60267e8360078e37cf70b34e320bbd6a9fed1f886c259834c7384910c8b57a4a  geokuk.jar\n";
+		for (final String obsah : new String[] { "# verze: 6.5.1\n# verze: 6.5.1\n# klic: test\n" + radek, "# verze: 6.5.1\n# klic: test\n# klic: test\n" + radek }) {
+			final byte[] s = obsah.getBytes(StandardCharsets.US_ASCII);
+			try {
+				PodpisVydani.over(s, podepis(s, PAR.getPrivate()), "6.5.1", klice());
+				Assert.fail(obsah);
+			} catch (final PodpisVydani.YNeplatnyPodpis e) {
+				Assert.assertTrue(duvod(e), duvod(e).contains("Opakovaná hlavička"));
+			}
+		}
+	}
+
 	/** Vzorek podepsaný příkazem {@code openssl dgst -sha256 -sign} stejně jako v jobu release. */
 	@Test
 	public void podpisZOpensslOveriJava() throws Exception {
