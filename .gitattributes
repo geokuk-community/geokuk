@@ -4,3 +4,6 @@ mvnw text eol=lf
 
 # Windows batch soubory zůstávají CRLF
 *.cmd text eol=crlf
+
+# Podepsaný vzorek se musí ověřit bajt po bajtu
+testData/podpis-vydani/** -text

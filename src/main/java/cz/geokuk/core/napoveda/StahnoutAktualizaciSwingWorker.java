@@ -10,9 +10,10 @@ import java.nio.file.StandardCopyOption;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Properties;
-import java.util.Scanner;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.jar.JarFile;
@@ -103,22 +104,30 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 		return FConst.JAR_DIR_EXISTUJE && (prenosna(FConst.JAR_DIR) || !windows()) && Start.lzeZapsat(FConst.JAR_DIR);
 	}
 
-	static void stahni(final String zakladUrl, final File adresar) throws IOException {
-		stahni(zakladUrl, adresar, JAR);
+	/**
+	 * Stáhne verzi {@code verze} ze složky vydání {@code zakladUrl}. Součty souborů bere z podepsaného {@code SHA256SUMS}. Bez spouštěče nahradí jar se
+	 * jménem {@code spusteny}, z kterého program běží.
+	 */
+	static void stahni(final String zakladUrl, final String verze, final File adresar, final String spusteny) throws IOException {
+		stahni(zakladUrl, verze, adresar, spusteny, PodpisVydani.znameKlice());
 	}
 
-	/** Bez spouštěče nahradí jar se jménem {@code spusteny}, z kterého program běží. */
-	static void stahni(final String zakladUrl, final File adresar, final String spusteny) throws IOException {
-		final String minimalni = minimalniJava(zakladUrl);
+	static void stahni(final String zakladUrl, final String verze, final File adresar, final String spusteny, final Map<String, PublicKey> klice) throws IOException {
+		final Map<String, String> soucty = overeneSoucty(zakladUrl, verze, klice);
+		ocekavanySoucet(soucty, JAR);
+		if (prenosna(adresar)) {
+			ocekavanySoucet(soucty, START);
+		}
+		final String minimalni = minimalniJava(zakladUrl, soucty);
 		if (VerzeJavy.jeStarsi(VerzeJavy.aktualni(), minimalni)) {
 			throw new YNovaJava(minimalni);
 		}
 		uklidPart(adresar);
-		final Stazeny jar = stahniOverene(zakladUrl, JAR, adresar);
+		final Stazeny jar = stahniOverene(zakladUrl, JAR, adresar, soucty);
 		if (prenosna(adresar)) {
 			presun(jar, new File(adresar, JAR + ".new"));
 			final File start = new File(adresar, START);
-			presun(stahniOverene(zakladUrl, START, adresar), start, new File(adresar, START + ".bak"), PRESUN, false);
+			presun(stahniOverene(zakladUrl, START, adresar, soucty), start, new File(adresar, START + ".bak"), PRESUN, false);
 			// Záloha spouštěče je jen na dobu výměny.
 			Files.deleteIfExists(new File(adresar, START + ".bak").toPath());
 		} else {
@@ -211,9 +220,40 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 		}
 	}
 
+	/** Stáhne {@code SHA256SUMS} a jeho podpis ze složky vydání a vrátí ověřené součty. */
+	private static Map<String, String> overeneSoucty(final String zakladUrl, final String verze, final Map<String, PublicKey> klice) throws IOException {
+		final byte[] soucty;
+		final byte[] podpis;
+		try {
+			soucty = stahniData(zakladUrl + PodpisVydani.SOUCTY);
+			podpis = stahniData(zakladUrl + PodpisVydani.PODPIS);
+		} catch (final FileNotFoundException e) {
+			throw new PodpisVydani.YNeplatnyPodpis("Ve vydání chybí " + PodpisVydani.SOUCTY + " nebo " + PodpisVydani.PODPIS + ".", e);
+		}
+		return PodpisVydani.over(soucty, podpis, verze, klice);
+	}
+
+	private static String ocekavanySoucet(final Map<String, String> soucty, final String jmeno) throws IOException {
+		final String soucet = soucty.get(jmeno);
+		if (soucet == null) {
+			throw new PodpisVydani.YNeplatnyPodpis("Soubor " + jmeno + " není v " + PodpisVydani.SOUCTY + ".");
+		}
+		return soucet;
+	}
+
 	/** Nejnižší Java nové verze. Když ji nejde zjistit, nová verze se neinstaluje. */
-	private static String minimalniJava(final String zakladUrl) throws IOException {
-		try (InputStream in = otevri(zakladUrl + VerzeJavy.SOUBOR); Reader rdr = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+	private static String minimalniJava(final String zakladUrl, final Map<String, String> soucty) throws IOException {
+		final String ocekavany = ocekavanySoucet(soucty, VerzeJavy.SOUBOR);
+		final byte[] data;
+		try {
+			data = stahniData(zakladUrl + VerzeJavy.SOUBOR);
+		} catch (final IOException e) {
+			throw new IOException("Nepodařilo se zjistit, jakou Javu nová verze potřebuje: " + e.getMessage(), e);
+		}
+		if (!soucet(data).equalsIgnoreCase(ocekavany)) {
+			throw new IOException("Kontrolní součet staženého souboru " + VerzeJavy.SOUBOR + " nesouhlasí.");
+		}
+		try (Reader rdr = new InputStreamReader(new ByteArrayInputStream(data), StandardCharsets.UTF_8)) {
 			final Properties p = new Properties();
 			p.load(rdr);
 			final String minimalni = p.getProperty("minimalni");
@@ -227,8 +267,8 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 	}
 
 	/** Stáhne soubor do vlastního dočasného souboru, zapíše ho na disk a ověří kontrolní součet. */
-	private static Stazeny stahniOverene(final String zakladUrl, final String jmeno, final File adresar) throws IOException {
-		final String ocekavanySoucet = precti(zakladUrl + jmeno + ".sha256").trim().split("\\s+")[0];
+	private static Stazeny stahniOverene(final String zakladUrl, final String jmeno, final File adresar, final Map<String, String> soucty) throws IOException {
+		final String ocekavanySoucet = ocekavanySoucet(soucty, jmeno);
 		// File.createTempFile dá běžná práva podle umask, aby jar mohli spustit i ostatní uživatelé.
 		final Path docasny = File.createTempFile(jmeno + ".", ".part", adresar).toPath();
 		try {
@@ -266,6 +306,14 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 		return String.format("%064x", new BigInteger(1, md.digest()));
 	}
 
+	static String soucet(final byte[] data) {
+		try {
+			return String.format("%064x", new BigInteger(1, MessageDigest.getInstance("SHA-256").digest(data)));
+		} catch (final NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	private static InputStream otevri(final String url) throws IOException {
 		final URLConnection connection = new URL(url).openConnection();
 		connection.setRequestProperty("User-Agent", "Geokuk/" + FConst.VERSION + " (" + FConst.WEB_PAGE_URL + ")");
@@ -274,9 +322,9 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 		return connection.getInputStream();
 	}
 
-	private static String precti(final String url) throws IOException {
-		try (Scanner sc = new Scanner(otevri(url), "UTF-8").useDelimiter("\\A")) {
-			return sc.hasNext() ? sc.next() : "";
+	private static byte[] stahniData(final String url) throws IOException {
+		try (InputStream in = otevri(url)) {
+			return PodpisVydani.precti(in);
 		}
 	}
 
@@ -286,7 +334,7 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 			log.info("Verze {} je už stažená a čeká na instalaci při příštím spuštění.", verze);
 			return null;
 		}
-		stahni(FConst.RELEASE_DOWNLOAD_URL + "v" + verze + "/", FConst.JAR_DIR, jmenoJaru(spustenyJar(), FConst.JAR_DIR));
+		stahni(FConst.RELEASE_DOWNLOAD_URL + "v" + verze + "/", verze, FConst.JAR_DIR, jmenoJaru(spustenyJar(), FConst.JAR_DIR));
 		return null;
 	}
 

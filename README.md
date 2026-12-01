@@ -323,7 +323,9 @@ nezaloží.
    běhu. Výsledek je v souhrnu běhu. Když kontrola selže, vydání se ke
    schválení nedostane.
 4. Správce schválí prostředí `release` (Review deployments). Job `release`
+   podepíše `SHA256SUMS` se součty souborů vydání (`SHA256SUMS.sig`),
    založí tag na sestaveném commitu a vydání se soubory ke stažení.
+   Aktualizace z programu ověřují podpis klíčem, který program zná.
 5. Ověření vydání: soubory, kontrolní součty, popis a příznak předběžné
    verze.
 
