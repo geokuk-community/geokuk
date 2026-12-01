@@ -150,8 +150,9 @@ nečte. Co chcete dál používat, zkopírujte do složky `data`:
 - vlastní ikony z `imagesMy` do `data\ikony\moje` a ikony od jiných
   z `images3rdParty` do `data\ikony\ostatni`,
 - dlaždice map z `prchave\kachle` do `data\cache`, jen z verze 5.1
-  a starší. Z verze 5.2.0 dlaždice nekopírujte: v mapě by se smíchaly dvě
-  různé turistické vrstvy. Cache se znovu stáhne sama.
+  a starší. Z verze 5.2.0 dlaždice nekopírujte: pod stejným názvem mapy
+  jsou v ní jiné dlaždice a v mapě by se smíchaly. Dlaždice se znovu
+  stáhnou podle potřeby.
 
 Ve Windows se verze 6.0.0 na novou verzi aktualizuje sama, ale jen
 samotný program ve stávající složce, bez přibalené Javy. Další
