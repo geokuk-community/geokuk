@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.mvc;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import javax.swing.*;
 
@@ -74,10 +75,11 @@ public class PrepniZdrojAction extends ToggleAction0 {
 			}
 			return;
 		}
-		final boolean zmeneno = JTabulkaZdroju.klikTyp(stav, typ, kesoidModel);
+		final KesoidModel model = Objects.requireNonNull(kesoidModel, "kesoidModel");
+		final boolean zmeneno = JTabulkaZdroju.klikTyp(stav, typ, model);
 		// Událost se stavem přijde později, stav po přepnutí je hned v registru.
 		if (zmeneno && toast != null) {
-			final StavZdroju snimek = kesoidModel.getRegistrStavuZdroju().getSnimek();
+			final StavZdroju snimek = model.getRegistrStavuZdroju().getSnimek();
 			toast.ukaz(ZpravyZkratek.zdroj(typ.getNazev(), snimek.getStavVyberuTypu(typ), zapnuteZdroje(snimek)));
 		}
 	}
