@@ -13,6 +13,8 @@ import cz.geokuk.framework.Prefe;
 public class NapovedaModelTest {
 
 	private final List<ZkontrolovatAktualizaceSwingWorker> spustene = new ArrayList<>();
+	/** Spuštění kontroly mimo vlákno událostí. */
+	private final List<String> mimoEdt = new java.util.concurrent.CopyOnWriteArrayList<>();
 	private NapovedaModel model;
 	private boolean betaKanal;
 	private long odklad;
@@ -29,6 +31,9 @@ public class NapovedaModelTest {
 		model = new NapovedaModel() {
 			@Override
 			void spust(final ZkontrolovatAktualizaceSwingWorker kontrola) {
+				if (!javax.swing.SwingUtilities.isEventDispatchThread()) {
+					mimoEdt.add(Thread.currentThread().getName());
+				}
 				spustene.add(kontrola);
 			}
 		};
@@ -77,6 +82,14 @@ public class NapovedaModelTest {
 		Assert.assertFalse("automatická kontrola nic neukazuje, když je verze poslední", spustene.get(0).isZobrazitDialogPriPosledniVerzi());
 		model.porovnejCasKontroly();
 		Assert.assertEquals("běžící kontrola se nezadá podruhé", 1, spustene.size());
+	}
+
+	/** Hodiny šly zpět (špatné datum po výměně baterie): uložený čas v budoucnosti kontrolu neblokuje. */
+	@Test
+	public void casKontrolyVBudoucnostiNeblokuje() {
+		kontrolaPred(-365 * 24 * HODINA);
+		model.porovnejCasKontroly();
+		Assert.assertEquals(1, spustene.size());
 	}
 
 	/** Po probuzení z hibernace ukazují hodiny o hodně víc; první krok časovače kontrolu zadá. */
@@ -195,6 +208,7 @@ public class NapovedaModelTest {
 		while (spustene.size() < 2) {
 			Thread.sleep(10L);
 		}
+		Assert.assertEquals("kontrola po startu i krok časovače běží ve vláknu událostí", java.util.Collections.emptyList(), mimoEdt);
 	}
 
 	@Test

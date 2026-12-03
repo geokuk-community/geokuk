@@ -83,9 +83,14 @@ public class NapovedaModel extends Model0 {
 		intervalPorovnaniMs = ms;
 	}
 
-	/** Krok časovače na EDT: od poslední provedené kontroly uběhl den a nabídka verze nevisí, kontrola se zadá znovu. */
+	/**
+	 * Krok časovače na EDT: od poslední provedené kontroly uběhl den, nebo je uložený čas v budoucnosti (hodiny šly zpět), a nabídka verze nevisí; kontrola
+	 * se zadá znovu.
+	 */
 	void porovnejCasKontroly() {
-		if (nabidek == 0 && hodiny.getAsLong() - posledniKontrola() >= ODSTUP_KONTROL_MS) {
+		final long ted = hodiny.getAsLong();
+		final long posledni = posledniKontrola();
+		if (nabidek == 0 && (ted < posledni || ted - posledni >= ODSTUP_KONTROL_MS)) {
 			zkontrolujNoveAktualizace(false);
 		}
 	}
