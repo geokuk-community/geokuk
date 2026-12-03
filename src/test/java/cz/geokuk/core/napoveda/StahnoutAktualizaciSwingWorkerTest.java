@@ -111,6 +111,48 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	}
 
 	@Test
+	public void selhaniStazeniStartuNicNeinstaluje() throws Exception {
+		instaluj("geokuk.jar", "stary jar");
+		instaluj("start.jar", "stary start");
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		Files.delete(new File(release, "start.jar").toPath());
+		nestahne("geokuk.jar", "start.jar");
+		Assert.assertEquals("stary jar", obsah("geokuk.jar"));
+		Assert.assertEquals("stary start", obsah("start.jar"));
+	}
+
+	@Test
+	public void startNesediSeSouctemNicNeinstaluje() throws Exception {
+		instaluj("geokuk.jar", "stary jar");
+		instaluj("start.jar", "stary start");
+		podepis(VERZE, "test", PodpisVydaniTest.PAR);
+		vydej("start.jar", "podvrzeny start");
+		final IOException e = nestahne("geokuk.jar", "start.jar");
+		Assert.assertTrue(e.getMessage(), e.getMessage().contains("start.jar"));
+		Assert.assertEquals("stary start", obsah("start.jar"));
+	}
+
+	/** Když se nepovede výměna spouštěče na místě, geokuk.jar.new nevznikne a starý spouštěč se vrátí. */
+	@Test
+	public void selhaniVymenyStartuNenechaNovouVerzi() throws Exception {
+		instaluj("start.jar", "stary start");
+		instaluj("jar.part", "novy jar");
+		instaluj("start.part", "novy start");
+		final StahnoutAktualizaciSwingWorker.Stazeny jar = new StahnoutAktualizaciSwingWorker.Stazeny(new File(instalace, "jar.part").toPath(),
+				StahnoutAktualizaciSwingWorker.soucet(new File(release, "geokuk.jar").toPath()));
+		final StahnoutAktualizaciSwingWorker.Stazeny start = new StahnoutAktualizaciSwingWorker.Stazeny(new File(instalace, "start.part").toPath(),
+				StahnoutAktualizaciSwingWorker.soucet(new File(release, "start.jar").toPath()));
+		try {
+			StahnoutAktualizaciSwingWorker.instalujPrenosnou(jar, start, instalace, (odkud, kam) -> Files.write(kam, "poskozeny".getBytes(StandardCharsets.US_ASCII)));
+			Assert.fail();
+		} catch (final IOException e) {
+			Assert.assertFalse(new File(instalace, "geokuk.jar.new").exists());
+			Assert.assertEquals("stary start", obsah("start.jar"));
+			Assert.assertFalse(new File(instalace, "start.jar.bak").exists());
+		}
+	}
+
+	@Test
 	public void bezSpoustceNahradiJarHned() throws Exception {
 		instaluj("geokuk.jar", "stary jar");
 		stahni();
