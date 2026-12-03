@@ -240,6 +240,7 @@
   průvodce map, zástupce), se ukazují po jednom a nepřekryjí otevřené okno ani
   běžící optimalizaci.
 - Aktualizace ověřují podpis vydání.
+- Aktualizace se nainstaluje, až když jsou staženy a ověřeny všechny soubory.
 - Okno O programu: společné autorství a aktuální odkazy.
 
 ### Opravy
