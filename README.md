@@ -9,6 +9,26 @@
 * desktopový platformově nezávislý program (Java)
 * online i offline režim
 
+## In English
+
+GeoKuk is a free, open-source (GPL-3.0) desktop application for planning
+geocaching trips, first released in 2009. It runs on Windows, macOS and
+Linux. Windows and macOS packages include Java; on Linux it needs Java 8
+or newer.
+
+* loads geocaches and other points from GPX files, GeoGet, GSAK and
+  OpenSAK databases and geotagged photos,
+* shows them on online and offline maps (Czech map sources and
+  OpenStreetMap-based offline maps),
+* filters caches, collects them into trips, draws routes and helps plan
+  challenges (360° and difficulty/terrain matrix),
+* exports maps as images, KMZ, OziExplorer maps or prints them.
+
+The user interface and documentation are in Czech. Downloads are in
+[Releases](https://github.com/geokuk-community/geokuk/releases); bug
+reports and suggestions are welcome in
+[Issues](https://github.com/geokuk-community/geokuk/issues).
+
 ## Stažení
 
 Aktuální verze je v [Releases](https://github.com/geokuk-community/geokuk/releases).
