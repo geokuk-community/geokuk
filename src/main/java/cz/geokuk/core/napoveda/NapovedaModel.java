@@ -1,5 +1,6 @@
 package cz.geokuk.core.napoveda;
 
+import java.util.function.LongSupplier;
 
 import javax.swing.SwingUtilities;
 
@@ -16,7 +17,17 @@ public class NapovedaModel extends Model0 {
 	/** Automatická kontrola po startu čeká, ať síť a vykreslení nesoutěží se stavbou okna a prvním pohledem na mapu. */
 	static final long ZPOZDENI_KONTROLY_PO_STARTU_MS = 45_000L;
 
+	/** Program, který běží dlouho, hledá novou verzi znovu nejdřív po této době od poslední provedené kontroly. */
+	static final long ODSTUP_KONTROL_MS = 24L * 60L * 60L * 1000L;
+	/** Jak často se během běhu porovná čas poslední kontroly; po probuzení z uspání doběhne nejpozději po této době. */
+	static final long INTERVAL_POROVNANI_MS = 60L * 60L * 1000L;
+
 	private long zpozdeniKontrolyPoStartuMs = ZPOZDENI_KONTROLY_PO_STARTU_MS;
+	private long intervalPorovnaniMs = INTERVAL_POROVNANI_MS;
+	/** Čas pro odstup kontrol; skutečný čas, ne monotónní, ten se v hibernaci na některých systémech zastaví. V testech nahrazený. */
+	LongSupplier hodiny = System::currentTimeMillis;
+	/** Kolik výsledků kontroly čeká na zobrazení nebo se právě ukazuje (třeba okno s nabídkou verze). */
+	private int nabidek;
 	private boolean onlineMode;
 	private ZkontrolovatAktualizaceSwingWorker probihajiciKontrola;
 
@@ -43,23 +54,63 @@ public class NapovedaModel extends Model0 {
 		spust(probihajiciKontrola);
 	}
 
-	/** Jednou po startu: kontrola se zadá až po {@link #ZPOZDENI_KONTROLY_PO_STARTU_MS}, ve vláknu událostí jako dosud. */
+	/**
+	 * Po startu: kontrola se zadá až po {@link #ZPOZDENI_KONTROLY_PO_STARTU_MS}, ve vláknu událostí jako dosud. Pak vlákno každých
+	 * {@link #INTERVAL_POROVNANI_MS} ověří, jestli od poslední provedené kontroly neuběhl {@link #ODSTUP_KONTROL_MS}.
+	 */
 	public void zkontrolujNoveAktualizacePoStartu() {
 		final Thread t = new Thread(() -> {
 			try {
 				Thread.sleep(zpozdeniKontrolyPoStartuMs);
+				SwingUtilities.invokeLater(() -> zkontrolujNoveAktualizace(false));
+				while (true) {
+					Thread.sleep(intervalPorovnaniMs);
+					SwingUtilities.invokeLater(this::porovnejCasKontroly);
+				}
 			} catch (final InterruptedException e) {
 				Thread.currentThread().interrupt();
-				return;
 			}
-			SwingUtilities.invokeLater(() -> zkontrolujNoveAktualizace(false));
-		}, "Kontrola aktualizace po startu");
+		}, "Kontrola aktualizace");
 		t.setDaemon(true);
 		t.start();
 	}
 
 	void zpozdeniKontrolyPoStartuMs(final long ms) {
 		zpozdeniKontrolyPoStartuMs = ms;
+	}
+
+	void intervalPorovnaniMs(final long ms) {
+		intervalPorovnaniMs = ms;
+	}
+
+	/**
+	 * Krok časovače na EDT: od poslední provedené kontroly uběhl den, nebo je uložený čas v budoucnosti (hodiny šly zpět), a nabídka verze nevisí; kontrola
+	 * se zadá znovu.
+	 */
+	void porovnejCasKontroly() {
+		final long ted = hodiny.getAsLong();
+		final long posledni = posledniKontrola();
+		if (nabidek == 0 && (ted < posledni || ted - posledni >= ODSTUP_KONTROL_MS)) {
+			zkontrolujNoveAktualizace(false);
+		}
+	}
+
+	/** Kontrola zjistila poslední verzi: čas se uloží, další automatická kontrola až za {@link #ODSTUP_KONTROL_MS}. */
+	void kontrolaProvedena() {
+		currPrefe().node(FPref.VSEOBECNE_node).putLong(FPref.POSLEDNI_KONTROLA_AKTUALIZACI_value, hodiny.getAsLong());
+	}
+
+	long posledniKontrola() {
+		return currPrefe().node(FPref.VSEOBECNE_node).getLong(FPref.POSLEDNI_KONTROLA_AKTUALIZACI_value, 0L);
+	}
+
+	/** Výsledek kontroly čeká na zobrazení (může viset okno s nabídkou verze); do jeho konce se další automatická kontrola nezadá. */
+	void nabidkaZacina() {
+		nabidek++;
+	}
+
+	void nabidkaSkoncila() {
+		nabidek--;
 	}
 
 	void spust(final ZkontrolovatAktualizaceSwingWorker kontrola) {
