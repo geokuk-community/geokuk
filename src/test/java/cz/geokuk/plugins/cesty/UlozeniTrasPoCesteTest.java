@@ -64,14 +64,14 @@ public class UlozeniTrasPoCesteTest {
 	private static List<Cesta> nacti(final File soubor) throws Exception {
 		final DocImportBuilder builder = new DocImportBuilder();
 		try (InputStream in = new FileInputStream(soubor)) {
-			NacitacGpxPristup.nacti(in, builder);
+			NacitacGpxPristup.nactiTrasy(in, builder);
 		}
 		return builder.getCesty();
 	}
 
 	private static List<Cesta> nacti(final String gpx) throws Exception {
 		final DocImportBuilder builder = new DocImportBuilder();
-		NacitacGpxPristup.nacti(new ByteArrayInputStream(gpx.getBytes(StandardCharsets.UTF_8)), builder);
+		NacitacGpxPristup.nactiTrasy(new ByteArrayInputStream(gpx.getBytes(StandardCharsets.UTF_8)), builder);
 		return builder.getCesty();
 	}
 

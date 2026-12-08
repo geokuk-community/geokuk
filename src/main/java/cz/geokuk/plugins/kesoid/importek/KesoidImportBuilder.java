@@ -178,15 +178,6 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		}
 	}
 
-	@Override
-	public void addTrackWpt(final GpxWpt wpt) {}
-
-	@Override
-	public void begTrack() {}
-
-	@Override
-	public void begTrackSegment() {}
-
 	/*
 	 * (non-Javadoc)
 	 *
@@ -291,12 +282,6 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		}
 		usek.wpty.add(wpt);
 	}
-
-	@Override
-	public void endTrack() {}
-
-	@Override
-	public void endTrackSegment() {}
 
 	/*
 	 * (non-Javadoc)
@@ -424,9 +409,6 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		infoOCurrentnimZdroji = informaceOZdrojichBuilder.add(aJmenoZdroje, nacteno);
 		sberacKlicu = kliceZdroju.computeIfAbsent(aJmenoZdroje.getFile(), f -> new KliceZdroje.Sberac());
 	}
-
-	@Override
-	public void setTrackName(final String aTrackName) {}
 
 	protected EKesStatus urciStatus(final boolean archived, final boolean availaible) {
 		if (archived) {

@@ -58,23 +58,5 @@ public class NacitacImageMetadataTest {
 
 		@Override
 		public void done() {}
-
-		@Override
-		public void addTrackWpt(final GpxWpt wpt) {}
-
-		@Override
-		public void begTrack() {}
-
-		@Override
-		public void begTrackSegment() {}
-
-		@Override
-		public void endTrack() {}
-
-		@Override
-		public void endTrackSegment() {}
-
-		@Override
-		public void setTrackName(final String nazev) {}
 	}
 }

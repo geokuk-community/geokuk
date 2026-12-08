@@ -4,11 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cz.geokuk.core.coordinates.Mou;
+import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.cesty.data.*;
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
-import cz.geokuk.plugins.kesoid.importek.IImportBuilder;
+import cz.geokuk.plugins.kesoid.importek.PrijemceTras;
 
-public class DocImportBuilder implements IImportBuilder {
+/** Skládá cesty z tras přečtených z GPX. */
+public class DocImportBuilder implements PrijemceTras {
 
 	private Cesta cesta;
 	private List<Cesta> cesty = new ArrayList<>();
@@ -24,18 +25,12 @@ public class DocImportBuilder implements IImportBuilder {
 	public DocImportBuilder() {}
 
 	@Override
-	public void addGpxWpt(final GpxWpt gpxwpt) {}
-
-	@Override
-	public void addTrackWpt(final GpxWpt wpt) {
-		if (wpt.wgs == null) {
-			return; // bod s nečitelnými souřadnicemi
-		}
-		final Mou mou = wpt.wgs.toMou();
-		if (cesta.isEmpty() && wpt.gkBod) {
+	public void bod(final Wgs wgs, final boolean ridici) {
+		final Mou mou = wgs.toMou();
+		if (cesta.isEmpty() && ridici) {
 			oznaceneBody = true;
 		}
-		if (oznaceneBody && !wpt.gkBod) {
+		if (oznaceneBody && !ridici) {
 			bodyTrasy.add(mou);
 			return;
 		}
@@ -64,31 +59,31 @@ public class DocImportBuilder implements IImportBuilder {
 	}
 
 	@Override
-	public void begTrack() {
+	public void zacniTrasu() {
 		cesta = Cesta.create();
 		oznaceneBody = false;
 		bodyTrasy.clear();
 	}
 
 	@Override
-	public void begTrackSegment() {
+	public void zacniSegment() {
 		pridejZbyleBodyTrasy();
 		zacatekSegmentu = true;
 	}
 
 	@Override
-	public void endTrack() {
+	public void konecTrasy() {
 		pridejZbyleBodyTrasy();
 		cesty.add(cesta);
 		cesta = null;
 	}
 
 	@Override
-	public void endTrackSegment() {}
+	public void konecSegmentu() {}
 
 	@Override
-	public void setTrackName(final String aTrackName) {
-		updator.setNazev(cesta, aTrackName);
+	public void nazevTrasy(final String nazev) {
+		updator.setNazev(cesta, nazev);
 	}
 
 	List<Cesta> getCesty() {
@@ -98,13 +93,4 @@ public class DocImportBuilder implements IImportBuilder {
 	void setCesty(final List<Cesta> cesty) {
 		this.cesty = cesty;
 	}
-
-	@Override
-	public void init() {
-	}
-
-	@Override
-	public void done() {
-	}
-
 }

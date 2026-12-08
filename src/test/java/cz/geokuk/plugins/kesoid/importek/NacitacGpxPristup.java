@@ -6,8 +6,8 @@ import java.io.InputStream;
 /** Čtení GPX pro testy z jiných balíků. */
 public final class NacitacGpxPristup {
 
-	public static void nacti(final InputStream in, final IImportBuilder builder) throws IOException {
-		new NacitacGpx().nacti(in, "test.gpx", builder, null);
+	public static void nactiTrasy(final InputStream in, final PrijemceTras prijemce) throws IOException {
+		new NacitacGpx().nactiTrasy(in, "test.gpx", prijemce);
 	}
 
 	private NacitacGpxPristup() {}

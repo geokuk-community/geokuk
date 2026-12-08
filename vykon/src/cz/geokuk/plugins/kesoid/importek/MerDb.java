@@ -36,24 +36,6 @@ public class MerDb {
 			public void addGpxWpt(final GpxWpt w) {
 				n[0]++;
 			}
-
-			@Override
-			public void addTrackWpt(final GpxWpt w) {}
-
-			@Override
-			public void begTrack() {}
-
-			@Override
-			public void begTrackSegment() {}
-
-			@Override
-			public void endTrack() {}
-
-			@Override
-			public void endTrackSegment() {}
-
-			@Override
-			public void setTrackName(final String s) {}
 		};
 		final ProgressModel progress = new ProgressModel();
 		progress.inject(u -> {});

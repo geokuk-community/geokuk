@@ -425,24 +425,6 @@ public class OpensakDbLoaderTest {
 
 		@Override
 		public void done() {}
-
-		@Override
-		public void addTrackWpt(final GpxWpt wpt) {}
-
-		@Override
-		public void begTrack() {}
-
-		@Override
-		public void begTrackSegment() {}
-
-		@Override
-		public void endTrack() {}
-
-		@Override
-		public void endTrackSegment() {}
-
-		@Override
-		public void setTrackName(final String nazev) {}
 	}
 
 	/** Kódy zjištěné předem pokrývají klíče všech načtených waypointů, jinak by se překryv zdrojů nepoznal včas. */

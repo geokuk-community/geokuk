@@ -234,23 +234,5 @@ public class SpojeneTextyShodaTest {
 		public void addGpxWpt(final GpxWpt w) {
 			kam.accept(w);
 		}
-
-		@Override
-		public void addTrackWpt(final GpxWpt w) {}
-
-		@Override
-		public void begTrack() {}
-
-		@Override
-		public void begTrackSegment() {}
-
-		@Override
-		public void endTrack() {}
-
-		@Override
-		public void endTrackSegment() {}
-
-		@Override
-		public void setTrackName(final String s) {}
 	}
 }
