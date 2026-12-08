@@ -153,19 +153,43 @@ public class NacitacGpx extends NacitacInputStream0 {
 				if (rdr.getName().getLocalPart().equals("gpx")) {
 					initNamesTopografic(rdr.getNamespaceURI());
 				}
-				if (builder != null && rdr.getName().equals(WPT)) {
-					final GpxWpt wpt = new GpxWpt();
-					readWpt(rdr, wpt, WPT);
-					builder.addGpxWpt(wpt);
-				}
-				if (prijemceTras != null && rdr.getName().equals(TRK)) {
-					nactiTrk(rdr, prijemceTras);
-				}
-				if (prijemceTras != null && rdr.getName().equals(RTE)) {
-					nactiRte(rdr, prijemceTras);
+				final QName jmeno = rdr.getName();
+				if (jmeno.equals(WPT)) {
+					if (builder != null) {
+						final GpxWpt wpt = new GpxWpt();
+						readWpt(rdr, wpt);
+						builder.addGpxWpt(wpt);
+					} else {
+						preskoc(rdr);
+					}
+				} else if (jmeno.equals(TRK)) {
+					if (prijemceTras != null) {
+						nactiTrk(rdr, prijemceTras);
+					} else {
+						preskoc(rdr);
+					}
+				} else if (jmeno.equals(RTE)) {
+					if (prijemceTras != null) {
+						nactiRte(rdr, prijemceTras);
+					} else {
+						preskoc(rdr);
+					}
 				}
 			}
 			rdr.next();
+		}
+	}
+
+	/** Přeskočí celý prvek, na jehož začátku čtení stojí, i s vnořenými prvky; skončí na jeho konci. */
+	private static void preskoc(final XMLStreamReader rdr) throws XMLStreamException {
+		int hloubka = 1;
+		while (hloubka > 0) {
+			final int udalost = rdr.next();
+			if (udalost == XMLStreamConstants.START_ELEMENT) {
+				hloubka++;
+			} else if (udalost == XMLStreamConstants.END_ELEMENT) {
+				hloubka--;
+			}
 		}
 	}
 
@@ -479,10 +503,10 @@ public class NacitacGpx extends NacitacInputStream0 {
 		}
 	}
 
-	private void readWpt(final XMLStreamReader rdr, final GpxWpt wpt, final QName tag) throws XMLStreamException {
+	private void readWpt(final XMLStreamReader rdr, final GpxWpt wpt) throws XMLStreamException {
 		wpt.wgs = souradnice(rdr); // waypoint bez souřadnic se přeskočí, zbytek souboru se načte
 		// pro celý wayipoint
-		for (; !(rdr.isEndElement() && rdr.getName().equals(tag)); rdr.next()) {
+		for (; !(rdr.isEndElement() && rdr.getName().equals(WPT)); rdr.next()) {
 			if (rdr.isStartElement()) {
 				final QName jmeno = rdr.getName();
 				if (jmeno.equals(TIME)) {

@@ -77,6 +77,7 @@ public class NacitacGpxTest {
 			+ "  <rtept lat=\"49.0\" lon=\"16.0\"><extensions><gk:bod/></extensions></rtept>\n"
 			+ "  <rtept lat=\"49.1\" lon=\"16.1\"><name>mezi</name></rtept>\n"
 			+ "  <rtept lat=\"abc\" lon=\"16.2\"/>\n"
+			+ "  <rtept lon=\"16.2\"/>\n"
 			+ "  <rtept lat=\"49.3\" lon=\"16.3\"><extensions><gk:bod/></extensions></rtept>\n"
 			+ " </rte>\n"
 			+ " <wpt lat=\"50.5\" lon=\"15.5\"><name>GC1</name></wpt>\n"
@@ -251,11 +252,47 @@ public class NacitacGpxTest {
 				nactiTrasy(GPX_11_S_TRASOU));
 	}
 
-	/** Plán trasy je trasa s jedním segmentem; řídicí body nesou {@code gk:bod}, bod s nečitelnými souřadnicemi se přeskočí a waypointy cesty nečtou. */
+	/** Plán trasy je trasa s jedním segmentem; řídicí body nesou {@code gk:bod}, bod s nečitelnými nebo chybějícími souřadnicemi se přeskočí a waypointy cesty nečtou. */
 	@Test
 	public void planTrasySRidicimiBody() throws Exception {
 		Assert.assertEquals(Arrays.asList("trasa", "segment", "název Plán", "řídicí bod 49.0,16.0", "bod 49.1,16.1", "řídicí bod 49.3,16.3", "konec segmentu", "konec trasy"),
 				nactiTrasy(GPX_S_PLANEM_A_RIDICIMI_BODY));
+	}
+
+	private static final String GPX_S_VNORENYMI_PRVKY = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+			+ "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n"
+			+ " <trk><name>Výlet</name><extensions><wpt lat=\"1.0\" lon=\"1.0\"><sym>Waypoint</sym></wpt></extensions>\n"
+			+ "  <trkseg><trkpt lat=\"50.0\" lon=\"14.0\"/></trkseg>\n"
+			+ " </trk>\n"
+			+ " <rte><extensions><wpt lat=\"2.0\" lon=\"2.0\"><sym>Waypoint</sym></wpt></extensions><rtept lat=\"49.0\" lon=\"16.0\"/></rte>\n"
+			+ " <wpt lat=\"50.5\" lon=\"15.5\"><name>GC1</name>\n"
+			+ "  <extensions><trk><trkseg><trkpt lat=\"3.0\" lon=\"3.0\"/></trkseg></trk><rte><rtept lat=\"4.0\" lon=\"4.0\"/></rte></extensions>\n"
+			+ " </wpt>\n"
+			+ "</gpx>\n";
+
+	/** Waypoint vnořený v trase nebo plánu trasy není kešoid. */
+	@Test
+	public void waypointVTraseNeniKesoid() throws Exception {
+		final List<GpxWpt> w = nacti(GPX_S_VNORENYMI_PRVKY).waypointy;
+		Assert.assertEquals(1, w.size());
+		Assert.assertEquals("GC1", w.get(0).name);
+	}
+
+	/** Trasa nebo plán trasy vnořený ve waypointu není cesta. */
+	@Test
+	public void trasaVeWaypointuNeniCesta() throws Exception {
+		Assert.assertEquals(Arrays.asList("trasa", "název Výlet", "segment", "bod 50.0,14.0", "konec segmentu", "konec trasy", "trasa", "segment", "bod 49.0,16.0", "konec segmentu", "konec trasy"),
+				nactiTrasy(GPX_S_VNORENYMI_PRVKY));
+	}
+
+	/** Čtení cest nečte obsah waypointů ani jména bodů trasy, takže je neshodí prvky, kterým čtení keší nerozumí. */
+	@Test
+	public void cestaSeNacteIPresVadnyObsahWaypointuABodu() throws Exception {
+		final String gpx = "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n"
+				+ " <wpt lat=\"50.5\" lon=\"15.5\"><name><b>vadné</b></name></wpt>\n"
+				+ " <trk><trkseg><trkpt lat=\"50.0\" lon=\"14.0\"><name><b>x</b></name></trkpt><trkpt lat=\"50.1\" lon=\"14.1\"/></trkseg></trk>\n"
+				+ "</gpx>\n";
+		Assert.assertEquals(Arrays.asList("trasa", "segment", "bod 50.0,14.0", "bod 50.1,14.1", "konec segmentu", "konec trasy"), nactiTrasy(gpx));
 	}
 
 	/** Načítání kešoidů dostane jen waypointy, body tras ani plánů tras ne. */
