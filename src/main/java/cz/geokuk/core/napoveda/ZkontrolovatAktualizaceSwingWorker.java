@@ -138,7 +138,17 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 		} finally {
 			napovedaModel.kontrolaSkoncila(this);
 		}
-		predej(() -> ukazVysledek(lastVersion));
+		if (lastVersion != null) {
+			napovedaModel.kontrolaProvedena();
+		}
+		napovedaModel.nabidkaZacina();
+		predej(() -> {
+			try {
+				ukazVysledek(lastVersion);
+			} finally {
+				napovedaModel.nabidkaSkoncila();
+			}
+		});
 	}
 
 	/** Ruční kontrola ukáže výsledek hned; automatická nepřekryje otevřené okno ani rozběhnutou optimalizaci. */

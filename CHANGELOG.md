@@ -241,6 +241,8 @@
   běžící optimalizaci.
 - Aktualizace ověřují podpis vydání.
 - Aktualizace se nainstaluje, až když jsou staženy a ověřeny všechny soubory.
+- Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
+  denně, také po probuzení počítače.
 - Okno O programu: společné autorství a aktuální odkazy.
 
 ### Opravy
