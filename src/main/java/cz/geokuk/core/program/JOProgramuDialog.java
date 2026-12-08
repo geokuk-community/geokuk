@@ -2,6 +2,7 @@ package cz.geokuk.core.program;
 
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
@@ -30,34 +31,27 @@ public class JOProgramuDialog extends JMyDialog0 {
 		return null;
 	}
 
-	static final String NADPIS_PUVODNI = "Původní program";
-	static final String NADPIS_UPRAVENA = "Upravená verze";
+	static final String NADPIS_AUTORSTVI = "Autorství";
+	static final String NADPIS_ODKAZY = "Odkazy";
 
-	/** Texty původního dialogu beze změny. */
-	static final String AUTORSTVI_PUVODNI = "(c) 2009 Martin Veverka";
-	static final String PROFIL_PUVODNI = "Profil na GC.COM a GC.CZ: \"rodinka veverek\"";
+	static final String PODTITUL = "Plánování geovýletů";
+	static final String AUTORSTVI = "© 2009–2026 Martin Veverka a GeoKuk community";
+	/** Věta o licenci z původního dialogu beze změny. */
 	static final String LICENCE_PUVODNI_1 = "GeoKuk je svobodný software";
 	static final String LICENCE_PUVODNI_2 = "pod licencí GNU GPL v3.";
 
-	static final String PODTITUL = "Plánování geovýletů na českých mapách";
-	static final String AUTORSTVI_UPRAVENA = "GeoKuk community od 2026";
-	static final String PODEKOVANI_VETA = "Autoři a poděkování jsou v README, oddíly Původ a Poděkování.";
-
 	static final String TEXT_GITHUB = "Projekt na GitHubu";
 	static final String TEXT_WIKI = "Uživatelská wiki";
-	static final String TEXT_PUVODNI_PROJEKT = "Původní projekt";
-	/** Tlačítko s ikonou nemá text; jméno se používá jen pro čtečky obrazovky. */
+	static final String TEXT_AUTORI = "Autoři a poděkování";
 	static final String TEXT_PROFIL_AUTORA = "Profil Martina Veverky na geocaching.com";
-	static final String TEXT_README = "README";
 
 	/** Všechna tlačítka-odkazy dialogu: text a adresa. */
 	static final String[][] ODKAZY = {
-			{ TEXT_PROFIL_AUTORA, "http://www.geocaching.com/profile/?guid=22cad0c7-59a3-417c-99d1-7c9079e9ae27" },
-			{ TEXT_PUVODNI_PROJEKT, "https://github.com/marvertin/geokuk" },
 			{ TEXT_GITHUB, FConst.WEB_PAGE_URL },
 			{ TEXT_WIKI, FConst.WEB_PAGE_WIKI },
 			// Oddíl Původ v README; kotva je v ASCII, aby ji přijal každý prohlížeč.
-			{ TEXT_README, FConst.WEB_PAGE_URL + "#p%C5%AFvod" } };
+			{ TEXT_AUTORI, FConst.WEB_PAGE_URL + "#p%C5%AFvod" },
+			{ TEXT_PROFIL_AUTORA, "http://www.geocaching.com/profile/?guid=22cad0c7-59a3-417c-99d1-7c9079e9ae27" } };
 
 	static final String KLIC_URL = "url";
 
@@ -73,47 +67,37 @@ public class JOProgramuDialog extends JMyDialog0 {
 		final JLabel nadpis = new JLabel("GeoKuk");
 		nadpis.setFont(new Font("Arial", Font.BOLD, 30));
 		box.add(vystredeny(nadpis));
-		box.add(vystredeny(new JLabel(PODTITUL)));
 		box.add(vystredeny(new JLabel("Verze " + FConst.VERSION)));
-		box.add(Box.createVerticalStrut(6));
+		box.add(vystredeny(new JLabel(PODTITUL)));
+		box.add(Box.createVerticalStrut(10));
+
+		final JPanel autorstvi = sekce(NADPIS_AUTORSTVI);
+		autorstvi.add(vystredeny(new JLabel(AUTORSTVI)));
+		autorstvi.add(Box.createVerticalStrut(6));
 		for (final String radek : new String[] { LICENCE_PUVODNI_1, LICENCE_PUVODNI_2 }) {
 			final JLabel l = new JLabel(radek);
 			l.setFont(new Font("Serif", Font.ITALIC, 12));
-			box.add(vystredeny(l));
+			autorstvi.add(vystredeny(l));
 		}
 		final JButton licence = new JButton("Licence a použité knihovny");
 		licence.addActionListener(e -> ukazLicence());
-		box.add(vystredeny(licence));
+		autorstvi.add(vystredeny(licence));
+		box.add(autorstvi);
 		box.add(Box.createVerticalStrut(10));
 
-		final JPanel puvodni = sekce(NADPIS_PUVODNI);
-		puvodni.add(vystredeny(new JLabel(AUTORSTVI_PUVODNI)));
-		final JLabel profil = new JLabel(PROFIL_PUVODNI);
-		profil.setFont(new Font("Serif", Font.ITALIC, 12));
-		puvodni.add(vystredeny(profil));
-		final JButton bgccom = odkaz(TEXT_PROFIL_AUTORA);
-		bgccom.setIcon(ImageLoader.seekResIcon("gccom.png"));
-		bgccom.setText(null);
-		bgccom.getAccessibleContext().setAccessibleName(TEXT_PROFIL_AUTORA);
-		puvodni.add(vystredeny(bgccom));
-		puvodni.add(Box.createVerticalStrut(6));
-		puvodni.add(vystredeny(odkaz(TEXT_PUVODNI_PROJEKT)));
-		box.add(puvodni);
-		box.add(Box.createVerticalStrut(10));
-
-		final JPanel upravena = sekce(NADPIS_UPRAVENA);
-		upravena.add(vystredeny(new JLabel(AUTORSTVI_UPRAVENA)));
-		upravena.add(Box.createVerticalStrut(6));
-		final JPanel odkazy = new JPanel();
-		odkazy.add(odkaz(TEXT_GITHUB));
-		odkazy.add(odkaz(TEXT_WIKI));
-		upravena.add(vystredeny(odkazy));
-		upravena.add(Box.createVerticalStrut(6));
-		final JLabel podekovani = new JLabel(PODEKOVANI_VETA);
-		podekovani.setFont(new Font("Serif", Font.ITALIC, 12));
-		upravena.add(vystredeny(podekovani));
-		upravena.add(vystredeny(odkaz(TEXT_README)));
-		box.add(upravena);
+		final JPanel odkazy = sekce(NADPIS_ODKAZY);
+		final JPanel tlacitka = new JPanel(new GridLayout(0, 2, 6, 6));
+		tlacitka.add(odkaz(TEXT_GITHUB));
+		tlacitka.add(odkaz(TEXT_WIKI));
+		tlacitka.add(odkaz(TEXT_AUTORI));
+		final JButton profil = odkaz(TEXT_PROFIL_AUTORA);
+		profil.setIcon(ImageLoader.seekResIcon("gccom.png"));
+		profil.setText("Profil Martina Veverky");
+		profil.setToolTipText(TEXT_PROFIL_AUTORA);
+		profil.getAccessibleContext().setAccessibleName(TEXT_PROFIL_AUTORA);
+		tlacitka.add(profil);
+		odkazy.add(vystredeny(tlacitka));
+		box.add(odkazy);
 	}
 
 	/** Oddíl dialogu s nadpisem v rámečku. */

@@ -243,6 +243,7 @@
 - Aktualizace se nainstaluje, až když jsou staženy a ověřeny všechny soubory.
 - Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
   denně, také po probuzení počítače.
+- Okno O programu: společné autorství a aktuální odkazy.
 
 ### Opravy
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
