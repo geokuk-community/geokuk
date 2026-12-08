@@ -3,6 +3,7 @@
 ## 6.5.0
 
 ### Změny
+- GeoKuk potřebuje Javu 21 nebo novější (zip pro Windows a dmg pro macOS ji mají přibalenou).
 - Plánovač challenge: lišta vlevo nahoře na mapě. Zapíná se úchytem nebo v
   Kešoidy > Plánovač challenge > Zapnout plánovač. Má výběr challenge
   („360° ▾“), odznak s počtem chybějících sektorů nebo políček D/T, tlačítka

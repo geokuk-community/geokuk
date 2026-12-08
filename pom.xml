@@ -55,11 +55,12 @@
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>3.14.0</version>
 				<configuration>
-					<release>8</release>
+					<release>21</release>
 					<showWarnings>true</showWarnings>
 					<failOnWarning>true</failOnWarning>
 					<compilerArgs>
-						<arg>-Xlint:all,-serial,-this-escape,-path,-options,-processing,-try</arg>
+						<!-- -deprecation,-removal: API zastaralé po Javě 8 (Locale, URL, getModifiers…) se nahradí samostatně, pak kontrolu vrátit. -->
+						<arg>-Xlint:all,-serial,-this-escape,-path,-options,-processing,-try,-deprecation,-removal</arg>
 					</compilerArgs>
 				</configuration>
 			</plugin>
