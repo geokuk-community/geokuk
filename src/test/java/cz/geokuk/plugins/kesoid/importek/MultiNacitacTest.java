@@ -86,8 +86,7 @@ public class MultiNacitacTest {
 		final File slozka = tmp.newFolder("kese");
 		zapis(new File(slozka, "a.gpx"), gpx("GC1A"));
 		zapis(new File(slozka, "pod/b.GPX"), gpx("GC2B"));
-		zapis(new File(slozka, "pod/c.geokuk"), "*geokuk:exportversion=2\n"
-				+ ":GC3C|Traditional Cache|Small|2|3|false|false|false|false|Kačer|2020-01-01|CZ|Praha|0|0|0|0||\n-GC|Geocache|50.1|14.4|Keš C\n/\n");
+		zapis(new File(slozka, "pod/hloubeji/c.gpx"), gpx("GC3C"));
 		try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(new File(slozka, "d.zip")))) {
 			zip.putNextEntry(new ZipEntry("uvnitr/d.gpx"));
 			zip.write(gpx("GC4D", "GC5E").getBytes(StandardCharsets.UTF_8));
@@ -105,7 +104,7 @@ public class MultiNacitacTest {
 		final File slozka = tmp.newFolder("kese");
 		zapis(new File(slozka, "a.gpx"), gpx("GC1A"));
 		zapis(new File(slozka, "vadny.gpx"), "<gpx><wpt lat=");
-		zapis(new File(slozka, "prazdny.geokuk"), "");
+		zapis(new File(slozka, "prazdny.gpx"), "");
 		zapis(new File(slozka, "falesny.zip"), "PK není zip");
 		Assert.assertEquals(Collections.singleton("GC1A"), kody(nacti(new Model(), slozka)));
 	}

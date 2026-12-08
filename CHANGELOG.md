@@ -245,6 +245,8 @@
 - Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
   denně, také po probuzení počítače.
 - Okno O programu: společné autorství a aktuální odkazy.
+- Soubory `.geokuk` (první vlastní formát GeoKuku) se už nenačítají a exportní
+  skript GeoGetu, který je zapisoval, odpadl. Keše načtěte z GPX nebo z databáze.
 
 ### Opravy
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
