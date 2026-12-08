@@ -23,7 +23,7 @@ Vyžaduje JDK 21. Maven se stáhne sám přes Maven Wrapper (`./mvnw`, ve Window
 java -Xmx2g -jar target/geokuk-6.5.0.jar  # spuštění
 ```
 
-- Překládá se s `--release 8`, program má běžet na Javě 8 a novější. API z novější Javy proto nepoužívej.
+- Překládá se s `--release 21`, program běží na Javě 21 a novější. API a jazyk Javy 21 (recordy, `switch` výrazy, textové bloky, `var`…) používat lze, novější ne.
 - Varování překladače sestavení shodí (`failOnWarning`), stejně jako nový nález SpotBugs (výjimky a základ jsou ve složce `spotbugs/`) a nezachycená výjimka v testu.
 - Testy: JUnit 4, Truth a Mockito, `src/test/java`. Testovací data v `testData/`. Testy běží nad datovou složkou `target/test-data` (vlastnost `geokuk.data`).
 - Smoke test celého programu (`./mvnw -B -P smoke verify`) potřebuje displej, viz `README.md`, oddíl Build.

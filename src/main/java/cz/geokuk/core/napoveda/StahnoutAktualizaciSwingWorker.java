@@ -38,12 +38,15 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 	static final String JAR = "geokuk.jar";
 	static final String START = "start.jar";
 
-	/** Nová verze potřebuje novější Javu, než je přibalená. */
+	/** Nová verze potřebuje novější Javu, než ve které program běží. */
 	static class YNovaJava extends IOException {
 		private static final long serialVersionUID = 1L;
 
+		final String minimalni;
+
 		YNovaJava(final String minimalni) {
 			super("Nová verze potřebuje Javu " + minimalni + ", program běží v Javě " + VerzeJavy.aktualni() + ".");
+			this.minimalni = minimalni;
 		}
 	}
 
@@ -381,13 +384,24 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 		} catch (final ExecutionException e) {
 			if (e.getCause() instanceof YNovaJava) {
 				Diagnostika.zaznamenej("Verze " + verze + " potřebuje novější Javu");
-				Dlg.info(e.getCause().getMessage() + "\nStáhněte nový " + UmisteniProgramu.balik() + " s programem GeoKuk z " + FConst.RELEASE_TAG_URL + verze
-						+ "\na " + UmisteniProgramu.jakNovyBalik() + ", data a nastavení zůstanou.", "Aktualizace");
+				Dlg.info(radaNovaJava((YNovaJava) e.getCause(), verze, VerzeJavy.jePribalena()), "Aktualizace");
 				return;
 			}
 			log.error("Stažení aktualizace selhalo.", e.getCause());
 			Diagnostika.zaznamenej("Stažení verze " + verze + " selhalo: " + e.getCause());
 			Dlg.error("Novou verzi se nepodařilo stáhnout: " + e.getCause().getMessage() + "\nStáhněte ji ručně z " + FConst.RELEASE_TAG_URL + verze);
 		}
+	}
+
+	/**
+	 * Co dělat, když nová verze potřebuje novější Javu. S přibalenou Javou pomůže nový balík s programem, s vlastní Javou (Linux, macOS s {@code geokuk.jar})
+	 * je potřeba nainstalovat novější Javu.
+	 */
+	static String radaNovaJava(final YNovaJava chyba, final String verze, final boolean pribalenaJava) {
+		if (pribalenaJava) {
+			return chyba.getMessage() + "\nStáhněte nový " + UmisteniProgramu.balik() + " s programem GeoKuk z " + FConst.RELEASE_TAG_URL + verze + "\na "
+					+ UmisteniProgramu.jakNovyBalik() + ", data a nastavení zůstanou.";
+		}
+		return chyba.getMessage() + "\nNainstalujte Javu " + chyba.minimalni + " nebo novější a GeoKuk aktualizujte znovu, data a nastavení zůstanou.";
 	}
 }

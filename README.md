@@ -13,7 +13,7 @@
 
 GeoKuk is a free, open-source (GPL-3.0) desktop application for planning
 geocaching trips, first released in 2009. It runs on Windows, macOS and
-Linux. Windows and macOS packages include Java; on Linux it needs Java 8
+Linux. Windows and macOS packages include Java; on Linux it needs Java 21
 or newer.
 
 * loads geocaches and other points from GPX files, GeoGet, GSAK and
@@ -94,7 +94,7 @@ přes stávající aplikaci, data a nastavení zůstanou.
 ### Linux
 
 Stáhněte `geokuk.jar` do vlastní složky a spusťte ho `java -jar geokuk.jar`
-(potřeba je Java 8 nebo novější). Funguje tak i na macOS s vlastní Javou.
+(potřeba je Java 21 nebo novější). Funguje tak i na macOS s vlastní Javou.
 Když GeoKuk najde novou verzi,
 nabídne ji. Po volbě Aktualizovat nahradí `geokuk.jar`
 (předchozí zůstane jako `geokuk.jar.bak`) a nová verze se spustí při

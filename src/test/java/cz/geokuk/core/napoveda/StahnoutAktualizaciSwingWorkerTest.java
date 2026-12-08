@@ -98,6 +98,21 @@ public class StahnoutAktualizaciSwingWorkerTest {
 	}
 
 	@Test
+	public void staraVlastniJavaRadiNainstalovatJavuNeBalik() {
+		final String rada = StahnoutAktualizaciSwingWorker.radaNovaJava(new StahnoutAktualizaciSwingWorker.YNovaJava("21"), "7.0.0", false);
+		Assert.assertTrue(rada, rada.contains("Nainstalujte Javu 21 nebo novější"));
+		Assert.assertFalse(rada, rada.contains("Stáhněte nový"));
+	}
+
+	@Test
+	public void staraPribalenaJavaRadiNovyBalik() {
+		final String rada = StahnoutAktualizaciSwingWorker.radaNovaJava(new StahnoutAktualizaciSwingWorker.YNovaJava("25"), "7.0.0", true);
+		Assert.assertTrue(rada, rada.contains("Stáhněte nový"));
+		Assert.assertTrue(rada, rada.contains("7.0.0"));
+		Assert.assertFalse(rada, rada.contains("Nainstalujte Javu"));
+	}
+
+	@Test
 	public void prenosnaStahneJarProSpoustecANahradiStart() throws Exception {
 		instaluj("geokuk.jar", "stary jar");
 		instaluj("start.jar", "stary start");
