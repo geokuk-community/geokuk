@@ -1,9 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.*;
-import java.util.Arrays;
 import java.util.concurrent.Future;
-import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 
 import com.drew.imaging.ImageMetadataReader;
@@ -12,7 +10,6 @@ import com.drew.lang.GeoLocation;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.GpsDirectory;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Iterables;
 import com.google.common.io.Files;
 
 import cz.geokuk.core.coordinates.Wgs;
@@ -27,7 +24,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	@Override
 	protected void nacti(final InputStream istm, final String name, final IImportBuilder builder, final Future<?> future) throws IOException {
-		if (future.isCancelled()) {
+		if (future != null && future.isCancelled()) {
 			return;
 		}
 		BufferedInputStream bis;
@@ -52,7 +49,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		if (exifLocation != null) {
 			final GpxWpt gpxWpt = new GpxWpt();
 			gpxWpt.wgs = new Wgs(exifLocation.getLatitude(), exifLocation.getLongitude());
-			gpxWpt.name = Iterables.getLast(Arrays.asList(name.split(Pattern.quote(File.separator))), "");
+			gpxWpt.name = jmenoSouboru(name, File.separatorChar);
 			gpxWpt.link.href = name;
 			gpxWpt.desc = "EXIF coordinates";
 			gpxWpt.type = "pic";
@@ -61,6 +58,14 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		} else {
 			log.info("Image {} has GPS metadata, but no lat/lon information.", name);
 		}
+	}
+
+	/**
+	 * Jméno souboru bez cesty: část za posledním oddělovačem {@code oddelovac} nebo „/“. Fotka v zipu má cestu jako
+	 * {@code C:\data\fotky.zip/DSC05432.jpg}, jméno pak vyjde stejně na všech systémech.
+	 */
+	static String jmenoSouboru(final String cesta, final char oddelovac) {
+		return cesta.substring(Math.max(cesta.lastIndexOf('/'), cesta.lastIndexOf(oddelovac)) + 1);
 	}
 
 	@Override

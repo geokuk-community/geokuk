@@ -306,6 +306,8 @@
 - Změna zvýraznění nebo sady ikon provedená během načítání ikon se neztratí.
 - Filtr podle výletu (Bez vynechaných, Jen lovené) platí i po přepnutí
   výletu a po vypnutí a zapnutí zdroje keší.
+- Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
+  k zipu (i v exportu GGT).
 
 Obsahuje i všechny opravy z 6.4.3.
 

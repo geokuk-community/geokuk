@@ -33,7 +33,7 @@ public class MerKesoidy {
 
 	public static void main(final String[] a) throws Exception {
 		System.setProperty("java.awt.headless", "true");
-		final IkonBag ikony = new IkonNacitacLoader().nacti(null, true, ASada.STANDARD);
+		final IkonBag ikony = new IkonNacitacLoader().nacti(true, ASada.STANDARD, Zvyrazneni.VYCHOZI);
 		String druh = null;
 		for (final String arg : a) {
 			if (arg.equals("ikony") || arg.equals("tecky")) {

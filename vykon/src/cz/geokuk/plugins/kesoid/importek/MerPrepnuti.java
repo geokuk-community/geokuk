@@ -229,6 +229,9 @@ public class MerPrepnuti {
 			public void setNacitaneZdroje(final InformaceOZdrojich zdroje) {}
 
 			@Override
+			public void zaradGeogetDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
+
+			@Override
 			public void zaradGsakDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
 
 			@Override
