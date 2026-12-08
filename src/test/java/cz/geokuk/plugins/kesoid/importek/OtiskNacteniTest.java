@@ -497,8 +497,8 @@ public class OtiskNacteniTest {
 
 	private void nacti(final String popis) throws Exception {
 		nacitac.setRootDirs(true, slozka(gpx), slozka(geoget), slozka(gsak), slozka(opensak), Collections.<File> emptySet());
-		// Jako v programu běží načtení s nezrušenou úlohou. S null (jako v ostatních testech MultiNacitac) NacitacImageMetadata fotky nenačte, spadne na NPE
-		// u future.isCancelled() (NacitacImageMetadata.java:30) a chybu jen zaznamená.
+		// Jako v programu běží načtení s nezrušenou úlohou. Jen s ní čeká DatabazeJinehoProgramu na zámek databáze s vlastním limitem; bez ní by čtení
+		// zamčené databáze viselo na výchozím čekání SQLite.
 		final KesBag bag = nacitac.nacti(new CompletableFuture<Void>(), genom);
 		if (bag != null) {
 			zobrazene = bag;
