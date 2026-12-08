@@ -169,7 +169,7 @@ public class JPanelCesty extends JPanel {
 	}
 
 	static String km(final double metru) {
-		return String.format(new Locale("cs"), "%.1f km", metru / 1000);
+		return String.format(Locale.of("cs"), "%.1f km", metru / 1000);
 	}
 
 	/** Keše a jejich waypointy ve správném tvaru. */

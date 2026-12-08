@@ -57,8 +57,8 @@ public abstract class Atom implements Comparable<Atom> {
 
 	private static <E extends Atom> E vytvorInstanci(final Class<E> clazz) {
 		try {
-			return clazz.newInstance();
-		} catch (InstantiationException | IllegalAccessException e) {
+			return clazz.getDeclaredConstructor().newInstance();
+		} catch (final ReflectiveOperationException e) {
 			throw new RuntimeException(e);
 		}
 	}

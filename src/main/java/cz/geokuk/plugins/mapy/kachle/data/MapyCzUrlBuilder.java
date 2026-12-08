@@ -3,6 +3,8 @@ package cz.geokuk.plugins.mapy.kachle.data;
 import java.net.MalformedURLException;
 import java.net.URL;
 
+import cz.geokuk.util.net.Urls;
+
 class MapyCzUrlBuilder implements KachleUrlBuilder {
 
 	private static final String URLBASE1 = "http://mapserver.mapy.cz/";
@@ -26,7 +28,7 @@ class MapyCzUrlBuilder implements KachleUrlBuilder {
 		sb.append(kaloc.getFromSzUnsignedX());
 		sb.append('-');
 		sb.append(kaloc.getFromSzUnsignedY());
-		final URL url = new URL(sb.toString());
+		final URL url = Urls.of(sb.toString());
 		return url;
 	}
 

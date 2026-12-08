@@ -254,7 +254,7 @@ public class MyPreferences extends Preferences {
 		} else {
 			if (cls.isAnnotationPresent(Preferenceble.class)) {
 				try {
-					final T result = getStructure(key, cls.newInstance());
+					final T result = getStructure(key, cls.getDeclaredConstructor().newInstance());
 					return result;
 				} catch (final Exception e) {
 					throw new RuntimeException(e);
@@ -510,7 +510,7 @@ public class MyPreferences extends Preferences {
 		try {
 			@SuppressWarnings("unchecked")
 			final Class<T> cls = (Class<T>) defautStructure.getClass();
-			final T stucture = cls.newInstance();
+			final T stucture = cls.getDeclaredConstructor().newInstance();
 			if (!cls.isAnnotationPresent(Preferenceble.class)) {
 				throw new RuntimeException("Klasa " + cls + " postrada anotaci " + Preferenceble.class);
 			}

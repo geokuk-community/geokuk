@@ -26,6 +26,7 @@ import cz.geokuk.core.program.UmisteniProgramu;
 import cz.geokuk.framework.Dlg;
 import cz.geokuk.framework.MySwingWorker0;
 import cz.geokuk.start.Start;
+import cz.geokuk.util.net.Urls;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -334,7 +335,7 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 	}
 
 	private static InputStream otevri(final String url) throws IOException {
-		final URLConnection connection = new URL(url).openConnection();
+		final URLConnection connection = Urls.of(url).openConnection();
 		connection.setRequestProperty("User-Agent", "Geokuk/" + FConst.VERSION + " (" + FConst.WEB_PAGE_URL + ")");
 		connection.setConnectTimeout(60000);
 		connection.setReadTimeout(60000);

@@ -5,6 +5,8 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+import cz.geokuk.util.net.Urls;
+
 /** Klient dálkového ovládání Geokuku pro testy, s malým parserem JSON. */
 public class KlientOvladani {
 
@@ -43,7 +45,7 @@ public class KlientOvladani {
 	}
 
 	private Object zavolej(final String metoda, final String cesta) throws IOException {
-		final HttpURLConnection c = (HttpURLConnection) new URL(zaklad + cesta).openConnection(Proxy.NO_PROXY);
+		final HttpURLConnection c = (HttpURLConnection) Urls.of(zaklad + cesta).openConnection(Proxy.NO_PROXY);
 		c.setRequestMethod(metoda);
 		c.setRequestProperty("Authorization", "Bearer " + token);
 		c.setReadTimeout(60_000);

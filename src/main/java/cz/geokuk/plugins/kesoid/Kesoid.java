@@ -13,6 +13,7 @@ import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Alela;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.util.lang.FString;
+import cz.geokuk.util.net.Urls;
 
 public abstract class Kesoid extends Weikoid0 implements Cloneable {
 
@@ -139,7 +140,7 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 	public URL getUrlShow() {
 		try {
 			final String url = getUrl();
-			return new URL(url);
+			return Urls.of(url);
 		} catch (final MalformedURLException e) {
 			return null;
 		}

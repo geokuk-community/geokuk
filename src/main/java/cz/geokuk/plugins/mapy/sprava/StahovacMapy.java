@@ -33,6 +33,7 @@ import org.mapsforge.map.reader.MapFile;
 import cz.geokuk.plugins.mapy.sprava.StavMapy.Faze;
 import cz.geokuk.plugins.mapy.sprava.StavMapy.Mistni;
 import cz.geokuk.plugins.mapy.sprava.StavMapy.Server;
+import cz.geokuk.util.net.Urls;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -445,7 +446,7 @@ final class StahovacMapy {
 				return c;
 			}
 			c.disconnect();
-			final URL dalsi = new URL(adresa, kam);
+			final URL dalsi = Urls.of(adresa, kam);
 			if (i >= PRESMEROVANI || !smiPresmerovat(adresa, dalsi)) {
 				throw new ChybaProUzivatele("Server mapu přesměroval na neplatnou nebo nezabezpečenou adresu.");
 			}

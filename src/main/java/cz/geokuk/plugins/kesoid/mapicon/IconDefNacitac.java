@@ -154,7 +154,7 @@ public class IconDefNacitac {
 		idp.properties = prop;
 		final String className = prop.getProperty("class");
 		try {
-			idp.vykreslovac = (Drawer0) Class.forName(className).newInstance();
+			idp.vykreslovac = (Drawer0) Class.forName(className).getDeclaredConstructor().newInstance();
 			naplnVykreslovac(idp.vykreslovac);
 		} catch (final Exception e) {
 			throw new RuntimeException(e);

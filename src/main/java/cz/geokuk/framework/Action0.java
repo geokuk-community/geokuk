@@ -57,7 +57,7 @@ public abstract class Action0 extends AbstractAction {
 		int modifiers = 0;
 		final AWTEvent currentEvent = EventQueue.getCurrentEvent();
 		if (currentEvent instanceof InputEvent) {
-			modifiers = ((InputEvent) currentEvent).getModifiers();
+			modifiers = modifikatoryAkce((InputEvent) currentEvent);
 		} else if (currentEvent instanceof ActionEvent) {
 			modifiers = ((ActionEvent) currentEvent).getModifiers();
 		}
@@ -100,4 +100,10 @@ public abstract class Action0 extends AbstractAction {
 		return mainFrameHolder.getMainFrame();
 	}
 
+
+	/** Modifikátory pro {@link ActionEvent} (masky {@code ActionEvent.SHIFT_MASK}…) podle stisknutých kláves vstupní události. */
+	static int modifikatoryAkce(final InputEvent e) {
+		return (e.isShiftDown() ? ActionEvent.SHIFT_MASK : 0) | (e.isControlDown() ? ActionEvent.CTRL_MASK : 0) | (e.isMetaDown() ? ActionEvent.META_MASK : 0)
+				| (e.isAltDown() ? ActionEvent.ALT_MASK : 0);
+	}
 }

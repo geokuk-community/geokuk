@@ -73,9 +73,6 @@ public final class FThrowable {
 				System.err.println("!!!!!!!! ORIGINAL EXCEPTION IS !!!!!!!!!!!!!!");
 				th.printStackTrace();
 				System.err.println("!!!!!!!! EXCEPTION WHILE PRINTING EXCEPTION - END !!!!!!!!!!!!!!");
-				if (e instanceof ThreadDeath) {
-					throw (ThreadDeath) e;
-				}
 				return "?!?"; // opravdu nevím co vrátit, ale to je asi jedno
 			}
 		}

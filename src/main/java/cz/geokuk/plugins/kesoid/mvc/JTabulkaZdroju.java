@@ -26,7 +26,7 @@ public class JTabulkaZdroju extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
-	private static final Locale CS = new Locale("cs");
+	private static final Locale CS = Locale.of("cs");
 
 	static final int SL_NACIST = 0;
 	static final int SL_ZDROJ = 1;

@@ -223,7 +223,7 @@ public class JCestySlide extends JSingleSlide0 {
 			}
 		}
 
-		if (SwingUtilities.isLeftMouseButton(e) && (e.getModifiers() & Event.CTRL_MASK) != 0) {
+		if (SwingUtilities.isLeftMouseButton(e) && e.isControlDown()) {
 			if (pridavanyBod1 != null && pridavanyBod2 != null) {
 				if (cestyModel.getCurta() != null) {
 					final Bod bod = cestyModel.pridejBodNaKonec(upravenaMys);
@@ -248,7 +248,7 @@ public class JCestySlide extends JSingleSlide0 {
 
 	@Override
 	public void mouseDragged(final MouseEvent e, final MouseGestureContext ctx) {
-		zrusPridavaniBoduKdyzKdyNeniCtrl(e.getModifiers());
+		zrusPridavaniBoduKdyzKdyNeniCtrl(e.isControlDown());
 		final Mouable mouNovy = getUpravenaMys();
 		if (dragujeme && mouNovy != null) {
 			// TODO Pro ty dole už to nemůže být dragování, ale jen m,ůvoání.
@@ -286,19 +286,19 @@ public class JCestySlide extends JSingleSlide0 {
 
 	@Override
 	public void mouseEntered(final MouseEvent e, final MouseGestureContext ctx) {
-		zrusPridavaniBoduKdyzKdyNeniCtrl(e.getModifiers());
+		zrusPridavaniBoduKdyzKdyNeniCtrl(e.isControlDown());
 		super.mouseEntered(e, ctx);
 	}
 
 	@Override
 	public void mouseExited(final MouseEvent e, final MouseGestureContext ctx) {
-		zrusPridavaniBoduKdyzKdyNeniCtrl(e.getModifiers());
+		zrusPridavaniBoduKdyzKdyNeniCtrl(e.isControlDown());
 		super.mouseExited(e, ctx);
 	}
 
 	@Override
 	public void mouseMoved(final MouseEvent e, final MouseGestureContext ctx) {
-		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.getModifiers());
+		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.isControlDown());
 		propojovaciAutmomat.mouseMoved();
 		super.mouseMoved(e, ctx);
 	}
@@ -308,7 +308,7 @@ public class JCestySlide extends JSingleSlide0 {
 	 */
 	@Override
 	public void mousePressed(final MouseEvent e, final MouseGestureContext ctx) {
-		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.getModifiers());
+		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.isControlDown());
 		dragujeme = blizkyBousek != null;
 		oblastCurty = null;
 		if (SwingUtilities.isLeftMouseButton(e)) {
@@ -546,8 +546,8 @@ public class JCestySlide extends JSingleSlide0 {
 		}
 	}
 
-	private void zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(final int modifiers) {
-		if ((modifiers & Event.CTRL_MASK) != 0) {
+	private void zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(final boolean ctrl) {
+		if (ctrl) {
 			zahajPridavaniBodux();
 		} else {
 			zrusPridavaniBodu();
@@ -617,8 +617,8 @@ public class JCestySlide extends JSingleSlide0 {
 		cestyModel.setPridavaniBodu(false);
 	}
 
-	private void zrusPridavaniBoduKdyzKdyNeniCtrl(final int modifiers) {
-		if ((modifiers & Event.CTRL_MASK) == 0) {
+	private void zrusPridavaniBoduKdyzKdyNeniCtrl(final boolean ctrl) {
+		if (!ctrl) {
 			zrusPridavaniBodu();
 		}
 	}

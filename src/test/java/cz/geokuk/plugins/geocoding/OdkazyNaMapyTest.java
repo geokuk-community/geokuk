@@ -43,7 +43,7 @@ public class OdkazyNaMapyTest {
 	@Test
 	public void odkazyNepouzivajiCarkuAniMistniFormat() {
 		final Locale puvodni = Locale.getDefault();
-		Locale.setDefault(new Locale("cs", "CZ"));
+		Locale.setDefault(Locale.of("cs", "CZ"));
 		try {
 			assertEquals("https://www.google.com/maps/search/?api=1&query=50.186164,15.040611", OdkazyNaMapy.google(MISTO));
 			assertTrue(OdkazyNaMapy.cuzk(MISTO).contains("xy=-697471."));

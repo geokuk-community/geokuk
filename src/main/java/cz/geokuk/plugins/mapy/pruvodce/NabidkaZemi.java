@@ -86,7 +86,7 @@ public final class NabidkaZemi {
 			}
 			zeme.add(new Zeme(skupina, regiony));
 		}
-		final Collator cs = Collator.getInstance(new Locale("cs"));
+		final Collator cs = Collator.getInstance(Locale.of("cs"));
 		zeme.sort((a, b) -> {
 			final int pa = NAHORE.indexOf(a.getKlice().get(0));
 			final int pb = NAHORE.indexOf(b.getKlice().get(0));
