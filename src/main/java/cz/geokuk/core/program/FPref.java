@@ -50,6 +50,7 @@ public class FPref {
 	public static final String LIMIT_TECEK_value = "limitTecek";
 
 	public static final String NEXT_UPDATE_CHECK_TIMESTAMP_value = "nextUpdateCheckTimestamp";
+	public static final String POSLEDNI_KONTROLA_AKTUALIZACI_value = "posledniKontrolaAktualizaci";
 	// Uzly
 	public static final String MAPICON_FENOTYP_node = "mapicon/fenotyp";
 

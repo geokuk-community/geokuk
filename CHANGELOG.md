@@ -241,6 +241,8 @@
   běžící optimalizaci.
 - Aktualizace ověřují podpis vydání.
 - Aktualizace se nainstaluje, až když jsou staženy a ověřeny všechny soubory.
+- Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
+  denně, také po probuzení počítače.
 
 ### Opravy
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
