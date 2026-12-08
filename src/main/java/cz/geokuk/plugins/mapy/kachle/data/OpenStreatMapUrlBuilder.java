@@ -3,6 +3,8 @@ package cz.geokuk.plugins.mapy.kachle.data;
 import java.net.MalformedURLException;
 import java.net.URL;
 
+import cz.geokuk.util.net.Urls;
+
 class OpenStreatMapUrlBuilder implements KachleUrlBuilder {
 
 	private final String urlBase;
@@ -25,7 +27,7 @@ class OpenStreatMapUrlBuilder implements KachleUrlBuilder {
 		sb.append('/');
 		sb.append(kaloc.getFromSzUnsignedY());
 		sb.append(extension);
-		final URL url = new URL(sb.toString());
+		final URL url = Urls.of(sb.toString());
 		return url;
 	}
 

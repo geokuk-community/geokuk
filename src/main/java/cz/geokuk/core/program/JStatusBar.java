@@ -698,11 +698,11 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 	}
 
 	static String textPrekroceni(final boolean tecky, final int limit) {
-		return String.format(new Locale("cs"), "Max. %,d %s", limit, tecky ? "teček" : "bodů");
+		return String.format(Locale.of("cs"), "Max. %,d %s", limit, tecky ? "teček" : "bodů");
 	}
 
 	static String tooltipPrekroceni(final boolean tecky, final int limit) {
-		return String.format(new Locale("cs"), "Ve výřezu je víc než %,d %s, %s se nekreslí. Přibližte mapu nebo vyfiltrujte zbytečné waypointy.", limit, tecky ? "teček" : "waypointů",
+		return String.format(Locale.of("cs"), "Ve výřezu je víc než %,d %s, %s se nekreslí. Přibližte mapu nebo vyfiltrujte zbytečné waypointy.", limit, tecky ? "teček" : "waypointů",
 				tecky ? "tečky" : "ikony");
 	}
 

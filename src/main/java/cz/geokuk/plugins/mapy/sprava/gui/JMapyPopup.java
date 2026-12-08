@@ -27,6 +27,7 @@ import cz.geokuk.plugins.mapy.sprava.MatriceMap;
 import cz.geokuk.plugins.mapy.sprava.NabidkaRadku;
 import cz.geokuk.plugins.mapy.sprava.PokrytiMap;
 import cz.geokuk.plugins.mapy.sprava.SpravaMapModel;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
 /**
@@ -1340,7 +1341,7 @@ public class JMapyPopup extends JPanel {
 			}
 			final JPanel ostatni = panelRadkuVSeznamu();
 			y = 0;
-			final java.text.Collator cs = java.text.Collator.getInstance(new Locale("cs"));
+			final java.text.Collator cs = java.text.Collator.getInstance(Locale.of("cs"));
 			final Map<String, Uzel> podleZeme = new TreeMap<>(cs);
 			for (final RadekMapy r : dalsi) {
 				if (r.skupina != null) {
@@ -1996,7 +1997,7 @@ public class JMapyPopup extends JPanel {
 	/** Stažené mapy po zemích: regiony pod zemí se šipkou, souhrn u země bez staženého celku; celý strom v tabulce Ve složce. */
 	private int stromSlozky(final JPanel panel, final int zacatek, final List<RadekMapy> mapy, final List<RadekMapy> zbyleRegiony) {
 		int y = zacatek;
-		final java.text.Collator cs = java.text.Collator.getInstance(new Locale("cs"));
+		final java.text.Collator cs = java.text.Collator.getInstance(Locale.of("cs"));
 		final Map<String, Uzel> podleZeme = new TreeMap<>(cs);
 		final List<RadekMapy> vlastni = new ArrayList<>();
 		for (final RadekMapy r : mapy) {
@@ -2278,7 +2279,7 @@ public class JMapyPopup extends JPanel {
 		}
 		}
 		if (b.jeCoMazat() && !b.isSouhrn() && b.getId() != null) {
-			final JMenuItem smazat = new JMenuItem(SMAZAT_VRSTVU + " " + nazev.toLowerCase(new Locale("cs")));
+			final JMenuItem smazat = new JMenuItem(SMAZAT_VRSTVU + " " + nazev.toLowerCase(Locale.of("cs")));
 			smazat.addActionListener(e -> {
 				if (ovladani != null) {
 					ovladani.smazVrstvu(b.getId());
@@ -2571,7 +2572,7 @@ public class JMapyPopup extends JPanel {
 	private static JButton odkaz(final String text, final String url) {
 		final JButton b = odkaz(text, e -> {
 			try {
-				BrowserOpener.displayURL(new URL(url));
+				BrowserOpener.displayURL(Urls.of(url));
 			} catch (final MalformedURLException ex) {
 				throw new IllegalStateException(ex);
 			}

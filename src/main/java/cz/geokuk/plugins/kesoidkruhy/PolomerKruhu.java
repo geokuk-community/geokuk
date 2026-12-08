@@ -17,7 +17,7 @@ final class PolomerKruhu {
 	/** Hodnoty, ke kterým se posuvník přichytává. */
 	static final int[] PRESETY = { 10, 25, 50, 100, 250, 500, 1000, 2000, 5000 };
 
-	private static final Locale CS = new Locale("cs");
+	private static final Locale CS = Locale.of("cs");
 
 	private PolomerKruhu() {}
 

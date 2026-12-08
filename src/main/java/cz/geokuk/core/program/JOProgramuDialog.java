@@ -15,6 +15,7 @@ import javax.swing.*;
 
 import cz.geokuk.framework.JMyDialog0;
 import cz.geokuk.img.ImageLoader;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
 public class JOProgramuDialog extends JMyDialog0 {
@@ -130,7 +131,7 @@ public class JOProgramuDialog extends JMyDialog0 {
 		b.putClientProperty(KLIC_URL, url);
 		b.addActionListener(e -> {
 			try {
-				otevirac.accept(new URL(url));
+				otevirac.accept(Urls.of(url));
 			} catch (final MalformedURLException e1) {
 				// Adresy jsou pevné a ověřuje je test.
 			}

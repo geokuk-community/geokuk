@@ -16,6 +16,7 @@ import cz.geokuk.plugins.mapy.kachle.KachleModel;
 import cz.geokuk.plugins.mapy.kachle.podklady.TemaOfflineMapy;
 import cz.geokuk.plugins.mapy.kachle.podklady.VolbaVrstev;
 import cz.geokuk.plugins.mapy.kachle.podklady.VrstvyTematu;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 import lombok.extern.slf4j.Slf4j;
 
@@ -183,7 +184,7 @@ public class JTemaOfflineMapyMenu extends JMenu {
 			return null;
 		}
 		try {
-			return new URL(LEGENDA_PAWS);
+			return Urls.of(LEGENDA_PAWS);
 		} catch (final MalformedURLException e) {
 			throw new IllegalStateException(e);
 		}

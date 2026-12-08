@@ -16,6 +16,8 @@ import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Test;
 
+import cz.geokuk.util.net.Urls;
+
 /** Dialog O programu: společné autorství, věta o licenci beze změny, texty a odkazy nejsou prázdné a každé tlačítko míří na svou adresu. */
 public class JOProgramuDialogTest {
 
@@ -36,7 +38,7 @@ public class JOProgramuDialogTest {
 		}
 		for (final String[] odkaz : JOProgramuDialog.ODKAZY) {
 			Assert.assertFalse(odkaz[0].trim().isEmpty());
-			final URL u = new URL(odkaz[1]);
+			final URL u = Urls.of(odkaz[1]);
 			Assert.assertTrue(odkaz[1], "http".equals(u.getProtocol()) || "https".equals(u.getProtocol()));
 			Assert.assertFalse(odkaz[1], u.getHost().isEmpty());
 		}

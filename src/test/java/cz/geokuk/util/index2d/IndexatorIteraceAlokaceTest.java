@@ -24,7 +24,7 @@ public class IndexatorIteraceAlokaceTest {
 		final AtomicLong soucet = new AtomicLong();
 		vyrez.stream().forEach(soucet::addAndGet);
 
-		final long id = Thread.currentThread().getId();
+		final long id = Thread.currentThread().threadId();
 		final long pred = mx.getThreadAllocatedBytes(id);
 		final long[] pocet = new long[1];
 		vyrez.stream().forEach(x -> pocet[0]++);

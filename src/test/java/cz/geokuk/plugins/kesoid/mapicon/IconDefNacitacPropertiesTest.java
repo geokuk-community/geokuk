@@ -14,7 +14,7 @@ public class IconDefNacitacPropertiesTest {
 	@Test
 	public void streamSeZavre() throws Exception {
 		final AtomicBoolean zavreno = new AtomicBoolean();
-		final URL url = new URL(null, "test:ikona.properties", new URLStreamHandler() {
+		final URL url = URL.of(java.net.URI.create("test:ikona.properties"), new URLStreamHandler() {
 			@Override
 			protected URLConnection openConnection(final URL u) {
 				return new URLConnection(u) {

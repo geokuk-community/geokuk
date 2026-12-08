@@ -19,6 +19,7 @@ import org.xml.sax.SAXException;
 
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.core.program.FConst;
+import cz.geokuk.util.net.Urls;
 
 /**
  * Hledání adres a zpětný geocoding přes Nominatim nad daty OpenStreetMap. Podmínky služby: nejvýš jeden dotaz za sekundu, jen na pokyn
@@ -156,7 +157,7 @@ public final class Nominatim {
 			}
 			posledniDotaz = System.currentTimeMillis();
 		}
-		final HttpURLConnection spojeni = (HttpURLConnection) new URL(url).openConnection();
+		final HttpURLConnection spojeni = (HttpURLConnection) Urls.of(url).openConnection();
 		spojeni.setConnectTimeout(10_000);
 		spojeni.setReadTimeout(20_000);
 		spojeni.setRequestProperty("User-Agent", "Geokuk/" + FConst.VERSION + " (" + FConst.WEB_PAGE_URL + ")");

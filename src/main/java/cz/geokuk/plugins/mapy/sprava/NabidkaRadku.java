@@ -244,9 +244,9 @@ public final class NabidkaRadku {
 	/** Velikost bez vlnovky: „606 MB“, „1,2 GB“. */
 	static String velikost(final long b) {
 		if (b >= 1_000_000_000L) {
-			return String.format(new Locale("cs"), "%.1f GB", b / 1e9);
+			return String.format(Locale.of("cs"), "%.1f GB", b / 1e9);
 		}
-		return String.format(new Locale("cs"), "%d MB", Math.max(1, Math.round(b / 1e6)));
+		return String.format(Locale.of("cs"), "%d MB", Math.max(1, Math.round(b / 1e6)));
 	}
 
 	private static final class PomocnikVelikosti {

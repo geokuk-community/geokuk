@@ -10,6 +10,7 @@ import java.net.URL;
 
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.framework.Action0;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
 /**
@@ -34,7 +35,7 @@ public class WebovaStrankaAction extends Action0 {
 	@Override
 	public void actionPerformed(final ActionEvent aE) {
 		try {
-			BrowserOpener.displayURL(new URL(FConst.WEB_PAGE_URL));
+			BrowserOpener.displayURL(Urls.of(FConst.WEB_PAGE_URL));
 		} catch (final MalformedURLException e) {
 			throw new RuntimeException(e);
 		}

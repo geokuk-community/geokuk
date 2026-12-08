@@ -14,6 +14,7 @@ import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.util.lang.FString;
+import cz.geokuk.util.net.Urls;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -218,7 +219,7 @@ public class Kes extends Kesoid {
 		try {
 			final String urls = getUrl();
 			if (urls.startsWith(URL_PREFIX_SHOW)) {
-				return new URL(URL_PREFIX_PRINT + urls.substring(URL_PREFIX_SHOW.length()));
+				return Urls.of(URL_PREFIX_PRINT + urls.substring(URL_PREFIX_SHOW.length()));
 			} else {
 				return null;
 			}

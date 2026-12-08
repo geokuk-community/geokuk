@@ -12,6 +12,7 @@ import java.net.URLEncoder;
 
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.framework.Action0;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
 /**
@@ -48,7 +49,7 @@ public class ZadatProblemAction extends Action0 {
 
 	static void otevri() {
 		try {
-			BrowserOpener.displayURL(new URL(odkaz()));
+			BrowserOpener.displayURL(Urls.of(odkaz()));
 		} catch (final MalformedURLException e) {
 			throw new RuntimeException(e);
 		}

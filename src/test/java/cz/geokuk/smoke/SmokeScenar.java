@@ -33,6 +33,7 @@ import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.plugins.mapy.PodkladAction;
 import cz.geokuk.util.file.Filex;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.pocitadla.Pocitadlo;
 import cz.geokuk.util.pocitadla.SpravcePocitadel;
 
@@ -503,7 +504,7 @@ public class SmokeScenar {
 	}
 
 	private String http(final String metoda, final String url, final String token, final int ocekavano) throws IOException {
-		final HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Proxy.NO_PROXY);
+		final HttpURLConnection c = (HttpURLConnection) Urls.of(url).openConnection(Proxy.NO_PROXY);
 		c.setRequestMethod(metoda);
 		c.setRequestProperty("Authorization", "Bearer " + token);
 		final int kod = c.getResponseCode();
