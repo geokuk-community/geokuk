@@ -30,6 +30,9 @@ final class OtiskNacteni {
 	private static final File VZORY = new File("src/test/resources/nacteni");
 	private static final File VYSTUPY = new File("target/nacteni");
 
+	/** Kolik znaků hintu se zapíše. */
+	private static final int DELKA_ZACATKU = 40;
+
 	private final File koren;
 	/** Podoby cesty ke kořeni, jak se mohou objevit v hodnotách (s oddělovačem na konci). */
 	private final List<String> predponyKorene = new ArrayList<>();
@@ -88,6 +91,14 @@ final class OtiskNacteni {
 		for (final Wpt w : zobrazeny.getWpts()) {
 			radek(text(w.getName()));
 		}
+		radek("");
+	}
+
+	/** Načtení, jehož výsledek se nezapisuje (líné údaje kešoidů se tak nepřečtou). */
+	void preskoc(final String popis, final KesBag vraceny) {
+		nacteni++;
+		radek("=== Načtení " + nacteni + ": " + popis);
+		radek("výsledek: " + (vraceny == null ? "null, zobrazené zůstává" : "nový bag") + ", otisk se nezapisuje");
 		radek("");
 	}
 
@@ -153,12 +164,14 @@ final class OtiskNacteni {
 		r.append(k.getClass().getSimpleName()).append(' ').append(text(k.getIdentifier()));
 		r.append(" | název=").append(text(k.getFirstWpt() == null ? null : k.getNazev()));
 		r.append(" | vztah=").append(k.getVztah());
+		r.append(" | stav=").append(k.getStatus()).append(" autor=").append(text(k.getAuthor())).append(" založeno=").append(text(k.getHidden()));
 		if (k instanceof Kes) {
 			final Kes kes = (Kes) k;
-			r.append(" nalezeno=").append(text(kes.getFountTime()));
+			r.append(" | nalezeno=").append(text(kes.getFountTime()));
 			r.append(" | obtížnost=").append(kes.getDifficulty()).append(" terén=").append(kes.getTerrain()).append(" velikost=").append(kes.getSize());
-			r.append(" stav=").append(kes.getStatus()).append(" autor=").append(text(kes.getAuthor())).append(" založeno=").append(text(kes.getHidden()));
-			r.append(" | hint=").append(text(kes.getHint()));
+			r.append(" | favorit=").append(kes.getFavorit()).append(" bestOf=").append(kes.getBestOf()).append(" hodnocení=").append(kes.getHodnoceni()).append('/')
+					.append(kes.getHodnoceniPocet()).append(" známka=").append(kes.getZnamka());
+			r.append(" | hint=").append(zkracene(kes.getHint()));
 		}
 		r.append(" | url=").append(text(k.getUrl())).append('\n');
 		for (final Wpt w : k.getWpts()) {
@@ -170,7 +183,10 @@ final class OtiskNacteni {
 	private String waypoint(final Wpt w) {
 		final List<String> alely = new ArrayList<>();
 		for (final Alela a : w.getGenotyp().getAlely()) {
-			alely.add(a.qualName());
+			// Výchozí alely (~~) jen nafukují vzor, gen bez zapsané alely ji má výchozí.
+			if (!a.isVychozi()) {
+				alely.add(a.qualName());
+			}
 		}
 		Collections.sort(alely);
 		return text(w.getName()) + " | sym=" + text(w.getSym()) + " | " + String.format(Locale.ROOT, "%.6f %.6f", w.lat, w.lon) + " | výška=" + w.getElevation() + " | "
@@ -222,6 +238,14 @@ final class OtiskNacteni {
 	/** Jména souborů s diakritikou mohou být na disku rozložená (macOS), ve vzoru jsou složená. */
 	static String nfc(final String s) {
 		return Normalizer.normalize(s, Normalizer.Form.NFC);
+	}
+
+	/** Dlouhý text (hint) zkráceně: délka a začátek, aby diffy vzorů zůstaly čitelné. */
+	private String zkracene(final String hodnota) {
+		if (hodnota == null || hodnota.length() <= DELKA_ZACATKU) {
+			return text(hodnota);
+		}
+		return hodnota.length() + " znaků " + text(hodnota.substring(0, DELKA_ZACATKU)) + "…";
 	}
 
 	/** Hodnota na jeden řádek: cesty relativně, konce řádků a tabulátory jako escape. */

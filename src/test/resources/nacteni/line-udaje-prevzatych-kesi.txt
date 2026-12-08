@@ -1,0 +1,50 @@
+=== Načtení 1: vše, otisk se nezapíše
+výsledek: nový bag, otisk se nezapisuje
+
+=== Načtení 2: změněný jiny.gpx, databáze převzatá bez čtení
+výsledek: nový bag
+přečtené zdroje: [gpx/jiny.gpx]
+počet čtení: 1
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+geoget/kese.db3 3/3
+gpx/jiny.gpx 1/1
+--- kešoidy (3)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=NORMAL | stav=ACTIVE autor=„kese.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„kese.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Multi-cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Multi-cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL | stav=ACTIVE autor=„jiny2“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0100“
+„GC0001“
+„GC0002“
+„PK0002“
+
+=== Načtení 3: změněný hint v databázi, otisk se nezapíše
+výsledek: nový bag, otisk se nezapisuje
+
+=== Načtení 4: databáze zamčená, keše převzaté z minula
+výsledek: nový bag
+přečtené zdroje: [geoget/kese.db3, gpx/jiny.gpx]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+geoget/kese.db3 3/3
+gpx/jiny.gpx 1/1
+--- kešoidy (3)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=NORMAL | stav=ACTIVE autor=„kese.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=60 znaků „změněný hint, který je delší než začátek“… | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„kese.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Multi-cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Multi-cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL | stav=ACTIVE autor=„jiny3“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0100“
+„GC0001“
+„GC0002“
+„PK0002“
+

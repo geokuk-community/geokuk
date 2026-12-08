@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
+import org.junit.rules.TestName;
 
 import cz.geokuk.framework.Event0;
 import cz.geokuk.framework.ProgressModel;
@@ -35,6 +36,8 @@ public class OtiskNacteniTest {
 
 	@Rule
 	public TemporaryFolder tmp = new TemporaryFolder();
+	@Rule
+	public TestName test = new TestName();
 
 	private static final String NAMESPACE_GPXG = "https://www.geoget.cz/GpxExtensions/v2";
 
@@ -54,7 +57,7 @@ public class OtiskNacteniTest {
 	private Locale puvodniLocale;
 	private TimeZone puvodniZona;
 
-	private final ExecutorService jinyProgram = Executors.newSingleThreadExecutor();
+	private final ExecutorService jinyProgram = Executors.newCachedThreadPool();
 	/** Zamčené databáze: uvolnění zámku a jeho dokončení. */
 	private final Map<File, CountDownLatch> zamky = new LinkedHashMap<>();
 	private final Map<File, Future<?>> drzeniZamku = new HashMap<>();
@@ -77,10 +80,13 @@ public class OtiskNacteniTest {
 
 	@After
 	public void tearDown() throws Exception {
-		odemkni();
-		jinyProgram.shutdown();
-		Locale.setDefault(puvodniLocale);
-		TimeZone.setDefault(puvodniZona);
+		try {
+			odemkni();
+		} finally {
+			jinyProgram.shutdownNow();
+			Locale.setDefault(puvodniLocale);
+			TimeZone.setDefault(puvodniZona);
+		}
 	}
 
 	// ---------- případy ----------
@@ -196,6 +202,7 @@ public class OtiskNacteniTest {
 		nacti("databáze zamčená, starší GPX změněný");
 		vypnute.add(starsi);
 		nacti("databáze zamčená, starší GPX vypnutý");
+		nacti("databáze pořád zamčená, nic jiného se nezměnilo");
 		vypnute.clear();
 		odemkni();
 		nacti("databáze odemčená, vše zapnuté");
@@ -214,6 +221,7 @@ public class OtiskNacteniTest {
 		nacti("změněný c.gpx, skupina a+b převzatá");
 		vypnute.add(c);
 		nacti("c.gpx vypnutý");
+		nacti("beze změny");
 		Files.write(a.toPath(), ImportKesiTest.gpx(kes("GC0001", "a2", null), kes("GC0002", "a2", null), kes("GC0100", "a2", null)).getBytes(StandardCharsets.UTF_8));
 		dotkniSe(a);
 		vypnute.clear();
@@ -399,11 +407,98 @@ public class OtiskNacteniTest {
 		porovnej("z5-fotky-se-stejnym-jmenem");
 	}
 
+	/**
+	 * Hint a výšku keše z databáze GeoGetu čte keš až při zobrazení. Tady se keše databáze poprvé zobrazí (zapíšou do otisku) až jako převzaté: nejdřív ze skupiny, která se
+	 * nečetla, pak ze zamčené databáze. Mezitím se v databázi změní hint, změněná databáze se čte znovu.
+	 */
+	@Test(timeout = 300_000)
+	public void lineUdajePrevzatychKesi() throws Exception {
+		final File db = new File(geoget, "kese.db3");
+		zalozGeoget(db);
+		geogetKes(db, "GC0001", "Traditional Cache", 0, 0);
+		geogetKes(db, "GC0002", "Multi-cache", 0, 0);
+		geogetWpt(db, "GC0002", "PK", "Parking Area", "Parkoviště");
+		dotkniSe(db);
+		final File jiny = gpx("jiny.gpx", kes("GC0100", "jiny", null));
+		nactiBezOtisku("vše, otisk se nezapíše");
+		Files.write(jiny.toPath(), ImportKesiTest.gpx(kes("GC0100", "jiny2", null)).getBytes(StandardCharsets.UTF_8));
+		dotkniSe(jiny);
+		nacti("změněný jiny.gpx, databáze převzatá bez čtení");
+		sql(db, "UPDATE geolist SET hint = 'změněný hint, který je delší než začátek zapisovaný do vzoru' WHERE id = 'GC0001'");
+		dotkniSe(db);
+		nactiBezOtisku("změněný hint v databázi, otisk se nezapíše");
+		zamkni(db);
+		Files.write(jiny.toPath(), ImportKesiTest.gpx(kes("GC0100", "jiny3", null)).getBytes(StandardCharsets.UTF_8));
+		dotkniSe(jiny);
+		nacti("databáze zamčená, keše převzaté z minula");
+		porovnej("line-udaje-prevzatych-kesi");
+	}
+
+	/** Převzatá skupina se překrývá se dvěma znovu zapnutými databázemi; důvody rozpuštění jsou v otisku seřazené. */
+	@Test(timeout = 120_000)
+	public void rozpusteniKvuliDvemaZdrojum() throws Exception {
+		final File a = new File(geoget, "a.db3");
+		zalozGeoget(a);
+		geogetKes(a, "GC0001", "Traditional Cache", 0, 0);
+		geogetKes(a, "GC0002", "Traditional Cache", 0, 0);
+		geogetKes(a, "GC0003", "Traditional Cache", 0, 0);
+		dotkniSe(a);
+		final File b = new File(geoget, "b.db3");
+		zalozGeoget(b);
+		geogetKes(b, "GC0001", "Multi-cache", 0, 0);
+		dotkniSe(b);
+		final File d = new File(geoget, "d.db3");
+		zalozGeoget(d);
+		geogetKes(d, "GC0002", "Unknown Cache", 0, 0);
+		geogetKes(d, "GC0003", "Unknown Cache", 0, 0);
+		dotkniSe(d);
+		gpx("c.gpx", kes("GC0100", "c", null));
+		vypnute.add(b);
+		vypnute.add(d);
+		nacti("b.db3 a d.db3 vypnuté");
+		vypnute.clear();
+		nacti("b.db3 a d.db3 zapnuté");
+		porovnej("rozpusteni-kvuli-dvema-zdrojum");
+	}
+
+	/** Každý vzor patří k testu a každý test, který porovnává, má vzor; osiřelý vzor po přejmenování nebo smazání případu by jinak zůstal. */
+	@Test
+	public void vzoryOdpovidajiPripadum() throws Exception {
+		final SortedSet<String> pripady = new TreeSet<>();
+		for (final java.lang.reflect.Method m : OtiskNacteniTest.class.getDeclaredMethods()) {
+			if (m.isAnnotationPresent(Test.class) && !m.getName().equals("vzoryOdpovidajiPripadum")) {
+				pripady.add(pripad(m.getName()));
+			}
+		}
+		final SortedSet<String> vzory = new TreeSet<>();
+		for (final String jmeno : Objects.requireNonNull(new File("src/test/resources/nacteni").list())) {
+			vzory.add(jmeno.replaceFirst("\\.txt$", ""));
+		}
+		Assert.assertEquals(pripady, vzory);
+	}
+
+	/** Jméno vzoru podle jména testu: zakladniData → zakladni-data. */
+	private static String pripad(final String metoda) {
+		return metoda.replaceAll("([A-Z])", "-$1").toLowerCase(Locale.ROOT);
+	}
+
 	// ---------- načtení a otisk ----------
+
+	/** Načte, ale otisk nezapíše; kešoidy, které se jen převezmou, se tak poprvé zobrazí až v dalším načtení. */
+	private void nactiBezOtisku(final String popis) throws Exception {
+		nacitac.setRootDirs(true, slozka(gpx), slozka(geoget), slozka(gsak), slozka(opensak), Collections.<File> emptySet());
+		final KesBag bag = nacitac.nacti(new CompletableFuture<Void>(), genom);
+		if (bag != null) {
+			zobrazene = bag;
+		}
+		otisk.preskoc(popis, bag);
+	}
+
 
 	private void nacti(final String popis) throws Exception {
 		nacitac.setRootDirs(true, slozka(gpx), slozka(geoget), slozka(gsak), slozka(opensak), Collections.<File> emptySet());
-		// Jako v programu běží načtení s nezrušenou úlohou; NacitacImageMetadata bez ní fotky nenačte.
+		// Jako v programu běží načtení s nezrušenou úlohou. S null (jako v ostatních testech MultiNacitac) NacitacImageMetadata fotky nenačte, spadne na NPE
+		// u future.isCancelled() (NacitacImageMetadata.java:30) a chybu jen zaznamená.
 		final KesBag bag = nacitac.nacti(new CompletableFuture<Void>(), genom);
 		if (bag != null) {
 			zobrazene = bag;
@@ -417,6 +512,7 @@ public class OtiskNacteniTest {
 	}
 
 	private void porovnej(final String pripad) throws IOException {
+		Assert.assertEquals("vzor se jmenuje podle testu", pripad(test.getMethodName()), pripad);
 		OtiskNacteni.porovnej(pripad, otisk.text());
 	}
 
@@ -521,6 +617,10 @@ public class OtiskNacteniTest {
 				+ " VALUES (?, 50.1 + (SELECT count(*) FROM geocache) / 100.0, 14.4, ?, ?, ?, 'Regular', '2', '3', ?, 20200101, ?, 'Czech Republic', 'Praha', '1')", kod, nazev,
 				db.getName(), typ, stav, nalezeno);
 		sql(db, "INSERT INTO geolist (id, shortdesc, hint) VALUES (?, 'popis', ?)", kod, "hint " + kod);
+		// Nadmořská výška je tag kategorie Elevation, keš ji čte až při zobrazení.
+		sql(db, "INSERT OR IGNORE INTO geotagcategory (key, value) VALUES (1, 'Elevation')");
+		sql(db, "INSERT INTO geotagvalue (value) VALUES (CAST(300 + (SELECT count(*) FROM geocache) AS TEXT))");
+		sql(db, "INSERT INTO geotag (id, ptrkat, ptrvalue) VALUES (?, 1, (SELECT max(key) FROM geotagvalue))", kod);
 	}
 
 	private static void geogetWpt(final File db, final String kodKese, final String prefix, final String typ, final String nazev) throws SQLException {
@@ -570,7 +670,7 @@ public class OtiskNacteniTest {
 			}
 			return null;
 		}));
-		zamceno.await();
+		Assert.assertTrue("databáze se nezamkla", zamceno.await(30, TimeUnit.SECONDS));
 	}
 
 	/** Uvolní všechny zámky a počká, až jsou uvolněné; vrátí databáze, které byly zamčené. */

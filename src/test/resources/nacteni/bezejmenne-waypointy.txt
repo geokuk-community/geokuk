@@ -7,12 +7,12 @@ rozpuštěné skupiny: 0
 gpx/a.gpx 2/2
 gpx/b.gpx 2/2
 --- kešoidy (3)
-SimpleWaypoint „Geokuk1“ | název=„v b“ | vztah=NORMAL | url=null
-  „Geokuk1“ | sym=„Waypoint“ | 50.400000 14.400000 | výška=0 | OTHER | název=„v b“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
-SimpleWaypoint „Geokuk2“ | název=„první“ | vztah=NORMAL | url=null
-  „Geokuk2“ | sym=„Waypoint“ | 50.300000 14.300000 | výška=0 | OTHER | název=„první“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
-SimpleWaypoint „JMENO“ | název=„?“ | vztah=NORMAL | url=null
-  „JMENO“ | sym=„Waypoint“ | 50.410000 14.410000 | výška=0 | OTHER | název=„?“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+SimpleWaypoint „Geokuk1“ | název=„v b“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „Geokuk1“ | sym=„Waypoint“ | 50.400000 14.400000 | výška=0 | OTHER | název=„v b“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
+SimpleWaypoint „Geokuk2“ | název=„první“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „Geokuk2“ | sym=„Waypoint“ | 50.300000 14.300000 | výška=0 | OTHER | název=„první“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
+SimpleWaypoint „JMENO“ | název=„?“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „JMENO“ | sym=„Waypoint“ | 50.410000 14.410000 | výška=0 | OTHER | název=„?“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
 --- pořadí waypointů v bagu
 „Geokuk1“
 „JMENO“
@@ -27,8 +27,8 @@ rozpuštěné skupiny: 0
 gpx/a.gpx 2/2
 gpx/b.gpx 0/0 nenačtený
 --- kešoidy (1)
-SimpleWaypoint „Geokuk1“ | název=„první“ | vztah=NORMAL | url=null
-  „Geokuk1“ | sym=„Waypoint“ | 50.300000 14.300000 | výška=0 | OTHER | název=„první“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+SimpleWaypoint „Geokuk1“ | název=„první“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „Geokuk1“ | sym=„Waypoint“ | 50.300000 14.300000 | výška=0 | OTHER | název=„první“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
 --- pořadí waypointů v bagu
 „Geokuk1“
 

@@ -7,8 +7,8 @@ rozpuštěné skupiny: 0
 gpx/vylet-a/IMG_0001.jpg 1/0
 gpx/vylet-b/IMG_0001.jpg 1/1
 --- kešoidy (1)
-Photo „gpx/vylet-b/IMG_0001.jpg“ | název=„EXIF coordinates“ | vztah=NORMAL | url=null
-  „IMG_0001.jpg“ | sym=„Photo“ | 49.182140 17.346658 | výška=0 | OTHER | název=„EXIF coordinates“ | ručně=ne | PhotoPlugin | hlavní=ano | Photo:sym pic:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Photo „gpx/vylet-b/IMG_0001.jpg“ | název=„EXIF coordinates“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „IMG_0001.jpg“ | sym=„Photo“ | 49.182140 17.346658 | výška=0 | OTHER | název=„EXIF coordinates“ | ručně=ne | PhotoPlugin | hlavní=ano | Photo:sym pic:druh
 --- pořadí waypointů v bagu
 „IMG_0001.jpg“
 

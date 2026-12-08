@@ -1,0 +1,51 @@
+=== Načtení 1: b.db3 a d.db3 vypnuté
+výsledek: nový bag
+přečtené zdroje: [geoget/a.db3, gpx/c.gpx]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+geoget/a.db3 3/3
+geoget/b.db3 0/0 nenačtený
+geoget/d.db3 0/0 nenačtený
+gpx/c.gpx 1/1
+--- kešoidy (4)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=NORMAL | stav=ACTIVE autor=„a.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„a.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL | stav=ACTIVE autor=„a.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0003“ | url=„http://coord.info/GC0003“
+  „GC0003“ | sym=„Traditional Cache“ | 50.120000 14.400000 | výška=303 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL | stav=ACTIVE autor=„c“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0100“
+„GC0001“
+„GC0002“
+„GC0003“
+
+=== Načtení 2: b.db3 a d.db3 zapnuté
+výsledek: nový bag
+přečtené zdroje: [geoget/a.db3, geoget/b.db3, geoget/d.db3]
+počet čtení: 3
+rozpuštěné skupiny: 1
+  Znovu se čte skupina 1 zdrojů (3 wpt), překryv: GeoGet 1 klíčů, GeoGet 2 klíčů, zjištěno předem
+--- zdroje (celkem/braných)
+geoget/a.db3 3/0
+geoget/b.db3 1/1
+geoget/d.db3 2/2
+gpx/c.gpx 1/1
+--- kešoidy (4)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=NORMAL | stav=ACTIVE autor=„b.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Multi-cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Multi-cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„d.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Unknown Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Unknown Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL | stav=ACTIVE autor=„d.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=null | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0003“ | url=„http://coord.info/GC0003“
+  „GC0003“ | sym=„Unknown Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Unknown Cache:sym dif20:dif gc:druh regul:velikost ter30:ter
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL | stav=ACTIVE autor=„c“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0100“
+„GC0002“
+„GC0003“
+„GC0001“
+

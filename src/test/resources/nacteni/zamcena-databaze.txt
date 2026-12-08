@@ -8,15 +8,15 @@ geoget/novy.db3 3/3
 gpx/a-stary.gpx 2/1
 gpx/c-jiny.gpx 1/1
 --- kešoidy (4)
-Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
-  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
-  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni ~~:cesty ~~:mouse ~~:mysterstav ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„stary“ založeno=null | hint=„nápověda“ | url=null
-  „GC0003“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
-Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jiny“ založeno=null | hint=„nápověda“ | url=null
-  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL | stav=ACTIVE autor=„stary“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0003“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL | stav=ACTIVE autor=„jiny“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
 --- pořadí waypointů v bagu
 „GC0009“
 „GC0001“
@@ -34,15 +34,15 @@ geoget/novy.db3 3/3
 gpx/a-stary.gpx 2/1
 gpx/c-jiny.gpx 1/1
 --- kešoidy (4)
-Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
-  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
-  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni ~~:cesty ~~:mouse ~~:mysterstav ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„stary“ založeno=null | hint=„nápověda“ | url=null
-  „GC0003“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
-Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jiny“ založeno=null | hint=„nápověda“ | url=null
-  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL | stav=ACTIVE autor=„stary“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0003“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL | stav=ACTIVE autor=„jiny“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
 --- pořadí waypointů v bagu
 „GC0009“
 „GC0001“
@@ -60,20 +60,43 @@ geoget/novy.db3 3/3
 gpx/a-stary.gpx 0/0 nenačtený
 gpx/c-jiny.gpx 1/1
 --- kešoidy (3)
-Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
-  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
-  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni ~~:cesty ~~:mouse ~~:mysterstav ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jiny“ založeno=null | hint=„nápověda“ | url=null
-  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL | stav=ACTIVE autor=„jiny“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
 --- pořadí waypointů v bagu
 „GC0009“
 „GC0001“
 „GC0002“
 „PK0002“
 
-=== Načtení 4: databáze odemčená, vše zapnuté
+=== Načtení 4: databáze pořád zamčená, nic jiného se nezměnilo
+výsledek: null, zobrazené zůstává
+přečtené zdroje: [geoget/novy.db3]
+počet čtení: 1
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+geoget/novy.db3 3/3
+gpx/a-stary.gpx 0/0 nenačtený
+gpx/c-jiny.gpx 1/1
+--- kešoidy (3)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„2021-03-04“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL | stav=ACTIVE autor=„jiny“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0009“
+„GC0001“
+„GC0002“
+„PK0002“
+
+=== Načtení 5: databáze odemčená, vše zapnuté
 výsledek: nový bag
 přečtené zdroje: [geoget/novy.db3, gpx/a-stary.gpx]
 počet čtení: 2
@@ -83,15 +106,15 @@ geoget/novy.db3 3/3
 gpx/a-stary.gpx 2/1
 gpx/c-jiny.gpx 1/1
 --- kešoidy (4)
-Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND nalezeno=„2015-06-07“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
-  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
-  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni ~~:cesty ~~:mouse ~~:mysterstav ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
-Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„stary“ založeno=null | hint=„nápověda“ | url=null
-  „GC0003“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
-Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jiny“ založeno=null | hint=„nápověda“ | url=null
-  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„2015-06-07“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0001“ | url=„http://coord.info/GC0001“
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=301 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=FOUND | stav=ACTIVE autor=„novy.db3“ založeno=„2020-01-01T00:00:00.000“ | nalezeno=„20200505“ | obtížnost=TWO terén=THREE velikost=REGULAR | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC0002“ | url=„http://coord.info/GC0002“
+  „GC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=302 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter
+  „PK0002“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif fnd:vztah gc:druh regul:velikost ter30:ter v:postaveni
+Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL | stav=ACTIVE autor=„stary“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0003“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0003“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL | stav=ACTIVE autor=„jiny“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0009“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0009“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
 --- pořadí waypointů v bagu
 „GC0009“
 „GC0001“
