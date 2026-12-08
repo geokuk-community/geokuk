@@ -94,6 +94,7 @@ public class MerRozpad {
 				case GsakWpt w -> n[1]++;
 				case OpensakKes k -> {}
 				case OpensakWpt w -> n[1]++;
+				case Fotka f -> {}
 				}
 			}
 		};

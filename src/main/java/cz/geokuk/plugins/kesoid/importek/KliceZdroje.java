@@ -131,6 +131,7 @@ final class KliceZdroje {
 			case GsakWpt w -> obsah(w);
 			case OpensakKes k -> obsah(k);
 			case OpensakWpt w -> obsah(w);
+			case Fotka f -> obsah(f);
 			}
 		}
 
@@ -194,6 +195,11 @@ final class KliceZdroje {
 			h = bod.jmenoVygenerovane() ? hash(h, ZNACKA_BEZ_JMENA) : hash(h, bod.jmeno());
 			h = hash(h, bod.wgs() == null ? 0 : Double.doubleToLongBits(bod.wgs().lat));
 			return hash(h, bod.wgs() == null ? 0 : Double.doubleToLongBits(bod.wgs().lon));
+		}
+
+		/** Název a výška fotky jsou pevné. */
+		private void obsah(final Fotka f) {
+			obsah = hash(bod(obsah, f.bod()), f.cesta());
 		}
 
 		/** Odvozené údaje bodu (název, výška, nález) a dotahovač do otisku nejdou, jdou údaje, ze kterých vznikly. */

@@ -299,6 +299,9 @@
   přídavné waypointy se už nepřipojí ke keši GC se stejnou koncovkou kódu,
   jsou to obecné waypointy s typem a ikonou podle typu v OpenSAKu, nalezené
   i nenalezené stejně.
+- Fotky se stejným jménem souboru v různých složkách nebo zipech se načtou
+  všechny, dřív se ukázala jen jedna. Waypoint fotky se dál jmenuje podle
+  souboru.
 - Cesta se načte z GPX i tehdy, když soubor obsahuje waypointy nebo jména
   bodů trasy, kterým GeoKuk nerozumí. Dřív takový soubor načtení cesty shodil.
 - Zvýrazňovací kruhy (F8) a Kruhy v metrech (Alt+F8) zůstanou zapnuté i po

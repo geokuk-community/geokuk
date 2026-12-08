@@ -13,6 +13,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.io.Files;
 
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -47,26 +48,11 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		}
 		final GeoLocation exifLocation = gpsDirectory.getGeoLocation();
 		if (exifLocation != null) {
-			final GpxWpt gpxWpt = new GpxWpt();
-			gpxWpt.wgs = new Wgs(exifLocation.getLatitude(), exifLocation.getLongitude());
-			gpxWpt.name = jmenoSouboru(name, File.separatorChar);
-			gpxWpt.link.href = name;
-			gpxWpt.desc = "EXIF coordinates";
-			gpxWpt.type = "pic";
-			gpxWpt.sym = "Photo";
-			doplnZdrojAJmeno(gpxWpt, builder);
-			builder.pridej(gpxWpt);
+			final Wgs wgs = new Wgs(exifLocation.getLatitude(), exifLocation.getLongitude());
+			builder.pridej(new Fotka(bod(builder, name, wgs, Fotka.NAZEV, Vyska.NEUVEDENA, null), name));
 		} else {
 			log.info("Image {} has GPS metadata, but no lat/lon information.", name);
 		}
-	}
-
-	/**
-	 * Jméno souboru bez cesty: část za posledním oddělovačem {@code oddelovac} nebo „/“. Fotka v zipu má cestu jako
-	 * {@code C:\data\fotky.zip/DSC05432.jpg}, jméno pak vyjde stejně na všech systémech.
-	 */
-	static String jmenoSouboru(final String cesta, final char oddelovac) {
-		return cesta.substring(Math.max(cesta.lastIndexOf('/'), cesta.lastIndexOf(oddelovac)) + 1);
 	}
 
 	@Override

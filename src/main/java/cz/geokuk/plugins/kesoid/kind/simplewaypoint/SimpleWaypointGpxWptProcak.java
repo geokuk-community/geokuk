@@ -26,6 +26,7 @@ public class SimpleWaypointGpxWptProcak implements ZaznamProcak {
 		case GsakWpt w -> obecny(w.bod(), null, w.typ() == null ? DEFAULT_SYM : w.typ(), Map.of());
 		case OpensakKes k -> obecny(k.bod(), k.url(), symTypu(k.typ()), Map.of());
 		case OpensakWpt w -> obecny(w.bod(), null, w.typ() == null ? DEFAULT_SYM : w.typ(), Map.of());
+		case Fotka f -> zFotky(f);
 		};
 	}
 
@@ -41,6 +42,18 @@ public class SimpleWaypointGpxWptProcak implements ZaznamProcak {
 		builder.kesoid(simpleWaypoint, SimpleWaypointPlugin.SIMPLEWAYPOINT, bod)
 				.sym(sym)
 				.uzivatelskeTagy(tagy)
+				.hotovo();
+		return EProcakResult.DONE;
+	}
+
+	/** Fotku bere procák fotek; sem dojde, jen když plugin fotek chybí. Jméno waypointu je jméno souboru jako u fotky. */
+	private EProcakResult zFotky(final Fotka fotka) {
+		final SimpleWaypoint simpleWaypoint = new SimpleWaypoint();
+		simpleWaypoint.setIdentifier(fotka.cesta());
+		simpleWaypoint.setUrl(fotka.cesta());
+		builder.kesoid(simpleWaypoint, SimpleWaypointPlugin.SIMPLEWAYPOINT, fotka.bod())
+				.jmeno(fotka.jmenoSouboru())
+				.sym(DEFAULT_SYM)
 				.hotovo();
 		return EProcakResult.DONE;
 	}
