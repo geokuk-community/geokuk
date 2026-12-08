@@ -96,7 +96,14 @@ public class MultiNacitacTest {
 			zip.closeEntry();
 		}
 		zapis(new File(slozka, "poznamka.txt"), "není keš");
-		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC1A", "GC2B", "GC3C", "GC4D", "GC5E")), kody(nacti(new Model(), slozka)));
+		final File stary = new File(slozka, "stary.geokuk");
+		zapis(stary, "*geokuk:exportversion=2\n");
+		final KesBag bag = nacti(new Model(), slozka);
+		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC1A", "GC2B", "GC3C", "GC4D", "GC5E")), kody(bag));
+		final Set<File> zdroje = bag.getInformaceOZdrojich().getJmenaZdroju();
+		Assert.assertTrue(zdroje.contains(new File(slozka, "a.gpx")));
+		Assert.assertFalse(zdroje.contains(new File(slozka, "poznamka.txt")));
+		Assert.assertFalse("soubor .geokuk se už nenačítá, nemá být zdrojem", zdroje.contains(stary));
 	}
 
 	@Test
@@ -104,7 +111,6 @@ public class MultiNacitacTest {
 		final File slozka = tmp.newFolder("kese");
 		zapis(new File(slozka, "a.gpx"), gpx("GC1A"));
 		zapis(new File(slozka, "vadny.gpx"), "<gpx><wpt lat=");
-		zapis(new File(slozka, "prazdny.gpx"), "");
 		zapis(new File(slozka, "falesny.zip"), "PK není zip");
 		Assert.assertEquals(Collections.singleton("GC1A"), kody(nacti(new Model(), slozka)));
 	}

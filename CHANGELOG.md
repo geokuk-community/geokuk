@@ -274,10 +274,9 @@
 - Nastavení se při ukončení nebo restartu uloží spolehlivě.
 - V detailu keše jsou datum nálezu a kód keše dobře čitelné, ikona vlastní keše
   má výraznější obrys.
-- Přepsaný soubor s kešemi (GPX, zip, .geokuk) ve složce dat se načte znovu,
+- Přepsaný soubor s kešemi (GPX, zip) ve složce dat se načte znovu,
   i když v ní nepřibyl ani neubyl žádný soubor.
-- Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16;
-  export GeoKuku (.geokuk) ve starším kódování Windows se načte s diakritikou.
+- Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16.
 - Poškozený soubor vylety.txt nepřepíše uložené výlety.
 - Zip s kešemi, který má jména souborů ve starším kódování Windows, se načte.
 - OpenSAK: datum nálezu se čte jen z textového sloupce se známým zápisem.
