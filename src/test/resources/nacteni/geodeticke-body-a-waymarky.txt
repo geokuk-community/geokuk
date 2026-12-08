@@ -1,0 +1,143 @@
+=== Načtení 1: vše
+výsledek: nový bag
+přečtené zdroje: [gpx/cgp.gpx, gpx/jine.gpx, gpx/wm.gpx]
+počet čtení: 3
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/cgp.gpx 4/4
+gpx/jine.gpx 1/1
+gpx/wm.gpx 3/3
+--- kešoidy (6)
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56 Horní“ | vztah=NORMAL | url=„http://waymarking.com/WM1234“
+  „1234-56.1“ | sym=„TrB (ETRS)“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56 Horní“ | ručně=ne | CgpPlugin | hlavní=ano | TrB (ETRS):sym gb:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+  „1234-56.2“ | sym=„TrB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.2“ | ručně=ne | CgpPlugin | hlavní=ne | TrB-p:sym gb:druh v:postaveni ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1“ | vztah=NOT | url=null
+  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+CzechGeodeticPoint „7777-77.2“ | název=„Bod 7777-77.2“ | vztah=NOT | url=null
+  „7777-77.2“ | sym=„ZhB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 7777-77.2“ | ručně=ne | CgpPlugin | hlavní=ano | ZhB-p:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jine“ založeno=null | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Waymark „WM5555“ | název=„Bod 5555-55 Nikde“ | vztah=NORMAL | url=„http://waymarking.com/WM5555“
+  „WM5555“ | sym=„Czech Geodetic Points“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 5555-55 Nikde“ | ručně=ne | WaymarkPlugin | hlavní=ano | Czech Geodetic Points:sym wm:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Waymark „WM7777“ | název=„Rozhledna“ | vztah=NORMAL | url=„http://waymarking.com/WM7777“
+  „WM7777“ | sym=„Lookout Towers“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+--- pořadí waypointů v bagu
+„GC0100“
+„WM7777“
+„1234-56.1“
+„1234-56.1“
+„WM5555“
+„1234-56.2“
+„7777-77.2“
+
+=== Načtení 2: změněný soubor s waymarky
+výsledek: nový bag
+přečtené zdroje: [gpx/cgp.gpx, gpx/wm.gpx]
+počet čtení: 4
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/cgp.gpx 4/4
+gpx/jine.gpx 1/1
+gpx/wm.gpx 2/2
+--- kešoidy (5)
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56 Dolní“ | vztah=NORMAL | url=„http://waymarking.com/WM1234“
+  „1234-56.1“ | sym=„TrB (ETRS)“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56 Dolní“ | ručně=ne | CgpPlugin | hlavní=ano | TrB (ETRS):sym gb:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+  „1234-56.2“ | sym=„TrB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.2“ | ručně=ne | CgpPlugin | hlavní=ne | TrB-p:sym gb:druh v:postaveni ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1“ | vztah=NOT | url=null
+  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+CzechGeodeticPoint „7777-77.2“ | název=„Bod 7777-77.2“ | vztah=NOT | url=null
+  „7777-77.2“ | sym=„ZhB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 7777-77.2“ | ručně=ne | CgpPlugin | hlavní=ano | ZhB-p:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jine“ založeno=null | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Waymark „WM7777“ | název=„Rozhledna“ | vztah=NORMAL | url=„http://waymarking.com/WM7777“
+  „WM7777“ | sym=„Lookout Towers“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+--- pořadí waypointů v bagu
+„WM7777“
+„GC0100“
+„1234-56.1“
+„1234-56.1“
+„1234-56.2“
+„7777-77.2“
+
+=== Načtení 3: waymarky vypnuté
+výsledek: nový bag
+přečtené zdroje: [gpx/cgp.gpx]
+počet čtení: 1
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/cgp.gpx 4/4
+gpx/jine.gpx 1/1
+gpx/wm.gpx 0/0 nenačtený
+--- kešoidy (4)
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1 (ETRS)“ | vztah=NOT | url=null
+  „1234-56.1“ | sym=„TrB (ETRS)“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1 (ETRS)“ | ručně=ne | CgpPlugin | hlavní=ano | TrB (ETRS):sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+  „1234-56.2“ | sym=„TrB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.2“ | ručně=ne | CgpPlugin | hlavní=ne | TrB-p:sym gb:druh not:vztah v:postaveni ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1“ | vztah=NOT | url=null
+  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+CzechGeodeticPoint „7777-77.2“ | název=„Bod 7777-77.2“ | vztah=NOT | url=null
+  „7777-77.2“ | sym=„ZhB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 7777-77.2“ | ručně=ne | CgpPlugin | hlavní=ano | ZhB-p:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jine“ založeno=null | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+--- pořadí waypointů v bagu
+„GC0100“
+„1234-56.1“
+„1234-56.1“
+„1234-56.2“
+„7777-77.2“
+
+=== Načtení 4: waymarky zapnuté
+výsledek: nový bag
+přečtené zdroje: [gpx/cgp.gpx, gpx/wm.gpx]
+počet čtení: 2
+rozpuštěné skupiny: 1
+  Znovu se čte skupina 1 zdrojů (4 wpt), překryv: GPX 1 klíčů, zjištěno předem
+--- zdroje (celkem/braných)
+gpx/cgp.gpx 4/4
+gpx/jine.gpx 1/1
+gpx/wm.gpx 2/2
+--- kešoidy (5)
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56 Dolní“ | vztah=NORMAL | url=„http://waymarking.com/WM1234“
+  „1234-56.1“ | sym=„TrB (ETRS)“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56 Dolní“ | ručně=ne | CgpPlugin | hlavní=ano | TrB (ETRS):sym gb:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+  „1234-56.2“ | sym=„TrB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.2“ | ručně=ne | CgpPlugin | hlavní=ne | TrB-p:sym gb:druh v:postaveni ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1“ | vztah=NOT | url=null
+  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+CzechGeodeticPoint „7777-77.2“ | název=„Bod 7777-77.2“ | vztah=NOT | url=null
+  „7777-77.2“ | sym=„ZhB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 7777-77.2“ | ručně=ne | CgpPlugin | hlavní=ano | ZhB-p:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL stav=ACTIVE autor=„jine“ založeno=null | hint=„nápověda“ | url=null
+  „GC0100“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0100“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter ~~:cesty ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+Waymark „WM7777“ | název=„Rozhledna“ | vztah=NORMAL | url=„http://waymarking.com/WM7777“
+  „WM7777“ | sym=„Lookout Towers“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+--- pořadí waypointů v bagu
+„WM7777“
+„GC0100“
+„1234-56.1“
+„1234-56.1“
+„1234-56.2“
+„7777-77.2“
+
+=== Načtení 5: vypnutý nesouvisející soubor
+výsledek: nový bag
+přečtené zdroje: []
+počet čtení: 0
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/cgp.gpx 4/4
+gpx/jine.gpx 0/0 nenačtený
+gpx/wm.gpx 2/2
+--- kešoidy (4)
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56 Dolní“ | vztah=NORMAL | url=„http://waymarking.com/WM1234“
+  „1234-56.1“ | sym=„TrB (ETRS)“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56 Dolní“ | ručně=ne | CgpPlugin | hlavní=ano | TrB (ETRS):sym gb:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+  „1234-56.2“ | sym=„TrB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.2“ | ručně=ne | CgpPlugin | hlavní=ne | TrB-p:sym gb:druh v:postaveni ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1“ | vztah=NOT | url=null
+  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+CzechGeodeticPoint „7777-77.2“ | název=„Bod 7777-77.2“ | vztah=NOT | url=null
+  „7777-77.2“ | sym=„ZhB-p“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 7777-77.2“ | ručně=ne | CgpPlugin | hlavní=ano | ZhB-p:sym gb:druh not:vztah ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+Waymark „WM7777“ | název=„Rozhledna“ | vztah=NORMAL | url=„http://waymarking.com/WM7777“
+  „WM7777“ | sym=„Lookout Towers“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+--- pořadí waypointů v bagu
+„WM7777“
+„1234-56.1“
+„1234-56.1“
+„1234-56.2“
+„7777-77.2“
+

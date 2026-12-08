@@ -1,0 +1,21 @@
+=== Načtení 1: vše
+výsledek: nový bag
+přečtené zdroje: [opensak/kese.db]
+počet čtení: 1
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+opensak/kese.db 4/4
+--- kešoidy (3)
+Kes „GC1006“ | název=„Keš GC1006“ | vztah=FOUND nalezeno=„2018-08-08“ | obtížnost=UNKNOWN terén=UNKNOWN velikost=UNKNOWN stav=ACTIVE autor=„“ založeno=null | hint=„“ | url=„http://coord.info/GC1006“
+  „GC1006“ | sym=„Multi-cache“ | 50.060000 14.060000 | výška=0 | FIRST | název=„Keš GC1006“ | ručně=ne | KesPlugin | hlavní=ano | Multi-cache:sym fnd:vztah gc:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+  „S11006“ | sym=„Stages of a Multicache“ | 50.061000 14.061000 | výška=0 | KESWPT | název=„Stage“ | ručně=ano | KesPlugin | hlavní=ne | Stages of a Multicache:sym fnd:vztah gc:druh v:postaveni ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:zdroj
+SimpleWaypoint „OC1004“ | název=„Keš OC1004 by null (null / null)“ | vztah=NORMAL | url=„http://coord.info/OC1004“
+  „OC1004“ | sym=„Geocache“ | 50.040000 14.040000 | výška=0 | OTHER | název=„Keš OC1004 by null (null / null)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Geocache:sym wp:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+SimpleWaypoint „PK1004“ | název=„Parkoviště“ | vztah=NORMAL | url=null
+  „PK1004“ | sym=„Parking Area“ | 50.041000 14.041000 | výška=0 | OTHER | název=„Parkoviště“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh ~~:cesty ~~:dif ~~:mouse ~~:mysterstav ~~:postaveni ~~:stav ~~:ter ~~:velikost ~~:vybranost ~~:vylet ~~:vylustenost ~~:vztah ~~:zdroj
+--- pořadí waypointů v bagu
+„GC1006“
+„S11006“
+„OC1004“
+„PK1004“
+
