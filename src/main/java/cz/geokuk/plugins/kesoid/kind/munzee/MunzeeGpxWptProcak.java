@@ -1,9 +1,9 @@
 package cz.geokuk.plugins.kesoid.kind.munzee;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
-import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 
@@ -16,14 +16,13 @@ public class MunzeeGpxWptProcak implements GpxWptProcak {
 	private static final String GEOCACHE_FOUND = "Geocache Found";
 
 	private final GpxToWptContext ctx;
-	private final GpxToWptBuilder builder;
+	private final KesoidyBuilder builder;
 
 
 	@Override
 	public EProcakResult process(final GpxWpt gpxwpt) {
 		if (isMunzee(gpxwpt)) {
-			final Munzee munzee = createMunzee(gpxwpt);
-			ctx.expose(munzee.getMainWpt());
+			createMunzee(gpxwpt);
 			return EProcakResult.DONE;
 		} else {
 			return EProcakResult.NEVER;
@@ -37,7 +36,7 @@ public class MunzeeGpxWptProcak implements GpxWptProcak {
 
 
 
-	private Munzee createMunzee(final GpxWpt gpxwpt) {
+	private void createMunzee(final GpxWpt gpxwpt) {
 		final Munzee mz = new Munzee();
 		mz.setIdentifier(gpxwpt.name);
 		if (ctx.getGccomNick().name.equals(gpxwpt.groundspeak.placedBy)) {
@@ -51,17 +50,12 @@ public class MunzeeGpxWptProcak implements GpxWptProcak {
 		mz.setAuthor(gpxwpt.groundspeak.placedBy);
 		mz.setHidden(gpxwpt.time);
 
-		final Wpt wpt = builder.createWpt(gpxwpt, MunzeePlugin.MUNZEE);
-		wpt.setNazev(gpxwpt.groundspeak.name);
-		if (gpxwpt.name.startsWith(MZ)) {
-			wpt.setSym("MZ " + odstranNadbytecneMezery(gpxwpt.groundspeak.type));
-		} else {
-			wpt.setSym(odstranNadbytecneMezery(gpxwpt.groundspeak.type));
-		}
-
-		mz.addWpt(wpt);
-		mz.setUserDefinedAlelas(ctx.definujUzivatslskeAlely(gpxwpt));
-		return mz;
+		final String sym = odstranNadbytecneMezery(gpxwpt.groundspeak.type);
+		builder.kesoid(mz, MunzeePlugin.MUNZEE, gpxwpt.bod())
+				.nazev(gpxwpt.groundspeak.name)
+				.sym(gpxwpt.name.startsWith(MZ) ? "MZ " + sym : sym)
+				.uzivatelskeTagy(gpxwpt.gpxg.userTags)
+				.hotovo();
 	}
 
 

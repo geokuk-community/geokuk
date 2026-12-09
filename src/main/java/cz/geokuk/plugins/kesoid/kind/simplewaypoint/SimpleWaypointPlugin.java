@@ -8,6 +8,7 @@ import cz.geokuk.plugins.kesoid.Kepodr;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 
 public class SimpleWaypointPlugin implements KesoidPlugin {
@@ -15,7 +16,7 @@ public class SimpleWaypointPlugin implements KesoidPlugin {
 	public static final Kepodr SIMPLEWAYPOINT = Kepodr.of("simplewaypoint");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final GpxToWptBuilder builder) {
+	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		// to je ten interní, nějaký být musí a nesmí škodit, nezpracováváme a už pak nechceme.
 		// Pravé naplnění se dělá jako sink z toho co zbude.
 		return new GpxWptProcak() {

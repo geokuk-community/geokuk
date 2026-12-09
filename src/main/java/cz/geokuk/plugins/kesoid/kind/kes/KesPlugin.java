@@ -4,10 +4,14 @@ import java.util.Set;
 
 import com.google.common.collect.ImmutableSet;
 
+import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Kepodr;
+import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.genetika.IndexMap;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 
 public class KesPlugin implements KesoidPlugin {
 
@@ -20,8 +24,22 @@ public class KesPlugin implements KesoidPlugin {
 		map.put(KESADWPT, new KesAddWptPopiskyDef().doInit());
 	}
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final GpxToWptBuilder builder) {
+	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new KesGpxWptProcak(ctx, builder);
+	}
+
+	/** Nenalezená keš se stane nalezenou s datem prohrané kopie, u nalezené zůstane starší datum, vlastní se nemění. */
+	@Override
+	public void prijmiNalezDuplicity(final Kesoid kesoid, final Nalez nalez) {
+		if (!(kesoid instanceof final Kes kes)) {
+			return;
+		}
+		if (kes.getVztah() == EKesVztah.NORMAL) {
+			kes.setVztahx(EKesVztah.FOUND);
+			kes.setFoundTime(nalez.zapis().isEmpty() ? null : nalez.zapis());
+		} else if (kes.getVztah() == EKesVztah.FOUND) {
+			kes.setFoundTime(Nalez.starsiDatum(kes.getFountTime(), nalez.zapis()));
+		}
 	}
 
 	@Override

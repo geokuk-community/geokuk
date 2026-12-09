@@ -211,7 +211,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Stav** | Aktivní, deaktivovaná, archivovaná. | `EKesStatus` |
 | **Hodnocení, BestOf, favority, známka** | Hodnocení z geocaching.cz a geocaching.com, přichází přes GeoGet. | `Kes`, `Gpxg` |
 | **Nick** | Přezdívka uživatele na geocaching.com, určuje vlastní keše. | `GccomNick` |
-| **Zdroj (zdroj keší)** | Soubor nebo databáze, odkud byly kešoidy načteny. Zobrazují se v tabulce zdrojů (stavový řádek, okno Přehled zdrojů) a dají se vypnout. Keš, která je ve více zdrojích, se zobrazí ze zdroje s nejnovějšími daty. | `InformaceOZdroji`, `KeFile`, `JTabulkaZdroju`, `InformaceoZdrojichAction` |
+| **Zdroj (zdroj keší)** | Soubor nebo databáze, odkud byly kešoidy načteny. Zobrazují se v tabulce zdrojů (stavový řádek, okno Přehled zdrojů) a dají se vypnout. Keš, která je ve více zdrojích, se zobrazí ze zdroje s nejnovějšími daty. | `InformaceOZdroji`, `KeFile`, `JTabulkaZdroju`, `InformaceoZdrojichAction`, při načítání `Zdroj` (`sestaveni`) |
 | **Typ zdroje** | GPX, GeoGet, GSAK, OpenSAK podle datové složky, ze které zdroj pochází. Typ jde celý zapnout a vypnout (Ctrl+1 až Ctrl+4, menu Kešoidy > Zdroje keší, přepínače ve stavovém řádku). | `TypZdroje`, `PrepniZdrojAction`, `JPrepinaceZdroju`, `ZkratkyZdroju` |
 | **Stav zdroje** | Čeká na načtení, načítá se, čeká na zápis (databázi drží jiný program), načteno, chyba čtení, vypnuto. | `StavZdroje`, `RegistrStavuZdroju`, `StavZdrojuEvent` |
 | **Kořen zdrojů** | Místo, odkud se zdroje skenují. Jsou čtyři: složka s GPX (rekurzivně: gpx, zip, jpg…), GeoGet (`*.db3`), GSAK (`sqlite.db3`), OpenSAK (`*.db`). | `Root`, `Root.Def`, `MultiNacitac` |
@@ -219,7 +219,14 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Načítat až po vybrání** | Volba zdrojů GeoGet, GSAK a OpenSAK: nová databáze se nenačte, dokud ji uživatel nezapne v tabulce zdrojů. | `FPref.NOVE_DATABAZE_HNED_value` v uzlech `GSAK_node`, `OPENSAK_node`, `GEOGET_node` |
 | **Detekce zdrojů** | Při prvním spuštění (složka zdroje v nastavení chybí) hledání datové složky GeoGetu, GSAKu a OpenSAKu v obvyklých umístěních a v jejich souborech nastavení; nalezený zdroj se zapne jen s poslední použitou databází a s volbou Načítat až po vybrání. | `DetekceZdroju`, `KesoidModel.detekujZdroje` |
 | **Načítač** | Importér jednoho formátu: GPX, DB GeoGetu, DB GSAKu, DB OpenSAKu, metadata fotek. | `Nacitac*`, `GeogetLoader`, `GsakDbLoader`, `OpensakDbLoader` |
-| **Procák** | Zpracovatel jednoho GPX waypointu do kešoidu. Procáky jednotlivých pluginů jsou řetězené. | `Procak`, `*GpxWptProcak`, `ProcakDispatcher` |
+| **Procák** | Část kešoidového pluginu, která v záznamu zdroje pozná svůj druh a volá sestavovač kešoidů. Procáky jsou řetězené podle pořadí pluginů, s koly pro záznamy, které zatím nejdou spárovat. Co nevezme žádný, skončí ve výlevce jako obecný waypoint. | `Procak`, `*GpxWptProcak`, `ProcakDispatcher` |
+| **Bod zdroje** | Údaje záznamu společné všem formátům: jméno (identita pro duplicity), souřadnice, název, výška, nález a zdroj. | `BodZdroje`, `Vyska`, `Nalez` |
+| **Rozpoznání duplicit** | Fáze mezi načítačem a procáky. Ze záznamů se stejným jménem bodu pustí dál jen první přečtený (z nejnovějšího zdroje), u ostatních si zapamatuje nález. | `RozpoznaniDuplicit` |
+| **Sestavovač kešoidů** | Z volání procáků vyrábí kešoidy a waypointy, vede jejich zdroje, přiloží nálezy duplicit a postaví bag. | `KesoidyBuilder`, `KesoidBuilder`, `WptBuilder`, `SestavovacKesoidu` |
+| **Výlevka** | Poslední procák řetězu. Co nevezme žádný druh, udělá z toho obecný waypoint. | `SimpleWaypointGpxWptProcak`, `KesoidPluginManager.sinkPlugin()` |
+| **Vazba zdrojů** | Klíč, podle kterého se zdroje při načítání ovlivňují (stejné jméno bez prefixu, waymark u geodetického bodu z jiného souboru). Zdroje se společným klíčem se čtou a převezmou spolu. | `KliceZdroje`, `KesoidyBuilder.vazba` |
+| **Skupina zdrojů** | Zdroje, které se navzájem ovlivňují. Když se žádný nezměnil, převezme se skupina z minulého načtení celá, i s hotovou částí bagu. | `SkupinyZdroju.Skupina`, `KesBag.Cast` |
+| **Otisk obsahu zdroje** | Hash všeho, co ze zdroje přišlo. Nezměněný zdroj si podle něj nechá dřívější čas dat. Ukládá se do nastavení (`casyDatZdroju`). | `KliceZdroje.otiskObsahu`, `CasyDatZdroju` |
 | **GeoGet rozšíření** | Data z `<gpxg:GeogetExtension>` a z databází GeoGetu a GSAKu: nalezení, flag ručního přidání, hodnocení, BestOf, favority, známka, výška, kraj, okres, uživatelské tagy `geokuk_*`. | `Gpxg` |
 | **Kepodr** (kešoid poddruh) | Ve skutečnosti **druh popisky**: určuje šablonu a dostupné zástupky popisku na mapě. Deklaruje ho plugin. Hodnoty `kes`, `kesadwpt`, `waymark`, `munzee`, `cgp`, `photo`, `simplewaypoint`. Popisky se kreslí jen u hlavních waypointů, takže `kesadwpt` se neuplatní a prakticky kepodr = druh kešoidu. | `Kepodr`, `KesoidPlugin.getKepodrs()`, `PopiskyPatterns` |
 | **Bag** | Množina všech načtených kešoidů s prostorovým indexem. | `KesBag` |
@@ -447,7 +454,8 @@ Cesty jsou relativní k `src/main/java/cz/geokuk`.
 | `start` | spouštěč přenosné verze (`Start`, `Cds`), balí se zvlášť do `start.jar` | nesmí používat žádné jiné třídy programu |
 | `plugins/kesoid` | kešoidy, waypointy, `KesBag`, filtr (`KesoidFilter`, `FilterDefinition`), vykreslení (`JKesoidySlide`, `Tecky`), krátké zprávy (`JToast`), stav vrstev kruhů | centrum aplikace |
 | `plugins/kesoid/kind/*` | **skutečné pluginy**: druhy kešoidů (`kes`, `waymark`, `munzee`, `cgp`, `photo`, `simplewaypoint`) | |
-| `plugins/kesoid/importek` | načítače (GPX, GeoGet, GSAK, OpenSAK, fotky), typy a stavy zdrojů | **`importek`**: `import` je v Javě klíčové slovo |
+| `plugins/kesoid/importek` | načítače (GPX, GeoGet, GSAK, OpenSAK, fotky), typy a stavy zdrojů, vstup načítání (`KesoidImportBuilder`), rozpoznání duplicit (`RozpoznaniDuplicit`), sestavovač kešoidů (`SestavovacKesoidu`) | **`importek`**: `import` je v Javě klíčové slovo |
+| `plugins/kesoid/sestaveni` | API sestavení kešoidů pro procáky: `KesoidyBuilder`, `BodZdroje`, `Zdroj`, `Vyska`, `Nalez` | |
 | `plugins/kesoid/genetika` | genom, geny, alely, genotyp | |
 | `plugins/kesoid/mapicon` | sady ikon, skla, sklivce, zvýraznění | |
 | `plugins/kesoid/mvc` | **odkladiště** (54 souborů, ve verzi 5.2.0 jich bylo 36): akce, události, dialogy, `KesoidModel`, nick, parametry GSAKu, přepínače a tabulka zdrojů, limity kreslení, sledování schránky | sem nic nového nepřidávat |
@@ -522,7 +530,7 @@ Na tato místa si dejte pozor. Při úpravách kódu nebo textů UI je dobré je
 13. **Offline.** Tři různé věci: online/offline režim (`OnofflineModel`, smí se na síť), offline mapa (podklad z map `.map`) a offliner (hromadné stažení kachlí online podkladu do cache).
 14. **Vrstva.** Slide mapového okna, vrstva tématu offline mapy (`VrstvyTematu`), vrstva stahovaná k offline mapě (trasy, vrstevnice, stínování; `KatalogovaVrstva`) a vrstva kruhů nad mapou (`VrstvaNadMapou`).
 15. **Zvýraznění.** Zvýrazňovací kruhy (`plugins/kesoidkruhy`), zvýraznění keše barevným čtvercem (`Zvyrazneni`), zvýraznění sektoru nebo políčka v plánovači (`VyberZvyrazneni`, `ZvyrazneniKese`) a obrys mapy ve správci (`ZvyrazneniMapyEvent`).
-16. **Zdroj.** Zdroj keší (soubor, databáze; `TypZdroje`), zdroje map v atribuci a v plánovači `ZdrojPravidel` a `ZdrojeNalezu`.
+16. **Zdroj.** Zdroj keší (soubor, databáze; `TypZdroje`, při načítání record `Zdroj` v `plugins/kesoid/sestaveni`), zdroje map v atribuci a v plánovači `ZdrojPravidel` a `ZdrojeNalezu`.
 17. **Střed.** Střed výřezu (`moustred`) × střed challenge (`Challenge.Stred`).
 18. **Téma.** Téma offline mapy (`TemaOfflineMapy`) × téma vzhledu Swingu (`core/lookandfeel`, menu Skin > Témata).
 19. **Kruhy v metrech × jednotkové kruhy.** UI říká „Kruhy v metrech“ (a položku jmenuje podle poloměru), kód `JednotkoveKruhy`.

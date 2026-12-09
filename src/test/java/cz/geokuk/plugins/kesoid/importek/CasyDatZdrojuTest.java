@@ -16,7 +16,9 @@ public class CasyDatZdrojuTest {
 
 	/** Pole, která do výsledku načtení nejdou, takže je otisk obsahu nesleduje. */
 	private static final Set<String> MIMO_OTISK = new HashSet<>(Arrays.asList(
-			"iInformaceOZdroji", // zdroj, ze kterého waypoint je, ne obsah
+			"zdroj", // zdroj, ze kterého waypoint je, ne obsah
+			"bod", // údaje bodu odvozené z ostatních polí
+			"jmenoVygenerovane", // nastaví se až po otisku, otisk má místo jména null
 			"hintZDatabaze")); // hint načítaný až při zobrazení
 
 	private static long otisk(final GpxWpt w) {

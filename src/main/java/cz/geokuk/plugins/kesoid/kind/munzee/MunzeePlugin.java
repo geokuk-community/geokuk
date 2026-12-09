@@ -4,17 +4,32 @@ import java.util.Set;
 
 import com.google.common.collect.ImmutableSet;
 
+import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Kepodr;
+import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 
 public class MunzeePlugin implements KesoidPlugin {
 
 	public static final Kepodr MUNZEE = Kepodr.of("munzee");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final GpxToWptBuilder builder) {
+	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new MunzeeGpxWptProcak(ctx, builder);
+	}
+
+	/** Munzee nalezená v kterémkoli zdroji je nalezená; datum nálezu munzee nevede. Vlastní se nemění. */
+	@Override
+	public void prijmiNalezDuplicity(final Kesoid kesoid, final Nalez nalez) {
+		if (!(kesoid instanceof final Munzee munzee)) {
+			return;
+		}
+		if (munzee.getVztah() == EKesVztah.NORMAL) {
+			munzee.setVztahx(EKesVztah.FOUND);
+		}
 	}
 
 	@Override
