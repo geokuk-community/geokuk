@@ -18,8 +18,7 @@ public class CasyDatZdrojuTest {
 	/** Pole, která do výsledku načtení nejdou, takže je otisk obsahu nesleduje. */
 	private static final Set<String> MIMO_OTISK = new HashSet<>(Arrays.asList(
 			"zdroj", // zdroj, ze kterého waypoint je, ne obsah
-			"bod", // údaje bodu odvozené z ostatních polí
-			"hintZDatabaze")); // hint načítaný až při zobrazení
+			"bod")); // údaje bodu odvozené z ostatních polí
 
 	private static long otisk(final GpxWpt w) {
 		final KliceZdroje.Sberac s = new KliceZdroje.Sberac();

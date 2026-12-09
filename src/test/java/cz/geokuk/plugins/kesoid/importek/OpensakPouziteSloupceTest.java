@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.RecordComponent;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.util.*;
@@ -11,6 +12,8 @@ import org.junit.Assert;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 
 
 /** Soubor opensak-pouzite-sloupce.txt, podle kterého týdenní kontrola hlídá schéma OpenSAKu, odpovídá tomu, co načítání skutečně čte. */
@@ -55,15 +58,23 @@ public class OpensakPouziteSloupceTest {
 		}
 	}
 
-	private static List<String> projekce(final Map<String, GpxWpt> nactene) {
+	/** Všechny složky záznamů přes {@link Class#getRecordComponents()}, aby nová složka nezůstala mimo kontrolu; dotahovač jen podle toho, zda něco vrátí. */
+	private static List<String> projekce(final Map<String, Zaznam> nactene) throws ReflectiveOperationException {
 		final List<String> vysledek = new ArrayList<>();
-		for (final GpxWpt w : nactene.values()) {
-			final Groundspeak g = w.groundspeak;
-			vysledek.add(String.join("|", String.valueOf(w.name), String.valueOf(w.time), String.valueOf(w.sym), String.valueOf(w.desc), String.valueOf(w.wgs),
-					g == null ? "-" : String.join(",", String.valueOf(g.name), String.valueOf(g.type), String.valueOf(g.container), String.valueOf(g.difficulty), String.valueOf(g.terrain),
-							String.valueOf(g.placedBy), String.valueOf(g.owner), String.valueOf(g.ownerid), String.valueOf(g.country), String.valueOf(g.state), String.valueOf(g.archived),
-							String.valueOf(g.availaible), String.valueOf(g.hintZDatabaze != null && g.hintZDatabaze.apply(w.name) != null)),
-					String.join(",", String.valueOf(w.gpxg.found), String.valueOf(w.gpxg.favorites), String.valueOf(w.gpxg.elevation))));
+		for (final Zaznam z : nactene.values()) {
+			final List<String> slozky = new ArrayList<>();
+			slozky.add(z.getClass().getSimpleName());
+			for (final RecordComponent slozka : z.getClass().getRecordComponents()) {
+				final Object hodnota = slozka.getAccessor().invoke(z);
+				if (hodnota instanceof final BodZdroje b) {
+					slozky.add(String.join("|", String.valueOf(b.jmeno()), String.valueOf(b.wgs()), String.valueOf(b.nazev()), String.valueOf(b.vyska()), String.valueOf(b.nalez())));
+				} else if (hodnota instanceof final DotahovacZDatabaze d) {
+					slozky.add(slozka.getName() + "=" + (d.apply(z.bod().jmeno()) != null));
+				} else {
+					slozky.add(slozka.getName() + "=" + hodnota);
+				}
+			}
+			vysledek.add(String.join(",", slozky));
 		}
 		Collections.sort(vysledek);
 		return vysledek;

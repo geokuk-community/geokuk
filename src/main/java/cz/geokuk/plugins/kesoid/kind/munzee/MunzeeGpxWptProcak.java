@@ -1,8 +1,11 @@
 package cz.geokuk.plugins.kesoid.kind.munzee;
 
+import java.util.Map;
+
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
@@ -23,32 +26,34 @@ public class MunzeeGpxWptProcak implements ZaznamProcak {
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
-		// Kešoid GeoGetu i GSAKu s kódem MU nebo MZ je munzee, nalezená i nenalezená
+		// Kešoid z databáze s kódem MU nebo MZ je munzee, nalezená i nenalezená
 		case GeogetKes k when MU.equals(k.prefix()) || MZ.equals(k.prefix()) -> zGeogetu(k);
-		case GsakKes k when MU.equals(k.prefix()) || MZ.equals(k.prefix()) -> zGsaku(k);
+		case GsakKes k when MU.equals(k.prefix()) || MZ.equals(k.prefix()) -> zDatabaze(k.bod(), k.zalozil(), k.bod().nalez() != null, k.url(), k.zalozeno(), k.nazev(), k.typ(), k.prefix(), k.uzivatelskeTagy());
+		case OpensakKes k when MU.equals(k.prefix()) || MZ.equals(k.prefix()) -> zDatabaze(k.bod(), k.zalozil(), k.nalezena(), k.url(), k.zalozeno(), k.nazev(), k.typ(), k.prefix(), Map.of());
 		default -> EProcakResult.NEVER;
 		};
 	}
 
-	/** Munzee z databáze GSAKu, nalezená i nenalezená, jakéhokoli typu. */
-	private EProcakResult zGsaku(final GsakKes k) {
+	/** Munzee z databáze GSAKu nebo OpenSAKu, nalezená i nenalezená, jakéhokoli typu. */
+	private EProcakResult zDatabaze(final BodZdroje bod, final String zalozil, final boolean nalezena, final String url, final String zalozeno, final String nazev,
+			final String typ, final String prefix, final Map<String, String> tagy) {
 		final Munzee mz = new Munzee();
-		mz.setIdentifier(k.bod().jmeno());
-		if (ctx.getGccomNick().name.equals(k.zalozil())) {
+		mz.setIdentifier(bod.jmeno());
+		if (ctx.getGccomNick().name.equals(zalozil)) {
 			mz.setVztahx(EKesVztah.OWN);
-		} else if (k.bod().nalez() != null) {
+		} else if (nalezena) {
 			mz.setVztahx(EKesVztah.FOUND);
 		} else {
 			mz.setVztahx(EKesVztah.NORMAL);
 		}
-		mz.setUrl(k.url());
-		mz.setAuthor(k.zalozil());
-		mz.setHidden(k.zalozeno());
-		final String sym = odstranNadbytecneMezery(k.typ());
-		builder.kesoid(mz, MunzeePlugin.MUNZEE, k.bod())
-				.nazev(k.nazev())
-				.sym(MZ.equals(k.prefix()) ? "MZ " + sym : sym)
-				.uzivatelskeTagy(k.uzivatelskeTagy())
+		mz.setUrl(url);
+		mz.setAuthor(zalozil);
+		mz.setHidden(zalozeno);
+		final String sym = odstranNadbytecneMezery(typ);
+		builder.kesoid(mz, MunzeePlugin.MUNZEE, bod)
+				.nazev(nazev)
+				.sym(MZ.equals(prefix) ? "MZ " + sym : sym)
+				.uzivatelskeTagy(tagy)
 				.hotovo();
 		return EProcakResult.DONE;
 	}

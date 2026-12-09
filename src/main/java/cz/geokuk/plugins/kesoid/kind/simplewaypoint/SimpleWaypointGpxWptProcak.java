@@ -24,6 +24,8 @@ public class SimpleWaypointGpxWptProcak implements ZaznamProcak {
 		// typ O (Other) je i náhrada nerozpoznaného písmene, proto jako bez typu
 		case GsakKes k -> obecny(k.bod(), k.url(), k.typUveden() ? symTypu(k.typ()) : DEFAULT_SYM, k.uzivatelskeTagy());
 		case GsakWpt w -> obecny(w.bod(), null, w.typ() == null ? DEFAULT_SYM : w.typ(), Map.of());
+		case OpensakKes k -> obecny(k.bod(), k.url(), symTypu(k.typ()), Map.of());
+		case OpensakWpt w -> obecny(w.bod(), null, w.typ() == null ? DEFAULT_SYM : w.typ(), Map.of());
 		};
 	}
 

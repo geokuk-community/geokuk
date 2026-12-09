@@ -10,12 +10,12 @@ Kes „GC1006“ | název=„Keš GC1006“ | vztah=FOUND | stav=ACTIVE autor=�
   „GC1006“ | sym=„Multi-cache“ | 50.060000 14.060000 | výška=0 | FIRST | název=„Keš GC1006“ | ručně=ne | KesPlugin | hlavní=ano | Multi-cache:sym fnd:vztah gc:druh
   „S11006“ | sym=„Stages of a Multicache“ | 50.061000 14.061000 | výška=0 | KESWPT | název=„Stage“ | ručně=ano | KesPlugin | hlavní=ne | Stages of a Multicache:sym fnd:vztah gc:druh v:postaveni
 SimpleWaypoint „OC1004“ | název=„Keš OC1004 by null (null / null)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC1004“
-  „OC1004“ | sym=„Geocache“ | 50.040000 14.040000 | výška=0 | OTHER | název=„Keš OC1004 by null (null / null)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Geocache:sym wp:druh
+  „OC1004“ | sym=„Traditional Cache“ | 50.040000 14.040000 | výška=0 | OTHER | název=„Keš OC1004 by null (null / null)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Traditional Cache:sym wp:druh
 SimpleWaypoint „PK1004“ | název=„Parkoviště“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
   „PK1004“ | sym=„Parking Area“ | 50.041000 14.041000 | výška=0 | OTHER | název=„Parkoviště“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
 --- pořadí waypointů v bagu
+„OC1004“
 „GC1006“
 „S11006“
-„OC1004“
 „PK1004“
 
