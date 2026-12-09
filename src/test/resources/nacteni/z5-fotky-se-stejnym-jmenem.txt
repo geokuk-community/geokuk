@@ -1,0 +1,14 @@
+=== Načtení 1: obě fotky
+výsledek: nový bag
+přečtené zdroje: [gpx/vylet-a/IMG_0001.jpg, gpx/vylet-b/IMG_0001.jpg]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/vylet-a/IMG_0001.jpg 1/0
+gpx/vylet-b/IMG_0001.jpg 1/1
+--- kešoidy (1)
+Photo „gpx/vylet-b/IMG_0001.jpg“ | název=„EXIF coordinates“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „IMG_0001.jpg“ | sym=„Photo“ | 49.182140 17.346658 | výška=0 | OTHER | název=„EXIF coordinates“ | ručně=ne | PhotoPlugin | hlavní=ano | Photo:sym pic:druh
+--- pořadí waypointů v bagu
+„IMG_0001.jpg“
+

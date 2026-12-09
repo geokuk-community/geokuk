@@ -1,0 +1,46 @@
+=== Načtení 1: vedle keše GC1A2B
+výsledek: nový bag
+přečtené zdroje: [gpx/gc.gpx, gsak/Oc/sqlite.db3]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/gc.gpx 1/1
+gsak/Oc/sqlite.db3 4/4
+--- kešoidy (2)
+Kes „GC1A2B“ | název=„Keš GC1A2B“ | vztah=NORMAL | stav=ACTIVE autor=„gpx“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC1A2B“ | sym=„Traditional Cache“ | 50.600000 14.600000 | výška=0 | FIRST | název=„Keš GC1A2B“ | ručně=ne | KesPlugin | hlavní=ne | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni vylusteno:vylustenost
+  „OC1A2B“ | sym=„Geocache“ | 50.500000 14.500000 | výška=250 | KESWPT | název=„Keš OC1A2B by Kačer (2.5 / 1.5)“ | ručně=ano | KesPlugin | hlavní=ne | Geocache:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni vylusteno:vylustenost
+  „PK1A2B“ | sym=„Parking Area“ | 50.510000 14.510000 | výška=0 | KESWPT | název=„Parking Area PK1A2B“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni vylusteno:vylustenost
+  „FN1A2B“ | sym=„Final Location“ | 50.710000 14.710000 | výška=0 | FINAL | název=„Final Location FN1A2B“ | ručně=ano | KesPlugin | hlavní=ano | Final Location:sym dif20:dif gc:druh small:velikost ter15:ter vylusteno:vylustenost
+Kes „GC7777“ | název=„Keš GC7777“ | vztah=NORMAL | stav=ACTIVE autor=„Kačer“ založeno=„2012-05-07“ | nalezeno=null | obtížnost=TWO_HALF terén=ONE_HALF velikost=SMALL | favorit=3 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC7777“ | url=„http://coord.info/GC7777“
+  „GC7777“ | sym=„Traditional Cache“ | 50.700000 14.700000 | výška=250 | FIRST | název=„Keš GC7777“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif25:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC1A2B“
+„OC1A2B“
+„GC7777“
+„PK1A2B“
+„FN1A2B“
+
+=== Načtení 2: bez keše GC1A2B
+výsledek: nový bag
+přečtené zdroje: [gsak/Oc/sqlite.db3]
+počet čtení: 1
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/gc.gpx 0/0 nenačtený
+gsak/Oc/sqlite.db3 4/4
+--- kešoidy (4)
+SimpleWaypoint „FN1A2B“ | název=„Final Location FN1A2B“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „FN1A2B“ | sym=„Final Location“ | 50.710000 14.710000 | výška=0 | OTHER | název=„Final Location FN1A2B“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Final Location:sym wp:druh
+Kes „GC7777“ | název=„Keš GC7777“ | vztah=NORMAL | stav=ACTIVE autor=„Kačer“ založeno=„2012-05-07“ | nalezeno=null | obtížnost=TWO_HALF terén=ONE_HALF velikost=SMALL | favorit=3 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„hint GC7777“ | url=„http://coord.info/GC7777“
+  „GC7777“ | sym=„Traditional Cache“ | 50.700000 14.700000 | výška=250 | FIRST | název=„Keš GC7777“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif25:dif gc:druh small:velikost ter15:ter
+SimpleWaypoint „OC1A2B“ | název=„Keš OC1A2B by Kačer (2.5 / 1.5)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC1A2B“
+  „OC1A2B“ | sym=„Geocache“ | 50.500000 14.500000 | výška=250 | OTHER | název=„Keš OC1A2B by Kačer (2.5 / 1.5)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Geocache:sym wp:druh
+SimpleWaypoint „PK1A2B“ | název=„Parking Area PK1A2B“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „PK1A2B“ | sym=„Parking Area“ | 50.510000 14.510000 | výška=0 | OTHER | název=„Parking Area PK1A2B“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+--- pořadí waypointů v bagu
+„GC7777“
+„OC1A2B“
+„PK1A2B“
+„FN1A2B“
+

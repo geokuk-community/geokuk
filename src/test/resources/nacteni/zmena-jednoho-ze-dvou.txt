@@ -1,0 +1,51 @@
+=== Načtení 1: vše
+výsledek: nový bag
+přečtené zdroje: [gpx/a.gpx, gpx/b.gpx]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/a.gpx 2/1
+gpx/b.gpx 1/1
+--- kešoidy (2)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„b“ založeno=null | nalezeno=„2020-02-02“ | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh small:velikost ter15:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„a“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0002“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0001“
+„GC0002“
+
+=== Načtení 2: změněný novější b.gpx
+výsledek: nový bag
+přečtené zdroje: [gpx/a.gpx, gpx/b.gpx]
+počet čtení: 4
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/a.gpx 2/1
+gpx/b.gpx 1/1
+--- kešoidy (2)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„b2“ založeno=null | nalezeno=„2020-02-02“ | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh small:velikost ter15:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„a“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0002“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0001“
+„GC0002“
+
+=== Načtení 3: změněný starší a.gpx, teď nejnovější
+výsledek: nový bag
+přečtené zdroje: [gpx/a.gpx, gpx/b.gpx]
+počet čtení: 4
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/a.gpx 2/2
+gpx/b.gpx 1/0
+--- kešoidy (2)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„a2“ založeno=null | nalezeno=„2020-02-02“ | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh small:velikost ter15:ter
+Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=„a2“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0002“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0002“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+--- pořadí waypointů v bagu
+„GC0001“
+„GC0002“
+

@@ -1,0 +1,20 @@
+=== Načtení 1: vše
+výsledek: nový bag
+přečtené zdroje: [gpx/a-stary.gpx, gpx/b-novy.gpx]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/a-stary.gpx 3/0
+gpx/b-novy.gpx 3/3
+--- kešoidy (3)
+Kes „GC0001“ | název=„Keš GC0001“ | vztah=FOUND | stav=ACTIVE autor=„novy“ založeno=null | nalezeno=„2019-09-09“ | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | FIRST | název=„Keš GC0001“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif fnd:vztah gc:druh small:velikost ter15:ter
+Munzee „MU0002“ | název=„Keš MU0002“ | vztah=NORMAL | stav=ACTIVE autor=„Munzar“ založeno=null | url=null
+  „MU0002“ | sym=„Munzee“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš MU0002“ | ručně=ne | MunzeePlugin | hlavní=ano | Munzee:sym mz:druh
+Munzee „MZ0001“ | název=„Keš MZ0001“ | vztah=NORMAL | stav=ACTIVE autor=„Munzar“ založeno=null | url=null
+  „MZ0001“ | sym=„MZ Munzee“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš MZ0001“ | ručně=ne | MunzeePlugin | hlavní=ano | MZ Munzee:sym mz:druh
+--- pořadí waypointů v bagu
+„MZ0001“
+„MU0002“
+„GC0001“
+

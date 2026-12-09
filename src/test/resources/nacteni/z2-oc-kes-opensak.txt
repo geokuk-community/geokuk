@@ -1,0 +1,35 @@
+=== Načtení 1: vedle keše GC1A2B
+výsledek: nový bag
+přečtené zdroje: [gpx/gc.gpx, opensak/oc.db]
+počet čtení: 2
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/gc.gpx 1/1
+opensak/oc.db 2/2
+--- kešoidy (1)
+Kes „GC1A2B“ | název=„Keš GC1A2B“ | vztah=NORMAL | stav=ACTIVE autor=„gpx“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
+  „GC1A2B“ | sym=„Traditional Cache“ | 50.600000 14.600000 | výška=0 | FIRST | název=„Keš GC1A2B“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
+  „OC1A2B“ | sym=„Geocache“ | 50.500000 14.500000 | výška=0 | KESWPT | název=„Keš OC1A2B by null (null / null)“ | ručně=ano | KesPlugin | hlavní=ne | Geocache:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni
+  „PK1A2B“ | sym=„Parking Area“ | 50.510000 14.510000 | výška=0 | KESWPT | název=„Parkoviště OC“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni
+--- pořadí waypointů v bagu
+„GC1A2B“
+„OC1A2B“
+„PK1A2B“
+
+=== Načtení 2: bez keše GC1A2B
+výsledek: nový bag
+přečtené zdroje: [opensak/oc.db]
+počet čtení: 1
+rozpuštěné skupiny: 0
+--- zdroje (celkem/braných)
+gpx/gc.gpx 0/0 nenačtený
+opensak/oc.db 2/2
+--- kešoidy (2)
+SimpleWaypoint „OC1A2B“ | název=„Keš OC1A2B by null (null / null)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC1A2B“
+  „OC1A2B“ | sym=„Geocache“ | 50.500000 14.500000 | výška=0 | OTHER | název=„Keš OC1A2B by null (null / null)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Geocache:sym wp:druh
+SimpleWaypoint „PK1A2B“ | název=„Parkoviště OC“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „PK1A2B“ | sym=„Parking Area“ | 50.510000 14.510000 | výška=0 | OTHER | název=„Parkoviště OC“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+--- pořadí waypointů v bagu
+„OC1A2B“
+„PK1A2B“
+
