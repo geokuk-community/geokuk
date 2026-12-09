@@ -171,6 +171,7 @@ public class UrlANazvyKesoiduTest {
 				case GsakWpt w -> null;
 				case OpensakKes k -> k.url();
 				case OpensakWpt w -> null;
+				case Fotka f -> null;
 				});
 				builder.pridej(zaznam);
 			}

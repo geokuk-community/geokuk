@@ -1,6 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Fotka;
 import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
@@ -11,7 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 public class PhotoGpxWptProcak implements ZaznamProcak {
-	private static final String PIC = "pic";
+	/** Sym waypointu fotky, podle něj se kreslí ikona. */
+	static final String SYM = "Photo";
 
 	private final KesoidyBuilder builder;
 
@@ -19,35 +20,21 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 	@Override
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
-		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		case Fotka f -> zFotky(f);
 		default -> EProcakResult.NEVER;
 		};
 	}
 
-	private EProcakResult zGpx(final GpxWpt gpxwpt) {
-		if (isPhoto(gpxwpt)) {
-			createPhoto(gpxwpt);
-			return EProcakResult.DONE;
-		} else {
-			return EProcakResult.NEVER;
-		}
-
-	}
-
-
-	private boolean isPhoto(final GpxWpt gpxWpt) {
-		return PIC.equals(gpxWpt.type);
-	}
-
-
-	private void createPhoto(final GpxWpt gpxwpt) {
+	/** Identifikátor fotky je její cesta (jméno bodu), jméno waypointu je jméno souboru. */
+	private EProcakResult zFotky(final Fotka fotka) {
 		final Photo photo = new Photo();
-		photo.setIdentifier(gpxwpt.link.href);
-		builder.kesoid(photo, PhotoPlugin.PHOTO, gpxwpt.bod())
-				.sym(gpxwpt.sym)
-				.uzivatelskeTagy(gpxwpt.gpxg.userTags)
+		photo.setIdentifier(fotka.cesta());
+		builder.kesoid(photo, PhotoPlugin.PHOTO, fotka.bod())
+				.jmeno(fotka.jmenoSouboru())
+				.sym(SYM)
 				.hotovo();
 		log.debug("photo: " + photo.getFirstWpt());
+		return EProcakResult.DONE;
 	}
 
 	@Override
