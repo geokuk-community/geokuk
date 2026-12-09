@@ -90,6 +90,8 @@ public class MerRozpad {
 				}
 				case GeogetKes k -> n[2] += k.uzivatelskeTagy().size();
 				case GeogetWpt w -> n[1]++;
+				case GsakKes k -> n[2] += k.uzivatelskeTagy().size();
+				case GsakWpt w -> n[1]++;
 				}
 			}
 		};

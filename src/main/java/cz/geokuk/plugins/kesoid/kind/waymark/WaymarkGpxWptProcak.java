@@ -24,8 +24,25 @@ public class WaymarkGpxWptProcak implements ZaznamProcak {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
 		case GeogetKes k when WM.equals(k.prefix()) -> zGeogetu(k);
+		case GsakKes k when WM.equals(k.prefix()) -> zGsaku(k);
 		default -> EProcakResult.NEVER;
 		};
+	}
+
+	/** Waymark z databáze GSAKu má stejné údaje nalezený i nenalezený, kategorii GSAK nezná. */
+	private EProcakResult zGsaku(final GsakKes k) {
+		final Waymark wm = new Waymark();
+		wm.setIdentifier(k.bod().jmeno());
+		wm.setVztahx(ctx.getGccomNick().name.equals(k.zalozil()) ? EKesVztah.OWN : EKesVztah.NORMAL);
+		wm.setUrl(k.url());
+		wm.setAuthor(k.zalozil());
+		wm.setHidden(k.zalozeno());
+		builder.kesoid(wm, WaymarkPlugin.WAYMARK, k.bod())
+				.nazev(k.nazev())
+				.sym(odstranNadbytecneMezery(k.typ()))
+				.uzivatelskeTagy(k.uzivatelskeTagy())
+				.hotovo();
+		return EProcakResult.DONE;
 	}
 
 	/** Waymark z databáze GeoGetu má stejné údaje nalezený i nenalezený. */

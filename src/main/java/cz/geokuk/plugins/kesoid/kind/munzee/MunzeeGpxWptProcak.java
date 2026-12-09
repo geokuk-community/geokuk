@@ -23,10 +23,34 @@ public class MunzeeGpxWptProcak implements ZaznamProcak {
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
-		// Kešoid GeoGetu s kódem MU nebo MZ je munzee, nalezená i nenalezená
+		// Kešoid GeoGetu i GSAKu s kódem MU nebo MZ je munzee, nalezená i nenalezená
 		case GeogetKes k when MU.equals(k.prefix()) || MZ.equals(k.prefix()) -> zGeogetu(k);
+		case GsakKes k when MU.equals(k.prefix()) || MZ.equals(k.prefix()) -> zGsaku(k);
 		default -> EProcakResult.NEVER;
 		};
+	}
+
+	/** Munzee z databáze GSAKu, nalezená i nenalezená, jakéhokoli typu. */
+	private EProcakResult zGsaku(final GsakKes k) {
+		final Munzee mz = new Munzee();
+		mz.setIdentifier(k.bod().jmeno());
+		if (ctx.getGccomNick().name.equals(k.zalozil())) {
+			mz.setVztahx(EKesVztah.OWN);
+		} else if (k.bod().nalez() != null) {
+			mz.setVztahx(EKesVztah.FOUND);
+		} else {
+			mz.setVztahx(EKesVztah.NORMAL);
+		}
+		mz.setUrl(k.url());
+		mz.setAuthor(k.zalozil());
+		mz.setHidden(k.zalozeno());
+		final String sym = odstranNadbytecneMezery(k.typ());
+		builder.kesoid(mz, MunzeePlugin.MUNZEE, k.bod())
+				.nazev(k.nazev())
+				.sym(MZ.equals(k.prefix()) ? "MZ " + sym : sym)
+				.uzivatelskeTagy(k.uzivatelskeTagy())
+				.hotovo();
+		return EProcakResult.DONE;
 	}
 
 	private EProcakResult zGeogetu(final GeogetKes k) {

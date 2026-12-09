@@ -20,8 +20,9 @@ import com.google.common.io.Files;
 
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.*;
-import cz.geokuk.plugins.kesoid.kind.kes.EKesType;
 import cz.geokuk.plugins.kesoid.mvc.GsakParametryNacitani;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
 import cz.geokuk.util.lang.ATimestamp;
@@ -136,69 +137,41 @@ public class GsakDbLoader extends Nacitac0 {
 				final Wgs original = record.LatOriginal == 0.0 && record.LonOriginal == 0.0 ? null : new Wgs(record.LatOriginal, record.LonOriginal);
 				//
 				// Plnění dat:
-				final GpxWpt cache = new GpxWpt();
-				{
-					cache.name = record.Code;
-					cache.sym = cacheType.getGeokukSymbol();
-					cache.wgs = isCorrected(original, coordinates) ? original : coordinates;
-					cache.time = record.PlacedDate;
-
-					final Groundspeak groundspeak = new Groundspeak();
-					{
-						groundspeak.ownerid = record.OwnerId;
-						groundspeak.name = record.Name;
-						groundspeak.owner = intern(record.OwnerName);
-						groundspeak.placedBy = intern(record.PlacedBy);
-						groundspeak.type = cacheType.toGroundspeakName();
-						groundspeak.container = intern(record.Container);
-						groundspeak.difficulty = intern(record.Difficulty);
-						groundspeak.terrain = intern(record.Terrain);
-						groundspeak.country = intern(record.Country);
-						groundspeak.state = intern(record.State);
-						groundspeak.hintZDatabaze = hint;
-						groundspeak.archived = record.Archived;
-						groundspeak.availaible = !record.TempDisabled;
-					}
-					cache.groundspeak = groundspeak;
-					cache.desc = cache.groundspeak.name + " by " + cache.groundspeak.placedBy + " (" + cache.groundspeak.difficulty + " / " + cache.groundspeak.terrain + ")";
-					cache.link.href = "http://coord.info/" + cache.name;
-					cache.link.text = cache.groundspeak.name + " by " + cache.groundspeak.placedBy;
-
-					if (!StringUtils.isBlank(record.FoundByMeDate)) {
-						cache.sym = "Geocache Found";
-						cache.gpxg.found = record.FoundByMeDate;
-						final String time = _getFoundByMeTimeField(record.values);
-						if (!StringUtils.isBlank(time)) {
-							cache.gpxg.found += "T" + time;
-						}
-					}
-					cache.gpxg.favorites = record.FavPoints;
-					cache.gpxg.elevation = record.Elevation;
-					cache.gpxg.czkraj = record.State;
-					cache.gpxg.czokres = record.County;
-					//                gpxWpt.gpxg.bestOf = ???;
-					//                gpxWpt.gpxg.hodnoceni = ???;
-					//                gpxWpt.gpxg.hodnoceniPocet = ???;
-					//                gpxWpt.gpxg.znamka = ???;
-				}
+				final Wgs wgs = isCorrected(original, coordinates) ? original : coordinates;
 				final Map<String, String> vlastni = aVlastniHodnoty.get(record.Code);
-				if (vlastni != null) {
-					prevezmiVlastniHodnoty(vlastni, cache);
-				}
-				Nacitac0.doplnZdrojAJmeno(cache, aBuilder);
-				aBuilder.pridej(cache);
+				final String nalezeno = casNalezu(record, vlastni);
+				final String zalozil = intern(record.PlacedBy);
+				final String obtiznost = intern(record.Difficulty);
+				final String teren = intern(record.Terrain);
+				aBuilder.pridej(GsakKes.builder()
+						.bod(bod(aBuilder, record.Code, wgs, record.Name + " by " + zalozil + " (" + obtiznost + " / " + teren + ")",
+								record.Elevation == 0 ? Vyska.NEUVEDENA : new Vyska.Znama(record.Elevation), nalezeno == null ? null : new Nalez(nalezeno)))
+						.nazev(record.Name)
+						.zalozil(zalozil)
+						.vlastnik(intern(record.OwnerName))
+						.idVlastnika(record.OwnerId)
+						.typUveden(cacheType.typUveden)
+						.typ(cacheType.toGroundspeakName())
+						.velikost(intern(record.Container))
+						.obtiznost(obtiznost)
+						.teren(teren)
+						.zeme(intern(record.Country))
+						.kraj(intern(record.State))
+						.okres(intern(record.County))
+						.zalozeno(record.PlacedDate)
+						.nalezeno(nalezeno)
+						.archivovana(record.Archived)
+						.dostupna(!record.TempDisabled)
+						.vyska(record.Elevation)
+						.favority(record.FavPoints)
+						.uzivatelskeTagy(vlastni == null ? null : uzivatelskeTagy(vlastni))
+						.dotahovac(hint)
+						.build());
 				//
-				// Corrected Coordinates:
-				if (isCorrected(original, coordinates)) {
-					final GpxWpt correctedCoordinateWaypoint = new GpxWpt();
-					{
-						correctedCoordinateWaypoint.wgs = coordinates;
-						correctedCoordinateWaypoint.name = "##" + record.Code.substring(2);
-						correctedCoordinateWaypoint.sym = "Final Location";
-						correctedCoordinateWaypoint.desc = "Final (" + record.Name + ")";
-					}
-					Nacitac0.doplnZdrojAJmeno(correctedCoordinateWaypoint, aBuilder);
-					aBuilder.pridej(correctedCoordinateWaypoint);
+				// Opravené souřadnice:
+				if (isCorrected(original, coordinates) && record.Code != null && record.Code.length() >= 2) {
+					aBuilder.pridej(new GsakWpt(bod(aBuilder, "##" + record.Code.substring(2), coordinates, "Final (" + record.Name + ")", Vyska.NEUVEDENA, null), record.Code,
+							"Final Location", null));
 				}
 				//
 				čítač.inc();
@@ -227,15 +200,8 @@ public class GsakDbLoader extends Nacitac0 {
 			}
 			aProgressor.addProgress(PROGRESS_VAHA_WAYPOINTS);
 			try {
-				final GpxWpt childWaypoint = new GpxWpt();
-				{
-					childWaypoint.wgs = new Wgs(record.cLat, record.cLon);
-					childWaypoint.name = record.cCode;
-					childWaypoint.sym = record.cType;
-					childWaypoint.desc = record.cName;
-				}
-				Nacitac0.doplnZdrojAJmeno(childWaypoint, aBuilder);
-				aBuilder.pridej(childWaypoint);
+				aBuilder.pridej(new GsakWpt(bod(aBuilder, record.cCode, new Wgs(record.cLat, record.cLon), record.cName == null ? "?" : record.cName, Vyska.NEUVEDENA, null), record.cParent, record.cType,
+						record.cName));
 				čítač.inc();
 			} catch (final RuntimeException e) {
 				preskocene.preskoc(record.cCode, e);
@@ -268,17 +234,23 @@ public class GsakDbLoader extends Nacitac0 {
 		return vysledek;
 	}
 
-	private void prevezmiVlastniHodnoty(final Map<String, String> record, final GpxWpt cache) {
-		// Kód keše je klíč řádku, jako tag by každé keši vytvořil vlastní alelu.
-		record.entrySet().stream().filter(e -> !GsakDao.CACHE_CODE_KEY.equalsIgnoreCase(e.getKey()))
-				.forEach(e -> cache.gpxg.putUserTag(e.getKey(), Objects.toString(e.getValue())));
-		//
-		if (!StringUtils.isBlank(cache.gpxg.found) && !cache.gpxg.found.contains("T")) {
-			final String time = _getFoundByMeTimeField(record);
-			if (!StringUtils.isBlank(time)) {
-				cache.gpxg.found += "T" + time;
-			}
+	/** Vlastní hodnoty jako uživatelské tagy; kód keše je klíč řádku, jako tag by každé keši vytvořil vlastní alelu. */
+	private static Map<String, String> uzivatelskeTagy(final Map<String, String> record) {
+		final Map<String, String> tagy = new LinkedHashMap<>();
+		record.entrySet().stream().filter(e -> !GsakDao.CACHE_CODE_KEY.equalsIgnoreCase(e.getKey())).forEach(e -> tagy.put(e.getKey(), Objects.toString(e.getValue())));
+		return Collections.unmodifiableMap(tagy);
+	}
+
+	/** Datum nálezu s časem z nastavených sloupců keše, nebo z vlastních hodnot; null u nenalezené. */
+	private String casNalezu(final GsakCache record, final Map<String, String> vlastni) {
+		if (StringUtils.isBlank(record.FoundByMeDate)) {
+			return null;
 		}
+		String time = _getFoundByMeTimeField(record.values);
+		if (StringUtils.isBlank(time) && vlastni != null && !record.FoundByMeDate.contains("T")) {
+			time = _getFoundByMeTimeField(vlastni);
+		}
+		return StringUtils.isBlank(time) ? record.FoundByMeDate : record.FoundByMeDate + "T" + time;
 	}
 
 	//-------------------------------------------------------------------------------------------------------------  utility  -----
@@ -335,32 +307,6 @@ public class GsakDbLoader extends Nacitac0 {
 		}
 	}
 
-	private static final EKesType OTHER = EKesType.LOCATIONLESS_REVERSE;
-	private static final EKesType EKESTYPE_WAYMARK = OTHER;
-	private static final EKesType EKESTYPE_MAZE_EXHIBIT = OTHER;
-	private static final EKesType EKESTYPE_LAB_CACHE = OTHER;
-	private static final EKesType EKESTYPE_BLOCK_PARTY = OTHER;
-	private static final EKesType EKESTYPE_OTHER = OTHER;
-	private static final EKesType EKESTYPE_GIGA_EVENT = OTHER;
-	private static final EKesType EKESTYPE_GROUNDSPEAK_HQ = OTHER;
-	private static final EKesType EKESTYPE_BENCHMARK = OTHER;
-	private static final EKesType EKESTYPE_LF_EVENT = OTHER;
-	private static final EKesType EKESTYPE_LF_CELEBRATION = OTHER;
-	private static final EKesType EKESTYPE_PROJECT_APE = OTHER;
-
-	private enum EWaypointType {
-		GEOCACHE("Geocache"), WAYMARK("Waymark"), MUNZEE("Munzee"), FLAGSTACK("Flagstack"), OTHER(null);
-		private String geokukSymbol;
-
-		private EWaypointType(final String aGeokukSymbol) {
-			geokukSymbol = aGeokukSymbol;
-		}
-
-		public String getGeokukSymbol() {
-			return geokukSymbol;
-		};
-	}
-
 	private enum EGsakCacheType {
 		// @formatter:off
 		/*
@@ -388,42 +334,41 @@ public class GsakDbLoader extends Nacitac0 {
 		   <groundspeak:type>Giga-Event Cache</groundspeak:type>
 		   <groundspeak:type>Lab Cache</groundspeak:type>
 		 */
-		A(EKESTYPE_PROJECT_APE,					"Project APE Cache",                     	EWaypointType.GEOCACHE),
-		B(EKesType.LETTERBOX_HYBRID,			"Letterbox Hybrid",                     	EWaypointType.GEOCACHE),
-		C(EKesType.CACHE_IN_TRASH_OUT_EVENT,	"Cache In Trash Out Event",                 EWaypointType.GEOCACHE),
-		D(EKESTYPE_LF_CELEBRATION,				"Groundspeak Lost and Found Celebration",	EWaypointType.GEOCACHE),
-		E(EKesType.EVENT,						"Event Cache",                     			EWaypointType.GEOCACHE),
-		F(EKESTYPE_LF_EVENT,					"Lost and Found Event Caches",              EWaypointType.GEOCACHE),
-		G(EKESTYPE_BENCHMARK,					"Benchmark",                       	        EWaypointType.GEOCACHE),
-		H(EKESTYPE_GROUNDSPEAK_HQ,				"Groundspeak HQ Cache",                     EWaypointType.GEOCACHE),
-		I(EKesType.WHERIGO,						"Wherigo Cache",                            EWaypointType.GEOCACHE),
-		J(EKESTYPE_GIGA_EVENT,					"Giga-Event Cache",                      	EWaypointType.GEOCACHE),
-		L(EKesType.LOCATIONLESS_REVERSE,		"Locationless (Reverse) Cache",             EWaypointType.GEOCACHE),
-		M(EKesType.MULTI,						"Multi-cache",                              EWaypointType.GEOCACHE),
-		O(EKESTYPE_OTHER,						"Other",                                    EWaypointType.OTHER),
-		P(EKESTYPE_BLOCK_PARTY,					"Groundspeak Block Party",                  EWaypointType.GEOCACHE),
-		Q(EKESTYPE_LAB_CACHE,					"Lab Cache",                                EWaypointType.GEOCACHE),
-		R(EKesType.EARTHCACHE,					"Earthcache",                               EWaypointType.GEOCACHE),
-		T(EKesType.TRADITIONAL,					"Traditional Cache",                        EWaypointType.GEOCACHE),
-		U(EKesType.UNKNOWN,						"Unknown Cache",                            EWaypointType.GEOCACHE),
-		V(EKesType.VIRTUAL,						"Virtual Cache",                            EWaypointType.GEOCACHE),
-		W(EKesType.WEBCAM,						"Webcam Cache",                             EWaypointType.GEOCACHE),
-		X(EKESTYPE_MAZE_EXHIBIT,				"GPS Adventures Exhibit",                   EWaypointType.GEOCACHE),
-		Y(EKESTYPE_WAYMARK,						"Waymark",                                  EWaypointType.WAYMARK),
-		Z(EKesType.MEGA_EVENT,					"Mega-Event Cache",                         EWaypointType.GEOCACHE),
+		A("Project APE Cache", true),
+		B("Letterbox Hybrid", true),
+		C("Cache In Trash Out Event", true),
+		D("Groundspeak Lost and Found Celebration", true),
+		E("Event Cache", true),
+		F("Lost and Found Event Caches", true),
+		G("Benchmark", true),
+		H("Groundspeak HQ Cache", true),
+		I("Wherigo Cache", true),
+		J("Giga-Event Cache", true),
+		L("Locationless (Reverse) Cache", true),
+		M("Multi-cache", true),
+		O("Other", false),
+		P("Groundspeak Block Party", true),
+		Q("Lab Cache", true),
+		R("Earthcache", true),
+		T("Traditional Cache", true),
+		U("Unknown Cache", true),
+		V("Virtual Cache", true),
+		W("Webcam Cache", true),
+		X("GPS Adventures Exhibit", true),
+		Y("Waymark", true),
+		Z("Mega-Event Cache", true),
 		;
 		// @formatter:off
 
 		private static final EGsakCacheType UNRECOGNIZED = O;
 
-		private final EKesType iGeokukCacheType;
 		private final String iGroundspeakName;
-		private EWaypointType iWaypointType;
+		/** Písmeno typ určuje; Other a nerozpoznané písmeno ne. */
+		final boolean typUveden;
 
-		private EGsakCacheType(final EKesType aGeokukCacheType, final String aGroundspeakName, final EWaypointType aWaypointType) {
-			iGeokukCacheType = aGeokukCacheType;
+		private EGsakCacheType(final String aGroundspeakName, final boolean aTypUveden) {
 			iGroundspeakName = aGroundspeakName;
-			iWaypointType=aWaypointType;
+			typUveden = aTypUveden;
 		}
 		public static EGsakCacheType fromGsakCode(final String aGsakCode) {
 			return Arrays.stream(EGsakCacheType.values())//
@@ -432,16 +377,9 @@ public class GsakDbLoader extends Nacitac0 {
 					.orElse(UNRECOGNIZED)
 					;
 		}
-		@SuppressWarnings("unused")
-		public EKesType toGeokukType() {
-			return iGeokukCacheType;
-		}
 		public String toGroundspeakName() {
 			return iGroundspeakName;
 		}
-		public String getGeokukSymbol() {
-			return iWaypointType.getGeokukSymbol();
-		};
 	}
 
 	//---------------------------------------------------------------------------------------------------------  data access  -----
