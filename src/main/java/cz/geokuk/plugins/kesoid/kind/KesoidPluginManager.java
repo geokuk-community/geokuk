@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 import cz.geokuk.framework.Factory;
 import cz.geokuk.plugins.kesoid.Kepodr;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.cgp.CgpPlugin;
 import cz.geokuk.plugins.kesoid.kind.kes.KesPlugin;
 import cz.geokuk.plugins.kesoid.kind.munzee.MunzeePlugin;
@@ -54,9 +54,9 @@ public class KesoidPluginManager {
 	 * @param pohledy
 	 *            sestavení kešoidů pro každý plugin
 	 */
-	public ProcakDispatcher<GpxWpt> createGpxWptProcakDispatcher(final GpxToWptContext ctx, final Function<KesoidPlugin, KesoidyBuilder> pohledy) {
+	public ProcakDispatcher<Zaznam> createProcakDispatcher(final GpxToWptContext ctx, final Function<KesoidPlugin, KesoidyBuilder> pohledy) {
 		return new ProcakDispatcher<>(plugins.stream()
-				.map(plugin -> plugin.createGpxWptProcak(ctx, pohledy.apply(plugin)))
+				.map(plugin -> plugin.createProcak(ctx, pohledy.apply(plugin)))
 				.filter(Objects::nonNull)
 				.collect(Collectors.toList()),
 				new SimpleWaypointGpxWptProcak(pohledy.apply(sinkPlugin())));

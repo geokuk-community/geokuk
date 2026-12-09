@@ -70,7 +70,18 @@ public class SchemaCiziDatabazeTest {
 		final Map<String, GpxWpt> w = new LinkedHashMap<>();
 		loader.nacti(db, new IImportBuilder() {
 			@Override
-			public void addGpxWpt(final GpxWpt g) {
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return null;
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return "Geokuk";
+			}
+
+			@Override
+			public void pridej(final Zaznam zaznam) {
+				final GpxWpt g = (GpxWpt) zaznam;
 				kontrola.accept(g);
 				w.put(g.name, g);
 			}

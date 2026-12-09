@@ -2,13 +2,14 @@ package cz.geokuk.plugins.kesoid.kind.waymark;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class WaymarkGpxWptProcak implements GpxWptProcak {
+public class WaymarkGpxWptProcak implements ZaznamProcak {
 	private static final String WAYMARK = "Waymark";
 	private static final String WM = "WM";
 
@@ -20,7 +21,13 @@ public class WaymarkGpxWptProcak implements GpxWptProcak {
 
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		};
+	}
+
+	private EProcakResult zGpx(final GpxWpt gpxwpt) {
 
 		if (isWaymarkNormal(gpxwpt)) {
 			createWaymarkNormal(gpxwpt);

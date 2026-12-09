@@ -24,6 +24,7 @@ public class DocImportBuilder implements PrijemceTras {
 
 	public DocImportBuilder() {}
 
+	/** Cesty waypointy nečtou. */
 	@Override
 	public void bod(final Wgs wgs, final boolean ridici) {
 		final Mou mou = wgs.toMou();

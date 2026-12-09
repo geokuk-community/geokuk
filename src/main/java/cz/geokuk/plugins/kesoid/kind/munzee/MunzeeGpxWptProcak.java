@@ -2,13 +2,14 @@ package cz.geokuk.plugins.kesoid.kind.munzee;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class MunzeeGpxWptProcak implements GpxWptProcak {
+public class MunzeeGpxWptProcak implements ZaznamProcak {
 	private static final String MZ = "MZ";
 	private static final String MU = "MU";
 
@@ -20,7 +21,13 @@ public class MunzeeGpxWptProcak implements GpxWptProcak {
 
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		};
+	}
+
+	private EProcakResult zGpx(final GpxWpt gpxwpt) {
 		if (isMunzee(gpxwpt)) {
 			createMunzee(gpxwpt);
 			return EProcakResult.DONE;

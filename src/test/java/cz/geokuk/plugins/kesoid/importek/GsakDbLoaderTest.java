@@ -45,7 +45,18 @@ public class GsakDbLoaderTest {
 		final Map<String, GpxWpt> w = new LinkedHashMap<>();
 		final IImportBuilder builder = new IImportBuilder() {
 			@Override
-			public void addGpxWpt(final GpxWpt g) {
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return null;
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return "Geokuk";
+			}
+
+			@Override
+			public void pridej(final Zaznam zaznam) {
+				final GpxWpt g = (GpxWpt) zaznam;
 				w.put(g.name, g);
 			}
 

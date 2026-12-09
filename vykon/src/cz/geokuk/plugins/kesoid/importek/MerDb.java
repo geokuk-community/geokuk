@@ -33,8 +33,18 @@ public class MerDb {
 			public void done() {}
 
 			@Override
-			public void addGpxWpt(final GpxWpt w) {
+			public void pridej(final Zaznam z) {
 				n[0]++;
+			}
+
+			@Override
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return null;
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return "Geokuk";
 			}
 		};
 		final ProgressModel progress = new ProgressModel();

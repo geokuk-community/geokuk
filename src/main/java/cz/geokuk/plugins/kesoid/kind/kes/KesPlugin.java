@@ -24,7 +24,7 @@ public class KesPlugin implements KesoidPlugin {
 		map.put(KESADWPT, new KesAddWptPopiskyDef().doInit());
 	}
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
+	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new KesGpxWptProcak(ctx, builder);
 	}
 

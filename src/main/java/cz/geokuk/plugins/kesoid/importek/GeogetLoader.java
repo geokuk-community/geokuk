@@ -227,7 +227,8 @@ public class GeogetLoader extends Nacitac0 {
 						prevezmiTagy(tagyKese, gpxWpt.gpxg);
 					}
 
-					builder.addGpxWpt(gpxWpt);
+					Nacitac0.doplnZdrojAJmeno(gpxWpt, builder);
+					builder.pridej(gpxWpt);
 					citac++;
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(kod, e);
@@ -347,7 +348,8 @@ public class GeogetLoader extends Nacitac0 {
 					}
 					gpxWpt.sym = texty.get(W_WPTTYPE);
 					gpxWpt.desc = texty.get(W_NAME);
-					builder.addGpxWpt(gpxWpt);
+					Nacitac0.doplnZdrojAJmeno(gpxWpt, builder);
+					builder.pridej(gpxWpt);
 					citac++;
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(parentId, e);

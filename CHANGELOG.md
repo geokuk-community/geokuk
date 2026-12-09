@@ -245,6 +245,10 @@
 - Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
   denně, také po probuzení počítače.
 - Okno O programu: společné autorství a aktuální odkazy.
+- Při prvním načtení po aktualizaci dostanou zdroje keší čas podle souboru,
+  protože se změnil způsob, jak program pozná nezměněný obsah zdroje. Keš,
+  která je ve více zdrojích, se proto může jednou ukázat z jiného zdroje než
+  dřív.
 - Soubory `.geokuk` (první vlastní formát GeoKuku) se už nenačítají a exportní
   skript GeoGetu, který je zapisoval, odpadl. Keše načtěte z GPX nebo z databáze.
 

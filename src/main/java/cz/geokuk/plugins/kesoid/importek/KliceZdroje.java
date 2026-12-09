@@ -82,6 +82,8 @@ final class KliceZdroje {
 
 	private static final long ZACATEK = 0xcbf29ce484222325L;
 	private static final long NASOBEK = 0x100000001b3L;
+	/** Místo vygenerovaného jména v otisku obsahu. */
+	private static final long ZNACKA_BEZ_JMENA = 0x62657a6a6d656e61L;
 
 	private static long hash(final long h, final String s) {
 		return hash(h, s, 0);
@@ -119,10 +121,19 @@ final class KliceZdroje {
 			bezejmenne = true;
 		}
 
-		/** Do otisku jde vše, co z waypointu může ovlivnit výsledek; hint načítaný až při zobrazení ne. */
-		void obsah(final GpxWpt w) {
+		/** Do otisku jde vše, co ze záznamu může ovlivnit výsledek. */
+		void obsah(final Zaznam zaznam) {
+			switch (zaznam) {
+			case GpxWpt w -> obsah(w);
+			}
+		}
+
+		/**
+		 * Hint načítaný až při zobrazení do otisku nejde. Vygenerované jméno jde jen jako značka: jeho číslo závisí na tom, které zdroje se četly dřív.
+		 */
+		private void obsah(final GpxWpt w) {
 			long h = obsah;
-			h = hash(h, w.name);
+			h = w.jmenoVygenerovane ? hash(h, ZNACKA_BEZ_JMENA) : hash(h, w.name);
 			h = hash(h, w.wgs == null ? 0 : Double.doubleToLongBits(w.wgs.lat));
 			h = hash(h, w.wgs == null ? 0 : Double.doubleToLongBits(w.wgs.lon));
 			h = hash(h, Double.doubleToLongBits(w.ele));

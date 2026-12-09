@@ -13,6 +13,7 @@ import java.util.zip.ZipFile;
 
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.framework.Progressor;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.framework.ProgressorInputStream;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
@@ -58,6 +59,15 @@ public abstract class Nacitac0 {
 	/** Selhala jen obří alokace kvůli vadnému souboru; když je halda opravdu plná, import má selhat celý. */
 	static boolean jeMaloPameti() {
 		return volnaPamet.getAsLong() < Runtime.getRuntime().maxMemory() / 4;
+	}
+
+	/** Doplní waypointu z GPX zdroj a u waypointu bez jména s platnými souřadnicemi jméno od vstupu. Volá se před předáním záznamu vstupu. */
+	static void doplnZdrojAJmeno(final GpxWpt wpt, final IImportBuilder builder) {
+		wpt.zdroj = builder.zdroj();
+		if (wpt.name == null && BodZdroje.platneSouradnice(wpt.wgs)) {
+			wpt.name = builder.vygenerujJmeno();
+			wpt.jmenoVygenerovane = true;
+		}
 	}
 
 	protected String intern(final String aString) {

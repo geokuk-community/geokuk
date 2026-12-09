@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.kind.kes.EKesType;
 import cz.geokuk.plugins.kesoid.sestaveni.*;
@@ -17,7 +18,7 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class CgpGpxWptProcak implements GpxWptProcak {
+public class CgpGpxWptProcak implements ZaznamProcak {
 
 	private static Pattern patExtrakceCislaCgp;
 	private static Pattern patExtrakceSouradnicJtsk;
@@ -38,7 +39,13 @@ public class CgpGpxWptProcak implements GpxWptProcak {
 	private boolean druheKolo;
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		};
+	}
+
+	private EProcakResult zGpx(final GpxWpt gpxwpt) {
 		if (isCzechGeodeticPoint(gpxwpt)) {
 			final EKesType kesType = decodePseudoKesType(gpxwpt);
 			if (kesType != EKesType.EVENT && kesType != EKesType.CACHE_IN_TRASH_OUT_EVENT && kesType != EKesType.MEGA_EVENT) {

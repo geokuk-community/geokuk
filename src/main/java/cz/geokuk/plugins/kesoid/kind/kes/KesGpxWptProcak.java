@@ -6,6 +6,7 @@ import java.util.Map;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.Wpt.EZOrder;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidBuilder;
@@ -16,7 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
-public class KesGpxWptProcak implements GpxWptProcak {
+public class KesGpxWptProcak implements ZaznamProcak {
 
 
 	private static final String GC = "GC";
@@ -32,41 +33,44 @@ public class KesGpxWptProcak implements GpxWptProcak {
 	private boolean druheKolo;
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
-		if (isGeocache(gpxwpt)) {
-			resultKesoidsByName.put(gpxwpt.name, createKes(gpxwpt));
-			return EProcakResult.DONE;
-		} else {
-			// TODO dodatečné waypointy též pro waymarky
-			final KesoidBuilder<Kes> kb = resultKesoidsByName.get(potentialGcCode(gpxwpt));
-			// TODO přísnější test na to, co může být additional waypoint
-			if (kb != null) {
-				final BodZdroje bod = gpxwpt.bod();
-				final String sym = gpxwpt.sym == null ? DEFAULT_SYM : gpxwpt.sym;
-				final boolean finalka = EKesWptType.decode(sym) == EKesWptType.FINAL_LOCATION;
-				final Kes kes = kb.kesoid();
-				if (finalka && Wpt.TRADITIONAL_CACHE.equals(kes.getFirstWpt().getSym()) && Math.abs(kes.getFirstWpt().lat - bod.wgs().lat) < 0.001
-						&& Math.abs(kes.getFirstWpt().lon - bod.wgs().lon) < 0.001) {
-					log.debug("Vypouštíme finální waypointy tradičních keší na úvodních souřadnicích: {} {} {} {} {}", kes.getNazev(), kes.getFirstWpt().lat, bod.wgs().lat,
-							kes.getFirstWpt().lon, bod.wgs().lon);
-					return EProcakResult.DONE;
-				}
-				final Wpt wpt = kb.waypoint(KesPlugin.KESADWPT, bod)
-						.sym(sym)
-						.rucnePridany((gpxwpt.gpxg.flag & 1) == 0)
-						.zorder(finalka ? EZOrder.FINAL : EZOrder.KESWPT)
-						.hotovo();
-				if (finalka) {
-					kes.setMainWpt(wpt);
-				}
-				return EProcakResult.DONE;
-			} else {
-				return druheKolo ? EProcakResult.NEVER // když to neumíme teď, nebudeme to umět nikdy
-						: EProcakResult.NEXT_ROUND; // teď to neumíme spárovat
-			}
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case GpxWpt g when isGeocache(g) -> zGpx(g);
+		// TODO dodatečné waypointy též pro waymarky
+		case GpxWpt g -> pridejWaypoint(potentialGcCode(g), g.bod(), g.sym == null ? DEFAULT_SYM : g.sym, (g.gpxg.flag & 1) == 0);
+		};
+	}
 
+	private EProcakResult zGpx(final GpxWpt gpxwpt) {
+		resultKesoidsByName.put(gpxwpt.name, createKes(gpxwpt));
+		return EProcakResult.DONE;
+	}
+
+	/** Připojí přídavný waypoint ke keši z vlastní mapy; když tam keš zatím není, v dalším kole znovu, pak už ne. */
+	private EProcakResult pridejWaypoint(final String kodKese, final BodZdroje bod, final String sym, final boolean rucnePridany) {
+		// TODO přísnější test na to, co může být additional waypoint
+		final KesoidBuilder<Kes> kb = resultKesoidsByName.get(kodKese);
+		if (kb == null) {
+			return druheKolo ? EProcakResult.NEVER // když to neumíme teď, nebudeme to umět nikdy
+					: EProcakResult.NEXT_ROUND; // teď to neumíme spárovat
 		}
-
+		final boolean finalka = EKesWptType.decode(sym) == EKesWptType.FINAL_LOCATION;
+		final Kes kes = kb.kesoid();
+		if (finalka && Wpt.TRADITIONAL_CACHE.equals(kes.getFirstWpt().getSym()) && Math.abs(kes.getFirstWpt().lat - bod.wgs().lat) < 0.001
+				&& Math.abs(kes.getFirstWpt().lon - bod.wgs().lon) < 0.001) {
+			log.debug("Vypouštíme finální waypointy tradičních keší na úvodních souřadnicích: {} {} {} {} {}", kes.getNazev(), kes.getFirstWpt().lat, bod.wgs().lat,
+					kes.getFirstWpt().lon, bod.wgs().lon);
+			return EProcakResult.DONE;
+		}
+		final Wpt wpt = kb.waypoint(KesPlugin.KESADWPT, bod)
+				.sym(sym)
+				.rucnePridany(rucnePridany)
+				.zorder(finalka ? EZOrder.FINAL : EZOrder.KESWPT)
+				.hotovo();
+		if (finalka) {
+			kes.setMainWpt(wpt);
+		}
+		return EProcakResult.DONE;
 	}
 
 	/**

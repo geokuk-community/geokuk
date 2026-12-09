@@ -186,7 +186,8 @@ public class GsakDbLoader extends Nacitac0 {
 				if (vlastni != null) {
 					prevezmiVlastniHodnoty(vlastni, cache);
 				}
-				aBuilder.addGpxWpt(cache);
+				Nacitac0.doplnZdrojAJmeno(cache, aBuilder);
+				aBuilder.pridej(cache);
 				//
 				// Corrected Coordinates:
 				if (isCorrected(original, coordinates)) {
@@ -197,7 +198,8 @@ public class GsakDbLoader extends Nacitac0 {
 						correctedCoordinateWaypoint.sym = "Final Location";
 						correctedCoordinateWaypoint.desc = "Final (" + record.Name + ")";
 					}
-					aBuilder.addGpxWpt(correctedCoordinateWaypoint);
+					Nacitac0.doplnZdrojAJmeno(correctedCoordinateWaypoint, aBuilder);
+					aBuilder.pridej(correctedCoordinateWaypoint);
 				}
 				//
 				čítač.inc();
@@ -233,7 +235,8 @@ public class GsakDbLoader extends Nacitac0 {
 					childWaypoint.sym = record.cType;
 					childWaypoint.desc = record.cName;
 				}
-				aBuilder.addGpxWpt(childWaypoint);
+				Nacitac0.doplnZdrojAJmeno(childWaypoint, aBuilder);
+				aBuilder.pridej(childWaypoint);
 				čítač.inc();
 			} catch (final RuntimeException e) {
 				preskocene.preskoc(record.cCode, e);

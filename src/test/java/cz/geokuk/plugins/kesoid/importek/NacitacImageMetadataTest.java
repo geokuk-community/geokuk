@@ -49,8 +49,18 @@ public class NacitacImageMetadataTest {
 		}
 
 		@Override
-		public void addGpxWpt(final GpxWpt g) {
-			w.add(g);
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
+		}
+
+		@Override
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
+
+		@Override
+		public void pridej(final Zaznam z) {
+			w.add((GpxWpt) z);
 		}
 
 		@Override

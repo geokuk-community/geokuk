@@ -39,7 +39,18 @@ public class GeogetLoaderTest {
 		final Map<String, String> texty = new HashMap<>();
 		final IImportBuilder builder = new IImportBuilder() {
 			@Override
-			public void addGpxWpt(final GpxWpt w) {
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return null;
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return "Geokuk";
+			}
+
+			@Override
+			public void pridej(final Zaznam zaznam) {
+				final GpxWpt w = (GpxWpt) zaznam;
 				texty.put(w.name, w.time + "|" + w.desc + "|" + w.link.text);
 				priPridani.put(w.name, w.gpxg.hodnoceni + "/" + w.gpxg.znamka + "/" + w.gpxg.favorites + "/" + w.gpxg.elevation + "/" + w.gpxg.bestOf + "/" + w.gpxg.userTags);
 			}
@@ -379,7 +390,18 @@ public class GeogetLoaderTest {
 		}
 
 		@Override
-		public void addGpxWpt(final GpxWpt w) {
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
+		}
+
+		@Override
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
+
+		@Override
+		public void pridej(final Zaznam zaznam) {
+			final GpxWpt w = (GpxWpt) zaznam;
 			nactene.put(w.name, w);
 		}
 

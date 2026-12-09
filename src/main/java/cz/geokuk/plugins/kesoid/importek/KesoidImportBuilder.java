@@ -35,7 +35,7 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 
 	private final KesoidPluginManager kesoidPluginManager;
 
-	private ProcakDispatcher<GpxWpt> gpxWptDispatcher;
+	private ProcakDispatcher<Zaznam> dispatcher;
 
 	private final RozpoznaniDuplicit duplicity = new RozpoznaniDuplicit();
 	private final SestavovacKesoidu sestavovac;
@@ -50,37 +50,48 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 	}
 
 	@Override
-	public void addGpxWpt(final GpxWpt gpxwpt) {
-		sberacKlicu.obsah(gpxwpt);
-		if (!BodZdroje.platneSouradnice(gpxwpt.wgs)) {
-			log.debug("Souradnice jsou mimo povoleny rozsah: {} - {}", gpxwpt.wgs, gpxwpt);
+	public void pridej(final Zaznam zaznam) {
+		final BodZdroje bod = zaznam.bod();
+		if (bod.zdroj() == null) {
+			throw new IllegalStateException("Načítač nedoplnil záznamu zdroj: " + zaznam);
+		}
+		sberacKlicu.obsah(zaznam);
+		if (!BodZdroje.platneSouradnice(bod.wgs())) {
+			log.debug("Souradnice jsou mimo povoleny rozsah: {} - {}", bod.wgs(), zaznam);
 			return;
 		}
-		if (gpxwpt.name == null) {
-			citacBezejmennychWaypintu++;
-			gpxwpt.name = PREFIX_BEZEJMENNYCH_WAYPOINTU + citacBezejmennychWaypintu;
-			gpxwpt.jmenoVygenerovane = true;
-			sberacKlicu.bezejmenny();
+		if (bod.jmeno() == null) {
+			throw new IllegalStateException("Načítač nedoplnil jméno záznamu s platnými souřadnicemi: " + zaznam);
 		}
-		gpxwpt.zdroj = aktualniZdroj;
-		final BodZdroje bod = gpxwpt.bod();
 		sberacKlicu.pridej(KliceZdroje.klicJmena(bod.jmeno()));
 		infoOCurrentnimZdroji.pocetWaypointuCelkem++;
 		if (duplicity.pust(bod)) {
 			infoOCurrentnimZdroji.pocetWaypointuBranych++;
-			gpxWptDispatcher.dispatch(gpxwpt);
+			dispatcher.dispatch(zaznam);
 		}
 	}
 
 	@Override
+	public Zdroj zdroj() {
+		return aktualniZdroj;
+	}
+
+	@Override
+	public String vygenerujJmeno() {
+		citacBezejmennychWaypintu++;
+		sberacKlicu.bezejmenny();
+		return PREFIX_BEZEJMENNYCH_WAYPOINTU + citacBezejmennychWaypintu;
+	}
+
+	@Override
 	public void init() {
-		gpxWptDispatcher = kesoidPluginManager.createGpxWptProcakDispatcher(this, sestavovac::pohled);
+		dispatcher = kesoidPluginManager.createProcakDispatcher(this, sestavovac::pohled);
 	}
 
 	/** Dokončí odložená kola procáků a sestaví bag. */
 	@Override
 	public void done() {
-		gpxWptDispatcher.done();
+		dispatcher.done();
 		sestavovac.done(duplicity.getNalezyDuplicit(), duplicity.getPrevzataJmena(), informaceOZdrojichBuilder.done());
 	}
 

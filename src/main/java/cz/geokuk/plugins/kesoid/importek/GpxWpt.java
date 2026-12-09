@@ -6,7 +6,8 @@ package cz.geokuk.plugins.kesoid.importek;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.sestaveni.*;
 
-public class GpxWpt {
+/** Nativní záznam GPX: waypoint, jak ho přečte parser, postupně po elementech. */
+public final class GpxWpt implements Zaznam {
 	/** Symbol nalezené keše v GPX, podle něj se pozná nález. */
 	static final String GEOCACHE_FOUND = "Geocache Found";
 
@@ -46,6 +47,7 @@ public class GpxWpt {
 	/**
 	 * Údaje bodu společné všem formátům. Spočítají se jednou, poprvé se smí zavolat až po doplnění jména a zdroje.
 	 */
+	@Override
 	public BodZdroje bod() {
 		if (bod == null) {
 			final Nalez nalez = GEOCACHE_FOUND.equals(sym) ? new Nalez(gpxg.found == null ? "" : gpxg.found) : null;

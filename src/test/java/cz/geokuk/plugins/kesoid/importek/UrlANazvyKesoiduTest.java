@@ -152,9 +152,20 @@ public class UrlANazvyKesoiduTest {
 		builder.init();
 		final IImportBuilder zapis = new IImportBuilder() {
 			@Override
-			public void addGpxWpt(final GpxWpt w) {
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return builder.zdroj();
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return builder.vygenerujJmeno();
+			}
+
+			@Override
+			public void pridej(final Zaznam zaznam) {
+				final GpxWpt w = (GpxWpt) zaznam;
 				odkazy.put(w.name, w.link.href);
-				builder.addGpxWpt(w);
+				builder.pridej(w);
 			}
 
 			@Override

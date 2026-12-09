@@ -250,7 +250,7 @@ public class MultiNacitac {
 			if (kesoidModel.maSeNacist(soubor)) {
 				otiskyTed.put(soubor, otisk(soubor));
 				// Předpoklad: obsah se nezměnil; když ano, ukáže se po přečtení a běh se případně zopakuje.
-				final CasyDatZdroju.Zaznam z = casyDat.get(soubor);
+				final CasyDatZdroju.Polozka z = casyDat.get(soubor);
 				poradi.put(soubor, z != null ? z.cas : CasyDatZdroju.casZmeny(soubor));
 			}
 		}
@@ -648,7 +648,7 @@ public class MultiNacitac {
 		for (final File f : cteni.precteno) {
 			final KliceZdroje k = klice.getOrDefault(f, KliceZdroje.PRAZDNE);
 			znameZdroje.put(f, new SkupinyZdroju.ZnamyZdroj(otisky.get(f), k));
-			casyDat.put(f, new CasyDatZdroju.Zaznam(k.otiskObsahu, casyPoCteni.get(f)));
+			casyDat.put(f, new CasyDatZdroju.Polozka(k.otiskObsahu, casyPoCteni.get(f)));
 		}
 		final List<File> soubory = new ArrayList<>();
 		final List<KliceZdroje> jednotky = new ArrayList<>();

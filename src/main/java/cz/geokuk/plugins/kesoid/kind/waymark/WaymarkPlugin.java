@@ -14,7 +14,7 @@ public class WaymarkPlugin implements KesoidPlugin {
 	public static final Kepodr WAYMARK = Kepodr.of("waymark");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
+	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new WaymarkGpxWptProcak(ctx, builder);
 	}
 

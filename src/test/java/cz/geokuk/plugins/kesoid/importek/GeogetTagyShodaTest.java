@@ -137,7 +137,18 @@ public class GeogetTagyShodaTest {
 		}
 
 		@Override
-		public void addGpxWpt(final GpxWpt w) {
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
+		}
+
+		@Override
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
+
+		@Override
+		public void pridej(final Zaznam zaznam) {
+			final GpxWpt w = (GpxWpt) zaznam;
 			kam.accept(w);
 		}
 

@@ -1,19 +1,26 @@
 package cz.geokuk.plugins.kesoid.kind.simplewaypoint;
 
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class SimpleWaypointGpxWptProcak implements GpxWptProcak {
+public class SimpleWaypointGpxWptProcak implements ZaznamProcak {
 	private static final String DEFAULT_SYM = "Waypoint";
 
 	private final KesoidyBuilder builder;
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		};
+	}
+
+	private EProcakResult zGpx(final GpxWpt gpxwpt) {
 		createSimpleWaypoint(gpxwpt);
 		return EProcakResult.DONE; // funguje jako výlevka, je jedno co poleme, ale musíme to už zpracovat
 	}
