@@ -167,6 +167,8 @@ public class UrlANazvyKesoiduTest {
 				case GpxWpt w -> w.link.href;
 				case GeogetKes k -> k.url();
 				case GeogetWpt w -> null;
+				case GsakKes k -> k.url();
+				case GsakWpt w -> null;
 				});
 				builder.pridej(zaznam);
 			}

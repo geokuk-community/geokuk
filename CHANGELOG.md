@@ -283,6 +283,18 @@
   waypointy.
 - Obecný waypoint se symbolem Traditional Cache, z GPX i z databáze, už
   nekreslí kruh Obsazenosti 161 m; tradiční keš ho kreslí dál.
+- Z databáze GSAKu: nenalezený waymark má název a datum založení jako
+  nalezený, záznam s kódem GC je keš bez ohledu na typ a nález (dřív se
+  záznam typu Other nebo Waymark bral jako keš jen nalezený).
+- Munzee z databáze GSAKu (kód MU nebo MZ) je munzee bez ohledu na typ
+  a nález. Dřív nenalezená munzee typu Other nebo Waymark nebyla munzee
+  a mohla se připojit ke keši GC se stejnou koncovkou kódu.
+- Přídavné waypointy z GSAKu (i finálka z opravených souřadnic) se připojují
+  ke své keši podle kódu rodiče, ne podle koncovky kódu; parkoviště keše
+  OC1A2B tak neskončí u keše GC1A2B.
+- Kešoidy z GSAKu s kódem mimo GC, WM, MU a MZ jsou obecné waypointy
+  s typem a ikonou podle typu v GSAKu, nalezené i nenalezené stejně (typ
+  Other jako Waypoint).
 - Zvýrazňovací kruhy (F8) a Kruhy v metrech (Alt+F8) zůstanou zapnuté i po
   přepnutí mapového podkladu.
 - Změna velikosti nebo barvy v Nastavení kruhů kruhy nevypne.

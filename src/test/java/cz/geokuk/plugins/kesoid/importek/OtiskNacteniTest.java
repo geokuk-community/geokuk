@@ -279,6 +279,9 @@ public class OtiskNacteniTest {
 		gsakWpt(db, "OC1004", "PK1004", "PK", "Parking Area", 50.041, 14.041);
 		gsakKes(db, "GC1005", "M", "2021-01-01", 50.05, 14.05);
 		sql(db, "UPDATE Caches SET LatOriginal = 50.0, LonOriginal = 14.0 WHERE Code = 'GC1005'");
+		gsakKes(db, "GC1007", "T", "", 50.07, 14.07);
+		gsakKes(db, "MU1007", "O", "", 50.071, 14.071);
+		gsakKes(db, "MZ1008", "Y", "2020-08-08", 50.08, 14.08);
 		dotkniSe(db);
 		nacti("vše");
 		porovnej("gsak");

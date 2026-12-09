@@ -53,6 +53,7 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		case GpxWpt g when isWaymark(g) -> waymark(g.bod(), createWaymark(g));
 		case GeogetKes k when jeGeodetickyBod(k.bod().jmeno(), k.autor()) -> geodetickyBod(new Pseudokes(k.bod(), k.nazev(), k.typ(), null, null, k.uzivatelskeTagy()));
 		case GeogetKes k when WM.equals(k.prefix()) -> waymark(k.bod(), createWaymarkGeoget(k));
+		case GsakKes k when jeGeodetickyBod(k.bod().jmeno(), k.vlastnik()) -> geodetickyBod(new Pseudokes(k.bod(), k.nazev(), k.typ(), null, null, k.uzivatelskeTagy()));
 		default -> EProcakResult.NEVER;
 		};
 	}

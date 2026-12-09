@@ -9,6 +9,8 @@ import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.plugins.kesoid.mvc.GsakParametryNacitani;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 
 /** Načtení keší z databáze GSAK. */
 public class GsakDbLoaderTest {
@@ -41,8 +43,8 @@ public class GsakDbLoaderTest {
 		}
 	}
 
-	private Map<String, GpxWpt> nacti() throws Exception {
-		final Map<String, GpxWpt> w = new LinkedHashMap<>();
+	private Map<String, Zaznam> nacti() throws Exception {
+		final Map<String, Zaznam> w = new LinkedHashMap<>();
 		final IImportBuilder builder = new IImportBuilder() {
 			@Override
 			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
@@ -56,8 +58,7 @@ public class GsakDbLoaderTest {
 
 			@Override
 			public void pridej(final Zaznam zaznam) {
-				final GpxWpt g = (GpxWpt) zaznam;
-				w.put(g.name, g);
+				w.put(zaznam.bod().jmeno(), zaznam);
 			}
 
 			@Override
@@ -74,6 +75,10 @@ public class GsakDbLoaderTest {
 		return w;
 	}
 
+	private static GsakKes kes(final Map<String, Zaznam> w, final String kod) {
+		return (GsakKes) w.get(kod);
+	}
+
 	@Test
 	public void rozpoznaDatabaziGsak() {
 		Assert.assertTrue(new GsakDbLoader(GsakParametryNacitani::new).umiNacist(db));
@@ -81,40 +86,41 @@ public class GsakDbLoaderTest {
 
 	@Test
 	public void kes() throws Exception {
-		final GpxWpt kes = nacti().get("GC1111");
-		Assert.assertEquals("Mystery u řeky", kes.groundspeak.name);
-		Assert.assertEquals("Unknown Cache", kes.groundspeak.type);
-		Assert.assertEquals("3.5", kes.groundspeak.difficulty);
-		Assert.assertEquals("2", kes.groundspeak.terrain);
-		Assert.assertEquals("Small", kes.groundspeak.container);
-		Assert.assertNull("popisy se při načítání nečtou", kes.groundspeak.encodedHints);
-		Assert.assertEquals("Pod kamenem", kes.groundspeak.hintZDatabaze.apply(kes.name));
-		Assert.assertEquals(7, kes.groundspeak.ownerid);
-		Assert.assertEquals(12, kes.gpxg.favorites);
-		Assert.assertEquals(250, kes.gpxg.elevation);
-		Assert.assertEquals("http://coord.info/GC1111", kes.link.href);
-		Assert.assertEquals("Mystery u řeky by Kačer", kes.link.text);
-		Assert.assertEquals("Mystery u řeky by Kačer (3.5 / 2)", kes.desc);
+		final GsakKes kes = kes(nacti(), "GC1111");
+		Assert.assertEquals("Mystery u řeky", kes.nazev());
+		Assert.assertEquals("Unknown Cache", kes.typ());
+		Assert.assertTrue(kes.typUveden());
+		Assert.assertEquals("okres jde do otisku", "Praha", kes.okres());
+		Assert.assertEquals("3.5", kes.obtiznost());
+		Assert.assertEquals("2", kes.teren());
+		Assert.assertEquals("Small", kes.velikost());
+		Assert.assertEquals("Pod kamenem", kes.dotahovac().apply(kes.bod().jmeno()));
+		Assert.assertEquals(7, kes.idVlastnika());
+		Assert.assertEquals(12, kes.favority());
+		Assert.assertEquals(new Vyska.Znama(250), kes.bod().vyska());
+		Assert.assertEquals("http://coord.info/GC1111", kes.url());
+		Assert.assertEquals("Mystery u řeky by Kačer (3.5 / 2)", kes.bod().nazev());
 	}
 
 	@Test
 	public void opraveneSouradniceJakoFinal() throws Exception {
-		final Map<String, GpxWpt> w = nacti();
-		Assert.assertEquals("keš zůstává na původním místě", 50.1, w.get("GC1111").wgs.lat, 1e-9);
-		final GpxWpt fin = w.get("##1111");
+		final Map<String, Zaznam> w = nacti();
+		Assert.assertEquals("keš zůstává na původním místě", 50.1, w.get("GC1111").bod().wgs().lat, 1e-9);
+		final GsakWpt fin = (GsakWpt) w.get("##1111");
 		Assert.assertNotNull(fin);
-		Assert.assertEquals("Final Location", fin.sym);
-		Assert.assertEquals(50.2, fin.wgs.lat, 1e-9);
+		Assert.assertEquals("Final Location", fin.typ());
+		Assert.assertEquals("GC1111", fin.kodKese());
+		Assert.assertEquals(50.2, fin.bod().wgs().lat, 1e-9);
 		Assert.assertNull("bez opravy není final", w.get("##2222"));
 	}
 
 	@Test
 	public void nalezenaSCasemZVlastniHodnoty() throws Exception {
-		final GpxWpt kes = nacti().get("GC1111");
-		Assert.assertEquals("Geocache Found", kes.sym);
-		Assert.assertEquals("2020-05-01T10:15", kes.gpxg.found);
-		Assert.assertEquals("modra", kes.gpxg.userTags.get("barva"));
-		Assert.assertFalse("kód keše není tag", kes.gpxg.userTags.containsKey("Code"));
+		final GsakKes kes = kes(nacti(), "GC1111");
+		Assert.assertEquals("2020-05-01T10:15", kes.nalezeno());
+		Assert.assertEquals(new Nalez("2020-05-01T10:15"), kes.bod().nalez());
+		Assert.assertEquals("modra", kes.uzivatelskeTagy().get("barva"));
+		Assert.assertFalse("kód keše není tag", kes.uzivatelskeTagy().containsKey("Code"));
 	}
 
 	@Test
@@ -124,7 +130,7 @@ public class GsakDbLoaderTest {
 			s.execute("ALTER TABLE Caches ADD COLUMN casnalezu TEXT");
 			s.execute("UPDATE Caches SET casnalezu = '9:05' WHERE Code = 'GC1111'");
 		}
-		Assert.assertEquals("2020-05-01T9:05", nacti().get("GC1111").gpxg.found);
+		Assert.assertEquals("2020-05-01T9:05", kes(nacti(), "GC1111").nalezeno());
 	}
 
 	@Test
@@ -132,19 +138,65 @@ public class GsakDbLoaderTest {
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
 			s.execute("INSERT INTO Custom VALUES ('GC2222', '  ', NULL)");
 		}
-		final GpxWpt kes = nacti().get("GC2222");
-		Assert.assertFalse(kes.gpxg.userTags.containsKey("barva"));
-		Assert.assertFalse(kes.gpxg.userTags.containsKey("CasNalezu"));
+		final GsakKes kes = kes(nacti(), "GC2222");
+		Assert.assertFalse(kes.uzivatelskeTagy().containsKey("barva"));
+		Assert.assertFalse(kes.uzivatelskeTagy().containsKey("CasNalezu"));
 	}
 
 	@Test
 	public void archivovanaAPridavnyWaypoint() throws Exception {
-		final Map<String, GpxWpt> w = nacti();
-		Assert.assertTrue(w.get("GC2222").groundspeak.archived);
-		Assert.assertEquals("Geocache", w.get("GC2222").sym);
-		Assert.assertEquals("Parkoviště", w.get("PK2222").desc);
-		Assert.assertEquals("Parking Area", w.get("PK2222").sym);
+		final Map<String, Zaznam> w = nacti();
+		Assert.assertTrue(kes(w, "GC2222").archivovana());
+		Assert.assertNull("nenalezená", kes(w, "GC2222").bod().nalez());
+		final GsakWpt pk = (GsakWpt) w.get("PK2222");
+		Assert.assertEquals("Parkoviště", pk.nazev());
+		Assert.assertEquals("Parking Area", pk.typ());
+		Assert.assertEquals("GC2222", pk.kodKese());
 	}
+	/**
+	 * Kešoid mimo GC je obecný waypoint se symbolem podle typu, nalezený i nenalezený; typ O je bez typu (#932, Z4). Záznam s kódem GC je keš a záznam s kódem MU nebo MZ
+	 * munzee, jakéhokoli typu, nalezený i nenalezený (Z1).
+	 */
+	@Test
+	public void druhASymPodleTypuBezOhleduNaNalez() throws Exception {
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+			s.execute("INSERT INTO Caches VALUES ('OC0001', 'Nalezená OC', 'Kačer', 0, 'T', 'Small', 'Praha', 'Czech Republic', '1', '2021-01-01', 50.3, 14.3, 7, 'Kačer',"
+					+ " '2015-06-01', 'Praha', 0, '1', 0, 0, 0, 0)");
+			s.execute("INSERT INTO Caches VALUES ('OC0002', 'Jiná OC', 'Kačer', 0, 'O', 'Small', 'Praha', 'Czech Republic', '1', '', 50.4, 14.4, 7, 'Kačer',"
+					+ " '2015-06-01', 'Praha', 0, '1', 0, 0, 0, 0)");
+			s.execute("INSERT INTO Caches VALUES ('GC0003', 'Jiná GC', 'Kačer', 0, 'O', 'Small', 'Praha', 'Czech Republic', '1', '', 50.5, 14.5, 7, 'Kačer',"
+					+ " '2015-06-01', 'Praha', 0, '1', 0, 0, 0, 0)");
+			s.execute("INSERT INTO Waypoints VALUES ('GC2222', 'RP2222', 'RP', NULL, 'Reference Point', 49.22, 16.62, 0, '', 0, 0)");
+			s.execute("INSERT INTO Caches VALUES ('MU0004', 'Munzee nenalezená', 'Kačer', 0, 'O', 'Small', 'Praha', 'Czech Republic', '1', '', 50.6, 14.6, 7, 'Kačer',"
+					+ " '2015-06-01', 'Praha', 0, '1', 0, 0, 0, 0)");
+			s.execute("INSERT INTO Caches VALUES ('MZ0005', 'Munzee nalezená', 'Kačer', 0, 'Y', 'Small', 'Praha', 'Czech Republic', '1', '2021-02-02', 50.7, 14.7, 7, 'Kačer',"
+					+ " '2015-06-01', 'Praha', 0, '1', 0, 0, 0, 0)");
+		}
+		final ProgressModel progress = new ProgressModel();
+		progress.inject(udalost -> {});
+		final KesoidImportBuilder builder = new KesoidImportBuilder(new cz.geokuk.plugins.kesoid.genetika.Genom(), new cz.geokuk.plugins.kesoid.mvc.GccomNick("Ja", 42), progress,
+				new cz.geokuk.plugins.kesoid.kind.KesoidPluginManager());
+		builder.init();
+		builder.setCurrentlyLoading(new cz.geokuk.util.file.KeFile(new cz.geokuk.util.file.FileAndTime(db, 0),
+				new cz.geokuk.util.file.Root(tmp.getRoot(), new cz.geokuk.util.file.Root.Def(1, null, null))), true);
+		new GsakDbLoader(GsakParametryNacitani::new).nacti(db, builder, null, progress);
+		builder.done();
+		final Map<String, cz.geokuk.plugins.kesoid.Kesoid> kesoidy = new HashMap<>();
+		for (final cz.geokuk.plugins.kesoid.Kesoid k : builder.getKesBag().getKesoidy()) {
+			kesoidy.put(k.getIdentifier(), k);
+		}
+		Assert.assertEquals("Traditional Cache", kesoidy.get("OC0001").getFirstWpt().getSym());
+		Assert.assertTrue(kesoidy.get("OC0001") instanceof cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint);
+		Assert.assertEquals("Waypoint", kesoidy.get("OC0002").getFirstWpt().getSym());
+		Assert.assertTrue(kesoidy.get("GC0003") instanceof cz.geokuk.plugins.kesoid.kind.kes.Kes);
+		Assert.assertTrue("munzee typu O nenalezená", kesoidy.get("MU0004") instanceof cz.geokuk.plugins.kesoid.kind.munzee.Munzee);
+		Assert.assertTrue("munzee typu Y nalezená", kesoidy.get("MZ0005") instanceof cz.geokuk.plugins.kesoid.kind.munzee.Munzee);
+		final List<String> jmena = new ArrayList<>();
+		kesoidy.get("GC2222").getWpts().forEach(w -> jmena.add(w.getName()));
+		Assert.assertTrue("parkoviště u své keše", jmena.contains("PK2222"));
+		Assert.assertTrue("waypoint bez názvu se nezahodí", jmena.contains("RP2222"));
+	}
+
 	/** Starší GSAK nemá některé sloupce a tabulky, keše se přesto načtou. */
 	@Test
 	public void starsiSchemaBezNepovinnychSloupcu() throws Exception {
@@ -158,9 +210,9 @@ public class GsakDbLoaderTest {
 					+ " '2015-06-01', 'Praha', 0, '2')");
 		}
 		Assert.assertTrue(new GsakDbLoader(GsakParametryNacitani::new).umiNacist(db));
-		final Map<String, GpxWpt> w = nacti();
+		final Map<String, Zaznam> w = nacti();
 		Assert.assertEquals("keš bez řádku v CacheMemo se načte", Collections.singleton("GC3333"), w.keySet());
-		Assert.assertEquals(0, w.get("GC3333").gpxg.favorites);
+		Assert.assertEquals(0, kes(w, "GC3333").favority());
 	}
 
 	/** Nesmyslná souřadnice jednoho waypointu nesmí zahodit ostatní. */
@@ -170,7 +222,7 @@ public class GsakDbLoaderTest {
 			s.execute("INSERT INTO Waypoints VALUES ('GC2222', 'S12222', 'S1', 'Nekonečná', 'Stages', 9e999, 16.61, 0, '', 0, 0)");
 			s.execute("INSERT INTO Waypoints VALUES ('GC2222', 'S22222', 'S2', 'Další', 'Stages', 49.22, 16.62, 0, '', 0, 0)");
 		}
-		final Map<String, GpxWpt> w = nacti();
+		final Map<String, Zaznam> w = nacti();
 		Assert.assertTrue(w.containsKey("PK2222"));
 		Assert.assertTrue(w.containsKey("S22222"));
 		Assert.assertFalse(w.containsKey("S12222"));
@@ -184,7 +236,7 @@ public class GsakDbLoaderTest {
 					+ " '2018-01-01', 'Praha', 0, '1', 50.31, 14.71, 0, 0)");
 			s.execute("INSERT INTO CacheMemo VALUES ('G', '', '')");
 		}
-		final Map<String, GpxWpt> w = nacti();
+		final Map<String, Zaznam> w = nacti();
 		Assert.assertNotNull("ostatní keše se načtou", w.get("GC1111"));
 		Assert.assertNotNull(w.get("GC2222"));
 	}
@@ -225,7 +277,7 @@ public class GsakDbLoaderTest {
 			s.pridej(KliceZdroje.klicJmena(jmeno));
 		}
 		final KliceZdroje predem = s.hotovo();
-		final java.util.Map<String, GpxWpt> w = nacti();
+		final java.util.Map<String, Zaznam> w = nacti();
 		Assert.assertTrue(w.size() > 1);
 		for (final String jmeno : w.keySet()) {
 			final KliceZdroje.Sberac jeden = new KliceZdroje.Sberac();

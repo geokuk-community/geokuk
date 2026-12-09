@@ -127,7 +127,38 @@ final class KliceZdroje {
 			case GpxWpt w -> obsah(w);
 			case GeogetKes k -> obsah(k);
 			case GeogetWpt w -> obsah(w);
+			case GsakKes k -> obsah(k);
+			case GsakWpt w -> obsah(w);
 			}
+		}
+
+		private void obsah(final GsakKes k) {
+			long h = bod(obsah, k.bod());
+			h = hash(h, k.nazev());
+			h = hash(h, k.zalozil());
+			h = hash(h, k.vlastnik());
+			h = hash(h, k.idVlastnika());
+			h = hash(h, k.typUveden() ? 1 : 0);
+			h = hash(h, k.typ());
+			h = hash(h, k.velikost());
+			h = hash(h, k.obtiznost());
+			h = hash(h, k.teren());
+			h = hash(h, k.zeme());
+			h = hash(h, k.kraj());
+			h = hash(h, k.okres());
+			h = hash(h, k.zalozeno());
+			h = hash(h, k.nalezeno());
+			h = hash(h, (k.archivovana() ? 1 : 0) + (k.dostupna() ? 2 : 0));
+			h = hash(h, k.vyska());
+			h = hash(h, k.favority());
+			obsah = hash(h, tagy(k.uzivatelskeTagy()));
+		}
+
+		private void obsah(final GsakWpt w) {
+			long h = bod(obsah, w.bod());
+			h = hash(h, w.kodKese());
+			h = hash(h, w.typ());
+			obsah = hash(h, w.nazev());
 		}
 
 		/** Jméno a souřadnice bodu; vygenerované jméno jen jako značka. */

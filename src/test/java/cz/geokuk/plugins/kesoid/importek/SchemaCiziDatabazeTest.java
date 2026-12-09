@@ -200,7 +200,7 @@ public class SchemaCiziDatabazeTest {
 	private static java.util.function.Consumer<Zaznam> vadneOdKodu(final int od, final int dobrych) {
 		final int[] poradi = { 0 };
 		return g -> {
-			if ((g instanceof final GpxWpt w && w.groundspeak != null || g instanceof GeogetKes) && ++poradi[0] > dobrych + 1) {
+			if ((g instanceof GeogetKes || g instanceof GsakKes) && ++poradi[0] > dobrych + 1) {
 				throw new IllegalStateException("vadná keš");
 			}
 		};

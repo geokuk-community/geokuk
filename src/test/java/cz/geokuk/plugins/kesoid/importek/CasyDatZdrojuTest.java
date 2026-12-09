@@ -184,6 +184,10 @@ public class CasyDatZdrojuTest {
 			return 10 + varianta;
 		} else if (typ == long.class) {
 			return 10L + varianta;
+		} else if (typ == boolean.class) {
+			return varianta == 1;
+		} else if (typ.isEnum()) {
+			return typ.getEnumConstants()[varianta];
 		} else if (typ == Map.class) {
 			return Map.of("gen", "alela" + varianta);
 		} else if (typ == cz.geokuk.plugins.kesoid.sestaveni.BodZdroje.class) {

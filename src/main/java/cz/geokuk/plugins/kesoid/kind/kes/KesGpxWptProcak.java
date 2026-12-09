@@ -41,7 +41,33 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		case GeogetKes k -> EProcakResult.NEVER; // kešoid mimo GC není waypoint keše GC se stejnou příponou
 		// GeoGet u přídavných waypointů příznak ručního přidání nemá, bere se jako u GPX bez rozšíření GeoGetu
 		case GeogetWpt w -> pridejWaypoint(w.kodKese(), w.bod(), w.typ() == null ? DEFAULT_SYM : w.typ(), true);
+		// keš je záznam s kódem GC jakéhokoli typu, nalezený i nenalezený
+		case GsakKes k when GC.equals(k.prefix()) -> zGsaku(k);
+		case GsakKes k -> EProcakResult.NEVER;
+		case GsakWpt w -> pridejWaypoint(w.kodKese(), w.bod(), w.typ() == null ? DEFAULT_SYM : w.typ(), true);
 		};
+	}
+
+	private EProcakResult zGsaku(final GsakKes k) {
+		final Kes kes = new Kes();
+		kes.setIdentifier(k.bod().jmeno());
+		kes.setAuthor(k.zalozil());
+		kes.setHidden(k.zalozeno());
+		kes.setHintZDatabaze(k.dotahovac());
+		kes.setTerrain(EKesDiffTerRating.parse(k.teren()));
+		kes.setDifficulty(EKesDiffTerRating.parse(k.obtiznost()));
+		kes.setSize(EKesSize.decode(k.velikost()));
+		kes.setStatus(urciStatus(k.archivovana(), k.dostupna()));
+		kes.setVztahx(urciVztah(k.vlastnik(), k.idVlastnika(), k.zalozil(), k.bod().nalez() != null));
+		kes.setUrl(k.url());
+		kes.setHodnoceni(Gpxg.NEUVEDENO);
+		kes.setHodnoceniPocet(Gpxg.NEUVEDENO);
+		kes.setZnamka(Gpxg.NEUVEDENO);
+		kes.setBestOf(Gpxg.NEUVEDENO);
+		kes.setFavorit(k.favority());
+		kes.setFoundTime(k.nalezeno());
+		resultKesoidsByName.put(k.bod().jmeno(), hotovaKes(kes, k.bod(), k.typ(), k.nazev() != null ? k.nazev() : k.bod().jmeno(), k.uzivatelskeTagy()));
+		return EProcakResult.DONE;
 	}
 
 	private EProcakResult zGeogetu(final GeogetKes k) {
