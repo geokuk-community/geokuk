@@ -17,7 +17,7 @@ public class MunzeePlugin implements KesoidPlugin {
 	public static final Kepodr MUNZEE = Kepodr.of("munzee");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
+	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new MunzeeGpxWptProcak(ctx, builder);
 	}
 

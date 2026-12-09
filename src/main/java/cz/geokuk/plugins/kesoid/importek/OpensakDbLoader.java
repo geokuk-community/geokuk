@@ -220,7 +220,8 @@ public class OpensakDbLoader extends Nacitac0 {
 					}
 					cache.gpxg.elevation = (int) Math.round(rs.getDouble("elevation"));
 					cache.gpxg.czkraj = groundspeak.state;
-					builder.addGpxWpt(cache);
+					Nacitac0.doplnZdrojAJmeno(cache, builder);
+					builder.pridej(cache);
 
 					// Opravené souřadnice jako Final, keš zůstane na místě z listingu (stejně jako u GSAKu).
 					if (rs.getBoolean("is_corrected") && rs.getObject("corrected_lat") != null && rs.getObject("corrected_lon") != null) {
@@ -231,7 +232,8 @@ public class OpensakDbLoader extends Nacitac0 {
 							fin.name = "##" + kod.substring(2);
 							fin.sym = "Final Location";
 							fin.desc = "Final (" + groundspeak.name + ")";
-							builder.addGpxWpt(fin);
+							Nacitac0.doplnZdrojAJmeno(fin, builder);
+							builder.pridej(fin);
 						}
 					}
 					citac++;
@@ -283,7 +285,8 @@ public class OpensakDbLoader extends Nacitac0 {
 					wpt.name = kodWaypointu(parent, texty.get("prefix"), texty.get("wp_code"), kodyVKesi);
 					wpt.sym = texty.get("wp_type");
 					wpt.desc = StringUtils.isBlank(texty.get("name")) ? texty.get("description") : texty.get("name");
-					builder.addGpxWpt(wpt);
+					Nacitac0.doplnZdrojAJmeno(wpt, builder);
+					builder.pridej(wpt);
 					citac++;
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(parent, e);

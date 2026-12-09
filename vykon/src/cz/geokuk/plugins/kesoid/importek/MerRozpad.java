@@ -69,7 +69,18 @@ public class MerRozpad {
 			public void done() {}
 
 			@Override
-			public void addGpxWpt(final GpxWpt w) {
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return null;
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return "Geokuk";
+			}
+
+			@Override
+			public void pridej(final Zaznam z) {
+				final GpxWpt w = (GpxWpt) z;
 				n[0]++;
 				if (w.groundspeak == null) {
 					n[1]++;

@@ -9,24 +9,24 @@ import java.util.*;
  */
 class CasyDatZdroju {
 
-	static final class Zaznam {
+	static final class Polozka {
 		final long otiskObsahu;
 		final long cas;
 
-		Zaznam(final long otiskObsahu, final long cas) {
+		Polozka(final long otiskObsahu, final long cas) {
 			this.otiskObsahu = otiskObsahu;
 			this.cas = cas;
 		}
 	}
 
-	private final Map<File, Zaznam> zaznamy = new HashMap<>();
+	private final Map<File, Polozka> polozky = new HashMap<>();
 
-	synchronized Zaznam get(final File zdroj) {
-		return zaznamy.get(zdroj);
+	synchronized Polozka get(final File zdroj) {
+		return polozky.get(zdroj);
 	}
 
-	synchronized void put(final File zdroj, final Zaznam zaznam) {
-		zaznamy.put(zdroj, zaznam);
+	synchronized void put(final File zdroj, final Polozka polozka) {
+		polozky.put(zdroj, polozka);
 	}
 
 	/** Převezme záznamy uložené minulým během programu; vadné přeskočí, platné z tohoto běhu nepřepíše. */
@@ -37,7 +37,7 @@ class CasyDatZdroju {
 				continue;
 			}
 			try {
-				zaznamy.putIfAbsent(new File(casti[2]), new Zaznam(Long.parseUnsignedLong(casti[0], 16), Long.parseLong(casti[1])));
+				polozky.putIfAbsent(new File(casti[2]), new Polozka(Long.parseUnsignedLong(casti[0], 16), Long.parseLong(casti[1])));
 			} catch (final NumberFormatException e) {
 				// poškozený záznam: zdroj dostane čas souboru jako bez záznamu
 			}
@@ -46,9 +46,9 @@ class CasyDatZdroju {
 
 	/** Zapomene zdroje, které nejsou mezi ponechanými, a vrátí záznamy k uložení seřazené podle cesty. */
 	synchronized Set<String> ponechej(final java.util.function.Predicate<File> ponechat) {
-		zaznamy.keySet().removeIf(ponechat.negate());
+		polozky.keySet().removeIf(ponechat.negate());
 		final Set<String> vysledek = new TreeSet<>(Comparator.comparing((final String r) -> r.substring(r.indexOf(';', r.indexOf(';') + 1) + 1)));
-		for (final Map.Entry<File, Zaznam> e : zaznamy.entrySet()) {
+		for (final Map.Entry<File, Polozka> e : polozky.entrySet()) {
 			vysledek.add(Long.toHexString(e.getValue().otiskObsahu) + ";" + e.getValue().cas + ";" + e.getKey().getPath());
 		}
 		return new LinkedHashSet<>(vysledek);
@@ -61,7 +61,7 @@ class CasyDatZdroju {
 
 	/** Čas dat zdroje po přečtení obsahu s daným otiskem; {@code casZmeny} je čas souboru z doby před čtením. */
 	synchronized long casPoPrecteni(final File zdroj, final long otiskObsahu, final long casZmeny) {
-		final Zaznam z = zaznamy.get(zdroj);
+		final Polozka z = polozky.get(zdroj);
 		return z != null && z.otiskObsahu == otiskObsahu ? z.cas : casZmeny;
 	}
 }

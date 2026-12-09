@@ -14,7 +14,7 @@ public class CgpPlugin implements KesoidPlugin {
 	public static final Kepodr CGP = Kepodr.of("cgp");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
+	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new CgpGpxWptProcak(ctx, builder);
 	}
 

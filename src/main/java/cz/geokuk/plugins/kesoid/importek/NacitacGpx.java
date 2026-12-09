@@ -158,7 +158,8 @@ public class NacitacGpx extends NacitacInputStream0 {
 					if (builder != null) {
 						final GpxWpt wpt = new GpxWpt();
 						readWpt(rdr, wpt);
-						builder.addGpxWpt(wpt);
+						doplnZdrojAJmeno(wpt, builder);
+						builder.pridej(wpt);
 					} else {
 						preskoc(rdr);
 					}

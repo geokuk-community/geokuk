@@ -54,7 +54,8 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			gpxWpt.desc = "EXIF coordinates";
 			gpxWpt.type = "pic";
 			gpxWpt.sym = "Photo";
-			builder.addGpxWpt(gpxWpt);
+			doplnZdrojAJmeno(gpxWpt, builder);
+			builder.pridej(gpxWpt);
 		} else {
 			log.info("Image {} has GPS metadata, but no lat/lon information.", name);
 		}

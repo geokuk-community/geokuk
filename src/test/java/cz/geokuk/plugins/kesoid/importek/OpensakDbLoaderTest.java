@@ -242,11 +242,12 @@ public class OpensakDbLoaderTest {
 			progress.inject(udalost -> {});
 			new OpensakDbLoader().nacti(d, new Builder(w) {
 				@Override
-				public void addGpxWpt(final GpxWpt g) {
+				public void pridej(final Zaznam zaznam) {
+					final GpxWpt g = (GpxWpt) zaznam;
 					if (Integer.parseInt(g.name.substring(2)) > dobrych) {
 						throw new IllegalStateException("vadná keš");
 					}
-					super.addGpxWpt(g);
+					super.pridej(zaznam);
 				}
 			}, null, progress);
 		} finally {
@@ -416,7 +417,18 @@ public class OpensakDbLoaderTest {
 		}
 
 		@Override
-		public void addGpxWpt(final GpxWpt g) {
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
+		}
+
+		@Override
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
+
+		@Override
+		public void pridej(final Zaznam zaznam) {
+			final GpxWpt g = (GpxWpt) zaznam;
 			w.put(g.name, g);
 		}
 

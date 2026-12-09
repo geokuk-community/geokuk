@@ -18,7 +18,6 @@ public class CasyDatZdrojuTest {
 	private static final Set<String> MIMO_OTISK = new HashSet<>(Arrays.asList(
 			"zdroj", // zdroj, ze kterého waypoint je, ne obsah
 			"bod", // údaje bodu odvozené z ostatních polí
-			"jmenoVygenerovane", // nastaví se až po otisku, otisk má místo jména null
 			"hintZDatabaze")); // hint načítaný až při zobrazení
 
 	private static long otisk(final GpxWpt w) {
@@ -123,13 +122,28 @@ public class CasyDatZdrojuTest {
 		return true;
 	}
 
+	/** Číslo vygenerovaného jména závisí na tom, které zdroje se četly dřív; otisk nezměněného zdroje se tím měnit nesmí. */
+	@Test
+	public void vygenerovaneJmenoJdeDoOtiskuJenJakoZnacka() {
+		final GpxWpt a = plny();
+		a.name = "Geokuk1";
+		a.jmenoVygenerovane = true;
+		final GpxWpt b = plny();
+		b.name = "Geokuk7";
+		b.jmenoVygenerovane = true;
+		Assert.assertEquals(otisk(a), otisk(b));
+		final GpxWpt c = plny();
+		c.name = "Geokuk1";
+		Assert.assertNotEquals("skutečné jméno Geokuk1 je jiný obsah", otisk(a), otisk(c));
+	}
+
 	@Test
 	public void ulozeneZaznamyPrezijiNacteniAVadneSePreskoci() {
 		final CasyDatZdroju casy = new CasyDatZdroju();
 		final File a = new File("/data/a.gpx");
 		final File b = new File("/data/b c;d.db3");
-		casy.put(a, new CasyDatZdroju.Zaznam(-5L, 1000L));
-		casy.put(b, new CasyDatZdroju.Zaznam(42L, 2000L));
+		casy.put(a, new CasyDatZdroju.Polozka(-5L, 1000L));
+		casy.put(b, new CasyDatZdroju.Polozka(42L, 2000L));
 		final Set<String> ulozene = casy.ponechej(f -> true);
 
 		final CasyDatZdroju nove = new CasyDatZdroju();
@@ -149,7 +163,7 @@ public class CasyDatZdrojuTest {
 	public void zaznamZTohotoBehuSeNacitanimNeprepise() {
 		final CasyDatZdroju casy = new CasyDatZdroju();
 		final File a = new File("/data/a.gpx");
-		casy.put(a, new CasyDatZdroju.Zaznam(1L, 5000L));
+		casy.put(a, new CasyDatZdroju.Polozka(1L, 5000L));
 		casy.nacti(Collections.singleton("1;1000;" + a.getPath()));
 		Assert.assertEquals(5000L, casy.get(a).cas);
 	}
@@ -157,8 +171,8 @@ public class CasyDatZdrojuTest {
 	@Test
 	public void ponechejZapomeneZmizeleZdroje() {
 		final CasyDatZdroju casy = new CasyDatZdroju();
-		casy.put(new File("/data/a.gpx"), new CasyDatZdroju.Zaznam(1L, 1L));
-		casy.put(new File("/data/b.gpx"), new CasyDatZdroju.Zaznam(2L, 2L));
+		casy.put(new File("/data/a.gpx"), new CasyDatZdroju.Polozka(1L, 1L));
+		casy.put(new File("/data/b.gpx"), new CasyDatZdroju.Polozka(2L, 2L));
 		final Set<String> zbyle = casy.ponechej(f -> f.getName().equals("a.gpx"));
 		Assert.assertEquals(1, zbyle.size());
 		Assert.assertNull(casy.get(new File("/data/b.gpx")));
@@ -169,7 +183,7 @@ public class CasyDatZdrojuTest {
 		final CasyDatZdroju casy = new CasyDatZdroju();
 		final File a = new File("/data/a.gpx");
 		Assert.assertEquals("bez záznamu čas souboru", 700L, casy.casPoPrecteni(a, 9L, 700L));
-		casy.put(a, new CasyDatZdroju.Zaznam(9L, 100L));
+		casy.put(a, new CasyDatZdroju.Polozka(9L, 100L));
 		Assert.assertEquals(100L, casy.casPoPrecteni(a, 9L, 700L));
 		Assert.assertEquals(700L, casy.casPoPrecteni(a, 8L, 700L));
 	}

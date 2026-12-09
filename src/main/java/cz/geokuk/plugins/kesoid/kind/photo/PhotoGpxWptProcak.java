@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
@@ -9,14 +10,20 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
-public class PhotoGpxWptProcak implements GpxWptProcak {
+public class PhotoGpxWptProcak implements ZaznamProcak {
 	private static final String PIC = "pic";
 
 	private final KesoidyBuilder builder;
 
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		};
+	}
+
+	private EProcakResult zGpx(final GpxWpt gpxwpt) {
 		if (isPhoto(gpxwpt)) {
 			createPhoto(gpxwpt);
 			return EProcakResult.DONE;

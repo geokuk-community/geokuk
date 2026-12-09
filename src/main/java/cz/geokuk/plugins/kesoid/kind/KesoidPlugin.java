@@ -21,7 +21,7 @@ public interface KesoidPlugin {
 	 * @param builder
 	 *            sestavení kešoidů; waypointy z něj dostanou tento plugin
 	 */
-	public GpxWptProcak createGpxWptProcak(GpxToWptContext ctx, KesoidyBuilder builder);
+	public ZaznamProcak createProcak(GpxToWptContext ctx, KesoidyBuilder builder);
 
 	/**
 	 * Nález téhož kešoidu z prohrané kopie (duplicity v jiném zdroji). Výchozí: nic. Přikládá se podle jména prvního waypointu, plugin, který první waypoint

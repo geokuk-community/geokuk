@@ -15,7 +15,7 @@ public class PhotoPlugin implements KesoidPlugin {
 	public static final Kepodr PHOTO = Kepodr.of("photo");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
+	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new PhotoGpxWptProcak(builder);
 	}
 
