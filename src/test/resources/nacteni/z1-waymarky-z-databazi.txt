@@ -7,9 +7,9 @@ rozpuštěné skupiny: 0
 geoget/waymarky.db3 4/4
 gpx/cgp.gpx 4/4
 gsak/Waymarky/sqlite.db3 5/5
---- kešoidy (12)
-CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56.1“ | vztah=NOT | stav=ACTIVE autor=null založeno=null | url=null
-  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56.1“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh not:vztah
+--- kešoidy (11)
+CzechGeodeticPoint „1234-56.1“ | název=„Bod 1234-56 Horní“ | vztah=NORMAL | stav=ACTIVE autor=„waymarky.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/WM0001“
+  „1234-56.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 1234-56 Horní“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh
 CzechGeodeticPoint „2345-67.1“ | název=„Bod 2345-67 Dolní“ | vztah=NORMAL | stav=ACTIVE autor=„waymarky.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/WM0002“
   „2345-67.1“ | sym=„TrB“ | 49.500000 15.500000 | výška=0 | OTHER | název=„Bod 2345-67 Dolní“ | ručně=ne | CgpPlugin | hlavní=ano | TrB:sym gb:druh
 CzechGeodeticPoint „3456-78.1“ | název=„Bod 3456-78.1“ | vztah=NOT | stav=ACTIVE autor=null založeno=null | url=null
@@ -20,10 +20,8 @@ Kes „GC2001“ | název=„Waymark s kódem GC nalezený“ | vztah=FOUND | st
   „GC2001“ | sym=„Waymark“ | 50.140000 14.140000 | výška=250 | FIRST | název=„Waymark s kódem GC nalezený“ | ručně=ne | KesPlugin | hlavní=ano | Waymark:sym dif25:dif fnd:vztah gc:druh small:velikost ter15:ter
 SimpleWaypoint „GC2002“ | název=„Waymark s kódem GC nenalezený by Kačer (2.5 / 1.5)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/GC2002“
   „GC2002“ | sym=„Waymark“ | 50.150000 14.150000 | výška=250 | OTHER | název=„Waymark s kódem GC nenalezený by Kačer (2.5 / 1.5)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waymark:sym wp:druh
-Waymark „WM0001“ | název=„Bod 1234-56 Horní by waymarky.db3“ | vztah=NORMAL | stav=ACTIVE autor=„waymarky.db3“ založeno=null | url=„http://coord.info/WM0001“
-  „WM0001“ | sym=„unknown_sym“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Bod 1234-56 Horní by waymarky.db3“ | ručně=ne | WaymarkPlugin | hlavní=ano | unknown_sym:sym wm:druh
-Waymark „WM0003“ | název=„Rozhledna by waymarky.db3“ | vztah=NORMAL | stav=ACTIVE autor=„waymarky.db3“ založeno=null | url=„http://coord.info/WM0003“
-  „WM0003“ | sym=„unknown_sym“ | 50.120000 14.400000 | výška=0 | OTHER | název=„Rozhledna by waymarky.db3“ | ručně=ne | WaymarkPlugin | hlavní=ano | unknown_sym:sym wm:druh
+Waymark „WM0003“ | název=„Rozhledna“ | vztah=NORMAL | stav=ACTIVE autor=„waymarky.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/WM0003“
+  „WM0003“ | sym=„Lookout Towers“ | 50.120000 14.400000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh
 Waymark „WM0004“ | název=„Vyhlídka“ | vztah=NORMAL | stav=ACTIVE autor=„waymarky.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/WM0004“
   „WM0004“ | sym=„Lookout Towers“ | 50.130000 14.400000 | výška=0 | OTHER | název=„Vyhlídka“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh
 Waymark „WM0011“ | název=„Bod 3456-78 Horní by Kačer“ | vztah=NORMAL | stav=ACTIVE autor=„Kačer“ založeno=null | url=„http://coord.info/WM0011“
@@ -37,7 +35,6 @@ Waymark „WM0013“ | název=„Rozhledna GSAK by Kačer“ | vztah=NORMAL | st
 „WM0012“
 „WM0013“
 „GC2001“
-„WM0001“
 „WM0003“
 „WM0004“
 „1234-56.1“

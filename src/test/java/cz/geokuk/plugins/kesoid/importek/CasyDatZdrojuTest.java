@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.RecordComponent;
 import java.util.*;
 
 import org.junit.Assert;
@@ -120,6 +121,78 @@ public class CasyDatZdrojuTest {
 			throw new AssertionError("neznámý typ pole " + f + ": doplnit do testu i do otisku, nebo do MIMO_OTISK");
 		}
 		return true;
+	}
+
+	/** Složky nativních záznamů (recordů), které do otisku nejdou. */
+	private static final Set<String> RECORD_MIMO_OTISK = Set.of("dotahovac", "prefix"); // hint a výška načítané až při zobrazení, prefix spočítaný z jména bodu
+
+	/**
+	 * Každá složka nativního záznamu změní otisk; u bodu jméno a souřadnice (název, výška a nález se odvozují z ostatních složek). Složka přidaná do záznamu bez otisku
+	 * tento test shodí.
+	 */
+	@Test
+	public void kazdaSlozkaNativnihoZaznamuMeniOtisk() throws Exception {
+		int zaznamu = 0;
+		for (final Class<?> trida : Zaznam.class.getPermittedSubclasses()) {
+			if (!trida.isRecord()) {
+				continue;
+			}
+			zaznamu++;
+			final RecordComponent[] slozky = trida.getRecordComponents();
+			final Object[] zaklad = new Object[slozky.length];
+			for (int i = 0; i < slozky.length; i++) {
+				zaklad[i] = hodnota(slozky[i], 0);
+			}
+			final long puvodni = otisk(vytvor(trida, zaklad));
+			for (int i = 0; i < slozky.length; i++) {
+				if (RECORD_MIMO_OTISK.contains(slozky[i].getName())) {
+					continue;
+				}
+				for (int varianta = 1; varianta <= (slozky[i].getType() == cz.geokuk.plugins.kesoid.sestaveni.BodZdroje.class ? 3 : 1); varianta++) {
+					final Object[] zmenene = zaklad.clone();
+					zmenene[i] = hodnota(slozky[i], varianta);
+					Assert.assertNotEquals(trida.getSimpleName() + "." + slozky[i].getName() + " (" + varianta + ")", puvodni, otisk(vytvor(trida, zmenene)));
+				}
+			}
+		}
+		Assert.assertTrue("aspoň záznamy GeoGetu", zaznamu >= 2);
+	}
+
+	private static long otisk(final Zaznam z) {
+		final KliceZdroje.Sberac s = new KliceZdroje.Sberac();
+		s.obsah(z);
+		return s.hotovo().otiskObsahu;
+	}
+
+	private static Zaznam vytvor(final Class<?> trida, final Object[] hodnoty) throws Exception {
+		final RecordComponent[] slozky = trida.getRecordComponents();
+		final Class<?>[] typy = new Class<?>[slozky.length];
+		for (int i = 0; i < slozky.length; i++) {
+			typy[i] = slozky[i].getType();
+		}
+		final java.lang.reflect.Constructor<?> k = trida.getDeclaredConstructor(typy);
+		k.setAccessible(true);
+		return (Zaznam) k.newInstance(hodnoty);
+	}
+
+	/** Hodnota složky: varianta 0 je základ, další ji mění. */
+	private static Object hodnota(final RecordComponent slozka, final int varianta) {
+		final Class<?> typ = slozka.getType();
+		if (typ == String.class) {
+			return "text" + varianta;
+		} else if (typ == int.class) {
+			return 10 + varianta;
+		} else if (typ == long.class) {
+			return 10L + varianta;
+		} else if (typ == Map.class) {
+			return Map.of("gen", "alela" + varianta);
+		} else if (typ == cz.geokuk.plugins.kesoid.sestaveni.BodZdroje.class) {
+			return new cz.geokuk.plugins.kesoid.sestaveni.BodZdroje(varianta == 1 ? "GC2" : "GC1", false, new Wgs(varianta == 2 ? 51 : 50, varianta == 3 ? 15 : 14), "název",
+					cz.geokuk.plugins.kesoid.sestaveni.Vyska.NEUVEDENA, null, null);
+		} else if (RECORD_MIMO_OTISK.contains(slozka.getName())) {
+			return null;
+		}
+		throw new AssertionError("neznámý typ složky " + slozka + ": doplnit do testu i do otisku, nebo do RECORD_MIMO_OTISK");
 	}
 
 	/** Číslo vygenerovaného jména závisí na tom, které zdroje se četly dřív; otisk nezměněného zdroje se tím měnit nesmí. */

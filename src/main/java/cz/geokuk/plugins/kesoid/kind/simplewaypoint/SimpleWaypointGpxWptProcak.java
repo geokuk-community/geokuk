@@ -1,8 +1,10 @@
 package cz.geokuk.plugins.kesoid.kind.simplewaypoint;
 
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
-import cz.geokuk.plugins.kesoid.importek.Zaznam;
+import java.util.Map;
+
+import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +19,25 @@ public class SimpleWaypointGpxWptProcak implements ZaznamProcak {
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		case GeogetKes k -> obecny(k.bod(), k.url(), symTypu(k.typ()), k.uzivatelskeTagy());
+		case GeogetWpt w -> obecny(w.bod(), null, w.typ() == null ? DEFAULT_SYM : w.typ(), Map.of());
 		};
+	}
+
+	/** Sym obecného waypointu z kešoidu databáze: typ kešoidu ze zdroje, nalezený i nenalezený stejně. */
+	private static String symTypu(final String typ) {
+		return typ == null || typ.trim().isEmpty() ? DEFAULT_SYM : typ.trim();
+	}
+
+	private EProcakResult obecny(final BodZdroje bod, final String url, final String sym, final Map<String, String> tagy) {
+		final SimpleWaypoint simpleWaypoint = new SimpleWaypoint();
+		simpleWaypoint.setIdentifier(bod.jmeno());
+		simpleWaypoint.setUrl(url);
+		builder.kesoid(simpleWaypoint, SimpleWaypointPlugin.SIMPLEWAYPOINT, bod)
+				.sym(sym)
+				.uzivatelskeTagy(tagy)
+				.hotovo();
+		return EProcakResult.DONE;
 	}
 
 	private EProcakResult zGpx(final GpxWpt gpxwpt) {

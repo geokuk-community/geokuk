@@ -105,12 +105,16 @@ public class GeogetTagyShodaTest {
 					g.znamka = z.znamka;
 					g.userTags.putAll(z.userTags);
 				}
-				ocekavane.put(kod, popis(g));
+				ocekavane.put(kod, popis(g.favorites, g.bestOf, g.hodnoceni, g.hodnoceniPocet, g.znamka, g.userTags));
 			}
 		}
 
 		final Map<String, String> nactene = new TreeMap<>();
-		new GeogetLoader().nacti(db, new SberacKesi(w -> nactene.put(w.name, popis(w.gpxg))), null, progress());
+		new GeogetLoader().nacti(db, new SberacKesi(z -> {
+			if (z instanceof final GeogetKes k) {
+				nactene.put(k.bod().jmeno(), popis(k.favority(), k.bestOf(), k.hodnoceni(), k.hodnoceniPocet(), k.znamka(), k.uzivatelskeTagy()));
+			}
+		}), null, progress());
 
 		Assert.assertEquals(ocekavane, nactene);
 	}
@@ -119,8 +123,8 @@ public class GeogetTagyShodaTest {
 		return Integer.parseInt(text);
 	}
 
-	private static String popis(final Gpxg g) {
-		return g.favorites + "/" + g.elevation + "/" + g.bestOf + "/" + g.hodnoceni + "/" + g.hodnoceniPocet + "/" + g.znamka + "/" + new ArrayList<>(g.userTags.entrySet());
+	private static String popis(final int favority, final int bestOf, final int hodnoceni, final int hodnoceniPocet, final int znamka, final Map<String, String> tagy) {
+		return favority + "/" + bestOf + "/" + hodnoceni + "/" + hodnoceniPocet + "/" + znamka + "/" + new TreeMap<>(tagy);
 	}
 
 	private static ProgressModel progress() {
@@ -130,9 +134,9 @@ public class GeogetTagyShodaTest {
 	}
 
 	private static final class SberacKesi implements IImportBuilder {
-		private final java.util.function.Consumer<GpxWpt> kam;
+		private final java.util.function.Consumer<Zaznam> kam;
 
-		SberacKesi(final java.util.function.Consumer<GpxWpt> kam) {
+		SberacKesi(final java.util.function.Consumer<Zaznam> kam) {
 			this.kam = kam;
 		}
 
@@ -148,8 +152,7 @@ public class GeogetTagyShodaTest {
 
 		@Override
 		public void pridej(final Zaznam zaznam) {
-			final GpxWpt w = (GpxWpt) zaznam;
-			kam.accept(w);
+			kam.accept(zaznam);
 		}
 
 		@Override

@@ -323,13 +323,17 @@ public class OtiskNacteniTest {
 		porovnej("z1-waymarky-z-databazi");
 	}
 
-	/** Z2: keš OC1A2B s parkovištěm v databázi GeoGetu vedle keše GC1A2B a bez ní. */
+	/** Z2: keš OC1A2B s parkovištěm, waymark WM1A2B a munzee MU1A2B s waypointy v databázi GeoGetu vedle keše GC1A2B a bez ní. */
 	@Test(timeout = 120_000)
 	public void z2OcKesGeoget() throws Exception {
 		final File db = new File(geoget, "oc.db3");
 		zalozGeoget(db);
 		geogetKes(db, "OC1A2B", "Traditional Cache", 0, 0);
 		geogetWpt(db, "OC1A2B", "PK", "Parking Area", "Parkoviště OC");
+		geogetKes(db, "WM1A2B", "Lookout Towers", 0, 0, "Rozhledna");
+		geogetWpt(db, "WM1A2B", "P2", "Parking Area", "Parkoviště WM");
+		geogetKes(db, "MU1A2B", "Munzee", 0, 0);
+		geogetWpt(db, "MU1A2B", "P3", "Parking Area", "Parkoviště MU");
 		dotkniSe(db);
 		z2SGcABez();
 		porovnej("z2-oc-kes-geoget");
@@ -376,7 +380,7 @@ public class OtiskNacteniTest {
 		porovnej("z3-munzee-nalez-duplicity");
 	}
 
-	/** Z4: kešoidy GeoGetu s prefixem OC a TA, nalezené i nenalezené. */
+	/** Z4: kešoidy GeoGetu s prefixem OC a TA, nalezené i nenalezené; munzee MZ nalezená i nenalezená je munzee (Z1). */
 	@Test(timeout = 120_000)
 	public void z4GeogetPrefixyMimoGc() throws Exception {
 		final File db = new File(geoget, "prefixy.db3");
@@ -386,6 +390,8 @@ public class OtiskNacteniTest {
 		geogetKes(db, "TA0001", "Adventure Lab", 0, 0);
 		geogetKes(db, "TA0002", "Adventure Lab", 0, 20170808);
 		geogetKes(db, "MU0003", "Munzee", 0, 0);
+		geogetKes(db, "MZ0004", "Munzee", 0, 0);
+		geogetKes(db, "MZ0005", "Munzee", 0, 20170909);
 		dotkniSe(db);
 		nacti("vše");
 		porovnej("z4-geoget-prefixy-mimo-gc");

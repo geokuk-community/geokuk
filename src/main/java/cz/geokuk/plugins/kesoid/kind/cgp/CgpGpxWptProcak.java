@@ -8,8 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
-import cz.geokuk.plugins.kesoid.importek.Zaznam;
+import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.kind.kes.EKesType;
 import cz.geokuk.plugins.kesoid.sestaveni.*;
@@ -38,77 +37,86 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 
 	private boolean druheKolo;
 
+	/**
+	 * Pseudokeš geodetického bodu, jak ji mají zdroje: kód GC, číslo bodu v názvu, typ keše kóduje druh bodu.
+	 *
+	 * @param typ
+	 *            typ pseudokeše jako text typu keše
+	 */
+	private record Pseudokes(BodZdroje bod, String nazev, String typ, String popis, String hint, Map<String, String> tagy) {}
+
 	@Override
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
-		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		case GpxWpt g when isCzechGeodeticPoint(g) -> geodetickyBod(new Pseudokes(g.bod(), g.groundspeak.name,
+				g.groundspeak.type != null ? g.groundspeak.type : g.type.substring(9), g.groundspeak.shortDescription, g.groundspeak.encodedHints, g.gpxg.userTags));
+		case GpxWpt g when isWaymark(g) -> waymark(g.bod(), createWaymark(g));
+		case GeogetKes k when jeGeodetickyBod(k.bod().jmeno(), k.autor()) -> geodetickyBod(new Pseudokes(k.bod(), k.nazev(), k.typ(), null, null, k.uzivatelskeTagy()));
+		case GeogetKes k when WM.equals(k.prefix()) -> waymark(k.bod(), createWaymarkGeoget(k));
+		default -> EProcakResult.NEVER;
 		};
 	}
 
-	private EProcakResult zGpx(final GpxWpt gpxwpt) {
-		if (isCzechGeodeticPoint(gpxwpt)) {
-			final EKesType kesType = decodePseudoKesType(gpxwpt);
-			if (kesType != EKesType.EVENT && kesType != EKesType.CACHE_IN_TRASH_OUT_EVENT && kesType != EKesType.MEGA_EVENT) {
-				builder.vazba(gpxwpt.bod().zdroj(), VAZBA + extrahujPrefixPredTeckou(gpxwpt));
-			}
-			switch (kesType) {
-			case TRADITIONAL:
-			case MULTI:
-			case EARTHCACHE:
-			case WHERIGO:
-			{
-				mapaPredTeckou.put(extrahujPrefixPredTeckou(gpxwpt), createCgp(gpxwpt));
-				return EProcakResult.DONE;
-			}
-			case EVENT:
-			case CACHE_IN_TRASH_OUT_EVENT:
-			case MEGA_EVENT:
-			{
-				createCgp(gpxwpt);
-				return EProcakResult.DONE;
-			}
-			case LETTERBOX_HYBRID:
-			case UNKNOWN:
-				if (druheKolo) {
-					final KesoidBuilder<CzechGeodeticPoint> cgp2 = mapaPredTeckou.get(extrahujPrefixPredTeckou(gpxwpt));
-					if (cgp2 != null) {
-						pridruz(cgp2, gpxwpt);
-					} else {
-						createCgp(gpxwpt);
-					}
-					return EProcakResult.DONE;
-				} else {
-					return EProcakResult.PROBABLY_MY_BUT_NEXT_ROUND;
-				}
-			default:
-				return EProcakResult.NEVER;
-			}
-		} else if (isWaymark(gpxwpt)) {
-			final Wmdata wm = createWaymark(gpxwpt);
-			// FIXME [veverka] V předchnozí verzi to nebylo null -- 19. 12. 2019 17:56:26 veverka
-			if (wm.getSym() == null || !wm.getSym().equals("Czech Geodetic Points")) {
-				return EProcakResult.NEVER; // není to ani ta správná kategorie, nikdy nás to zajímat nebude
-			}
-			final String oznaceniBodu = extractOznaceniBodu(wm.getNazev());
-			if (oznaceniBodu == null) {
-				return EProcakResult.NEVER; // tak ve jméně není označení, zobrazíme jako normální waymark
-			}
-			builder.vazba(gpxwpt.bod().zdroj(), VAZBA + oznaceniBodu);
-			final KesoidBuilder<CzechGeodeticPoint> cgp = mapaPredTeckou.get(oznaceniBodu);
-			if (cgp == null) {
-				if (druheKolo) {
-					return EProcakResult.NEVER; // nenašli jsme, není to kam připojit, je to neexistující CGP, tak to bude normálně asi waymark
-				} else {
-					return EProcakResult.PROBABLY_MY_BUT_NEXT_ROUND; // neumíme zatím připojit
-				}
-			}
-			prepisInformaceVCgpZWaymarku(wm, cgp.kesoid());
+	private EProcakResult geodetickyBod(final Pseudokes pk) {
+		final EKesType kesType = decodePseudoKesType(pk);
+		if (kesType != EKesType.EVENT && kesType != EKesType.CACHE_IN_TRASH_OUT_EVENT && kesType != EKesType.MEGA_EVENT) {
+			builder.vazba(pk.bod().zdroj(), VAZBA + extrahujPrefixPredTeckou(pk));
+		}
+		switch (kesType) {
+		case TRADITIONAL:
+		case MULTI:
+		case EARTHCACHE:
+		case WHERIGO:
+		{
+			mapaPredTeckou.put(extrahujPrefixPredTeckou(pk), createCgp(pk));
 			return EProcakResult.DONE;
-
-		} else {
+		}
+		case EVENT:
+		case CACHE_IN_TRASH_OUT_EVENT:
+		case MEGA_EVENT:
+		{
+			createCgp(pk);
+			return EProcakResult.DONE;
+		}
+		case LETTERBOX_HYBRID:
+		case UNKNOWN:
+			if (druheKolo) {
+				final KesoidBuilder<CzechGeodeticPoint> cgp2 = mapaPredTeckou.get(extrahujPrefixPredTeckou(pk));
+				if (cgp2 != null) {
+					pridruz(cgp2, pk);
+				} else {
+					createCgp(pk);
+				}
+				return EProcakResult.DONE;
+			} else {
+				return EProcakResult.PROBABLY_MY_BUT_NEXT_ROUND;
+			}
+		default:
 			return EProcakResult.NEVER;
 		}
+	}
 
+	/** Waymark kategorie „Czech Geodetic Points“ doplní údaje geodetického bodu, jiný waymark tento procák nebere. */
+	private EProcakResult waymark(final BodZdroje bod, final Wmdata wm) {
+		// FIXME [veverka] V předchnozí verzi to nebylo null -- 19. 12. 2019 17:56:26 veverka
+		if (wm.getSym() == null || !wm.getSym().equals("Czech Geodetic Points")) {
+			return EProcakResult.NEVER; // není to ani ta správná kategorie, nikdy nás to zajímat nebude
+		}
+		final String oznaceniBodu = extractOznaceniBodu(wm.getNazev());
+		if (oznaceniBodu == null) {
+			return EProcakResult.NEVER; // tak ve jméně není označení, zobrazíme jako normální waymark
+		}
+		builder.vazba(bod.zdroj(), VAZBA + oznaceniBodu);
+		final KesoidBuilder<CzechGeodeticPoint> cgp = mapaPredTeckou.get(oznaceniBodu);
+		if (cgp == null) {
+			if (druheKolo) {
+				return EProcakResult.NEVER; // nenašli jsme, není to kam připojit, je to neexistující CGP, tak to bude normálně asi waymark
+			} else {
+				return EProcakResult.PROBABLY_MY_BUT_NEXT_ROUND; // neumíme zatím připojit
+			}
+		}
+		prepisInformaceVCgpZWaymarku(wm, cgp.kesoid());
+		return EProcakResult.DONE;
 	}
 
 	@Override
@@ -117,9 +125,9 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		druheKolo = true;
 	}
 
-	private KesoidBuilder<CzechGeodeticPoint> createCgp(final GpxWpt gpxwpt) {
+	private KesoidBuilder<CzechGeodeticPoint> createCgp(final Pseudokes pk) {
 		final CzechGeodeticPoint cgp = new CzechGeodeticPoint();
-		final String suroveCisloBodu = gpxwpt.groundspeak.name;
+		final String suroveCisloBodu = pk.nazev();
 		String cisloBodu = suroveCisloBodu;
 		if (cisloBodu.endsWith(" (ETRS)")) {
 			cisloBodu = cisloBodu.substring(0, cisloBodu.length() - 7);
@@ -127,18 +135,18 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		cgp.setIdentifier(cisloBodu);
 		cgp.setVztahx(EKesVztah.NOT);
 
-		if (gpxwpt.groundspeak.shortDescription != null) {
-			if (gpxwpt.groundspeak.shortDescription.startsWith("http")) {
-				cgp.setUrl(gpxwpt.groundspeak.shortDescription);
+		if (pk.popis() != null) {
+			if (pk.popis().startsWith("http")) {
+				cgp.setUrl(pk.popis());
 			}
 		}
 
-		final NazevAVyska nv = urciNazevCgpZPseudoKese(cgp, gpxwpt);
-		final KesoidBuilder<CzechGeodeticPoint> kb = builder.kesoid(cgp, CgpPlugin.CGP, gpxwpt.bod())
+		final NazevAVyska nv = urciNazevCgpZPseudoKese(cgp, pk);
+		final KesoidBuilder<CzechGeodeticPoint> kb = builder.kesoid(cgp, CgpPlugin.CGP, pk.bod())
 				.jmeno(cisloBodu)
 				.nazev(nv.nazev)
-				.sym(urciSymCgpZPseudoKese(gpxwpt))
-				.uzivatelskeTagy(gpxwpt.gpxg.userTags);
+				.sym(urciSymCgpZPseudoKese(pk))
+				.uzivatelskeTagy(pk.tagy());
 		if (nv.vyska != null) {
 			kb.vyska(nv.vyska);
 		}
@@ -147,12 +155,12 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 	}
 
 	/** Přidruží bod k vystavenému geodetickému bodu jako další waypoint. */
-	private void pridruz(final KesoidBuilder<CzechGeodeticPoint> cgp, final GpxWpt gpxwpt) {
-		final NazevAVyska nv = urciNazevCgpZPseudoKese(cgp.kesoid(), gpxwpt);
-		final WptBuilder wb = cgp.waypoint(CgpPlugin.CGP, gpxwpt.bod())
-				.jmeno(gpxwpt.groundspeak.name)
+	private void pridruz(final KesoidBuilder<CzechGeodeticPoint> cgp, final Pseudokes pk) {
+		final NazevAVyska nv = urciNazevCgpZPseudoKese(cgp.kesoid(), pk);
+		final WptBuilder wb = cgp.waypoint(CgpPlugin.CGP, pk.bod())
+				.jmeno(pk.nazev())
 				.nazev(nv.nazev)
-				.sym(urciSymCgpZPseudoKese(gpxwpt));
+				.sym(urciSymCgpZPseudoKese(pk));
 		if (nv.vyska != null) {
 			wb.vyska(nv.vyska);
 		}
@@ -163,10 +171,10 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 	private record NazevAVyska(String nazev, Vyska vyska) {}
 
 	/** Určí název waypointu z pseudokeše; souřadnice JTSK z textu zapíše do bodu. */
-	private NazevAVyska urciNazevCgpZPseudoKese(final CzechGeodeticPoint cgp, final GpxWpt gpxwpt) {
-		String name = firstNonNull(gpxwpt.groundspeak.name, "Unknown CGP");
+	private NazevAVyska urciNazevCgpZPseudoKese(final CzechGeodeticPoint cgp, final Pseudokes pk) {
+		String name = firstNonNull(pk.nazev(), "Unknown CGP");
 
-		final EKesType pseudoKesType = decodePseudoKesType(gpxwpt);
+		final EKesType pseudoKesType = decodePseudoKesType(pk);
 
 		switch (pseudoKesType) {
 		case TRADITIONAL:
@@ -176,11 +184,11 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		case CACHE_IN_TRASH_OUT_EVENT:
 		case EVENT:
 		case MEGA_EVENT:
-			name = firstNonNull(gpxwpt.groundspeak.encodedHints, name);
+			name = firstNonNull(pk.hint(), name);
 			break;
 		case EARTHCACHE:
 		case WHERIGO:
-			name = firstNonNull(gpxwpt.groundspeak.shortDescription, name);
+			name = firstNonNull(pk.popis(), name);
 			break;
 		default:
 			// Just fall through.
@@ -206,13 +214,13 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 	}
 
 	/**
-	 * @param gpxwpt
+	 * @param pk
 	 * @return
 	 */
-	private String urciSymCgpZPseudoKese(final GpxWpt gpxwpt) {
-		final EKesType pseudoKesType = decodePseudoKesType(gpxwpt);
+	private String urciSymCgpZPseudoKese(final Pseudokes pk) {
+		final EKesType pseudoKesType = decodePseudoKesType(pk);
 		if (pseudoKesType == EKesType.TRADITIONAL) {
-			return gpxwpt.groundspeak.name.contains("ETRS") ? "TrB (ETRS)" : "TrB";
+			return pk.nazev().contains("ETRS") ? "TrB (ETRS)" : "TrB";
 		}
 		if (pseudoKesType == EKesType.LETTERBOX_HYBRID) {
 			return "TrB-p";
@@ -243,8 +251,8 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		return "Unknown Cgp";
 	}
 
-	private EKesType decodePseudoKesType(final GpxWpt gpxwpt) {
-		return gpxwpt.groundspeak.type != null ? EKesType.decode(gpxwpt.groundspeak.type) : EKesType.decode(gpxwpt.type.substring(9));
+	private EKesType decodePseudoKesType(final Pseudokes pk) {
+		return EKesType.decode(pk.typ());
 	}
 
 	private String extractOznaceniBodu(final String celeJmeno) {
@@ -280,8 +288,8 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		}
 	}
 
-	private String extrahujPrefixPredTeckou(final GpxWpt gpxwpt) {
-		final String jmeno = gpxwpt.groundspeak.name;
+	private String extrahujPrefixPredTeckou(final Pseudokes pk) {
+		final String jmeno = pk.nazev();
 		int poz = jmeno.indexOf('.');
 		if (poz < 0) {
 			poz = jmeno.length();
@@ -301,8 +309,12 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 	}
 
 	private boolean isCzechGeodeticPoint(final GpxWpt gpxWpt) {
-		// TODO: Je špatné rozpoznávat geokeše podle prefixu GC - jsou systémy (Geocaching.su, OpenCaching, ...) které tento prefix nemají a přitom to jsou keše! [2016-04-09, Bohusz]
-		return gpxWpt.groundspeak != null && (jeKodPseudokese(gpxWpt.name) || maPrefixBodu(gpxWpt.name) || "DATAZ".equals(gpxWpt.groundspeak.owner));
+		return gpxWpt.groundspeak != null && jeGeodetickyBod(gpxWpt.name, gpxWpt.groundspeak.owner);
+	}
+
+	// TODO: Je špatné rozpoznávat geokeše podle prefixu GC - jsou systémy (Geocaching.su, OpenCaching, ...) které tento prefix nemají a přitom to jsou keše! [2016-04-09, Bohusz]
+	private static boolean jeGeodetickyBod(final String jmeno, final String vlastnik) {
+		return jeKodPseudokese(jmeno) || maPrefixBodu(jmeno) || "DATAZ".equals(vlastnik);
 	}
 
 	/** Pseudokeš geodetického bodu má kód GC a šest písmen nebo číslic; zastávka Adventure Labu (GCH6E5-0) má stejnou délku, ale s pomlčkou. */
@@ -371,6 +383,18 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		wm.setNazev(gpxwpt.groundspeak.name);
 		wm.setSym(odstranNadbytecneMezery(gpxwpt.groundspeak.type));
 
+		return wm;
+	}
+
+	/** Waymark z databáze GeoGetu, nalezený i nenalezený stejně. */
+	private Wmdata createWaymarkGeoget(final GeogetKes k) {
+		final Wmdata wm = new Wmdata();
+		wm.setVztahx(ctx.getGccomNick().name.equals(k.autor()) ? EKesVztah.OWN : EKesVztah.NORMAL);
+		wm.setUrl(k.url());
+		wm.setAuthor(k.autor());
+		wm.setHidden(k.datumZalozeni());
+		wm.setNazev(k.nazev());
+		wm.setSym(odstranNadbytecneMezery(k.typ()));
 		return wm;
 	}
 

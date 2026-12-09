@@ -1,4 +1,4 @@
-package cz.geokuk.plugins.kesoid.kind.kes;
+package cz.geokuk.plugins.kesoid.importek;
 
 import java.util.function.Function;
 

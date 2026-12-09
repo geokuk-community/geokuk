@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import cz.geokuk.core.coordinates.*;
+import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
@@ -228,7 +229,8 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 			return false;
 		}
 		final EKesWptType type = getType();
-		return type == EKesWptType.FINAL_LOCATION || type == EKesWptType.STAGES_OF_A_MULTICACHE || TRADITIONAL_CACHE.equals(sym);
+		// pravidlo 161 m je pravidlo geocaching.com, tradiční keš jiného systému ve výlevce oblast neobsazuje
+		return type == EKesWptType.FINAL_LOCATION || type == EKesWptType.STAGES_OF_A_MULTICACHE || TRADITIONAL_CACHE.equals(sym) && getKesoid().getKesoidKind() == EKesoidKind.KES;
 	}
 
 	/**

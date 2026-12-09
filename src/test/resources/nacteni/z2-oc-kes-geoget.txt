@@ -4,17 +4,31 @@ přečtené zdroje: [geoget/oc.db3, gpx/gc.gpx]
 počet čtení: 2
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
-geoget/oc.db3 2/2
+geoget/oc.db3 6/6
 gpx/gc.gpx 1/1
---- kešoidy (1)
+--- kešoidy (7)
 Kes „GC1A2B“ | název=„Keš GC1A2B“ | vztah=NORMAL | stav=ACTIVE autor=„gpx“ založeno=null | nalezeno=null | obtížnost=TWO terén=ONE_HALF velikost=SMALL | favorit=-1 bestOf=-1 hodnocení=-1/-1 známka=-1 | hint=„nápověda“ | url=null
   „GC1A2B“ | sym=„Traditional Cache“ | 50.600000 14.600000 | výška=0 | FIRST | název=„Keš GC1A2B“ | ručně=ne | KesPlugin | hlavní=ano | Traditional Cache:sym dif20:dif gc:druh small:velikost ter15:ter
-  „OC1A2B“ | sym=„Waypoint“ | 50.100000 14.400000 | výška=0 | KESWPT | název=„Keš OC1A2B by oc.db3 (2 / 3)“ | ručně=ano | KesPlugin | hlavní=ne | Waypoint:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni
-  „PK1A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | KESWPT | název=„Parkoviště OC“ | ručně=ano | KesPlugin | hlavní=ne | Parking Area:sym dif20:dif gc:druh small:velikost ter15:ter v:postaveni
+Munzee „MU1A2B“ | název=„Keš MU1A2B“ | vztah=NORMAL | stav=ACTIVE autor=„oc.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/MU1A2B“
+  „MU1A2B“ | sym=„Munzee“ | 50.120000 14.400000 | výška=0 | OTHER | název=„Keš MU1A2B“ | ručně=ne | MunzeePlugin | hlavní=ano | Munzee:sym mz:druh
+SimpleWaypoint „OC1A2B“ | název=„Keš OC1A2B by oc.db3 (2 / 3)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC1A2B“
+  „OC1A2B“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš OC1A2B by oc.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Traditional Cache:sym wp:druh
+SimpleWaypoint „P21A2B“ | název=„Parkoviště WM“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „P21A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | OTHER | název=„Parkoviště WM“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+SimpleWaypoint „P31A2B“ | název=„Parkoviště MU“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „P31A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | OTHER | název=„Parkoviště MU“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+SimpleWaypoint „PK1A2B“ | název=„Parkoviště OC“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „PK1A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | OTHER | název=„Parkoviště OC“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+Waymark „WM1A2B“ | název=„Rozhledna“ | vztah=NORMAL | stav=ACTIVE autor=„oc.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/WM1A2B“
+  „WM1A2B“ | sym=„Lookout Towers“ | 50.110000 14.400000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh
 --- pořadí waypointů v bagu
 „GC1A2B“
 „OC1A2B“
+„WM1A2B“
+„MU1A2B“
 „PK1A2B“
+„P21A2B“
+„P31A2B“
 
 === Načtení 2: bez keše GC1A2B
 výsledek: nový bag
@@ -22,14 +36,26 @@ přečtené zdroje: [geoget/oc.db3]
 počet čtení: 1
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
-geoget/oc.db3 2/2
+geoget/oc.db3 6/6
 gpx/gc.gpx 0/0 nenačtený
---- kešoidy (2)
+--- kešoidy (6)
+Munzee „MU1A2B“ | název=„Keš MU1A2B“ | vztah=NORMAL | stav=ACTIVE autor=„oc.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/MU1A2B“
+  „MU1A2B“ | sym=„Munzee“ | 50.120000 14.400000 | výška=0 | OTHER | název=„Keš MU1A2B“ | ručně=ne | MunzeePlugin | hlavní=ano | Munzee:sym mz:druh
 SimpleWaypoint „OC1A2B“ | název=„Keš OC1A2B by oc.db3 (2 / 3)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC1A2B“
-  „OC1A2B“ | sym=„Waypoint“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš OC1A2B by oc.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
+  „OC1A2B“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš OC1A2B by oc.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Traditional Cache:sym wp:druh
+SimpleWaypoint „P21A2B“ | název=„Parkoviště WM“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „P21A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | OTHER | název=„Parkoviště WM“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+SimpleWaypoint „P31A2B“ | název=„Parkoviště MU“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
+  „P31A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | OTHER | název=„Parkoviště MU“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
 SimpleWaypoint „PK1A2B“ | název=„Parkoviště OC“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=null
   „PK1A2B“ | sym=„Parking Area“ | 50.150000 14.450000 | výška=0 | OTHER | název=„Parkoviště OC“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Parking Area:sym wp:druh
+Waymark „WM1A2B“ | název=„Rozhledna“ | vztah=NORMAL | stav=ACTIVE autor=„oc.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/WM1A2B“
+  „WM1A2B“ | sym=„Lookout Towers“ | 50.110000 14.400000 | výška=0 | OTHER | název=„Rozhledna“ | ručně=ne | WaymarkPlugin | hlavní=ano | Lookout Towers:sym wm:druh
 --- pořadí waypointů v bagu
 „OC1A2B“
+„WM1A2B“
+„MU1A2B“
 „PK1A2B“
+„P21A2B“
+„P31A2B“
 

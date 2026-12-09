@@ -3,8 +3,6 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.util.Locale;
 
-import cz.geokuk.plugins.kesoid.kind.kes.DotahovacZDatabaze;
-
 /** Měření dotažení hintu z databáze: {@code MerHint soubor.db3 geoget|gsak}. První dotaz načítá ovladač SQLite. */
 public class MerHint {
 

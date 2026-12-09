@@ -23,7 +23,7 @@ import cz.geokuk.util.file.Root;
 /**
  * Rozpad času načtení databází: {@code MerRozpad geoget=CESTA gsak=CESTA opensak=CESTA ... [kola=3] [vlakna=1,2,4] [skupiny=1] [predehrat=0|1]}.
  * <p>
- * Bez {@code vlakna}: na zdroj velikost (db + wal), SQL + tvorba GpxWpt (prázdný builder), počty waypointů, přídavných waypointů a tagů; pro všechny zdroje
+ * Bez {@code vlakna}: na zdroj velikost (db + wal), SQL + tvorba záznamů (prázdný builder), počty waypointů, přídavných waypointů a tagů; pro všechny zdroje
  * dohromady a pro každý vynechaný čtení + builder, done() (procáci + bag) a z toho bag + index.
  * <p>
  * S {@code vlakna}: všechny zdroje se čtou do prázdného builderu současně, každý ve vlastním vlákně, nejvýš N vláken naráz; pro každé N celkový čas, součet
@@ -80,12 +80,17 @@ public class MerRozpad {
 
 			@Override
 			public void pridej(final Zaznam z) {
-				final GpxWpt w = (GpxWpt) z;
 				n[0]++;
-				if (w.groundspeak == null) {
-					n[1]++;
+				switch (z) {
+				case GpxWpt w -> {
+					if (w.groundspeak == null) {
+						n[1]++;
+					}
+					n[2] += w.gpxg.userTags.size();
 				}
-				n[2] += w.gpxg.userTags.size();
+				case GeogetKes k -> n[2] += k.uzivatelskeTagy().size();
+				case GeogetWpt w -> n[1]++;
+				}
 			}
 		};
 	}
@@ -322,7 +327,7 @@ public class MerRozpad {
 			final int[] n = new int[3];
 			final long t0 = System.nanoTime();
 			cti(z.getValue(), z.getKey(), pocitadlo(n));
-			System.out.println("kolo " + kolo + " | " + z.getValue() + " " + z.getKey().getName() + " | " + mb(z.getKey()) + " MB | SQL+GpxWpt " + (System.nanoTime() - t0) / 1_000_000
+			System.out.println("kolo " + kolo + " | " + z.getValue() + " " + z.getKey().getName() + " | " + mb(z.getKey()) + " MB | SQL+záznamy " + (System.nanoTime() - t0) / 1_000_000
 					+ " ms | wpt " + n[0] + ", z toho bez keše (přídavné apod.) " + n[1] + ", tagů " + n[2]);
 		}
 		final List<File> vse = new ArrayList<>(zdroje.keySet());

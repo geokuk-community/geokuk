@@ -125,7 +125,56 @@ final class KliceZdroje {
 		void obsah(final Zaznam zaznam) {
 			switch (zaznam) {
 			case GpxWpt w -> obsah(w);
+			case GeogetKes k -> obsah(k);
+			case GeogetWpt w -> obsah(w);
 			}
+		}
+
+		/** Jméno a souřadnice bodu; vygenerované jméno jen jako značka. */
+		private static long bod(long h, final cz.geokuk.plugins.kesoid.sestaveni.BodZdroje bod) {
+			h = bod.jmenoVygenerovane() ? hash(h, ZNACKA_BEZ_JMENA) : hash(h, bod.jmeno());
+			h = hash(h, bod.wgs() == null ? 0 : Double.doubleToLongBits(bod.wgs().lat));
+			return hash(h, bod.wgs() == null ? 0 : Double.doubleToLongBits(bod.wgs().lon));
+		}
+
+		/** Odvozené údaje bodu (název, výška, nález) a dotahovač do otisku nejdou, jdou údaje, ze kterých vznikly. */
+		private void obsah(final GeogetKes k) {
+			long h = bod(obsah, k.bod());
+			h = hash(h, k.nazev());
+			h = hash(h, k.autor());
+			h = hash(h, k.typ());
+			h = hash(h, k.velikost());
+			h = hash(h, k.obtiznost());
+			h = hash(h, k.teren());
+			h = hash(h, k.stav());
+			h = hash(h, k.idVlastnika());
+			h = hash(h, k.zalozeno());
+			h = hash(h, k.zeme());
+			h = hash(h, k.kraj());
+			h = hash(h, k.nalezeno());
+			h = hash(h, k.hodnoceni());
+			h = hash(h, k.hodnoceniPocet());
+			h = hash(h, k.bestOf());
+			h = hash(h, k.favority());
+			h = hash(h, k.znamka());
+			obsah = hash(h, tagy(k.uzivatelskeTagy()));
+		}
+
+		private void obsah(final GeogetWpt w) {
+			long h = bod(obsah, w.bod());
+			h = hash(h, w.kodKese());
+			h = hash(h, w.prefix());
+			h = hash(h, w.typ());
+			obsah = hash(h, w.nazev());
+		}
+
+		/** Součet nezávisí na pořadí v mapě. */
+		private static long tagy(final Map<String, String> tagy) {
+			long soucet = 0;
+			for (final Map.Entry<String, String> e : tagy.entrySet()) {
+				soucet += hash(hash(ZACATEK, e.getKey()), e.getValue());
+			}
+			return soucet;
 		}
 
 		/**
@@ -156,11 +205,7 @@ final class KliceZdroje {
 			h = hash(h, g.znamka);
 			h = hash(h, g.czkraj);
 			h = hash(h, g.czokres);
-			long tagy = 0; // součet nezávisí na pořadí v mapě
-			for (final Map.Entry<String, String> e : g.userTags.entrySet()) {
-				tagy += hash(hash(ZACATEK, e.getKey()), e.getValue());
-			}
-			h = hash(h, tagy);
+			h = hash(h, tagy(g.userTags));
 			final Groundspeak s = w.groundspeak;
 			if (s != null) {
 				h = hash(h, s.name);

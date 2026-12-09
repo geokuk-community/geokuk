@@ -267,6 +267,22 @@
   když ji jako nalezenou má kterýkoli z nich, i s datem nálezu.
 - Totéž platí pro munzee: munzee nalezená v kterémkoli souboru se ukáže jako
   nalezená.
+- Nenalezený waymark z databáze GeoGetu má ikonu podle kategorie, název
+  a datum založení jako nalezený a waymark kategorie Czech Geodetic Points
+  doplní údaje geodetického bodu.
+- Nenalezená munzee s kódem MZ z databáze GeoGetu je munzee jako nalezená,
+  dřív byla obecný waypoint.
+- Přídavné waypointy z databáze GeoGetu se připojují ke svému kešoidu podle
+  jeho kódu, ne podle koncovky kódu: keš mimo geocaching.com (například
+  OC1A2B) i waypointy waymarku WM1A2B nebo munzee MU1A2B se už nepřipojí ke
+  keši GC1A2B.
+- Kešoidy z databáze GeoGetu s kódem mimo GC, WM, MU a MZ (například OC nebo
+  TA) mají jako obecné waypointy typ a ikonu podle typu v GeoGetu, nalezené
+  i nenalezené stejně; typ, pro který sada ikon ikonu nemá, dostane obecnou
+  ikonu. Vypnutí typu ve filtru nebo na liště proto skryje i tyto obecné
+  waypointy.
+- Obecný waypoint se symbolem Traditional Cache, z GPX i z databáze, už
+  nekreslí kruh Obsazenosti 161 m; tradiční keš ho kreslí dál.
 - Zvýrazňovací kruhy (F8) a Kruhy v metrech (Alt+F8) zůstanou zapnuté i po
   přepnutí mapového podkladu.
 - Změna velikosti nebo barvy v Nastavení kruhů kruhy nevypne.

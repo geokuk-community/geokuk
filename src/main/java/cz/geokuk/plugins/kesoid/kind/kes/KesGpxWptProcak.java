@@ -5,8 +5,7 @@ import java.util.Map;
 
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.Wpt.EZOrder;
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
-import cz.geokuk.plugins.kesoid.importek.Zaznam;
+import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidBuilder;
@@ -38,7 +37,33 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		case GpxWpt g when isGeocache(g) -> zGpx(g);
 		// TODO dodatečné waypointy též pro waymarky
 		case GpxWpt g -> pridejWaypoint(potentialGcCode(g), g.bod(), g.sym == null ? DEFAULT_SYM : g.sym, (g.gpxg.flag & 1) == 0);
+		case GeogetKes k when GC.equals(k.prefix()) -> zGeogetu(k);
+		case GeogetKes k -> EProcakResult.NEVER; // kešoid mimo GC není waypoint keše GC se stejnou příponou
+		// GeoGet u přídavných waypointů příznak ručního přidání nemá, bere se jako u GPX bez rozšíření GeoGetu
+		case GeogetWpt w -> pridejWaypoint(w.kodKese(), w.bod(), w.typ() == null ? DEFAULT_SYM : w.typ(), true);
 		};
+	}
+
+	private EProcakResult zGeogetu(final GeogetKes k) {
+		final Kes kes = new Kes();
+		kes.setIdentifier(k.bod().jmeno());
+		kes.setAuthor(k.autor());
+		kes.setHidden(k.datumZalozeni());
+		kes.setHintZDatabaze(k.dotahovac());
+		kes.setTerrain(EKesDiffTerRating.parse(k.teren()));
+		kes.setDifficulty(EKesDiffTerRating.parse(k.obtiznost()));
+		kes.setSize(EKesSize.decode(k.velikost()));
+		kes.setStatus(urciStatus(k.archivovana(), k.dostupna()));
+		kes.setVztahx(urciVztah(k.autor(), k.idVlastnika(), k.autor(), k.bod().nalez() != null));
+		kes.setUrl(k.url());
+		kes.setHodnoceni(k.hodnoceni());
+		kes.setHodnoceniPocet(k.hodnoceniPocet());
+		kes.setZnamka(k.znamka());
+		kes.setBestOf(k.bestOf());
+		kes.setFavorit(k.favority());
+		kes.setFoundTime(k.bod().nalez() == null ? null : k.bod().nalez().zapis());
+		resultKesoidsByName.put(k.bod().jmeno(), hotovaKes(kes, k.bod(), k.typ(), k.nazev() != null ? k.nazev() : k.bod().jmeno(), k.uzivatelskeTagy()));
+		return EProcakResult.DONE;
 	}
 
 	private EProcakResult zGpx(final GpxWpt gpxwpt) {
@@ -105,7 +130,7 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		kes.setDifficulty(EKesDiffTerRating.parse(gpxwpt.groundspeak.difficulty));
 		kes.setSize(EKesSize.decode(gpxwpt.groundspeak.container));
 		kes.setStatus(urciStatus(gpxwpt.groundspeak.archived, gpxwpt.groundspeak.availaible));
-		kes.setVztahx(urciVztah(gpxwpt));
+		kes.setVztahx(urciVztah(gpxwpt.groundspeak.owner, gpxwpt.groundspeak.ownerid, gpxwpt.groundspeak.placedBy, GEOCACHE_FOUND.equals(gpxwpt.sym)));
 		kes.setUrl(gpxwpt.link.href);
 
 		kes.setHodnoceni(gpxwpt.gpxg.hodnoceni);
@@ -115,29 +140,25 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		kes.setFavorit(gpxwpt.gpxg.favorites);
 		kes.setFoundTime(gpxwpt.gpxg.found);
 
-		final KesoidBuilder<Kes> kb = builder.kesoid(kes, KesPlugin.KES, gpxwpt.bod())
-				.sym(gpxwpt.groundspeak.type)
-				.nazev(gpxwpt.groundspeak.name != null ? gpxwpt.groundspeak.name : gpxwpt.name) // název hlavního waypointu shodný s názvem keše
+		return hotovaKes(kes, gpxwpt.bod(), gpxwpt.groundspeak.type, gpxwpt.groundspeak.name != null ? gpxwpt.groundspeak.name : gpxwpt.name, gpxwpt.gpxg.userTags);
+	}
+
+	/** Hlavní waypoint keše; název je shodný s názvem keše. */
+	private KesoidBuilder<Kes> hotovaKes(final Kes kes, final BodZdroje bod, final String sym, final String nazev, final Map<String, String> tagy) {
+		final KesoidBuilder<Kes> kb = builder.kesoid(kes, KesPlugin.KES, bod)
+				.sym(sym)
+				.nazev(nazev)
 				.zorder(EZOrder.FIRST)
-				.uzivatelskeTagy(gpxwpt.gpxg.userTags);
+				.uzivatelskeTagy(tagy);
 		kb.hotovo();
 		return kb;
 	}
 
-	private EKesVztah urciVztah(final GpxWpt gpxwpt) {
-		if (ctx.getGccomNick().name.equals(gpxwpt.groundspeak.owner)) {
+	private EKesVztah urciVztah(final String vlastnik, final int idVlastnika, final String zalozil, final boolean nalezena) {
+		if (ctx.getGccomNick().name.equals(vlastnik) || ctx.getGccomNick().id == idVlastnika || ctx.getGccomNick().name.equals(zalozil)) {
 			return EKesVztah.OWN;
 		}
-		if (ctx.getGccomNick().id == gpxwpt.groundspeak.ownerid) {
-			return EKesVztah.OWN;
-		}
-		if (ctx.getGccomNick().name.equals(gpxwpt.groundspeak.placedBy)) {
-			return EKesVztah.OWN;
-		} else if (GEOCACHE_FOUND.equals(gpxwpt.sym)) {
-			return EKesVztah.FOUND;
-		} else {
-			return EKesVztah.NORMAL;
-		}
+		return nalezena ? EKesVztah.FOUND : EKesVztah.NORMAL;
 	}
 
 	private EKesStatus urciStatus(final boolean archived, final boolean availaible) {
