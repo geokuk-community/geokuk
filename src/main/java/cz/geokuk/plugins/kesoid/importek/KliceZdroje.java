@@ -129,7 +129,35 @@ final class KliceZdroje {
 			case GeogetWpt w -> obsah(w);
 			case GsakKes k -> obsah(k);
 			case GsakWpt w -> obsah(w);
+			case OpensakKes k -> obsah(k);
+			case OpensakWpt w -> obsah(w);
 			}
+		}
+
+		private void obsah(final OpensakKes k) {
+			long h = bod(obsah, k.bod());
+			h = hash(h, k.nazev());
+			h = hash(h, k.zalozil());
+			h = hash(h, k.vlastnik());
+			h = hash(h, k.idVlastnika());
+			h = hash(h, k.typ());
+			h = hash(h, k.velikost());
+			h = hash(h, k.obtiznost());
+			h = hash(h, k.teren());
+			h = hash(h, k.zeme());
+			h = hash(h, k.kraj());
+			h = hash(h, k.zalozeno());
+			h = hash(h, k.nalezeno());
+			h = hash(h, (k.nalezena() ? 1 : 0) + (k.archivovana() ? 2 : 0) + (k.dostupna() ? 4 : 0));
+			h = hash(h, k.vyska());
+			obsah = hash(h, k.favority());
+		}
+
+		private void obsah(final OpensakWpt w) {
+			long h = bod(obsah, w.bod());
+			h = hash(h, w.kodKese());
+			h = hash(h, w.typ());
+			obsah = hash(h, w.nazev());
 		}
 
 		private void obsah(final GsakKes k) {

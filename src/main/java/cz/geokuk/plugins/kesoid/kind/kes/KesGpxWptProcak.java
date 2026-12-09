@@ -45,7 +45,32 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		case GsakKes k when GC.equals(k.prefix()) -> zGsaku(k);
 		case GsakKes k -> EProcakResult.NEVER;
 		case GsakWpt w -> pridejWaypoint(w.kodKese(), w.bod(), w.typ() == null ? DEFAULT_SYM : w.typ(), true);
+		case OpensakKes k when GC.equals(k.prefix()) -> zOpensaku(k);
+		case OpensakKes k -> EProcakResult.NEVER;
+		case OpensakWpt w -> pridejWaypoint(w.kodKese(), w.bod(), w.typ() == null ? DEFAULT_SYM : w.typ(), true);
 		};
+	}
+
+	private EProcakResult zOpensaku(final OpensakKes k) {
+		final Kes kes = new Kes();
+		kes.setIdentifier(k.bod().jmeno());
+		kes.setAuthor(k.zalozil());
+		kes.setHidden(k.zalozeno());
+		kes.setHintZDatabaze(k.dotahovac());
+		kes.setTerrain(EKesDiffTerRating.parse(k.teren()));
+		kes.setDifficulty(EKesDiffTerRating.parse(k.obtiznost()));
+		kes.setSize(EKesSize.decode(k.velikost()));
+		kes.setStatus(urciStatus(k.archivovana(), k.dostupna()));
+		kes.setVztahx(urciVztah(k.vlastnik(), k.idVlastnika(), k.zalozil(), k.nalezena()));
+		kes.setUrl(k.url());
+		kes.setHodnoceni(Gpxg.NEUVEDENO);
+		kes.setHodnoceniPocet(Gpxg.NEUVEDENO);
+		kes.setZnamka(Gpxg.NEUVEDENO);
+		kes.setBestOf(Gpxg.NEUVEDENO);
+		kes.setFavorit(k.favority());
+		kes.setFoundTime(k.nalezeno());
+		resultKesoidsByName.put(k.bod().jmeno(), hotovaKes(kes, k.bod(), k.typ(), k.nazev() != null ? k.nazev() : k.bod().jmeno(), Map.of()));
+		return EProcakResult.DONE;
 	}
 
 	private EProcakResult zGsaku(final GsakKes k) {
@@ -150,7 +175,6 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		kes.setAuthor(gpxwpt.groundspeak.placedBy);
 		kes.setHidden(gpxwpt.time);
 		kes.setHint(gpxwpt.groundspeak.encodedHints);
-		kes.setHintZDatabaze(gpxwpt.groundspeak.hintZDatabaze);
 
 		kes.setTerrain(EKesDiffTerRating.parse(gpxwpt.groundspeak.terrain));
 		kes.setDifficulty(EKesDiffTerRating.parse(gpxwpt.groundspeak.difficulty));

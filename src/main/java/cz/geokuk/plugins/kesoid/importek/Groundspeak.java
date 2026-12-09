@@ -19,8 +19,6 @@ public class Groundspeak {
 	public String difficulty;
 	public String container;
 	public String shortDescription;
-	/** Dotahovač hintu (a nadmořské výšky) z databáze podle kódu keše; hint se načte až při zobrazení, když není v {@link #encodedHints}. */
-	public DotahovacZDatabaze hintZDatabaze;
 
 	@Override
 	public String toString() {

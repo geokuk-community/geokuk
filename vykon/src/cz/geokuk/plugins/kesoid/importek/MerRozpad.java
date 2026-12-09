@@ -92,6 +92,8 @@ public class MerRozpad {
 				case GeogetWpt w -> n[1]++;
 				case GsakKes k -> n[2] += k.uzivatelskeTagy().size();
 				case GsakWpt w -> n[1]++;
+				case OpensakKes k -> {}
+				case OpensakWpt w -> n[1]++;
 				}
 			}
 		};

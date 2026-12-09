@@ -302,12 +302,13 @@ public class OtiskNacteniTest {
 	}
 
 	/**
-	 * Z1: nenalezený a nalezený waymark v databázi GeoGetu a GSAKu, i kategorie „Czech Geodetic Points“ s geodetickým bodem v GPX. V GSAKu i záznam typu Y s kódem GC.
+	 * Z1: nenalezený a nalezený waymark v databázi GeoGetu a GSAKu, i kategorie „Czech Geodetic Points“ s geodetickým bodem v GPX; waymark této kategorie z OpenSAKu
+	 * doplní geodetický bod jako dosud. V GSAKu i záznam typu Y s kódem GC.
 	 */
 	@Test(timeout = 120_000)
 	public void z1WaymarkyZDatabazi() throws Exception {
 		gpx("cgp.gpx", cgp("GC12AB34", "1234-56.1", "Traditional Cache"), cgp("GC23BC45", "2345-67.1", "Traditional Cache"), cgp("GC34CD56", "3456-78.1", "Traditional Cache"),
-				cgp("GC45DE67", "4567-89.1", "Traditional Cache"));
+				cgp("GC45DE67", "4567-89.1", "Traditional Cache"), cgp("GC56EF78", "5678-90.1", "Traditional Cache"));
 		final File gg = new File(geoget, "waymarky.db3");
 		zalozGeoget(gg);
 		geogetKes(gg, "WM0001", "Czech Geodetic Points", 0, 0, "Bod 1234-56 Horní");
@@ -322,6 +323,11 @@ public class OtiskNacteniTest {
 		gsakKes(gs, "GC2001", "Y", "2020-07-07", 50.14, 14.14, "Waymark s kódem GC nalezený");
 		gsakKes(gs, "GC2002", "Y", "", 50.15, 14.15, "Waymark s kódem GC nenalezený");
 		dotkniSe(gs);
+		final File os = new File(opensak, "waymarky.db");
+		zalozOpensak(os);
+		OpensakTestDb.vlozKes(os, 1, "WM0021", "Czech Geodetic Points", 50.21, 14.21, "name", "Bod 5678-90 Horní");
+		OpensakTestDb.vlozKes(os, 2, "WM0022", "Lookout Towers", 50.22, 14.22, "name", "Rozhledna OpenSAK");
+		dotkniSe(os);
 		nacti("vše");
 		porovnej("z1-waymarky-z-databazi");
 	}

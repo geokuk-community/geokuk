@@ -295,6 +295,12 @@
 - Kešoidy z GSAKu s kódem mimo GC, WM, MU a MZ jsou obecné waypointy
   s typem a ikonou podle typu v GSAKu, nalezené i nenalezené stejně (typ
   Other jako Waypoint).
+- Z databáze OpenSAKu: keš s kódem mimo GC (například OC1A2B) a její
+  přídavné waypointy se už nepřipojí ke keši GC se stejnou koncovkou kódu,
+  jsou to obecné waypointy s typem a ikonou podle typu v OpenSAKu, nalezené
+  i nenalezené stejně.
+- Cesta se načte z GPX i tehdy, když soubor obsahuje waypointy nebo jména
+  bodů trasy, kterým GeoKuk nerozumí. Dřív takový soubor načtení cesty shodil.
 - Zvýrazňovací kruhy (F8) a Kruhy v metrech (Alt+F8) zůstanou zapnuté i po
   přepnutí mapového podkladu.
 - Změna velikosti nebo barvy v Nastavení kruhů kruhy nevypne.

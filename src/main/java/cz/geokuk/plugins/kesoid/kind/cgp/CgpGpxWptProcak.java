@@ -54,6 +54,8 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		case GeogetKes k when jeGeodetickyBod(k.bod().jmeno(), k.autor()) -> geodetickyBod(new Pseudokes(k.bod(), k.nazev(), k.typ(), null, null, k.uzivatelskeTagy()));
 		case GeogetKes k when WM.equals(k.prefix()) -> waymark(k.bod(), createWaymarkGeoget(k));
 		case GsakKes k when jeGeodetickyBod(k.bod().jmeno(), k.vlastnik()) -> geodetickyBod(new Pseudokes(k.bod(), k.nazev(), k.typ(), null, null, k.uzivatelskeTagy()));
+		case OpensakKes k when jeGeodetickyBod(k.bod().jmeno(), k.vlastnik()) -> geodetickyBod(new Pseudokes(k.bod(), k.nazev(), k.typ(), null, null, Map.of()));
+		case OpensakKes k when WM.equals(k.prefix()) -> waymark(k.bod(), createWaymarkOpensak(k));
 		default -> EProcakResult.NEVER;
 		};
 	}
@@ -394,6 +396,18 @@ public class CgpGpxWptProcak implements ZaznamProcak {
 		wm.setUrl(k.url());
 		wm.setAuthor(k.autor());
 		wm.setHidden(k.datumZalozeni());
+		wm.setNazev(k.nazev());
+		wm.setSym(odstranNadbytecneMezery(k.typ()));
+		return wm;
+	}
+
+	/** Waymark z databáze OpenSAKu, typ je kategorie waymarku. */
+	private Wmdata createWaymarkOpensak(final OpensakKes k) {
+		final Wmdata wm = new Wmdata();
+		wm.setVztahx(ctx.getGccomNick().name.equals(k.zalozil()) ? EKesVztah.OWN : EKesVztah.NORMAL);
+		wm.setUrl(k.url());
+		wm.setAuthor(k.zalozil());
+		wm.setHidden(k.zalozeno());
 		wm.setNazev(k.nazev());
 		wm.setSym(odstranNadbytecneMezery(k.typ()));
 		return wm;

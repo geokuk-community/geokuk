@@ -1,8 +1,11 @@
 package cz.geokuk.plugins.kesoid.kind.waymark;
 
+import java.util.Map;
+
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
@@ -24,23 +27,25 @@ public class WaymarkGpxWptProcak implements ZaznamProcak {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
 		case GeogetKes k when WM.equals(k.prefix()) -> zGeogetu(k);
-		case GsakKes k when WM.equals(k.prefix()) -> zGsaku(k);
+		case GsakKes k when WM.equals(k.prefix()) -> zDatabaze(k.bod(), k.zalozil(), k.url(), k.zalozeno(), k.nazev(), k.typ(), k.uzivatelskeTagy());
+		case OpensakKes k when WM.equals(k.prefix()) -> zDatabaze(k.bod(), k.zalozil(), k.url(), k.zalozeno(), k.nazev(), k.typ(), Map.of());
 		default -> EProcakResult.NEVER;
 		};
 	}
 
-	/** Waymark z databáze GSAKu má stejné údaje nalezený i nenalezený, kategorii GSAK nezná. */
-	private EProcakResult zGsaku(final GsakKes k) {
+	/** Waymark z databáze GSAKu nebo OpenSAKu, nalezený i nenalezený stejně; kategorii GSAK nezná. */
+	private EProcakResult zDatabaze(final BodZdroje bod, final String zalozil, final String url, final String zalozeno, final String nazev, final String typ,
+			final Map<String, String> tagy) {
 		final Waymark wm = new Waymark();
-		wm.setIdentifier(k.bod().jmeno());
-		wm.setVztahx(ctx.getGccomNick().name.equals(k.zalozil()) ? EKesVztah.OWN : EKesVztah.NORMAL);
-		wm.setUrl(k.url());
-		wm.setAuthor(k.zalozil());
-		wm.setHidden(k.zalozeno());
-		builder.kesoid(wm, WaymarkPlugin.WAYMARK, k.bod())
-				.nazev(k.nazev())
-				.sym(odstranNadbytecneMezery(k.typ()))
-				.uzivatelskeTagy(k.uzivatelskeTagy())
+		wm.setIdentifier(bod.jmeno());
+		wm.setVztahx(ctx.getGccomNick().name.equals(zalozil) ? EKesVztah.OWN : EKesVztah.NORMAL);
+		wm.setUrl(url);
+		wm.setAuthor(zalozil);
+		wm.setHidden(zalozeno);
+		builder.kesoid(wm, WaymarkPlugin.WAYMARK, bod)
+				.nazev(nazev)
+				.sym(odstranNadbytecneMezery(typ))
+				.uzivatelskeTagy(tagy)
 				.hotovo();
 		return EProcakResult.DONE;
 	}
