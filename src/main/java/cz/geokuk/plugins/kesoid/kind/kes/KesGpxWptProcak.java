@@ -139,9 +139,6 @@ public class KesGpxWptProcak implements GpxWptProcak {
 	}
 
 	private EKesVztah urciVztah(final GpxWpt gpxwpt) {
-		if (gpxwpt.explicitneUrcenoVlastnictvi) {
-			return EKesVztah.OWN;
-		}
 		if (ctx.getGccomNick().name.equals(gpxwpt.groundspeak.owner)) {
 			return EKesVztah.OWN;
 		}

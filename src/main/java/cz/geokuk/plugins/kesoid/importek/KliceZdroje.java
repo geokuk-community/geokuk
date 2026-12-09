@@ -131,7 +131,6 @@ final class KliceZdroje {
 			h = hash(h, w.sym);
 			h = hash(h, w.time);
 			h = hash(h, w.type);
-			h = hash(h, w.explicitneUrcenoVlastnictvi ? 1 : 0);
 			h = hash(h, w.link.href);
 			h = hash(h, w.link.text);
 			h = hash(h, w.link.type);

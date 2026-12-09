@@ -134,7 +134,7 @@ aplikace `GeoKuk.app` (program a Java pro Apple Silicon i Intel jsou
 v `GeoKuk.app/Contents/Resources/program`). Složka `data` je vedle ní,
 u aplikace ve složce Aplikace v `~/GeoKuk/data`.
 
-Keše načte GeoKuk ze souborů GPX, `.geokuk` a zip ve složce `data\gpx`;
+Keše načte GeoKuk ze souborů GPX a zip ve složce `data\gpx`;
 načítání z databáze GeoGetu, GSAKu nebo OpenSAKu a jinou složku s kešemi
 zapnete v Soubor > Umístění souborů. Při prvním spuštění GeoKuk sám
 najde datovou složku GeoGetu (podle `geogetboot.ini` v `C:\GeoGet`

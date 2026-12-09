@@ -23,7 +23,6 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 
 
 	private static final String PREFIX_BEZEJMENNYCH_WAYPOINTU = "Geokuk";
-	static final String GEOCACHE = "Geocache";
 	static final String GEOCACHE_FOUND = "Geocache Found";
 
 
