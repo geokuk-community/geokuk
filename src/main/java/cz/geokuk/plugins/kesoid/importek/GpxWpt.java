@@ -19,8 +19,6 @@ public class GpxWpt {
 	public final GpxLink link = new GpxLink();
 	public final Gpxg gpxg = new Gpxg();
 	public double ele;
-	/** Bod trasy je řídicí bod cesty GeoKuku (rozšíření {@code gk:bod}). */
-	public boolean gkBod;
 
 	// Je to potřeba kvůli zjištění počtů z každého zdroje a přebíjení
 	public InformaceOZdroji iInformaceOZdroji;

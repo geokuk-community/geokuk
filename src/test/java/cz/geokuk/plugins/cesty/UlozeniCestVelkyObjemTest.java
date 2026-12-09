@@ -97,7 +97,7 @@ public class UlozeniCestVelkyObjemTest {
 		assertTrue("soubor má stovky tisíc bodů: " + soubor.length(), soubor.length() > 1_000_000);
 		final DocImportBuilder builder = new DocImportBuilder();
 		try (InputStream in = new BufferedInputStream(new FileInputStream(soubor))) {
-			NacitacGpxPristup.nacti(in, builder);
+			NacitacGpxPristup.nactiTrasy(in, builder);
 		}
 		final List<Cesta> nactene = builder.getCesty();
 		assertEquals("počet cest", puvodni.size(), nactene.size());

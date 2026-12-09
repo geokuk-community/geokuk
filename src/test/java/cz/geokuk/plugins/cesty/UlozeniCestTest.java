@@ -35,7 +35,7 @@ public class UlozeniCestTest {
 		new Ukladac().uloz(soubor, doc);
 		final DocImportBuilder builder = new DocImportBuilder();
 		try (InputStream in = new FileInputStream(soubor)) {
-			NacitacGpxPristup.nacti(in, builder);
+			NacitacGpxPristup.nactiTrasy(in, builder);
 		}
 		return builder.getCesty();
 	}

@@ -44,11 +44,9 @@ public class CestyZperzistentnovac {
 					cesty.add(cesta);
 				} else if (pureName.endsWith(".gpx")) {
 					final DocImportBuilder builder = new DocImportBuilder();
-					builder.init();
 					try (InputStream istm = new BufferedInputStream(new FileInputStream(file))) {
-						new NacitacGpx().nacti(istm, file.toString(), builder, null);
+						new NacitacGpx().nactiTrasy(istm, file.toString(), builder);
 					}
-					builder.done();
 					if (builder.getCesty().isEmpty()) {
 						problemy.add("\"" + file + "\" neobsahuje žádnou trasu (trk ani rte).");
 					}

@@ -138,24 +138,13 @@ public class NacitacGpx extends NacitacInputStream0 {
 	/** Nečíselná čísla vlastníka v právě čteném souboru; hlásí se jednou za soubor, ne u každé keše. */
 	private int nenumerickychVlastniku;
 	private String prikladVlastnika;
-	/** Jméno čteného souboru pro hlášení; null u čtení bez jména. */
+	/** Jméno čteného souboru pro hlášení. */
 	private String jmenoSouboru;
 
-	// priloudne do waypointu
-	public void load(final XMLStreamReader rdr, final IImportBuilder builder, final Future<?> future) throws XMLStreamException {
-		nenumerickychVlastniku = 0;
-		prikladVlastnika = null;
-		try {
-			nactiVse(rdr, builder, future);
-		} finally {
-			if (nenumerickychVlastniku > 0) {
-				log.warn("Nenumerické číslo vlastníka u {} kešoidů v {}, například \"{}\"", nenumerickychVlastniku, jmenoSouboru, prikladVlastnika);
-			}
-		}
-	}
-
-	private void nactiVse(final XMLStreamReader rdr, final IImportBuilder builder, final Future<?> future) throws XMLStreamException {
-		// nejdrive naplnit tim co uz mame
+	/**
+	 * Čte celý soubor. Waypointy předává {@code builder}, trasy {@code prijemceTras}; vždy je zadaný právě jeden z nich, druhou část souboru parser přeskočí.
+	 */
+	private void nactiVse(final XMLStreamReader rdr, final IImportBuilder builder, final PrijemceTras prijemceTras, final Future<?> future) throws XMLStreamException {
 		while (rdr.hasNext()) {
 			if (future != null && future.isCancelled()) {
 				return;
@@ -164,54 +153,109 @@ public class NacitacGpx extends NacitacInputStream0 {
 				if (rdr.getName().getLocalPart().equals("gpx")) {
 					initNamesTopografic(rdr.getNamespaceURI());
 				}
-				// System.out.println("/////////////////////" + rdr.getName() + " **** " + rdr.getNamespaceURI());
-				// QName jmeno = rdr.getName();
-				if (rdr.getName().equals(WPT)) {
-					final GpxWpt wpt = new GpxWpt();
-					readWpt(rdr, wpt, WPT);
-					builder.addGpxWpt(wpt);
-				}
-				if (rdr.getName().equals(TRK)) {
-					builder.begTrack();
-					for (; !(rdr.isEndElement() && rdr.getName().equals(TRK)); rdr.next()) {
-						if (rdr.isStartElement() && rdr.getName().equals(NAME)) {
-							final String nazev = rdr.getElementText();
-							builder.setTrackName(nazev);
-						}
-
-						if (rdr.isStartElement() && rdr.getName().equals(TRKSEG)) {
-							builder.begTrackSegment();
-							for (; !(rdr.isEndElement() && rdr.getName().equals(TRKSEG)); rdr.next()) {
-								if (rdr.isStartElement() && rdr.getName().equals(TRKPT)) {
-									final GpxWpt wpt = new GpxWpt();
-									readWpt(rdr, wpt, TRKPT);
-									builder.addTrackWpt(wpt);
-								}
-							}
-							builder.endTrackSegment();
-						}
+				final QName jmeno = rdr.getName();
+				if (jmeno.equals(WPT)) {
+					if (builder != null) {
+						final GpxWpt wpt = new GpxWpt();
+						readWpt(rdr, wpt);
+						builder.addGpxWpt(wpt);
+					} else {
+						preskoc(rdr);
 					}
-					builder.endTrack();
-				}
-				// Plán trasy (rte) je pro cesty totéž co trasa s jedním segmentem.
-				if (rdr.getName().equals(RTE)) {
-					builder.begTrack();
-					builder.begTrackSegment();
-					for (; !(rdr.isEndElement() && rdr.getName().equals(RTE)); rdr.next()) {
-						if (rdr.isStartElement() && rdr.getName().equals(NAME)) {
-							builder.setTrackName(rdr.getElementText());
-						}
-						if (rdr.isStartElement() && rdr.getName().equals(RTEPT)) {
-							final GpxWpt wpt = new GpxWpt();
-							readWpt(rdr, wpt, RTEPT);
-							builder.addTrackWpt(wpt);
-						}
+				} else if (jmeno.equals(TRK)) {
+					if (prijemceTras != null) {
+						nactiTrk(rdr, prijemceTras);
+					} else {
+						preskoc(rdr);
 					}
-					builder.endTrackSegment();
-					builder.endTrack();
+				} else if (jmeno.equals(RTE)) {
+					if (prijemceTras != null) {
+						nactiRte(rdr, prijemceTras);
+					} else {
+						preskoc(rdr);
+					}
 				}
 			}
 			rdr.next();
+		}
+	}
+
+	/** Přeskočí celý prvek, na jehož začátku čtení stojí, i s vnořenými prvky; skončí na jeho konci. */
+	private static void preskoc(final XMLStreamReader rdr) throws XMLStreamException {
+		int hloubka = 1;
+		while (hloubka > 0) {
+			final int udalost = rdr.next();
+			if (udalost == XMLStreamConstants.START_ELEMENT) {
+				hloubka++;
+			} else if (udalost == XMLStreamConstants.END_ELEMENT) {
+				hloubka--;
+			}
+		}
+	}
+
+	private void nactiTrk(final XMLStreamReader rdr, final PrijemceTras prijemce) throws XMLStreamException {
+		prijemce.zacniTrasu();
+		for (; !(rdr.isEndElement() && rdr.getName().equals(TRK)); rdr.next()) {
+			if (rdr.isStartElement() && rdr.getName().equals(NAME)) {
+				prijemce.nazevTrasy(rdr.getElementText());
+			}
+			if (rdr.isStartElement() && rdr.getName().equals(TRKSEG)) {
+				prijemce.zacniSegment();
+				for (; !(rdr.isEndElement() && rdr.getName().equals(TRKSEG)); rdr.next()) {
+					if (rdr.isStartElement() && rdr.getName().equals(TRKPT)) {
+						nactiBodTrasy(rdr, TRKPT, prijemce);
+					}
+				}
+				prijemce.konecSegmentu();
+			}
+		}
+		prijemce.konecTrasy();
+	}
+
+	/** Plán trasy (rte) je pro cesty totéž co trasa s jedním segmentem. */
+	private void nactiRte(final XMLStreamReader rdr, final PrijemceTras prijemce) throws XMLStreamException {
+		prijemce.zacniTrasu();
+		prijemce.zacniSegment();
+		for (; !(rdr.isEndElement() && rdr.getName().equals(RTE)); rdr.next()) {
+			if (rdr.isStartElement() && rdr.getName().equals(NAME)) {
+				prijemce.nazevTrasy(rdr.getElementText());
+			}
+			if (rdr.isStartElement() && rdr.getName().equals(RTEPT)) {
+				nactiBodTrasy(rdr, RTEPT, prijemce);
+			}
+		}
+		prijemce.konecSegmentu();
+		prijemce.konecTrasy();
+	}
+
+	/** Bod s nečitelnými souřadnicemi se přeskočí, zbytek trasy se načte. */
+	private void nactiBodTrasy(final XMLStreamReader rdr, final QName tag, final PrijemceTras prijemce) throws XMLStreamException {
+		final Wgs wgs = souradnice(rdr);
+		boolean ridici = false;
+		for (; !(rdr.isEndElement() && rdr.getName().equals(tag)); rdr.next()) {
+			if (rdr.isStartElement() && GEOKUK_NAMESPACE.equals(rdr.getName().getNamespaceURI()) && "bod".equals(rdr.getName().getLocalPart())) {
+				ridici = true;
+			}
+		}
+		if (wgs != null) {
+			prijemce.bod(wgs, ridici);
+		}
+	}
+
+	/** Souřadnice z atributů {@code lat} a {@code lon}, null když chybí nebo nejdou přečíst. */
+	private Wgs souradnice(final XMLStreamReader rdr) {
+		final String lat = rdr.getAttributeValue(null, "lat");
+		final String lon = rdr.getAttributeValue(null, "lon");
+		if (lat == null || lon == null) {
+			log.warn("The waypoint in {} doesn't have latitude or longitude defined!", jmenoSouboru);
+			return null;
+		}
+		try {
+			return new Wgs(Double.parseDouble(lat), Double.parseDouble(lon));
+		} catch (final RuntimeException e) {
+			// i NaN a nekonečno
+			log.error("Invalid latitude or longitude string in " + jmenoSouboru + "! Lat : [" + lat + "], lon : [" + lon + "]", e);
+			return null;
 		}
 	}
 
@@ -226,22 +270,45 @@ public class NacitacGpx extends NacitacInputStream0 {
 		}
 	}
 
+	/** Čte waypointy pro načítání kešoidů; trasy a plány tras ({@code trk}, {@code rte}) přeskočí. */
 	@Override
 	public void nacti(final InputStream istm, final String name, final IImportBuilder builder, final Future<?> future) throws FactoryConfigurationError, IOException {
+		nenumerickychVlastniku = 0;
+		prikladVlastnika = null;
+		jmenoSouboru = name;
+		try {
+			cti(istm, builder, null, future);
+		} finally {
+			if (nenumerickychVlastniku > 0) {
+				log.warn("Nenumerické číslo vlastníka u {} kešoidů v {}, například \"{}\"", nenumerickychVlastniku, jmenoSouboru, prikladVlastnika);
+			}
+			jmenoSouboru = null;
+		}
+	}
+
+	/**
+	 * Čte trasy ({@code trk}) a plány tras ({@code rte}) pro cesty; waypointy ({@code wpt}) přeskočí. Plán trasy předá jako trasu s jedním segmentem.
+	 *
+	 * @param jmeno
+	 *            jméno čteného souboru pro hlášení
+	 */
+	public void nactiTrasy(final InputStream istm, final String jmeno, final PrijemceTras prijemce) throws IOException {
+		jmenoSouboru = jmeno;
+		try {
+			cti(istm, null, prijemce, null);
+		} finally {
+			jmenoSouboru = null;
+		}
+	}
+
+	private void cti(final InputStream istm, final IImportBuilder builder, final PrijemceTras prijemceTras, final Future<?> future) throws IOException {
 		final XMLInputFactory inputFactory = XMLInputFactory.newInstance();
 		// GPX nepotřebuje DTD ani externí entity; s nimi by soubor mohl číst jiné soubory nebo volat URL.
 		inputFactory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
 		inputFactory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
 		nastavLimityOdkazu(inputFactory);
-		XMLStreamReader reader;
 		try {
-			reader = inputFactory.createXMLStreamReader(istm);
-			jmenoSouboru = name;
-			try {
-				load(reader, builder, future);
-			} finally {
-				jmenoSouboru = null;
-			}
+			nactiVse(inputFactory.createXMLStreamReader(istm), builder, prijemceTras, future);
 		} catch (final XMLStreamException e) {
 			throw new IOException(e);
 		}
@@ -436,23 +503,10 @@ public class NacitacGpx extends NacitacInputStream0 {
 		}
 	}
 
-	private void readWpt(final XMLStreamReader rdr, final GpxWpt wpt, final QName tag) throws XMLStreamException {
-		final String lat = rdr.getAttributeValue(null, "lat");
-		final String lon = rdr.getAttributeValue(null, "lon");
-		if (lat == null || lon == null) {
-			log.warn("The waypoint doesn't have latitude or longitude defined!");
-		} else {
-			try {
-				final double dlat = Double.parseDouble(lat);
-				final double dlon = Double.parseDouble(lon);
-				wpt.wgs = new Wgs(dlat, dlon);
-			} catch (final RuntimeException e) {
-				// i NaN a nekonečno; waypoint bez souřadnic se přeskočí, zbytek souboru se načte
-				log.error("Invalid latitude or longitude string! Lat : [" + lat + "], lon : [" + lon + lon + "]", e);
-			}
-		}
+	private void readWpt(final XMLStreamReader rdr, final GpxWpt wpt) throws XMLStreamException {
+		wpt.wgs = souradnice(rdr); // waypoint bez souřadnic se přeskočí, zbytek souboru se načte
 		// pro celý wayipoint
-		for (; !(rdr.isEndElement() && rdr.getName().equals(tag)); rdr.next()) {
+		for (; !(rdr.isEndElement() && rdr.getName().equals(WPT)); rdr.next()) {
 			if (rdr.isStartElement()) {
 				final QName jmeno = rdr.getName();
 				if (jmeno.equals(TIME)) {
@@ -513,9 +567,6 @@ public class NacitacGpx extends NacitacInputStream0 {
 				if (GPXG_GEOGET_EXTENSION.is(jmeno)) {
 					readGeogetExtension(rdr, wpt);
 				} // konec GPXG
-				if (GEOKUK_NAMESPACE.equals(jmeno.getNamespaceURI()) && "bod".equals(jmeno.getLocalPart())) {
-					wpt.gkBod = true;
-				}
 			} // start element
 		} // konec wpt cyklu
 	}
