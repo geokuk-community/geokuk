@@ -4,22 +4,28 @@ přečtené zdroje: [geoget/prefixy.db3]
 počet čtení: 1
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
-geoget/prefixy.db3 5/5
---- kešoidy (5)
+geoget/prefixy.db3 7/7
+--- kešoidy (7)
 Munzee „MU0003“ | název=„Keš MU0003“ | vztah=NORMAL | stav=ACTIVE autor=„prefixy.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/MU0003“
   „MU0003“ | sym=„Munzee“ | 50.140000 14.400000 | výška=0 | OTHER | název=„Keš MU0003“ | ručně=ne | MunzeePlugin | hlavní=ano | Munzee:sym mz:druh
+Munzee „MZ0004“ | název=„Keš MZ0004“ | vztah=NORMAL | stav=ACTIVE autor=„prefixy.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/MZ0004“
+  „MZ0004“ | sym=„MZ Munzee“ | 50.150000 14.400000 | výška=0 | OTHER | název=„Keš MZ0004“ | ručně=ne | MunzeePlugin | hlavní=ano | MZ Munzee:sym mz:druh
+Munzee „MZ0005“ | název=„Keš MZ0005“ | vztah=FOUND | stav=ACTIVE autor=„prefixy.db3“ založeno=„2020-01-01T00:00:00.000“ | url=„http://coord.info/MZ0005“
+  „MZ0005“ | sym=„MZ Munzee“ | 50.160000 14.400000 | výška=0 | OTHER | název=„Keš MZ0005“ | ručně=ne | MunzeePlugin | hlavní=ano | MZ Munzee:sym cpt:vztah mz:druh
 SimpleWaypoint „OC0001“ | název=„Keš OC0001 by prefixy.db3 (2 / 3)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC0001“
-  „OC0001“ | sym=„Waypoint“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš OC0001 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
+  „OC0001“ | sym=„Traditional Cache“ | 50.100000 14.400000 | výška=0 | OTHER | název=„Keš OC0001 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Traditional Cache:sym wp:druh
 SimpleWaypoint „OC0002“ | název=„Keš OC0002 by prefixy.db3 (2 / 3)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/OC0002“
-  „OC0002“ | sym=„Geocache Found“ | 50.110000 14.400000 | výška=0 | OTHER | název=„Keš OC0002 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Geocache Found:sym wp:druh
+  „OC0002“ | sym=„Traditional Cache“ | 50.110000 14.400000 | výška=0 | OTHER | název=„Keš OC0002 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Traditional Cache:sym wp:druh
 SimpleWaypoint „TA0001“ | název=„Keš TA0001 by prefixy.db3 (2 / 3)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/TA0001“
-  „TA0001“ | sym=„Waypoint“ | 50.120000 14.400000 | výška=0 | OTHER | název=„Keš TA0001 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Waypoint:sym wp:druh
+  „TA0001“ | sym=„Adventure Lab“ | 50.120000 14.400000 | výška=0 | OTHER | název=„Keš TA0001 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Adventure Lab:sym wp:druh
 SimpleWaypoint „TA0002“ | název=„Keš TA0002 by prefixy.db3 (2 / 3)“ | vztah=NORMAL | stav=ACTIVE autor=null založeno=null | url=„http://coord.info/TA0002“
-  „TA0002“ | sym=„Geocache Found“ | 50.130000 14.400000 | výška=0 | OTHER | název=„Keš TA0002 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Geocache Found:sym wp:druh
+  „TA0002“ | sym=„Adventure Lab“ | 50.130000 14.400000 | výška=0 | OTHER | název=„Keš TA0002 by prefixy.db3 (2 / 3)“ | ručně=ne | SimpleWaypointPlugin | hlavní=ano | Adventure Lab:sym wp:druh
 --- pořadí waypointů v bagu
-„MU0003“
 „OC0001“
 „OC0002“
 „TA0001“
 „TA0002“
+„MU0003“
+„MZ0004“
+„MZ0005“
 

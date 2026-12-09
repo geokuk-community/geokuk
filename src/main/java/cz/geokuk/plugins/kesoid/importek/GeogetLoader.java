@@ -14,10 +14,11 @@ import com.google.common.io.Files;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.framework.Progressor;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
 import cz.geokuk.util.lang.ATimestamp;
-import cz.geokuk.plugins.kesoid.kind.kes.DotahovacZDatabaze;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -66,8 +67,6 @@ public class GeogetLoader extends Nacitac0 {
 	private static final ImmutableSet<String> SUPPORTED_FILE_EXTENSIONS = ImmutableSet.of("db3");
 	private static final ImmutableSet<String> EXPECTED_TABLES = ImmutableSet.of("geolist", "geocache", "waypoint", "geotag", "geotagcategory", "geotagvalue");
 
-	private static final ImmutableMap<String, String> ID_PREFIX_TO_SYM = ImmutableMap.of("GC", "Geocache", "WM", "Waymark", "MU", "Geocache");
-
 	/** Kategorie čtených tagů. Tagy se pak čtou podle klíče kategorie, bez spojení s tabulkou kategorií na každém řádku. */
 	private static final String GEOGET_TAG_CATEGORIES_QUERY = "SELECT c.key, c.value FROM geotagcategory c WHERE (c.value IN ('favorites', 'Hodnoceni-Pocet', 'Hodnoceni', 'BestOf', 'Znamka') or c.value like '"
 			+ PREFIX_USERDEFINOANYCH_GENU + "%')";
@@ -92,7 +91,7 @@ public class GeogetLoader extends Nacitac0 {
 			final Progressor progressor = zahajPrubeh(aProgressModel, pocet, file.toString());
 			// Tagy před kešemi, keš si hodnoty přebírá už při přidání.
 			// Bez tagů a popisů se keše dají zobrazit, jejich poškození nesmí připravit uživatele o celou databázi.
-			Map<String, Gpxg> tagy;
+			Map<String, TagyKese> tagy;
 			try {
 				final Map<Integer, String> kategorie = kategorieTagu(statement);
 				final String klice = Joiner.on(',').join(kategorie.keySet());
@@ -144,14 +143,7 @@ public class GeogetLoader extends Nacitac0 {
 		}
 	}
 
-	private String formatDateTime(final int yyyymmddDate) {
-		final int day = yyyymmddDate % 100;
-		final int month = yyyymmddDate / 100 % 100;
-		final int year = yyyymmddDate / 10000;
-		return year + (month < 10 ? "-0" : "-") + month + (day < 10 ? "-0" : "-") + day + "T00:00:00.000";
-	}
-
-	private void loadCaches(final File file, final Statement statement, final IImportBuilder builder, final Map<String, Gpxg> tagy, final Future<?> future, final Progressor progressor) throws SQLException, IOException {
+	private void loadCaches(final File file, final Statement statement, final IImportBuilder builder, final Map<String, TagyKese> tagy, final Future<?> future, final Progressor progressor) throws SQLException, IOException {
 		final DotahovacZDatabaze hint = HintZDatabaze.dotahovac(file, HintZDatabaze.GEOGET, HintZDatabaze.GEOGET_VYSKA);
 		final ATimestamp startTime = ATimestamp.now();
 		final Preskocene preskocene = new Preskocene("keš");
@@ -168,67 +160,33 @@ public class GeogetLoader extends Nacitac0 {
 				texty.nacti(rs);
 				final String kod = texty.get(K_ID);
 				try {
-					final GpxWpt gpxWpt = new GpxWpt();
-					gpxWpt.wgs = new Wgs(rs.getDouble(K_LAT), rs.getDouble(K_LON));
-					gpxWpt.name = kod;
-					if (gpxWpt.name != null && gpxWpt.name.length() > 1) {
-						final String prefix = gpxWpt.name.substring(0, 2);
-						final String sym = ID_PREFIX_TO_SYM.get(prefix);
-						if (sym != null) {
-							gpxWpt.sym = sym;
-						}
-					}
-
-					gpxWpt.time = formatDateTime(rs.getInt(K_DTHIDDEN));
-
-					final Groundspeak groundspeak = new Groundspeak();
-					groundspeak.ownerid = rs.getInt(K_OWNERID);
-					groundspeak.name = texty.get(K_NAME);
-					groundspeak.placedBy = intern(texty.get(K_AUTHOR));
-					groundspeak.owner = intern(groundspeak.placedBy);
-					groundspeak.type = intern(texty.get(K_CACHETYPE));
-					groundspeak.container = intern(texty.get(K_CACHESIZE));
-					groundspeak.difficulty = intern(texty.get(K_DIFFICULTY));
-					groundspeak.terrain = intern(texty.get(K_TERRAIN));
-					groundspeak.country = intern(texty.get(K_COUNTRY));
-					groundspeak.state = intern(texty.get(K_STATE));
-					groundspeak.hintZDatabaze = hint;
-
-					final int cacheStatus = rs.getInt(K_CACHESTATUS);
-					switch (cacheStatus) {
-					case 0:
-						groundspeak.archived = false;
-						groundspeak.availaible = true;
-						break;
-					case 1:
-						groundspeak.availaible = false;
-						groundspeak.archived = false;
-						break;
-					case 2:
-						groundspeak.archived = true;
-						groundspeak.availaible = false;
-						break;
-					}
-
-					gpxWpt.groundspeak = groundspeak;
-					gpxWpt.desc = gpxWpt.groundspeak.name + " by " + gpxWpt.groundspeak.placedBy + " (" + gpxWpt.groundspeak.difficulty + " / " + gpxWpt.groundspeak.terrain + ")";
-
-					gpxWpt.link.href = "http://coord.info/" + gpxWpt.name;
-					gpxWpt.link.text = gpxWpt.groundspeak.name + " by " + gpxWpt.groundspeak.placedBy;
-
+					final Wgs wgs = new Wgs(rs.getDouble(K_LAT), rs.getDouble(K_LON));
+					final String nazev = texty.get(K_NAME);
+					final String autor = intern(texty.get(K_AUTHOR));
+					final String obtiznost = intern(texty.get(K_DIFFICULTY));
+					final String teren = intern(texty.get(K_TERRAIN));
 					final long dtfound = rs.getLong(K_DTFOUND);
-					if (dtfound != 0) {
-						gpxWpt.sym = "Geocache Found";
-						gpxWpt.gpxg.found = Long.toString(dtfound);
-					}
-
-					final Gpxg tagyKese = tagy.get(gpxWpt.name);
-					if (tagyKese != null) {
-						prevezmiTagy(tagyKese, gpxWpt.gpxg);
-					}
-
-					Nacitac0.doplnZdrojAJmeno(gpxWpt, builder);
-					builder.pridej(gpxWpt);
+					final Nalez nalez = dtfound == 0 ? null : new Nalez(Long.toString(dtfound));
+					final Vyska vyska = hint.ctouVyskuAzPriZobrazeni() ? Vyska.NENACTENA : Vyska.NEUVEDENA;
+					final GeogetKes.GeogetKesBuilder kes = GeogetKes.builder()
+							.bod(bod(builder, kod, wgs, nazev + " by " + autor + " (" + obtiznost + " / " + teren + ")", vyska, nalez))
+							.nazev(nazev)
+							.autor(autor)
+							.typ(intern(texty.get(K_CACHETYPE)))
+							.velikost(intern(texty.get(K_CACHESIZE)))
+							.obtiznost(obtiznost)
+							.teren(teren)
+							.stav(rs.getInt(K_CACHESTATUS))
+							.idVlastnika(rs.getInt(K_OWNERID))
+							.zalozeno(rs.getInt(K_DTHIDDEN))
+							.zeme(intern(texty.get(K_COUNTRY)))
+							.kraj(intern(texty.get(K_STATE)))
+							.nalezeno(dtfound)
+							.dotahovac(hint);
+					final TagyKese tagyKese = kod == null ? BEZ_TAGU : tagy.getOrDefault(kod, BEZ_TAGU);
+					kes.hodnoceni(tagyKese.hodnoceni).hodnoceniPocet(tagyKese.hodnoceniPocet).bestOf(tagyKese.bestOf).favority(tagyKese.favority).znamka(tagyKese.znamka)
+							.uzivatelskeTagy(tagyKese.uzivatelskeTagy());
+					builder.pridej(kes.build());
 					citac++;
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(kod, e);
@@ -242,15 +200,6 @@ public class GeogetLoader extends Nacitac0 {
 		preskocene.ohlasVetsinuKesi(citac, file, "GeoGetu");
 	}
 
-	private static void prevezmiTagy(final Gpxg z, final Gpxg kam) {
-		kam.favorites = z.favorites;
-		kam.bestOf = z.bestOf;
-		kam.hodnoceni = z.hodnoceni;
-		kam.hodnoceniPocet = z.hodnoceniPocet;
-		kam.znamka = z.znamka;
-		kam.userTags.putAll(z.userTags);
-	}
-
 	private static Map<Integer, String> kategorieTagu(final Statement statement) throws SQLException {
 		final Map<Integer, String> kategorie = new LinkedHashMap<>();
 		try (ResultSet rs = statement.executeQuery(GEOGET_TAG_CATEGORIES_QUERY)) {
@@ -261,11 +210,11 @@ public class GeogetLoader extends Nacitac0 {
 		return kategorie;
 	}
 
-	private Map<String, Gpxg> loadTags(final Statement statement, final Map<Integer, String> kategorie, final String klice, final Future<?> future, final Progressor progressor)
+	private Map<String, TagyKese> loadTags(final Statement statement, final Map<Integer, String> kategorie, final String klice, final Future<?> future, final Progressor progressor)
 			throws SQLException {
 		final ATimestamp startTime = ATimestamp.now();
 		final Preskocene preskocene = new Preskocene("tag");
-		final Map<String, Gpxg> tagy = new HashMap<>();
+		final Map<String, TagyKese> tagy = new HashMap<>();
 		int citac = 0;
 		// Unární + nechá SQLite projít geotag popořadě místo hledání po kategoriích v indexu.
 		try (ResultSet rs = statement.executeQuery("SELECT t.id, t.ptrkat, v.value FROM geotag t LEFT JOIN geotagvalue v ON t.ptrvalue = v.key WHERE +t.ptrkat IN (" + klice + ")")) {
@@ -281,31 +230,31 @@ public class GeogetLoader extends Nacitac0 {
 				if (name == null || category == null || value == null) {
 					continue;
 				}
-				final Gpxg gpxg = tagy.computeIfAbsent(name, k -> new Gpxg());
+				final TagyKese tagyKese = tagy.computeIfAbsent(name, k -> new TagyKese());
 
 				try {
 					if (category.startsWith(PREFIX_USERDEFINOANYCH_GENU)) {
-						gpxg.putUserTag(category.substring(PREFIX_USERDEFINOANYCH_GENU.length()), value);
+						tagyKese.uzivatelske.put(category.substring(PREFIX_USERDEFINOANYCH_GENU.length()), value);
 					} else {
 						switch (category) {
 						case "favorites":
-							gpxg.favorites = Integer.parseInt(value);
+							tagyKese.favority = Integer.parseInt(value);
 							break;
 						case "BestOf":
-							gpxg.bestOf = Integer.parseInt(value);
+							tagyKese.bestOf = Integer.parseInt(value);
 							break;
 						case "Hodnoceni":
 							if (!value.isEmpty()) {
-								gpxg.hodnoceni = Integer.parseInt(value.substring(0, value.length() - 1)); // odříznout procenta
+								tagyKese.hodnoceni = Integer.parseInt(value.substring(0, value.length() - 1)); // odříznout procenta
 							}
 							break;
 						case "Hodnoceni-Pocet":
 							if (!value.isEmpty()) {
-								gpxg.hodnoceniPocet = Integer.parseInt(value.substring(0, value.length() - 1)); // odříznout x
+								tagyKese.hodnoceniPocet = Integer.parseInt(value.substring(0, value.length() - 1)); // odříznout x
 							}
 							break;
 						case "Znamka":
-							gpxg.znamka = Integer.parseInt(value);
+							tagyKese.znamka = Integer.parseInt(value);
 							break;
 						default:
 							log.warn("Unknown tag category: {}", category);
@@ -340,16 +289,11 @@ public class GeogetLoader extends Nacitac0 {
 				texty.nacti(rs);
 				final String parentId = texty.get(W_ID);
 				try {
-					final GpxWpt gpxWpt = new GpxWpt();
-					gpxWpt.wgs = new Wgs(rs.getDouble(W_LAT), rs.getDouble(W_LON));
-					if (parentId != null && parentId.length() > 1) {
-						final String suffix = parentId.substring(2);
-						gpxWpt.name = texty.get(W_PREFIXID) + suffix;
-					}
-					gpxWpt.sym = texty.get(W_WPTTYPE);
-					gpxWpt.desc = texty.get(W_NAME);
-					Nacitac0.doplnZdrojAJmeno(gpxWpt, builder);
-					builder.pridej(gpxWpt);
+					final Wgs wgs = new Wgs(rs.getDouble(W_LAT), rs.getDouble(W_LON));
+					final String prefix = texty.get(W_PREFIXID);
+					final String nazev = texty.get(W_NAME);
+					builder.pridej(new GeogetWpt(bod(builder, GeogetWpt.jmeno(prefix, parentId), wgs, nazev == null ? "?" : nazev, Vyska.NEUVEDENA, null), parentId, prefix,
+							texty.get(W_WPTTYPE), nazev));
 					citac++;
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(parentId, e);
@@ -378,5 +322,21 @@ public class GeogetLoader extends Nacitac0 {
 	@Override
 	Collection<String> jmenaPredem(final File file) throws SQLException {
 		return DatabazeJinehoProgramu.jmena(file, "SELECT id FROM geocache UNION SELECT id FROM waypoint");
+	}
+
+	private static final TagyKese BEZ_TAGU = new TagyKese();
+
+	/** Tagy jedné keše z tabulky {@code geotag}. Uživatelské tagy jsou v pořadí čtení, podle něj se zakládají geny. */
+	private static final class TagyKese {
+		int hodnoceni = Gpxg.NEUVEDENO;
+		int hodnoceniPocet = Gpxg.NEUVEDENO;
+		int bestOf = Gpxg.NEUVEDENO;
+		int favority = Gpxg.NEUVEDENO;
+		int znamka = Gpxg.NEUVEDENO;
+		final Map<String, String> uzivatelske = new LinkedHashMap<>();
+
+		Map<String, String> uzivatelskeTagy() {
+			return uzivatelske.isEmpty() ? Map.of() : Collections.unmodifiableMap(uzivatelske);
+		}
 	}
 }

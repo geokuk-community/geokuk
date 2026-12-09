@@ -20,6 +20,7 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		default -> EProcakResult.NEVER;
 		};
 	}
 

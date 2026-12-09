@@ -3,6 +3,7 @@
  */
 package cz.geokuk.plugins.kesoid.kind.kes;
 
+import cz.geokuk.plugins.kesoid.importek.DotahovacZDatabaze;
 import java.io.UncheckedIOException;
 import java.net.MalformedURLException;
 import java.net.URL;

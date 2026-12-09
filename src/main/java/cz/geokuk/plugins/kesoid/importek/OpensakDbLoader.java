@@ -17,7 +17,6 @@ import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.framework.Progressor;
 import cz.geokuk.util.lang.StringUtils;
-import cz.geokuk.plugins.kesoid.kind.kes.DotahovacZDatabaze;
 import lombok.extern.slf4j.Slf4j;
 
 /** Načítá keše z databáze OpenSAKu (soubor .db v jeho datové složce). */

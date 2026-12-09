@@ -71,8 +71,7 @@ public class GeogetZamcenaDatabazeTest {
 
 		@Override
 		public void pridej(final Zaznam zaznam) {
-			final GpxWpt w = (GpxWpt) zaznam;
-			nactene.add(w.name);
+			nactene.add(zaznam.bod().jmeno());
 		}
 
 		@Override

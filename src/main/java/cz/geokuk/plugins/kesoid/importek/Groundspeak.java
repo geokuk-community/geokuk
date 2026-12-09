@@ -20,7 +20,7 @@ public class Groundspeak {
 	public String container;
 	public String shortDescription;
 	/** Dotahovač hintu (a nadmořské výšky) z databáze podle kódu keše; hint se načte až při zobrazení, když není v {@link #encodedHints}. */
-	public cz.geokuk.plugins.kesoid.kind.kes.DotahovacZDatabaze hintZDatabaze;
+	public DotahovacZDatabaze hintZDatabaze;
 
 	@Override
 	public String toString() {

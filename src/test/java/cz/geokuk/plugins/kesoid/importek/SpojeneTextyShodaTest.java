@@ -218,9 +218,9 @@ public class SpojeneTextyShodaTest {
 
 	/** Builder, který jen předá waypointy. */
 	static final class Zachytavac implements IImportBuilder {
-		private final java.util.function.Consumer<GpxWpt> kam;
+		private final java.util.function.Consumer<Zaznam> kam;
 
-		Zachytavac(final java.util.function.Consumer<GpxWpt> kam) {
+		Zachytavac(final java.util.function.Consumer<Zaznam> kam) {
 			this.kam = kam;
 		}
 
@@ -242,8 +242,7 @@ public class SpojeneTextyShodaTest {
 
 		@Override
 		public void pridej(final Zaznam zaznam) {
-			final GpxWpt w = (GpxWpt) zaznam;
-			kam.accept(w);
+			kam.accept(zaznam);
 		}
 	}
 }

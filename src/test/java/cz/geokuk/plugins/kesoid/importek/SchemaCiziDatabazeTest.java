@@ -62,12 +62,12 @@ public class SchemaCiziDatabazeTest {
 		return progress;
 	}
 
-	private static Map<String, GpxWpt> nacti(final Nacitac0 loader, final File db) throws IOException {
+	private static Map<String, Zaznam> nacti(final Nacitac0 loader, final File db) throws IOException {
 		return nacti(loader, db, g -> {});
 	}
 
-	private static Map<String, GpxWpt> nacti(final Nacitac0 loader, final File db, final java.util.function.Consumer<GpxWpt> kontrola) throws IOException {
-		final Map<String, GpxWpt> w = new LinkedHashMap<>();
+	private static Map<String, Zaznam> nacti(final Nacitac0 loader, final File db, final java.util.function.Consumer<Zaznam> kontrola) throws IOException {
+		final Map<String, Zaznam> w = new LinkedHashMap<>();
 		loader.nacti(db, new IImportBuilder() {
 			@Override
 			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
@@ -81,9 +81,8 @@ public class SchemaCiziDatabazeTest {
 
 			@Override
 			public void pridej(final Zaznam zaznam) {
-				final GpxWpt g = (GpxWpt) zaznam;
-				kontrola.accept(g);
-				w.put(g.name, g);
+				kontrola.accept(zaznam);
+				w.put(zaznam.bod().jmeno(), zaznam);
 			}
 
 			@Override
@@ -114,17 +113,17 @@ public class SchemaCiziDatabazeTest {
 
 	@Test
 	public void geogetSeSkutecnymSchematemSeNacte() throws Exception {
-		final Map<String, GpxWpt> w = nacti(new GeogetLoader(), geoget());
+		final Map<String, Zaznam> w = nacti(new GeogetLoader(), geoget());
 		Assert.assertEquals(new HashSet<>(Arrays.asList("GC1111", "PK1111")), w.keySet());
-		Assert.assertEquals(50.1, w.get("GC1111").wgs.lat, 1e-9);
-		Assert.assertEquals("Kačer", w.get("GC1111").groundspeak.placedBy);
+		Assert.assertEquals(50.1, w.get("GC1111").bod().wgs().lat, 1e-9);
+		Assert.assertEquals("Kačer", ((GeogetKes) w.get("GC1111")).autor());
 	}
 
 	@Test
 	public void geogetBezVolitelnychSloupcuSeNacte() throws Exception {
-		final Map<String, GpxWpt> w = nacti(new GeogetLoader(), geoget("geocache.author", "geocache.country", "geocache.dtfound", "waypoint.wpttype"));
+		final Map<String, Zaznam> w = nacti(new GeogetLoader(), geoget("geocache.author", "geocache.country", "geocache.dtfound", "waypoint.wpttype"));
 		Assert.assertEquals(new HashSet<>(Arrays.asList("GC1111", "PK1111")), w.keySet());
-		Assert.assertNull(w.get("GC1111").groundspeak.placedBy);
+		Assert.assertNull(((GeogetKes) w.get("GC1111")).autor());
 	}
 
 	@Test
@@ -140,14 +139,14 @@ public class SchemaCiziDatabazeTest {
 
 	@Test
 	public void gsakSeSkutecnymSchematemSeNacte() throws Exception {
-		final Map<String, GpxWpt> w = nacti(gsakLoader(), gsak());
+		final Map<String, Zaznam> w = nacti(gsakLoader(), gsak());
 		Assert.assertEquals(new HashSet<>(Arrays.asList("GC1111", "PK1111")), w.keySet());
-		Assert.assertEquals(14.4, w.get("GC1111").wgs.lon, 1e-9);
+		Assert.assertEquals(14.4, w.get("GC1111").bod().wgs().lon, 1e-9);
 	}
 
 	@Test
 	public void gsakBezVolitelnychSloupcuSeNacte() throws Exception {
-		final Map<String, GpxWpt> w = nacti(gsakLoader(), gsak("Caches.Elevation", "Caches.FavPoints", "Caches.LatOriginal", "Caches.LonOriginal", "Caches.OwnerName"));
+		final Map<String, Zaznam> w = nacti(gsakLoader(), gsak("Caches.Elevation", "Caches.FavPoints", "Caches.LatOriginal", "Caches.LonOriginal", "Caches.OwnerName"));
 		Assert.assertEquals(new HashSet<>(Arrays.asList("GC1111", "PK1111")), w.keySet());
 	}
 
@@ -198,10 +197,10 @@ public class SchemaCiziDatabazeTest {
 	}
 
 	/** Keš GC1111 a prvních {@code dobrych} dalších projde, ostatní spadnou při přidání. */
-	private static java.util.function.Consumer<GpxWpt> vadneOdKodu(final int od, final int dobrych) {
+	private static java.util.function.Consumer<Zaznam> vadneOdKodu(final int od, final int dobrych) {
 		final int[] poradi = { 0 };
 		return g -> {
-			if (g.groundspeak != null && ++poradi[0] > dobrych + 1) {
+			if ((g instanceof final GpxWpt w && w.groundspeak != null || g instanceof GeogetKes) && ++poradi[0] > dobrych + 1) {
 				throw new IllegalStateException("vadná keš");
 			}
 		};

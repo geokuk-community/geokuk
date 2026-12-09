@@ -1,8 +1,7 @@
 package cz.geokuk.plugins.kesoid.kind.waymark;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
-import cz.geokuk.plugins.kesoid.importek.Zaznam;
+import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
@@ -24,7 +23,25 @@ public class WaymarkGpxWptProcak implements ZaznamProcak {
 	public EProcakResult process(final Zaznam zaznam) {
 		return switch (zaznam) {
 		case GpxWpt gpxwpt -> zGpx(gpxwpt);
+		case GeogetKes k when WM.equals(k.prefix()) -> zGeogetu(k);
+		default -> EProcakResult.NEVER;
 		};
+	}
+
+	/** Waymark z databáze GeoGetu má stejné údaje nalezený i nenalezený. */
+	private EProcakResult zGeogetu(final GeogetKes k) {
+		final Waymark wm = new Waymark();
+		wm.setIdentifier(k.bod().jmeno());
+		wm.setVztahx(ctx.getGccomNick().name.equals(k.autor()) ? EKesVztah.OWN : EKesVztah.NORMAL);
+		wm.setUrl(k.url());
+		wm.setAuthor(k.autor());
+		wm.setHidden(k.datumZalozeni());
+		builder.kesoid(wm, WaymarkPlugin.WAYMARK, k.bod())
+				.nazev(k.nazev())
+				.sym(odstranNadbytecneMezery(k.typ()))
+				.uzivatelskeTagy(k.uzivatelskeTagy())
+				.hotovo();
+		return EProcakResult.DONE;
 	}
 
 	private EProcakResult zGpx(final GpxWpt gpxwpt) {

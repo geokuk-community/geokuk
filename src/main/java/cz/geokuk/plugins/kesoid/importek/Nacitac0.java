@@ -1,5 +1,9 @@
 package cz.geokuk.plugins.kesoid.importek;
 
+import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import java.io.*;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -13,7 +17,6 @@ import java.util.zip.ZipFile;
 
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.framework.Progressor;
-import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.framework.ProgressorInputStream;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
@@ -59,6 +62,16 @@ public abstract class Nacitac0 {
 	/** Selhala jen obří alokace kvůli vadnému souboru; když je halda opravdu plná, import má selhat celý. */
 	static boolean jeMaloPameti() {
 		return volnaPamet.getAsLong() < Runtime.getRuntime().maxMemory() / 4;
+	}
+
+	/**
+	 * Údaje bodu záznamu. Bod bez jména s platnými souřadnicemi dostane jméno od vstupu, bod s neplatnými souřadnicemi jméno nedostane a vstup ho zahodí.
+	 */
+	protected static BodZdroje bod(final IImportBuilder builder, final String jmeno, final Wgs wgs, final String nazev, final Vyska vyska, final Nalez nalez) {
+		if (jmeno == null && BodZdroje.platneSouradnice(wgs)) {
+			return new BodZdroje(builder.vygenerujJmeno(), true, wgs, nazev, vyska, nalez, builder.zdroj());
+		}
+		return new BodZdroje(jmeno, false, wgs, nazev, vyska, nalez, builder.zdroj());
 	}
 
 	/** Doplní waypointu z GPX zdroj a u waypointu bez jména s platnými souřadnicemi jméno od vstupu. Volá se před předáním záznamu vstupu. */

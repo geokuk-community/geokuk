@@ -10,6 +10,8 @@ import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.framework.ProgressModel;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 
 /** Tagy z databáze GeoGetu musí být u keše už ve chvíli, kdy ji loader předá dál. */
 public class GeogetLoaderTest {
@@ -50,9 +52,9 @@ public class GeogetLoaderTest {
 
 			@Override
 			public void pridej(final Zaznam zaznam) {
-				final GpxWpt w = (GpxWpt) zaznam;
-				texty.put(w.name, w.time + "|" + w.desc + "|" + w.link.text);
-				priPridani.put(w.name, w.gpxg.hodnoceni + "/" + w.gpxg.znamka + "/" + w.gpxg.favorites + "/" + w.gpxg.elevation + "/" + w.gpxg.bestOf + "/" + w.gpxg.userTags);
+				final GeogetKes k = (GeogetKes) zaznam;
+				texty.put(k.bod().jmeno(), k.datumZalozeni() + "|" + k.bod().nazev() + "|" + k.bod().vyska());
+				priPridani.put(k.bod().jmeno(), k.hodnoceni() + "/" + k.znamka() + "/" + k.favority() + "/" + k.bestOf() + "/" + k.uzivatelskeTagy());
 			}
 
 			@Override
@@ -64,10 +66,10 @@ public class GeogetLoaderTest {
 
 		new GeogetLoader().nacti(db, builder, null, progress());
 
-		Assert.assertEquals("80/75/12/0/3/{barva=modra}", priPridani.get("GC12345"));
-		Assert.assertEquals("keš bez tagů má hodnocení neuvedené", "-1/-1/-1/0/-1/{}", priPridani.get("GC99999"));
-		Assert.assertEquals("2020-01-01T00:00:00.000|Keš by autor (2 / 3)|Keš by autor", texty.get("GC12345"));
-		Assert.assertEquals("2019-11-23T00:00:00.000|Bez tagů by autor (1 / 1)|Bez tagů by autor", texty.get("GC99999"));
+		Assert.assertEquals("80/75/12/3/{barva=modra}", priPridani.get("GC12345"));
+		Assert.assertEquals("keš bez tagů má hodnocení neuvedené", "-1/-1/-1/-1/{}", priPridani.get("GC99999"));
+		Assert.assertEquals("2020-01-01T00:00:00.000|Keš by autor (2 / 3)|" + Vyska.NENACTENA, texty.get("GC12345"));
+		Assert.assertEquals("2019-11-23T00:00:00.000|Bez tagů by autor (1 / 1)|" + Vyska.NENACTENA, texty.get("GC99999"));
 	}
 	/** Sloupce databáze se převedou na správné položky keše a waypointu. */
 	@Test
@@ -81,7 +83,7 @@ public class GeogetLoaderTest {
 			s.execute("INSERT INTO waypoint VALUES ('GC00001', 50.126, 14.376, 'PK', 'Parking Area', 'Parkoviště')");
 		}
 
-		final Map<String, GpxWpt> nactene = nacti(db);
+		final Map<String, Zaznam> nactene = nacti(db);
 		Assert.assertEquals(new HashSet<>(Arrays.asList("GC00001", "GC00002", "WM00003", "PK00001")), nactene.keySet());
 		// kódy zjištěné předem pokrývají klíče všech waypointů (předpověď překryvu zdrojů)
 		final KliceZdroje.Sberac predem = new KliceZdroje.Sberac();
@@ -94,42 +96,42 @@ public class GeogetLoaderTest {
 		}
 		Assert.assertEquals(nacteno.hotovo().klice.length, predem.hotovo().spolecnych(nacteno.hotovo()));
 
-		final GpxWpt nalezena = nactene.get("GC00001");
-		Assert.assertEquals(50.125, nalezena.wgs.lat, 1e-9);
-		Assert.assertEquals(14.375, nalezena.wgs.lon, 1e-9);
-		Assert.assertEquals("2019-03-05T00:00:00.000", nalezena.time);
-		Assert.assertEquals("Geocache Found", nalezena.sym);
-		Assert.assertEquals("20210510", nalezena.gpxg.found);
-		Assert.assertEquals("Nalezená", nalezena.groundspeak.name);
-		Assert.assertEquals("Autor", nalezena.groundspeak.placedBy);
-		Assert.assertEquals("Autor", nalezena.groundspeak.owner);
-		Assert.assertEquals(42, nalezena.groundspeak.ownerid);
-		Assert.assertEquals("Multi-cache", nalezena.groundspeak.type);
-		Assert.assertEquals("Small", nalezena.groundspeak.container);
-		Assert.assertEquals("2.5", nalezena.groundspeak.difficulty);
-		Assert.assertEquals("3", nalezena.groundspeak.terrain);
-		Assert.assertEquals("Czech Republic", nalezena.groundspeak.country);
-		Assert.assertEquals("Praha", nalezena.groundspeak.state);
-		Assert.assertFalse("stav 1 je neaktivní", nalezena.groundspeak.availaible);
-		Assert.assertFalse(nalezena.groundspeak.archived);
-		Assert.assertEquals("http://coord.info/GC00001", nalezena.link.href);
+		final GeogetKes nalezena = (GeogetKes) nactene.get("GC00001");
+		Assert.assertEquals(50.125, nalezena.bod().wgs().lat, 1e-9);
+		Assert.assertEquals(14.375, nalezena.bod().wgs().lon, 1e-9);
+		Assert.assertEquals("2019-03-05T00:00:00.000", nalezena.datumZalozeni());
+		Assert.assertEquals(new Nalez("20210510"), nalezena.bod().nalez());
+		Assert.assertEquals("Nalezená", nalezena.nazev());
+		Assert.assertEquals("Autor", nalezena.autor());
+		Assert.assertEquals(42, nalezena.idVlastnika());
+		Assert.assertEquals("Multi-cache", nalezena.typ());
+		Assert.assertEquals("Small", nalezena.velikost());
+		Assert.assertEquals("2.5", nalezena.obtiznost());
+		Assert.assertEquals("3", nalezena.teren());
+		Assert.assertEquals("Czech Republic", nalezena.zeme());
+		Assert.assertEquals("Praha", nalezena.kraj());
+		Assert.assertFalse("stav 1 je neaktivní", nalezena.dostupna());
+		Assert.assertFalse(nalezena.archivovana());
+		Assert.assertEquals("http://coord.info/GC00001", nalezena.url());
 
-		final GpxWpt archivovana = nactene.get("GC00002");
-		Assert.assertEquals("2000-12-31T00:00:00.000", archivovana.time);
-		Assert.assertEquals("Geocache", archivovana.sym);
-		Assert.assertTrue("stav 2 je archivovaná", archivovana.groundspeak.archived);
-		Assert.assertFalse(archivovana.groundspeak.availaible);
+		final GeogetKes archivovana = (GeogetKes) nactene.get("GC00002");
+		Assert.assertEquals("2000-12-31T00:00:00.000", archivovana.datumZalozeni());
+		Assert.assertNull("nenalezená nemá nález", archivovana.bod().nalez());
+		Assert.assertTrue("stav 2 je archivovaná", archivovana.archivovana());
+		Assert.assertFalse(archivovana.dostupna());
 
-		final GpxWpt waymark = nactene.get("WM00003");
-		Assert.assertEquals("Waymark", waymark.sym);
-		Assert.assertTrue("stav 0 je aktivní", waymark.groundspeak.availaible);
-		Assert.assertFalse(waymark.groundspeak.archived);
+		final GeogetKes waymark = (GeogetKes) nactene.get("WM00003");
+		Assert.assertEquals("Waymark", waymark.typ());
+		Assert.assertTrue("stav 0 je aktivní", waymark.dostupna());
+		Assert.assertFalse(waymark.archivovana());
 
-		final GpxWpt parkoviste = nactene.get("PK00001");
-		Assert.assertEquals(50.126, parkoviste.wgs.lat, 1e-9);
-		Assert.assertEquals(14.376, parkoviste.wgs.lon, 1e-9);
-		Assert.assertEquals("Parking Area", parkoviste.sym);
-		Assert.assertEquals("Parkoviště", parkoviste.desc);
+		final GeogetWpt parkoviste = (GeogetWpt) nactene.get("PK00001");
+		Assert.assertEquals(50.126, parkoviste.bod().wgs().lat, 1e-9);
+		Assert.assertEquals(14.376, parkoviste.bod().wgs().lon, 1e-9);
+		Assert.assertEquals("GC00001", parkoviste.kodKese());
+		Assert.assertEquals("Parking Area", parkoviste.typ());
+		Assert.assertEquals("Parkoviště", parkoviste.nazev());
+		Assert.assertEquals("Parkoviště", parkoviste.bod().nazev());
 	}
 
 	/** Popisy se při načítání nečtou, hint se dotáhne až na požádání. */
@@ -147,12 +149,11 @@ public class GeogetLoaderTest {
 			}
 		}
 
-		final Map<String, GpxWpt> nactene = nacti(db);
+		final Map<String, Zaznam> nactene = nacti(db);
 		Assert.assertEquals("vadný popis nevadí, popisy se nečtou", new HashSet<>(Arrays.asList("GC00001", "GC00002", "GC00003")), nactene.keySet());
-		Assert.assertNull(nactene.get("GC00001").groundspeak.encodedHints);
-		Assert.assertEquals("Pod kamenem", nactene.get("GC00001").groundspeak.hintZDatabaze.apply("GC00001"));
-		Assert.assertNull("keš bez řádku v geolist nemá hint", nactene.get("GC00003").groundspeak.hintZDatabaze.apply("GC00003"));
-		Assert.assertSame("jeden dotahovač pro celou databázi", nactene.get("GC00001").groundspeak.hintZDatabaze, nactene.get("GC00003").groundspeak.hintZDatabaze);
+		Assert.assertEquals("Pod kamenem", kes(nactene, "GC00001").dotahovac().apply("GC00001"));
+		Assert.assertNull("keš bez řádku v geolist nemá hint", kes(nactene, "GC00003").dotahovac().apply("GC00003"));
+		Assert.assertSame("jeden dotahovač pro celou databázi", kes(nactene, "GC00001").dotahovac(), kes(nactene, "GC00003").dotahovac());
 
 		final ProgressModel progress = progress();
 		final KesoidImportBuilder builder = new KesoidImportBuilder(new cz.geokuk.plugins.kesoid.genetika.Genom(), new cz.geokuk.plugins.kesoid.mvc.GccomNick("Ja", 42), progress,
@@ -182,9 +183,9 @@ public class GeogetLoaderTest {
 			s.execute("INSERT INTO geotag VALUES ('GC00001', 3, 2), ('GC00001', 4, 4)");
 		}
 
-		final Map<String, GpxWpt> nactene = nacti(db);
-		Assert.assertEquals("výška se při načítání nečte", 0, nactene.get("GC00001").gpxg.elevation);
-		Assert.assertEquals("ostatní tagy se načtou", 7, nactene.get("GC00001").gpxg.favorites);
+		final Map<String, Zaznam> nactene = nacti(db);
+		Assert.assertEquals("výška se při načítání nečte", Vyska.NENACTENA, kes(nactene, "GC00001").bod().vyska());
+		Assert.assertEquals("ostatní tagy se načtou", 7, kes(nactene, "GC00001").favority());
 
 		final ProgressModel progress = progress();
 		final KesoidImportBuilder builder = new KesoidImportBuilder(new cz.geokuk.plugins.kesoid.genetika.Genom(), new cz.geokuk.plugins.kesoid.mvc.GccomNick("Ja", 42), progress,
@@ -248,7 +249,7 @@ public class GeogetLoaderTest {
 			s.execute("INSERT INTO geotagvalue VALUES (4, '450')");
 			s.execute("INSERT INTO geotag VALUES ('GC00001', 4, 4)");
 		}
-		final cz.geokuk.plugins.kesoid.kind.kes.DotahovacZDatabaze dotahovac = HintZDatabaze.dotahovac(db, HintZDatabaze.GEOGET, HintZDatabaze.GEOGET_VYSKA, 0);
+		final DotahovacZDatabaze dotahovac = HintZDatabaze.dotahovac(db, HintZDatabaze.GEOGET, HintZDatabaze.GEOGET_VYSKA, 0);
 		try (Connection zamek = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = zamek.createStatement()) {
 			s.execute("BEGIN EXCLUSIVE");
 			try {
@@ -274,10 +275,10 @@ public class GeogetLoaderTest {
 			s.execute("INSERT INTO geotag VALUES ('GC00001', 1, 1), ('GC00001', 3, 2)");
 		}
 
-		final Map<String, GpxWpt> nactene = nacti(db);
+		final Map<String, Zaznam> nactene = nacti(db);
 		Assert.assertEquals(1, nactene.size());
-		Assert.assertEquals("nesmyslné hodnocení se zahodí", Gpxg.NEUVEDENO, nactene.get("GC00001").gpxg.hodnoceni);
-		Assert.assertEquals("ostatní tagy se načtou", 7, nactene.get("GC00001").gpxg.favorites);
+		Assert.assertEquals("nesmyslné hodnocení se zahodí", Gpxg.NEUVEDENO, kes(nactene, "GC00001").hodnoceni());
+		Assert.assertEquals("ostatní tagy se načtou", 7, kes(nactene, "GC00001").favority());
 	}
 
 	/** Starší GeoGet nemá některé sloupce, keše se přesto načtou. */
@@ -296,11 +297,10 @@ public class GeogetLoaderTest {
 			s.execute("INSERT INTO waypoint VALUES ('GC00001', 50.11, 14.41, 'Parking Area', 'Parkoviště')");
 		}
 
-		final Map<String, GpxWpt> nactene = nacti(db);
+		final Map<String, Zaznam> nactene = nacti(db);
 		Assert.assertTrue(nactene.containsKey("GC00001"));
-		Assert.assertNull(nactene.get("GC00001").groundspeak.encodedHints);
 		try {
-			nactene.get("GC00001").groundspeak.hintZDatabaze.apply("GC00001");
+			kes(nactene, "GC00001").dotahovac().apply("GC00001");
 			Assert.fail("bez sloupce hint se má ohlásit chyba");
 		} catch (final java.io.UncheckedIOException e) {
 			Assert.assertTrue(e.getCause().getMessage().contains("GC00001"));
@@ -345,8 +345,24 @@ public class GeogetLoaderTest {
 			f.write(smeti);
 		}
 
-		final Map<String, GpxWpt> nactene = nacti(db);
+		final Map<String, Zaznam> nactene = nacti(db);
 		Assert.assertEquals(Collections.singleton("GC00001"), nactene.keySet());
+	}
+
+	/** Uživatelské tagy jsou v pořadí čtení z databáze, podle něj se zakládají geny; pořadí nesmí záviset na běhu JVM. */
+	@Test
+	public void uzivatelskeTagyVPoradiCteni() throws Exception {
+		final File db = new File(tmp.getRoot(), "tagy.db3");
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+			vytvorTabulky(s);
+			s.execute("INSERT INTO geocache VALUES ('GC00001', 50.1, 14.4, 'Keš', 'autor', 'Traditional Cache', 'Regular', '2', '3', 0, 1, 20200101, 'CZ', 'Praha', 0)");
+			s.execute("INSERT INTO geotagcategory VALUES (1, 'geokuk_zeta'), (2, 'geokuk_alfa'), (3, 'geokuk_mi'), (4, 'geokuk_beta'), (5, 'geokuk_omega'), (6, 'geokuk_gama')");
+			s.execute("INSERT INTO geotagvalue VALUES (1, 'a'), (2, 'b'), (3, 'c'), (4, 'd'), (5, 'e'), (6, 'f')");
+			s.execute("INSERT INTO geotag VALUES ('GC00001', 1, 1), ('GC00001', 2, 2), ('GC00001', 3, 3), ('GC00001', 4, 4), ('GC00001', 5, 5), ('GC00001', 6, 6)");
+		}
+		final Map<String, String> tagy = kes(nacti(db), "GC00001").uzivatelskeTagy();
+		Assert.assertEquals(Arrays.asList("zeta", "alfa", "mi", "beta", "omega", "gama"), new ArrayList<>(tagy.keySet()));
+		Assert.assertThrows(UnsupportedOperationException.class, () -> tagy.put("x", "y"));
 	}
 
 	private static void vytvorTabulky(final Statement s) throws SQLException {
@@ -374,8 +390,12 @@ public class GeogetLoaderTest {
 		return bos.toByteArray();
 	}
 
-	private static Map<String, GpxWpt> nacti(final File db) throws IOException {
-		final Map<String, GpxWpt> nactene = new LinkedHashMap<>();
+	private static GeogetKes kes(final Map<String, Zaznam> nactene, final String kod) {
+		return (GeogetKes) nactene.get(kod);
+	}
+
+	private static Map<String, Zaznam> nacti(final File db) throws IOException {
+		final Map<String, Zaznam> nactene = new LinkedHashMap<>();
 		new GeogetLoader().nacti(db, new SbiraciBuilder(nactene), null, progress());
 		return nactene;
 	}
@@ -383,9 +403,9 @@ public class GeogetLoaderTest {
 	/** Builder, který jen posbírá, co loader předal. */
 	private static class SbiraciBuilder implements IImportBuilder {
 
-		private final Map<String, GpxWpt> nactene;
+		private final Map<String, Zaznam> nactene;
 
-		SbiraciBuilder(final Map<String, GpxWpt> nactene) {
+		SbiraciBuilder(final Map<String, Zaznam> nactene) {
 			this.nactene = nactene;
 		}
 
@@ -401,8 +421,7 @@ public class GeogetLoaderTest {
 
 		@Override
 		public void pridej(final Zaznam zaznam) {
-			final GpxWpt w = (GpxWpt) zaznam;
-			nactene.put(w.name, w);
+			nactene.put(zaznam.bod().jmeno(), zaznam);
 		}
 
 		@Override

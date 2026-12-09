@@ -163,9 +163,12 @@ public class UrlANazvyKesoiduTest {
 
 			@Override
 			public void pridej(final Zaznam zaznam) {
-				final GpxWpt w = (GpxWpt) zaznam;
-				odkazy.put(w.name, w.link.href);
-				builder.pridej(w);
+				odkazy.put(zaznam.bod().jmeno(), switch (zaznam) {
+				case GpxWpt w -> w.link.href;
+				case GeogetKes k -> k.url();
+				case GeogetWpt w -> null;
+				});
+				builder.pridej(zaznam);
 			}
 
 			@Override

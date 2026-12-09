@@ -59,8 +59,6 @@ public final class GpxWpt implements Zaznam {
 	private Vyska urciVysku() {
 		if (ele != 0) {
 			return new Vyska.Znama((int) ele);
-		} else if (groundspeak != null && groundspeak.hintZDatabaze != null && groundspeak.hintZDatabaze.ctouVyskuAzPriZobrazeni()) {
-			return Vyska.NENACTENA;
 		} else {
 			return gpxg.elevation == 0 ? Vyska.NEUVEDENA : new Vyska.Znama(gpxg.elevation);
 		}
