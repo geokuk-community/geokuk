@@ -1,8 +1,8 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
-import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,14 +12,13 @@ import lombok.extern.slf4j.Slf4j;
 public class PhotoGpxWptProcak implements GpxWptProcak {
 	private static final String PIC = "pic";
 
-	private final GpxToWptContext ctx;
-	private final GpxToWptBuilder builder;
+	private final KesoidyBuilder builder;
 
 
 	@Override
 	public EProcakResult process(final GpxWpt gpxwpt) {
 		if (isPhoto(gpxwpt)) {
-			ctx.expose(createPhoto(gpxwpt).getMainWpt());
+			createPhoto(gpxwpt);
 			return EProcakResult.DONE;
 		} else {
 			return EProcakResult.NEVER;
@@ -33,17 +32,14 @@ public class PhotoGpxWptProcak implements GpxWptProcak {
 	}
 
 
-	private Photo createPhoto(final GpxWpt gpxwpt) {
-		final Wpt wpt = builder.createWpt(gpxwpt, PhotoPlugin.PHOTO);
-		wpt.setSym(gpxwpt.sym);
-
+	private void createPhoto(final GpxWpt gpxwpt) {
 		final Photo photo = new Photo();
 		photo.setIdentifier(gpxwpt.link.href);
-
-		photo.addWpt(wpt);
+		builder.kesoid(photo, PhotoPlugin.PHOTO, gpxwpt.bod())
+				.sym(gpxwpt.sym)
+				.uzivatelskeTagy(gpxwpt.gpxg.userTags)
+				.hotovo();
 		log.debug("photo: " + photo.getFirstWpt());
-		photo.setUserDefinedAlelas(ctx.definujUzivatslskeAlely(gpxwpt));
-		return photo;
 	}
 
 	@Override

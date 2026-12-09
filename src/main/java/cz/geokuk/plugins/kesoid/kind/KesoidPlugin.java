@@ -3,7 +3,10 @@ package cz.geokuk.plugins.kesoid.kind;
 import java.util.Set;
 
 import cz.geokuk.plugins.kesoid.Kepodr;
+import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 
 /**
  * Rozhraní, které musí implementovat každý kešoid plugin.
@@ -12,7 +15,19 @@ import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
  */
 public interface KesoidPlugin {
 
-	public GpxWptProcak createGpxWptProcak(GpxToWptContext ctx, GpxToWptBuilder builder);
+	/**
+	 * Procák pluginu pro jedno načtení.
+	 *
+	 * @param builder
+	 *            sestavení kešoidů; waypointy z něj dostanou tento plugin
+	 */
+	public GpxWptProcak createGpxWptProcak(GpxToWptContext ctx, KesoidyBuilder builder);
+
+	/**
+	 * Nález téhož kešoidu z prohrané kopie (duplicity v jiném zdroji). Výchozí: nic. Přikládá se podle jména prvního waypointu, plugin, který první waypoint
+	 * přejmenovává, ho nedostane. Kešoidy převzaté ze zobrazeného bagu ho nedostanou.
+	 */
+	default void prijmiNalezDuplicity(final Kesoid kesoid, final Nalez nalez) {}
 
 	public JKesoidDetail0 createDetail();
 

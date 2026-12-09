@@ -7,7 +7,6 @@ import java.util.stream.Stream;
 
 import cz.geokuk.framework.Factory;
 import cz.geokuk.plugins.kesoid.Kepodr;
-import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
 import cz.geokuk.plugins.kesoid.kind.cgp.CgpPlugin;
@@ -17,6 +16,7 @@ import cz.geokuk.plugins.kesoid.kind.photo.PhotoPlugin;
 import cz.geokuk.plugins.kesoid.kind.waymark.WaymarkPlugin;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypointGpxWptProcak;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypointPlugin;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.ProcakDispatcher;
 import lombok.*;
 
@@ -49,30 +49,17 @@ public class KesoidPluginManager {
 
 
 	/**
-	 * Zřídíme procák dispatchera, který bude jednotlivými poskytovateli publikovat waypointy do buldera.
-	 * @param builder
-	 * @return
+	 * Zřídí dispečera procáků všech pluginů pro jedno načtení. Na konci řetězu je výlevka, která z toho, co žádný plugin nevzal, udělá obecný waypoint.
+	 *
+	 * @param pohledy
+	 *            sestavení kešoidů pro každý plugin
 	 */
-	public ProcakDispatcher<GpxWpt> createGpxWptProcakDispatcher(final GpxToWptContext ctx, final GpxToWptBuilder builder) {
+	public ProcakDispatcher<GpxWpt> createGpxWptProcakDispatcher(final GpxToWptContext ctx, final Function<KesoidPlugin, KesoidyBuilder> pohledy) {
 		return new ProcakDispatcher<>(plugins.stream()
-				.map(plugin -> plugin.createGpxWptProcak(ctx,
-						(gpxwpt, kepodr) -> {
-							final Wpt wpt = builder.createWpt(gpxwpt, kepodr);
-							wpt.setKesoidPlugin(plugin);
-							return wpt;
-						}))
+				.map(plugin -> plugin.createGpxWptProcak(ctx, pohledy.apply(plugin)))
 				.filter(Objects::nonNull)
 				.collect(Collectors.toList()),
-
-				new SimpleWaypointGpxWptProcak(ctx,
-						(gpxwpt, kepodr) -> {
-							final Wpt wpt = builder.createWpt(gpxwpt, kepodr);
-							wpt.setKesoidPlugin(sinkPlugin());
-							return wpt;
-						})
-
-				);
-
+				new SimpleWaypointGpxWptProcak(pohledy.apply(sinkPlugin())));
 	}
 
 	/**

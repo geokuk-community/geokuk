@@ -19,6 +19,7 @@ import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.mvc.GccomNick;
 import cz.geokuk.plugins.kesoid.mvc.GsakParametryNacitani;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
 import cz.geokuk.util.file.*;
@@ -72,7 +73,7 @@ public class MultiNacitac {
 	private final Map<File, String> sledovane = new HashMap<>();
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
 	private Map<File, List<Wpt>> zobrazeneWpty = Collections.emptyMap();
-	private Map<File, Map<String, String>> zobrazeneNalezy = Collections.emptyMap();
+	private Map<File, Map<String, Nalez>> zobrazeneNalezy = Collections.emptyMap();
 	private InformaceOZdrojich zobrazeneInformace;
 	/** Genom, nick a parametry, se kterými se načetly zobrazené keše; keše zamčeného zdroje se převezmou jen při stejném kontextu. */
 	private Object zobrazenyKontext;

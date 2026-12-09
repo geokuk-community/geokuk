@@ -261,6 +261,8 @@
   se výlety; složka, která neexistuje nebo je prázdná, se nepřevezme.
 - Keš, která je ve více databázích nebo souborech, se ukáže jako nalezená,
   když ji jako nalezenou má kterýkoli z nich, i s datem nálezu.
+- Totéž platí pro munzee: munzee nalezená v kterémkoli souboru se ukáže jako
+  nalezená.
 - Zvýrazňovací kruhy (F8) a Kruhy v metrech (Alt+F8) zůstanou zapnuté i po
   přepnutí mapového podkladu.
 - Změna velikosti nebo barvy v Nastavení kruhů kruhy nevypne.

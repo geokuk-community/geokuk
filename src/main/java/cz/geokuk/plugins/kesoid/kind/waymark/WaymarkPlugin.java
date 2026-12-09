@@ -7,13 +7,14 @@ import com.google.common.collect.ImmutableSet;
 import cz.geokuk.plugins.kesoid.Kepodr;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 
 public class WaymarkPlugin implements KesoidPlugin {
 
 	public static final Kepodr WAYMARK = Kepodr.of("waymark");
 
 	@Override
-	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final GpxToWptBuilder builder) {
+	public GpxWptProcak createGpxWptProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
 		return new WaymarkGpxWptProcak(ctx, builder);
 	}
 

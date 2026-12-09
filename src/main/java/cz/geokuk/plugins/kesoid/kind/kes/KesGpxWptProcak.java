@@ -7,6 +7,9 @@ import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.Wpt.EZOrder;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidBuilder;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,44 +25,40 @@ public class KesGpxWptProcak implements GpxWptProcak {
 	private static final String DEFAULT_SYM = "Waypoint";
 
 	private final GpxToWptContext ctx;
-	private final GpxToWptBuilder builder;
+	private final KesoidyBuilder builder;
 
 	/** Zde shromažďujeme stvořené keše */
-	private final Map<String, Kesoid> resultKesoidsByName = new HashMap<>();
+	private final Map<String, KesoidBuilder<Kes>> resultKesoidsByName = new HashMap<>();
 	private boolean druheKolo;
 
 	@Override
 	public EProcakResult process(final GpxWpt gpxwpt) {
 		if (isGeocache(gpxwpt)) {
-			final Kes kes = createKes(gpxwpt);
-			resultKesoidsByName.put(gpxwpt.name, kes);
-			ctx.expose(kes.getFirstWpt());
+			resultKesoidsByName.put(gpxwpt.name, createKes(gpxwpt));
 			return EProcakResult.DONE;
 		} else {
 			// TODO dodatečné waypointy též pro waymarky
-			final Kesoid kesoid = resultKesoidsByName.get(potentialGcCode(gpxwpt));
+			final KesoidBuilder<Kes> kb = resultKesoidsByName.get(potentialGcCode(gpxwpt));
 			// TODO přísnější test na to, co může být additional waypoint
-			if (kesoid != null) {
-				final Wpt wpt = createAditionalWpt(gpxwpt);
-				if (wpt.getType() == EKesWptType.FINAL_LOCATION) {
-					wpt.setZorder(EZOrder.FINAL);
-					if (kesoid instanceof Kes) {
-						final Kes kes = (Kes) kesoid;
-						if (Wpt.TRADITIONAL_CACHE.equals(kes.getFirstWpt().getSym()) && Math.abs(kes.getFirstWpt().lat - wpt.lat) < 0.001 && Math.abs(kes.getFirstWpt().lon - wpt.lon) < 0.001) {
-							log.debug("Vypouštíme finální waypointy tradičních keší na úvodních souřadnicích: {} {} {} {} {}", kes.getNazev(), kes.getFirstWpt().lat, wpt.lat, kes.getFirstWpt().lon,
-									wpt.lon);
-							return EProcakResult.DONE;
-						} else {
-							kes.setMainWpt(wpt);
-							kesoid.addWpt(wpt);
-						}
-					} else {
-						kesoid.addWpt(wpt);
-					}
-				} else {
-					kesoid.addWpt(wpt);
+			if (kb != null) {
+				final BodZdroje bod = gpxwpt.bod();
+				final String sym = gpxwpt.sym == null ? DEFAULT_SYM : gpxwpt.sym;
+				final boolean finalka = EKesWptType.decode(sym) == EKesWptType.FINAL_LOCATION;
+				final Kes kes = kb.kesoid();
+				if (finalka && Wpt.TRADITIONAL_CACHE.equals(kes.getFirstWpt().getSym()) && Math.abs(kes.getFirstWpt().lat - bod.wgs().lat) < 0.001
+						&& Math.abs(kes.getFirstWpt().lon - bod.wgs().lon) < 0.001) {
+					log.debug("Vypouštíme finální waypointy tradičních keší na úvodních souřadnicích: {} {} {} {} {}", kes.getNazev(), kes.getFirstWpt().lat, bod.wgs().lat,
+							kes.getFirstWpt().lon, bod.wgs().lon);
+					return EProcakResult.DONE;
 				}
-				ctx.expose(wpt);
+				final Wpt wpt = kb.waypoint(KesPlugin.KESADWPT, bod)
+						.sym(sym)
+						.rucnePridany((gpxwpt.gpxg.flag & 1) == 0)
+						.zorder(finalka ? EZOrder.FINAL : EZOrder.KESWPT)
+						.hotovo();
+				if (finalka) {
+					kes.setMainWpt(wpt);
+				}
 				return EProcakResult.DONE;
 			} else {
 				return druheKolo ? EProcakResult.NEVER // když to neumíme teď, nebudeme to umět nikdy
@@ -90,12 +89,10 @@ public class KesGpxWptProcak implements GpxWptProcak {
 		return (GEOCACHE.equals(gpxWpt.sym) || GEOCACHE_FOUND.equals(gpxWpt.sym)) && gpxWpt.groundspeak != null && gpxWpt.name.startsWith(GC);
 	}
 
-	private Kes createKes(final GpxWpt gpxwpt) {
+	private KesoidBuilder<Kes> createKes(final GpxWpt gpxwpt) {
 		final Kes kes = new Kes();
 		kes.setIdentifier(gpxwpt.name);
 		kes.setAuthor(gpxwpt.groundspeak.placedBy);
-		// kes.setState(gpxwpt.groundspeak.state);
-		// kes.setCountry(gpxwpt.groundspeak.country);
 		kes.setHidden(gpxwpt.time);
 		kes.setHint(gpxwpt.groundspeak.encodedHints);
 		kes.setHintZDatabaze(gpxwpt.groundspeak.hintZDatabaze);
@@ -103,8 +100,6 @@ public class KesGpxWptProcak implements GpxWptProcak {
 		kes.setTerrain(EKesDiffTerRating.parse(gpxwpt.groundspeak.terrain));
 		kes.setDifficulty(EKesDiffTerRating.parse(gpxwpt.groundspeak.difficulty));
 		kes.setSize(EKesSize.decode(gpxwpt.groundspeak.container));
-		// kes.set(gpxwpt.groundspeak.);
-		// kes.set(gpxwpt.groundspeak.);
 		kes.setStatus(urciStatus(gpxwpt.groundspeak.archived, gpxwpt.groundspeak.availaible));
 		kes.setVztahx(urciVztah(gpxwpt));
 		kes.setUrl(gpxwpt.link.href);
@@ -116,26 +111,13 @@ public class KesGpxWptProcak implements GpxWptProcak {
 		kes.setFavorit(gpxwpt.gpxg.favorites);
 		kes.setFoundTime(gpxwpt.gpxg.found);
 
-		final Wpt wpt = builder.createWpt(gpxwpt, KesPlugin.KES);
-		wpt.setSym(gpxwpt.groundspeak.type);
-		wpt.setNazev(gpxwpt.groundspeak.name != null ? gpxwpt.groundspeak.name : gpxwpt.name); // název hlavního waypointu shodný s názvem keše
-		wpt.setZorder(EZOrder.FIRST);
-
-		kes.addWpt(wpt);
-		kes.setMainWpt(wpt);
-
-		kes.setUserDefinedAlelas(ctx.definujUzivatslskeAlely(gpxwpt));
-		return kes;
-	}
-
-
-	private Wpt createAditionalWpt(final GpxWpt gpxwpt) {
-		final Wpt wpt = builder.createWpt(gpxwpt, KesPlugin.KESADWPT);
-		wpt.setSym(gpxwpt.sym == null ? DEFAULT_SYM : gpxwpt.sym);
-		final boolean rucnePridany = (gpxwpt.gpxg.flag & 1) == 0;
-		wpt.setRucnePridany(rucnePridany);
-		wpt.setZorder(EZOrder.KESWPT);
-		return wpt;
+		final KesoidBuilder<Kes> kb = builder.kesoid(kes, KesPlugin.KES, gpxwpt.bod())
+				.sym(gpxwpt.groundspeak.type)
+				.nazev(gpxwpt.groundspeak.name != null ? gpxwpt.groundspeak.name : gpxwpt.name) // název hlavního waypointu shodný s názvem keše
+				.zorder(EZOrder.FIRST)
+				.uzivatelskeTagy(gpxwpt.gpxg.userTags);
+		kb.hotovo();
+		return kb;
 	}
 
 	private EKesVztah urciVztah(final GpxWpt gpxwpt) {

@@ -43,7 +43,7 @@ Zdroje jsou v `src/main/java/cz/geokuk`:
 | `core/napoveda` | nápověda, kontrola a stažení aktualizací, informace pro hlášení chyby, měření výkonu |
 | `core/ovladani` | dálkové ovládání přes HTTP |
 | `core/*` ostatní | hledání, online/offline, soubor nastavení (`profile`), vzhled |
-| `plugins/kesoid` | kešoidy, waypointy, import a zdroje keší (`importek`), genetika (`genetika`), ikony (`mapicon`), filtr, druhy kešoidů (`kind/*`) |
+| `plugins/kesoid` | kešoidy, waypointy, import a zdroje keší (`importek`), API sestavení kešoidů pro procáky (`sestaveni`), genetika (`genetika`), ikony (`mapicon`), filtr, druhy kešoidů (`kind/*`) |
 | `plugins/mapy` | mapové podklady, kachle, cache dlaždic, offline mapy (mapsforge), uživatelské mapy, offliner, správce offline map (`sprava`), průvodce nastavením map (`pruvodce`) |
 | `plugins/cesty`, `plugins/vylety` | cesty (včetně vedení úseků po cestách, `cesty/routovani`) a výlety |
 | `plugins/challenge` | plánovač challenge (360°, matice D/T) |

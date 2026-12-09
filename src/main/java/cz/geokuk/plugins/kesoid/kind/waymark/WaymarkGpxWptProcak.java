@@ -1,9 +1,9 @@
 package cz.geokuk.plugins.kesoid.kind.waymark;
 
 import cz.geokuk.plugins.kesoid.EKesVztah;
-import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.importek.GpxWpt;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 
@@ -16,21 +16,19 @@ public class WaymarkGpxWptProcak implements GpxWptProcak {
 	private static final String GEOCACHE_FOUND = "Geocache Found";
 
 	private final GpxToWptContext ctx;
-	private final GpxToWptBuilder builder;
+	private final KesoidyBuilder builder;
 
 
 	@Override
 	public EProcakResult process(final GpxWpt gpxwpt) {
 
-		Waymark wm;
 		if (isWaymarkNormal(gpxwpt)) {
-			wm = createWaymarkNormal(gpxwpt);
+			createWaymarkNormal(gpxwpt);
 		} else if (isWaymarkGeoget(gpxwpt)) {
-			wm = createWaymarkGeoget(gpxwpt);
+			createWaymarkGeoget(gpxwpt);
 		} else {
 			return EProcakResult.NEVER;
 		}
-		ctx.expose(wm.getMainWpt());
 		return EProcakResult.DONE;
 	}
 
@@ -48,7 +46,7 @@ public class WaymarkGpxWptProcak implements GpxWptProcak {
 	}
 
 
-	private Waymark createWaymarkGeoget(final GpxWpt gpxwpt) {
+	private void createWaymarkGeoget(final GpxWpt gpxwpt) {
 		final Waymark wm = new Waymark();
 		wm.setIdentifier(gpxwpt.name);
 		if (ctx.getGccomNick().name.equals(gpxwpt.groundspeak.placedBy)) {
@@ -60,16 +58,14 @@ public class WaymarkGpxWptProcak implements GpxWptProcak {
 		wm.setAuthor(gpxwpt.groundspeak.placedBy);
 		wm.setHidden(gpxwpt.time);
 
-		final Wpt wpt = createWpt(gpxwpt);
-		wpt.setNazev(gpxwpt.groundspeak.name);
-		wpt.setSym(odstranNadbytecneMezery(gpxwpt.groundspeak.type));
-
-		wm.addWpt(wpt);
-		wm.setUserDefinedAlelas(ctx.definujUzivatslskeAlely(gpxwpt));
-		return wm;
+		builder.kesoid(wm, WaymarkPlugin.WAYMARK, gpxwpt.bod())
+				.nazev(gpxwpt.groundspeak.name)
+				.sym(odstranNadbytecneMezery(gpxwpt.groundspeak.type))
+				.uzivatelskeTagy(gpxwpt.gpxg.userTags)
+				.hotovo();
 	}
 
-	private Waymark createWaymarkNormal(final GpxWpt gpxwpt) {
+	private void createWaymarkNormal(final GpxWpt gpxwpt) {
 		final Waymark wm = new Waymark();
 		wm.setIdentifier(gpxwpt.name);
 		if (gpxwpt.groundspeak != null) {
@@ -84,19 +80,11 @@ public class WaymarkGpxWptProcak implements GpxWptProcak {
 		}
 		wm.setUrl(gpxwpt.link.href);
 
-		final Wpt wpt = createWpt(gpxwpt);
-		wpt.setNazev(gpxwpt.link.text);
-		wpt.setSym(odstranNadbytecneMezery(gpxwpt.type));
-
-		wm.addWpt(wpt);
-		wm.setUserDefinedAlelas(ctx.definujUzivatslskeAlely(gpxwpt));
-
-		return wm;
-	}
-
-
-	private Wpt createWpt(final GpxWpt gpxwpt) {
-		return builder.createWpt(gpxwpt, WaymarkPlugin.WAYMARK);
+		builder.kesoid(wm, WaymarkPlugin.WAYMARK, gpxwpt.bod())
+				.nazev(gpxwpt.link.text)
+				.sym(odstranNadbytecneMezery(gpxwpt.type))
+				.uzivatelskeTagy(gpxwpt.gpxg.userTags)
+				.hotovo();
 	}
 
 	/**
