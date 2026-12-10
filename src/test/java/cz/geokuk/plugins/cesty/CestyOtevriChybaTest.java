@@ -1,0 +1,75 @@
+package cz.geokuk.plugins.cesty;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+import javax.swing.SwingUtilities;
+
+import org.junit.After;
+import org.junit.Assert;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import cz.geokuk.plugins.cesty.data.Doc;
+
+/** Otevření souboru s cestami, který neexistuje nebo nejde načíst: srozumitelná hláška s cestou k souboru, otevřené cesty zůstanou. */
+public class CestyOtevriChybaTest {
+
+	@Rule
+	public TemporaryFolder tmp = new TemporaryFolder();
+
+	private final List<String> hlasky = new CopyOnWriteArrayList<>();
+	private Consumer<String> puvodni;
+
+	@Before
+	public void setUp() {
+		puvodni = CestyOtevriSwingWorker.oznamChybu;
+		CestyOtevriSwingWorker.oznamChybu = hlasky::add;
+	}
+
+	@After
+	public void tearDown() {
+		CestyOtevriSwingWorker.oznamChybu = puvodni;
+	}
+
+	private void otevri(final CestyModel model, final File file) throws Exception {
+		final CestyOtevriSwingWorker w = new CestyOtevriSwingWorker(new CestyZperzistentnovac(), null, model, file);
+		SwingUtilities.invokeAndWait(w::execute);
+		// done() s hláškou proběhne ve vláknu událostí po dokončení práce.
+		final long konec = System.currentTimeMillis() + 5000;
+		while ((!w.isDone() || hlasky.isEmpty()) && System.currentTimeMillis() < konec) {
+			SwingUtilities.invokeAndWait(() -> {});
+			Thread.sleep(10);
+		}
+	}
+
+	@Test
+	public void neexistujiciSouborUkazeHlaskuACestyNechaPodle() throws Exception {
+		final CestyModel model = new CestyModel();
+		final Doc predtim = model.getDoc();
+		final File nic = new File(tmp.getRoot(), "neexistuje.gpx");
+		otevri(model, nic);
+		Assert.assertEquals(1, hlasky.size());
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).contains("neexistuje"));
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).contains(nic.getPath()));
+		Assert.assertSame("otevřené cesty se nezmění", predtim, model.getDoc());
+	}
+
+	@Test
+	public void souborBezTrasUkazeHlaskuSCestou() throws Exception {
+		final CestyModel model = new CestyModel();
+		final Doc predtim = model.getDoc();
+		final File prazdny = tmp.newFile("prazdny.gpx");
+		Files.write(prazdny.toPath(), "<?xml version=\"1.0\"?><gpx version=\"1.1\"></gpx>".getBytes(StandardCharsets.UTF_8));
+		otevri(model, prazdny);
+		Assert.assertEquals(1, hlasky.size());
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("Cesty ze souboru nejde otevřít:\n" + prazdny.getPath()));
+		Assert.assertSame(predtim, model.getDoc());
+	}
+}

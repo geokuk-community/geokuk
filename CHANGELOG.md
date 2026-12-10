@@ -352,6 +352,8 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Otevření cest ze souboru, který neexistuje nebo nejde načíst, ukáže hlášku
+  s cestou k souboru; otevřené cesty zůstanou.
 
 Obsahuje i všechny opravy z 6.4.3.
 
