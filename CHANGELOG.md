@@ -352,6 +352,8 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Uložit cesty po otevření GPX z jiného programu nabídne otevřený soubor
+  (přepsání potvrdíte), ne nový „Můj výlet.gpx“.
 
 Obsahuje i všechny opravy z 6.4.3.
 

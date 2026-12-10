@@ -211,6 +211,10 @@ public class CestyModel extends Model0 {
 	}
 
 	public File getImplicitniVyletNovyFile() {
+		// Cizí GPX se bez dotazu nepřepíše, Uložit ale nabídne právě jeho.
+		if (doc.getOtevrenyZeSouboru() != null) {
+			return doc.getOtevrenyZeSouboru();
+		}
 		final File dir = defaultAktualnihoVyletuFile().getParentFile();
 		final File result = najdiNeexistujiciSoubor(new File(dir, MUJ_VYLET + "." + VYLET_EXTENSION));
 		return result;

@@ -221,6 +221,29 @@ public class CestyGgtASouboryTest {
 		Assert.assertEquals(1, otevreny.getPocetCest());
 	}
 
+	/** Po otevření cizího GPX nabídne Uložit právě tento soubor (přepsání potvrdí uživatel), ne nový „Můj výlet.gpx“. */
+	@Test
+	public void poOtevreniCizihoGpxNabidneUlozitOtevrenySoubor() throws Exception {
+		final File cizi = soubor("garmin.gpx", "<?xml version=\"1.0\"?>\n<gpx version=\"1.1\" creator=\"eTrex 30\" xmlns=\"http://www.topografix.com/GPX/1/1\">"
+				+ "<trk><trkseg><trkpt lat=\"50\" lon=\"14\"/><trkpt lat=\"50.1\" lon=\"14.1\"/></trkseg></trk></gpx>", StandardCharsets.UTF_8);
+		final Doc otevreny = new CestyOtevriSwingWorker(zperzistentnovac, null, null, cizi).doInBackground();
+		Assert.assertEquals(cizi, otevreny.getOtevrenyZeSouboru());
+		final CestyModel model = new CestyModel() {
+			@Override
+			protected cz.geokuk.framework.MyPreferences currPrefe() {
+				return cz.geokuk.framework.MyPreferences.current().node("test-cesty-ulozit");
+			}
+		};
+		model.inject((cz.geokuk.framework.EventFirer) event -> {});
+		model.inject(new cz.geokuk.core.coord.PoziceModel() {
+			@Override
+			public void refreshPozice() {}
+		});
+		model.prevezmiNoveOtevrenyDokument(otevreny);
+		Assert.assertNull("bez dotazu se cizí GPX dál nepřepíše", model.getDoc().getFile());
+		Assert.assertEquals(cizi, model.getImplicitniVyletNovyFile());
+	}
+
 	// ----- poškozené a podivné soubory -----
 
 	private String chybaPriNacteni(final File f) {
