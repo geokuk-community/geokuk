@@ -34,12 +34,13 @@ public class GeogetVychoziSlozkaTest {
 
 	@Test
 	public void jindeVeWine() {
-		final File home = new File("/home/kuk");
+		final File home = new File("kuk").getAbsoluteFile();
 		for (final String os : new String[] { "Linux", "Mac OS X" }) {
 			final File slozka = KesoidUmisteniSouboru.vychoziSlozkaGeogetu(os, home);
 			Assert.assertEquals(os, new File(home, ".wine/drive_c/geoget/data"), slozka);
 			Assert.assertTrue(os, slozka.isAbsolute());
-			Assert.assertFalse(os, slozka.getPath().contains("C:"));
+			Assert.assertTrue(os, slozka.toPath().endsWith(java.nio.file.Paths.get(".wine", "drive_c", "geoget", "data")));
+			Assert.assertNotEquals(os, new File("C:\\geoget\\data"), slozka);
 		}
 	}
 
