@@ -352,6 +352,8 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Okno Nastavení plánovače challenge má tlačítko Nápověda jako ostatní
+  nastavovací okna.
 
 Obsahuje i všechny opravy z 6.4.3.
 
