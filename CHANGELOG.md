@@ -352,6 +352,8 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Mimo Windows je výchozí složka GeoGetu ve Wine (~/.wine/drive_c/geoget/data),
+  ne nesmyslná cesta; na Windows a v uloženém nastavení se nic nemění.
 
 Obsahuje i všechny opravy z 6.4.3.
 
