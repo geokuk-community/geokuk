@@ -93,6 +93,14 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 		return !betaKanal && pouzivana.contains("-") && !posledni.contains("-") && !jeNovejsi(posledni, pouzivana);
 	}
 
+	/** Hláška ruční kontroly, když se nic nenabízí: používaná verze je poslední vydaná, nebo je novější (testovací či vlastní sestavení). */
+	static String zpravaBezNabidky(final String posledni, final String pouzivana) {
+		if (jeNovejsi(pouzivana, posledni)) {
+			return "Používaná verze programu GeoKuk " + pouzivana + " je novější než poslední vydaná verze " + posledni + ".\nPoužíváte testovací verzi.";
+		}
+		return "Používaná verze programu GeoKuk " + pouzivana + " je poslední distribuovanou verzí.";
+	}
+
 	static String nejnovejsiVerze(final String json) {
 		String nejnovejsi = null;
 		final Matcher matcher = TAG_NAME.matcher(json);
@@ -174,7 +182,7 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 			log.info("Nabídka verze " + lastVersion + " je odložená");
 		} else if (!nabidnout(lastVersion, FConst.VERSION, betaKanal, zobrazitDialogPriPosledniVerzi)) {
 			if (zobrazitDialogPriPosledniVerzi) {
-				Dlg.info("Používaná verze programu GeoKuk " + FConst.VERSION + " je poslední distribuovanou verzí.", "Oznámení");
+				Dlg.info(zpravaBezNabidky(lastVersion, FConst.VERSION), "Oznámení");
 			}
 		} else {
 			final boolean prechod = jePrechodNaStabilni(lastVersion, FConst.VERSION, betaKanal);
