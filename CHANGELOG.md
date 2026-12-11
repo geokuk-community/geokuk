@@ -352,6 +352,8 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Jít > Zadat souřadnice: při neplatných souřadnicích je Centruj zakázané
+  a Enter mapou nepohne.
 
 Obsahuje i všechny opravy z 6.4.3.
 

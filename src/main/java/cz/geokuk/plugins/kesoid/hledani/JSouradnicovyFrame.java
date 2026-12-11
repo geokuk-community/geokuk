@@ -77,10 +77,10 @@ public class JSouradnicovyFrame extends JMyDialog0 implements AfterEventReceiver
 	final static Color HILIT_COLOR = Color.LIGHT_GRAY;
 	final static Color ERROR_COLOR = Color.PINK;
 	final static String CANCEL_ACTION = "cancel-search";
-	private JTextField jSouEdit;
+	JTextField jSouEdit;
 	private JLabel jSouEditLabel;
 
-	private JButton jButtonCentruj;
+	JButton jButtonCentruj;
 	private JLabel jHotovaSirka;
 	private JLabel jHotovaDelka;
 
@@ -260,8 +260,9 @@ public class JSouradnicovyFrame extends JMyDialog0 implements AfterEventReceiver
 		final boolean okSirka = aplikuj(jHotovaSirka, jSouEdit, lat, SIRKA_MIN, SIRKA_MAX, NS);
 		final boolean okDelka = aplikuj(jHotovaDelka, jSouEdit, lon, DELKA_MIN, DELKA_MAX, EW);
 		ok = wgs != null && okSirka && okDelka;
+		// Při neplatném vstupu se necentruje ani na poslední platné souřadnice.
+		souradniceEditovane = ok ? wgs : null;
 		if (ok) {
-			souradniceEditovane = wgs;
 			jUtm.setText(wgs.toUtm().toString());
 		} else {
 			jUtm.setText("UTM = ?");
@@ -280,6 +281,9 @@ public class JSouradnicovyFrame extends JMyDialog0 implements AfterEventReceiver
 	private void registerEvents() {
 
 		jButtonCentruj.addActionListener(e -> {
+			if (souradniceEditovane == null) {
+				return;
+			}
 			poziceModel.setPozice(souradniceEditovane);
 			vyrezModel.vystredovatNaPozici();
 		});
@@ -306,6 +310,6 @@ public class JSouradnicovyFrame extends JMyDialog0 implements AfterEventReceiver
 		final boolean jsmeNaMiste = jsmeVycentrovaniSeZadanouPozici();
 
 		// jsmeNaMiste = vyrezModel.isPoziceUprostred();
-		jButtonCentruj.setEnabled(!jsmeNaMiste);
+		jButtonCentruj.setEnabled(souradniceEditovane != null && !jsmeNaMiste);
 	}
 }
