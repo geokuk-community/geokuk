@@ -43,6 +43,15 @@ public class DialogyCestTest {
 		};
 	}
 
+	/** Windows může tutéž složku vrátit v krátké podobě 8.3 (RUNNER~1). */
+	private static void overSlozku(final File cekana, final File skutecna) {
+		try {
+			Assert.assertEquals(cekana.getCanonicalFile(), skutecna.getCanonicalFile());
+		} catch (final java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
 	private static String nazev(final JFileChooser fc) {
 		return fc.getUI() instanceof final BasicFileChooserUI ui ? ui.getFileName() : null;
 	}
@@ -61,7 +70,7 @@ public class DialogyCestTest {
 			a.inject(model(slozka, null));
 			final JFileChooser fc = a.dialog();
 			overGpx(fc);
-			Assert.assertEquals(slozka, fc.getCurrentDirectory());
+			overSlozku(slozka, fc.getCurrentDirectory());
 			Assert.assertNull(fc.getSelectedFile());
 			Assert.assertEquals("", nazev(fc));
 			// Dialog se používá znovu: ani podruhé nenabídne dřívější soubor.
@@ -82,7 +91,7 @@ public class DialogyCestTest {
 			Assert.assertTrue(fc.getFileFilter().accept(new File("cesta.gpx")));
 			Assert.assertTrue(fc.getFileFilter().accept(new File("lovim.ggt")));
 			Assert.assertFalse(fc.getFileFilter().accept(new File("cesta.txt")));
-			Assert.assertEquals(slozka, fc.getCurrentDirectory());
+			overSlozku(slozka, fc.getCurrentDirectory());
 			Assert.assertNull(fc.getSelectedFile());
 		});
 	}
