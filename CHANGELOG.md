@@ -354,6 +354,8 @@
   k zipu (i v exportu GGT).
 - Uložit cesty po otevření GPX z jiného programu nabídne otevřený soubor
   (přepsání potvrdíte), ne nový „Můj výlet.gpx“.
+- Dialogy cest ukazují soubory GPX (import GPX a GGT); Otevřít a Importovat
+  začínají ve složce naposledy otevřeného souboru a nenabízejí žádný soubor.
 
 Obsahuje i všechny opravy z 6.4.3.
 

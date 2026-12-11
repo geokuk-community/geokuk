@@ -55,22 +55,26 @@ public class ImportujAction extends Action0 {
 
 	@Override
 	public void actionPerformed(final ActionEvent e) {
-		if (fc == null) { // dlouho to trvá, tak vytvoříme vždy nový
-			fc = new JFileChooser();
-			fc.addChoosableFileFilter(new GpxFilter());
-			fc.addChoosableFileFilter(new GgtFilter());
-			fc.addChoosableFileFilter(new AllAkceptableFilter());
-		}
-		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		fc.setMultiSelectionEnabled(true);
-		// fc.setCurrentDirectory(new File(jtext.getText()));
-		fc.setSelectedFile(cestyModel.defaultAktualnihoVyletuFile());
+		dialog();
 		final int result = fc.showDialog(Dlg.parentFrame(), "Importovat");
 		if (result == JFileChooser.APPROVE_OPTION) {
 			final File[] selectedFiles = fc.getSelectedFiles();
 			cestyModel.importuj(Arrays.asList(selectedFiles));
 			log.debug("Načtena cesta z: {}", Arrays.asList(selectedFiles));
 		}
+	}
+
+	JFileChooser dialog() {
+		if (fc == null) { // dlouho to trvá, tak vytvoříme vždy nový
+			fc = new JFileChooser();
+			fc.addChoosableFileFilter(new GpxFilter());
+			fc.addChoosableFileFilter(new GgtFilter());
+			DialogCest.vyberFiltr(fc, new AllAkceptableFilter());
+		}
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		fc.setMultiSelectionEnabled(true);
+		DialogCest.prazdnyNazevVeSlozce(fc, cestyModel.slozkaDialoguCest());
+		return fc;
 	}
 
 	public void inject(final CestyModel cestyModel) {
