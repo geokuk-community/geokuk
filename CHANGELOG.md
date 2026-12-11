@@ -352,6 +352,8 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Tisknout/Rendrovat varuje před velmi velkým výstupem (od 100 Mpx) a před
+  spuštěním se zeptá: rendrovat, nastavit měřítko mapy, nebo zrušit.
 
 Obsahuje i všechny opravy z 6.4.3.
 
