@@ -61,6 +61,27 @@ public class CestyOtevriChybaTest {
 		Assert.assertSame("otevřené cesty se nezmění", predtim, model.getDoc());
 	}
 
+	private void overNeplatnySoubor(final String jmeno, final String obsah) throws Exception {
+		final CestyModel model = new CestyModel();
+		final Doc predtim = model.getDoc();
+		final File f = tmp.newFile(jmeno);
+		Files.write(f.toPath(), obsah.getBytes(StandardCharsets.UTF_8));
+		otevri(model, f);
+		Assert.assertEquals(1, hlasky.size());
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("Cesty ze souboru nejde otevřít:\n" + f.getPath() + "\n"));
+		Assert.assertSame(predtim, model.getDoc());
+	}
+
+	@Test
+	public void nevalidniGpxUkazeHlaskuSCestou() throws Exception {
+		overNeplatnySoubor("nevalidni.gpx", "tohle neni xml");
+	}
+
+	@Test
+	public void prazdnySouborUkazeHlaskuSCestou() throws Exception {
+		overNeplatnySoubor("prazdny-soubor.gpx", "");
+	}
+
 	@Test
 	public void souborBezTrasUkazeHlaskuSCestou() throws Exception {
 		final CestyModel model = new CestyModel();

@@ -86,7 +86,11 @@ public class CestyOtevriSwingWorker extends MySwingWorker0<Doc, Void> {
 		if (!file.isFile()) {
 			return "Soubor s cestami neexistuje:\n" + file.getPath();
 		}
-		final Throwable p = pricina != null && pricina.getCause() != null ? pricina.getCause() : pricina;
+		// Důvod je zpráva nejhlubší příčiny, třeba chyba čtení XML.
+		Throwable p = pricina;
+		while (p != null && p.getCause() != null && p.getCause() != p) {
+			p = p.getCause();
+		}
 		final String duvod = p == null || p.getLocalizedMessage() == null ? "" : "\n" + p.getLocalizedMessage();
 		return "Cesty ze souboru nejde otevřít:\n" + file.getPath() + duvod;
 	}
