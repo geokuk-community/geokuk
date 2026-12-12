@@ -53,11 +53,10 @@ public class CestyOtevriChybaTest {
 	public void neexistujiciSouborUkazeHlaskuACestyNechaPodle() throws Exception {
 		final CestyModel model = new CestyModel();
 		final Doc predtim = model.getDoc();
-		final File nic = new File(tmp.getRoot(), "neexistuje.gpx");
+		final File nic = new File(tmp.getRoot(), "chybi.gpx");
 		otevri(model, nic);
 		Assert.assertEquals(1, hlasky.size());
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).contains("neexistuje"));
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).contains(nic.getPath()));
+		Assert.assertEquals("Soubor s cestami neexistuje:\n" + nic.getPath(), hlasky.get(0));
 		Assert.assertSame("otevřené cesty se nezmění", predtim, model.getDoc());
 	}
 
@@ -68,7 +67,13 @@ public class CestyOtevriChybaTest {
 		Files.write(f.toPath(), obsah.getBytes(StandardCharsets.UTF_8));
 		otevri(model, f);
 		Assert.assertEquals(1, hlasky.size());
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("Cesty ze souboru nejde otevřít:\n" + f.getPath() + "\n"));
+		final String zacatek = "Cesty ze souboru nejde otevřít:\n" + f.getPath() + "\n";
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith(zacatek));
+		// Důvod je zpráva čtení souboru (text parseru závisí na JDK), ne zpráva obalů z CestyZperzistentnovac.
+		final String duvod = hlasky.get(0).substring(zacatek.length());
+		Assert.assertFalse(hlasky.get(0), duvod.trim().isEmpty());
+		Assert.assertFalse(hlasky.get(0), duvod.startsWith("Některé cesty se nenačetly"));
+		Assert.assertFalse(hlasky.get(0), duvod.startsWith("Problém se souborem"));
 		Assert.assertSame(predtim, model.getDoc());
 	}
 
