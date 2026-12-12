@@ -356,6 +356,8 @@
   hlásí, že je novější, ne že je poslední distribuovanou verzí.
 - Mimo Windows je výchozí složka GeoGetu ve Wine (~/.wine/drive_c/geoget/data),
   ne nesmyslná cesta; na Windows a v uloženém nastavení se nic nemění.
+- Jít > Zadat souřadnice: při neplatných souřadnicích je Centruj zakázané
+  a Enter mapou nepohne.
 
 Obsahuje i všechny opravy z 6.4.3.
 
