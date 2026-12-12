@@ -360,6 +360,8 @@
   a Enter mapou nepohne.
 - Tisknout/Rendrovat varuje před velmi velkým výstupem (od 100 Mpx) a před
   spuštěním se zeptá: rendrovat, nastavit měřítko mapy, nebo zrušit.
+- Otevření cest ze souboru, který neexistuje nebo nejde načíst, ukáže hlášku
+  s cestou k souboru; otevřené cesty zůstanou.
 
 Obsahuje i všechny opravy z 6.4.3.
 
