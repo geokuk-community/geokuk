@@ -118,4 +118,44 @@ public class ZkontrolovatAktualizaceSwingWorkerTest {
 		new ZkontrolovatAktualizaceSwingWorker(true, new NapovedaModel()).predej(() -> ukazano[0] = true);
 		Assert.assertTrue(ukazano[0]);
 	}
+
+	/** Co ukáže ruční kontrola: nabídku nové verze, přechod na stabilní verzi, nebo hlášku bez nabídky. */
+	private static String rucniKontrola(final String posledni, final String pouzivana, final boolean betaKanal) {
+		if (!nabidnout(posledni, pouzivana, betaKanal, true)) {
+			return ZkontrolovatAktualizaceSwingWorker.zpravaBezNabidky(posledni, pouzivana);
+		}
+		return jePrechodNaStabilni(posledni, pouzivana, betaKanal) ? "přechod" : "nabídka";
+	}
+
+	private static final String POSLEDNI = "je poslední distribuovanou verzí.";
+	private static final String NOVEJSI = "je novější než poslední vydaná verze ";
+
+	@Test
+	public void rucniKontrolaStabilniKanal() {
+		Assert.assertEquals("starší", "nabídka", rucniKontrola("6.4.3", "6.4.2", false));
+		Assert.assertEquals("starší testovací", "nabídka", rucniKontrola("6.4.3", "6.4.3-beta.5", false));
+		Assert.assertTrue("stejná", rucniKontrola("6.4.3", "6.4.3", false).endsWith(POSLEDNI));
+		Assert.assertEquals("novější vlastní sestavení", "Používaná verze programu GeoKuk 6.5.0 " + NOVEJSI + "6.4.3.\nPoužíváte testovací verzi.",
+				rucniKontrola("6.4.3", "6.5.0", false));
+		Assert.assertEquals("novější testovací nabídne přechod na stabilní", "přechod", rucniKontrola("6.4.3", "6.5.0-beta.40", false));
+	}
+
+	@Test
+	public void rucniKontrolaBetaKanal() {
+		Assert.assertEquals("starší", "nabídka", rucniKontrola("6.5.0-beta.40", "6.5.0-beta.39", true));
+		Assert.assertEquals("starší stabilní", "nabídka", rucniKontrola("6.5.0-beta.40", "6.4.3", true));
+		Assert.assertTrue("stejná", rucniKontrola("6.5.0-beta.40", "6.5.0-beta.40", true).endsWith(POSLEDNI));
+		Assert.assertTrue("novější testovací", rucniKontrola("6.5.0-beta.40", "6.5.0-beta.41", true).contains(NOVEJSI + "6.5.0-beta.40."));
+		Assert.assertTrue("novější vlastní sestavení", rucniKontrola("6.5.0-beta.40", "6.5.0", true).contains(NOVEJSI + "6.5.0-beta.40."));
+	}
+
+	@Test
+	public void automatickaKontrolaNabidneJenNovejsi() {
+		for (final boolean beta : new boolean[] { false, true }) {
+			Assert.assertTrue(nabidnout("6.4.3", "6.4.2", beta, false));
+			Assert.assertFalse(nabidnout("6.4.3", "6.4.3", beta, false));
+			Assert.assertFalse(nabidnout("6.4.3", "6.5.0", beta, false));
+			Assert.assertFalse(nabidnout("6.4.3", "6.5.0-beta.40", beta, false));
+		}
+	}
 }

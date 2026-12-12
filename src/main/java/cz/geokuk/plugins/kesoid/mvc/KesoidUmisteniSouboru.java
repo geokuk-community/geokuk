@@ -19,7 +19,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	/** Výchozí složka s keškami z Geogetu nebo jiného programu (GPX). */
 	public static final Filex KES_DIR = new Filex(new File(FConst.DATA_DIR, "gpx"), false, true);
 	public static final Filex CESTY_DIR = new Filex(new File(FConst.DATA_DIR, "cesty"), false, true);
-	public static final Filex GEOGET_DATA_DIR = new Filex(new File("C:\\geoget\\data"), false, false);
+	public static final Filex GEOGET_DATA_DIR = new Filex(vychoziSlozkaGeogetu(System.getProperty("os.name", ""), FConst.HOME_DIR), false, false);
 	public static final Filex GSAK_DATA_DIR = new Filex(new File(FConst.HOME_DIR, "AppData/Roaming/gsak/data"), false, false);
 	public static final Filex OPENSAK_DATA_DIR = new Filex(vychoziSlozkaOpensaku(System.getProperty("os.name", ""), FConst.HOME_DIR, System.getenv("APPDATA")), false, false);
 
@@ -216,6 +216,14 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	 */
 	public void setNeGgtFile(final Filex neGgtFile) {
 		this.neGgtFile = neGgtFile;
+	}
+
+	/** GeoGet je program pro Windows; jinde běží ve Wine, kde je disk C: složkou drive_c. */
+	static File vychoziSlozkaGeogetu(final String os, final File home) {
+		if (os.startsWith("Windows")) {
+			return new File("C:\\geoget\\data");
+		}
+		return new File(home, ".wine/drive_c/geoget/data");
 	}
 
 	/** Instalace z Microsoft Store má data v Dokumentech, ostatní ve složce AppData. */

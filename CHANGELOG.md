@@ -352,6 +352,22 @@
   výletu a po vypnutí a zapnutí zdroje keší.
 - Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
   k zipu (i v exportu GGT).
+- Ruční kontrola aktualizací u testovací verze novější než poslední vydání
+  hlásí, že je novější, ne že je poslední distribuovanou verzí.
+- Mimo Windows je výchozí složka GeoGetu ve Wine (~/.wine/drive_c/geoget/data),
+  ne nesmyslná cesta; na Windows a v uloženém nastavení se nic nemění.
+- Jít > Zadat souřadnice: při neplatných souřadnicích je Centruj zakázané
+  a Enter mapou nepohne.
+- Tisknout/Rendrovat varuje před velmi velkým výstupem (od 100 Mpx) a před
+  spuštěním se zeptá: rendrovat, nastavit měřítko mapy, nebo zrušit.
+- Otevření cest ze souboru, který neexistuje nebo nejde načíst, ukáže hlášku
+  s cestou k souboru; otevřené cesty zůstanou.
+- Uložit cesty po otevření GPX z jiného programu nabídne otevřený soubor
+  (přepsání potvrdíte), ne nový „Můj výlet.gpx“.
+- Dialogy cest ukazují soubory GPX (import GPX a GGT); Otevřít a Importovat
+  začínají ve složce naposledy otevřeného souboru a nenabízejí žádný soubor.
+- Okno Nastavení plánovače challenge má tlačítko Nápověda jako ostatní
+  nastavovací okna.
 
 Obsahuje i všechny opravy z 6.4.3.
 

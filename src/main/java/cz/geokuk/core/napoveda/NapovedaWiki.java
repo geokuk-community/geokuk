@@ -37,6 +37,7 @@ public final class NapovedaWiki {
 		stranka("LimityKresleni", "Filtry-a-zobrazení-keší", "ikony-nebo-tečky");
 		stranka("ZvyrazneniKesi", "Filtry-a-zobrazení-keší", null);
 		stranka("PametProgramu", "Časté-potíže", "načtení-keší-je-pomalé-nebo-programu-dochází-paměť");
+		stranka("PlanovacChallenge", "Plánovač-challenge", "nastavení-plánovače");
 		stranka("ZobrazeniProgramu", "Časté-potíže", "program-je-pomalý-nebo-mapa-a-menu-sekají-windows");
 	}
 
