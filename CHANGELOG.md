@@ -354,6 +354,8 @@
   k zipu (i v exportu GGT).
 - Ruční kontrola aktualizací u testovací verze novější než poslední vydání
   hlásí, že je novější, ne že je poslední distribuovanou verzí.
+- Mimo Windows je výchozí složka GeoGetu ve Wine (~/.wine/drive_c/geoget/data),
+  ne nesmyslná cesta; na Windows a v uloženém nastavení se nic nemění.
 
 Obsahuje i všechny opravy z 6.4.3.
 

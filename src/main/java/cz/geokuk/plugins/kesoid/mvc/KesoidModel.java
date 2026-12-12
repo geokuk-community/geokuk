@@ -855,7 +855,7 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		log.info("Nalezena datová složka {} {}, poslední databáze {}", klicSlozky, nalez.getSlozka(), databaze);
 	}
 
-	private KesoidUmisteniSouboru loadUmisteniSouboru() {
+	KesoidUmisteniSouboru loadUmisteniSouboru() {
 		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
 		final MyPreferences pref = currPrefe().node(FPref.UMISTENI_SOUBORU_node);
 		u.setKesDir(pref.getFilex("kesDir", KesoidUmisteniSouboru.KES_DIR));
