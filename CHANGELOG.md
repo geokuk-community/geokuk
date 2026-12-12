@@ -358,6 +358,8 @@
   ne nesmyslná cesta; na Windows a v uloženém nastavení se nic nemění.
 - Jít > Zadat souřadnice: při neplatných souřadnicích je Centruj zakázané
   a Enter mapou nepohne.
+- Tisknout/Rendrovat varuje před velmi velkým výstupem (od 100 Mpx) a před
+  spuštěním se zeptá: rendrovat, nastavit měřítko mapy, nebo zrušit.
 
 Obsahuje i všechny opravy z 6.4.3.
 
