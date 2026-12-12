@@ -52,8 +52,11 @@ public class DialogyCestTest {
 		}
 	}
 
-	private static String nazev(final JFileChooser fc) {
-		return fc.getUI() instanceof final BasicFileChooserUI ui ? ui.getFileName() : null;
+	/** Pole názvu je vidět jen v UI odvozeném od BasicFileChooserUI (Metal, Windows, GTK); macOS (Aqua) ho nezpřístupní. */
+	private static void overPrazdnyNazev(final JFileChooser fc) {
+		if (fc.getUI() instanceof final BasicFileChooserUI ui) {
+			Assert.assertEquals("", ui.getFileName());
+		}
 	}
 
 	private static void overGpx(final JFileChooser fc) {
@@ -72,12 +75,12 @@ public class DialogyCestTest {
 			overGpx(fc);
 			overSlozku(slozka, fc.getCurrentDirectory());
 			Assert.assertNull(fc.getSelectedFile());
-			Assert.assertEquals("", nazev(fc));
+			overPrazdnyNazev(fc);
 			// Dialog se používá znovu: ani podruhé nenabídne dřívější soubor.
 			fc.setSelectedFile(new File(slozka, "minule.gpx"));
 			a.dialog();
 			Assert.assertNull(fc.getSelectedFile());
-			Assert.assertEquals("", nazev(fc));
+			overPrazdnyNazev(fc);
 		});
 	}
 
