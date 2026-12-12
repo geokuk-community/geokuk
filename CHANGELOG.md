@@ -362,6 +362,10 @@
   spuštěním se zeptá: rendrovat, nastavit měřítko mapy, nebo zrušit.
 - Otevření cest ze souboru, který neexistuje nebo nejde načíst, ukáže hlášku
   s cestou k souboru; otevřené cesty zůstanou.
+- Uložit cesty po otevření GPX z jiného programu nabídne otevřený soubor
+  (přepsání potvrdíte), ne nový „Můj výlet.gpx“.
+- Dialogy cest ukazují soubory GPX (import GPX a GGT); Otevřít a Importovat
+  začínají ve složce naposledy otevřeného souboru a nenabízejí žádný soubor.
 
 Obsahuje i všechny opravy z 6.4.3.
 

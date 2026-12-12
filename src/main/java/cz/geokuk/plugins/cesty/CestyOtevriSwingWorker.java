@@ -48,6 +48,7 @@ public class CestyOtevriSwingWorker extends MySwingWorker0<Doc, Void> {
 	@Override
 	public Doc doInBackground() throws Exception {
 		final Doc doc = new Doc();
+		doc.setOtevrenyZeSouboru(file);
 		// Cizí GPX by uložení ochudilo o výšky, časy a body, proto ho Uložit nesmí přepsat bez dotazu.
 		if (Ukladac.jeZGeokuku(file)) {
 			doc.setFile(file);
