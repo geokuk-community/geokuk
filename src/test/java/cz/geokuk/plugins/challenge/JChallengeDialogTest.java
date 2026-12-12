@@ -723,4 +723,14 @@ public class JChallengeDialogTest {
 			Assert.assertTrue(p.ukazujeNapovedu());
 		});
 	}
+
+	/** Nastavení plánovače má tlačítko Nápověda jako ostatní nastavovací dialogy. */
+	@Test
+	public void maTlacitkoNapoveda() throws Exception {
+		naEdt(() -> {
+			final java.util.List<AbstractButton> tlacitka = najdi(dialog.getRootPane(), AbstractButton.class, new ArrayList<AbstractButton>());
+			Assert.assertTrue(tlacitka.stream().anyMatch(b -> "Nápověda".equals(b.getText())));
+			Assert.assertEquals("PlanovacChallenge", dialog.getTemaNapovedyDialogu());
+		});
+	}
 }

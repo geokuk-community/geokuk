@@ -366,6 +366,8 @@
   (přepsání potvrdíte), ne nový „Můj výlet.gpx“.
 - Dialogy cest ukazují soubory GPX (import GPX a GGT); Otevřít a Importovat
   začínají ve složce naposledy otevřeného souboru a nenabízejí žádný soubor.
+- Okno Nastavení plánovače challenge má tlačítko Nápověda jako ostatní
+  nastavovací okna.
 
 Obsahuje i všechny opravy z 6.4.3.
 
