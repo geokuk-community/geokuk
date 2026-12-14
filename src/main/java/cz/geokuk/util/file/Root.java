@@ -3,6 +3,7 @@ package cz.geokuk.util.file;
 import java.io.File;
 import java.util.Collections;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public class Root {
@@ -12,12 +13,19 @@ public class Root {
 		final Pattern patternExcludes;
 		/** Přepsaný soubor se načte znovu; databáze jiných programů hlídá načítání samo podle zámku. */
 		final boolean sledovatZmeny;
+		/** Soubor, který vyhoví vzoru, se ještě musí přijmout podle obsahu; null = přijmout vše. Nepatří do rovnosti definic. */
+		final Predicate<File> prijmout;
 
 		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes) {
 			this(aMaxDepth, aPatternIncludes, aPatternExcludes, false);
 		}
 
 		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes, final boolean aSledovatZmeny) {
+			this(aMaxDepth, aPatternIncludes, aPatternExcludes, aSledovatZmeny, null);
+		}
+
+		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes, final boolean aSledovatZmeny, final Predicate<File> aPrijmout) {
+			prijmout = aPrijmout;
 			maxDepth = aMaxDepth;
 			patternIncludes = aPatternIncludes;
 			patternExcludes = aPatternExcludes;
