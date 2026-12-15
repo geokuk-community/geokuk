@@ -6,15 +6,17 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Český název země z exportu sbírky → kód země ve feedu známek (feed nepoužívá ISO kódy: UK, SLO, SPA…). Bez diakritiky a velikosti písmen.
+ * Český název země z exportu sbírky → kód země ve feedu známek (feed nepoužívá ISO kódy: UK, SLO, SPA…), bez diakritiky a velikosti písmen. A obráceně kód
+ * feedu → český název pro kartu známky (první z názvů země).
  */
 final class ZemeZnamek {
 
 	private static final Map<String, String> KODY = new HashMap<>();
+	private static final Map<String, String> NAZVY = new HashMap<>();
 
 	static {
-		kod("CZ", "Česká republika", "Česko");
-		kod("SK", "Slovenská republika", "Slovensko");
+		kod("CZ", "Česko", "Česká republika");
+		kod("SK", "Slovensko", "Slovenská republika");
 		kod("PL", "Polsko");
 		kod("HU", "Maďarsko");
 		kod("UA", "Ukrajina");
@@ -40,7 +42,9 @@ final class ZemeZnamek {
 
 	private ZemeZnamek() {}
 
+	/** První z názvů se ukazuje na kartě známky. */
 	private static void kod(final String kod, final String... nazvy) {
+		NAZVY.put(kod, nazvy[0]);
 		for (final String n : nazvy) {
 			KODY.put(normalizuj(n), kod);
 		}
@@ -49,6 +53,11 @@ final class ZemeZnamek {
 	/** Kód feedu, null u neznámé země. */
 	static String kod(final String ceskyNazev) {
 		return ceskyNazev == null ? null : KODY.get(normalizuj(ceskyNazev));
+	}
+
+	/** Český název země podle kódu feedu, null u neznámého kódu. */
+	static String nazev(final String kod) {
+		return kod == null ? null : NAZVY.get(kod.trim().toUpperCase(Locale.ROOT));
 	}
 
 	/** Bez diakritiky, malými písmeny, s jednou mezerou mezi slovy. */

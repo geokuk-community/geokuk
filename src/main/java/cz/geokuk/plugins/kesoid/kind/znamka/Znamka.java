@@ -68,11 +68,18 @@ public class Znamka extends Kesoid {
 		return bylJsemZde ? "Byl jsem zde" : "Nemám";
 	}
 
+	/** Název země česky podle kódu feedu; u kódu, který Geokuk nezná, anglický název z feedu. */
+	public String ceskyNazevZeme() {
+		final String cesky = ZemeZnamek.nazev(kodZeme);
+		return cesky != null ? cesky : nazevZeme;
+	}
+
 	@Override
 	public void prispejDoTooltipu(final StringBuilder sb, final Wpt wpt) {
 		sb.append("<b>").append(FString.html(wpt.getNazev())).append("</b>");
-		if (nazevZeme != null) {
-			sb.append(" (").append(FString.html(nazevZeme)).append(')');
+		final String zeme = ceskyNazevZeme();
+		if (zeme != null) {
+			sb.append(" (").append(FString.html(zeme)).append(')');
 		}
 		sb.append("<br>").append(FString.html(stavSbirky()));
 	}
