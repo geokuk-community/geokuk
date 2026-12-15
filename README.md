@@ -218,7 +218,13 @@ když tam máte všechny prodávané známky). Na začátku jsou zhasnutá,
 zapnete je přepínačem se stánkem na nástrojové liště nebo v Kešoidy >
 Filtr. Karta místa ukazuje web a seznam prodávaných známek s tím, zda je
 máte. Místa bez souřadnic a upozornění typu „Prodej dočasně pozastaven“
-na mapě nejsou, zůstávají v kartě známky.
+na mapě nejsou, zůstávají v kartě známky. Karty známek i míst ukazují jen
+odkazy na webové stránky (http a https), jiné odkazy z feedu vynechají.
+
+Najdi najde prodejní místo podle kódu (`TZP` a číslo) nebo názvu i tehdy,
+když jsou místa zhasnutá, pokud není zaškrtnuté „Jen v zobrazených
+keších“. Centruj pak mapu vystředí a otevře kartu místa, i když jeho ikona
+není vidět.
 
 ## Uživatelské mapy
 

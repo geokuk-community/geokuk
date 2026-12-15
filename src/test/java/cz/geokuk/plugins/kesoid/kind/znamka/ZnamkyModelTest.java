@@ -42,10 +42,16 @@ public class ZnamkyModelTest {
 			stazeno.countDown();
 			return new ConditionalGet.NotModified();
 		});
-		model = new ZnamkyModel(sprava, Clock.fixed(Instant.parse("2026-12-15T10:00:00Z"), ZoneOffset.UTC));
-		// Uzel je trvalý (target/test-data), příznak z minulého běhu by test zkreslil.
+		model = new ZnamkyModel(sprava, Clock.fixed(Instant.parse("2026-12-15T10:00:00Z"), ZoneOffset.UTC)) {
+			@Override
+			protected MyPreferences currPrefe() {
+				return uzel();
+			}
+		};
+		// Uzly jsou trvalé (target/test-data), příznak z minulého běhu by test zkreslil: zhasniMistaPoprve ho píše přímo do uzlu,
+		// hlášení modelu do jeho uzlu filtru.
 		uzel().remove(FPref.KESOID_FILTER_PRODEJNI_MISTA_ZHASNUTA_value);
-		uzel().remove(FPref.KESOID_FILTER_ALELY_value);
+		uzel().node(FPref.KESOID_FILTR_node).remove(FPref.KESOID_FILTER_PRODEJNI_MISTA_ZHASNUTA_value);
 	}
 
 	private static MyPreferences uzel() {
@@ -156,6 +162,30 @@ public class ZnamkyModelTest {
 		model.inject(filtr);
 		naEdt(() -> model.hlaseni(new ZnamkaProcak.Vysledek(true, false, 0, 0)));
 		assertThat(filtr.nechtene()).containsExactly("fnd:vztah");
+	}
+
+	/** Hlášení načtení s feedem i sbírkou zhasne místa jednou a zapíše příznak do uzlu filtru. */
+	@Test
+	public void hlaseniSFeedemISbirkouZhasneMistaJednou() throws Exception {
+		final FiltrModel filtr = new FiltrModel("fnd:vztah");
+		model.inject(filtr);
+		naEdt(() -> model.hlaseni(new ZnamkaProcak.Vysledek(true, true, 4, 0)));
+		assertThat(filtr.nechtene()).containsExactly("fnd:vztah", "tzp:druh");
+		assertThat(uzel().node(FPref.KESOID_FILTR_node).getBoolean(FPref.KESOID_FILTER_PRODEJNI_MISTA_ZHASNUTA_value, false)).isTrue();
+		filtr.filtrujDleAlely("tzp:druh", true);
+		naEdt(() -> model.hlaseni(new ZnamkaProcak.Vysledek(true, true, 4, 0)));
+		assertThat(filtr.nechtene()).containsExactly("fnd:vztah");
+	}
+
+	/** Výchozí filtr zhasíná místa; jména výchozích nechtěných alel (v KesoidModel jako text) musí v genomu existovat. */
+	@Test
+	public void vychoziFiltrZhasinaMista() {
+		final FiltrModel filtr = new FiltrModel();
+		filtr.nastavImplicitniFiltr();
+		final Set<String> nechtene = new java.util.HashSet<>();
+		filtr.nechtene().forEach(nechtene::add);
+		assertThat(nechtene.contains(ZnamkaPlugin.QUAL_ALELA_MISTA)).isTrue();
+		assertThat(new Genom().searchAlelasByQualNames(new QualAlelaNames(nechtene)).size()).isEqualTo(nechtene.size());
 	}
 
 	@Test

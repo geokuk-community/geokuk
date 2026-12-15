@@ -133,6 +133,7 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 
 	private void odkaz(final String text, final String url) {
 		if (!jeWebovyOdkaz(url)) {
+			// Do 6.5.0 se ukazoval i odkaz s jiným protokolem (jen se neotevřel); feed podle dokumentace dává jen http a https.
 			return;
 		}
 		if (jOdkazy.getComponentCount() > 0) {
