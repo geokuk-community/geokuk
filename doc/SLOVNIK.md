@@ -198,7 +198,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | Pojem | Význam | V kódu |
 |---|---|---|
 | **Kešoid** | Zobecněná keš: cokoli, co se hledá nebo zobrazuje jako objekt s waypointy. | `Kesoid` |
-| **Druh kešoidu** | Keš (`gc`), waymark (`wm`), munzee (`mz`), fotka (`pic`), český geodetický bod (`gb`, CGP), obecný waypoint (`wp`). | `EKesoidKind`, `GEN_druhKesoidu`, `plugins/kesoid/kind/*` |
+| **Druh kešoidu** | Keš (`gc`), waymark (`wm`), munzee (`mz`), fotka (`pic`), český geodetický bod (`gb`, CGP), turistická známka (`tz`), obecný waypoint (`wp`). | `EKesoidKind`, `GEN_druhKesoidu`, `plugins/kesoid/kind/*` |
 | **Kešoidový plugin** | Podpora jednoho druhu kešoidu: načítání, ikony, popisky, detail. Seznam pluginů je zapsaný v `KesoidPluginManager`. | `KesoidPlugin`, `KesoidPluginManager` |
 | **Waypoint** | Bod s polohou patřící ke kešoidu. Mezinárodní pojem geocachingu. | `Wpt` |
 | **Hlavní × první waypoint** | **První waypoint** jsou úvodní (listingové) souřadnice keše. **Hlavní waypoint** je u keše final, pokud má neprázdné souřadnice, jinak první waypoint. Ostatní waypointy jsou **vedlejší**. | `getMainWpt`, `getFirstWpt`, `Kes.setMainWpt` |
@@ -207,20 +207,21 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Pořadí kreslení** | Pořadí vrstev waypointů: ostatní, vedlejší waypoint keše, první, final (final nahoře). | `Wpt.EZOrder` |
 | **Weikoid** | Společný předek kešoidu a waypointu (waypoint + kešoid). | `Weikoid0` |
 | **Keš** | Geocachingová keš: typ, velikost, obtížnost, terén, hodnocení, známka, favority, BestOf. | `Kes` |
-| **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). | `EKesVztah` |
+| **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). Alela „byl jsem zde“ (`byl`) je jen v genotypu turistické známky, `EKesVztah` ji nemá. | `EKesVztah`, `GEN_vztah` |
 | **Stav** | Aktivní, deaktivovaná, archivovaná. | `EKesStatus` |
 | **Hodnocení, BestOf, favority, známka** | Hodnocení z geocaching.cz a geocaching.com, přichází přes GeoGet. | `Kes`, `Gpxg` |
 | **Nick** | Přezdívka uživatele na geocaching.com, určuje vlastní keše. | `GccomNick` |
 | **Zdroj (zdroj keší)** | Soubor nebo databáze, odkud byly kešoidy načteny. Zobrazují se v tabulce zdrojů (stavový řádek, okno Přehled zdrojů) a dají se vypnout. Keš, která je ve více zdrojích, se zobrazí ze zdroje s nejnovějšími daty. | `InformaceOZdroji`, `KeFile`, `JTabulkaZdroju`, `InformaceoZdrojichAction`, při načítání `Zdroj` (`sestaveni`) |
 | **Typ zdroje** | GPX, GeoGet, GSAK, OpenSAK podle datové složky, ze které zdroj pochází. Typ jde celý zapnout a vypnout (Ctrl+1 až Ctrl+4, menu Kešoidy > Zdroje keší, přepínače ve stavovém řádku). | `TypZdroje`, `PrepniZdrojAction`, `JPrepinaceZdroju`, `ZkratkyZdroju` |
 | **Stav zdroje** | Čeká na načtení, načítá se, čeká na zápis (databázi drží jiný program), načteno, chyba čtení, vypnuto. | `StavZdroje`, `RegistrStavuZdroju`, `StavZdrojuEvent` |
-| **Kořen zdrojů** | Místo, odkud se zdroje skenují. Jsou čtyři: složka s GPX (rekurzivně: gpx, zip, jpg…), GeoGet (`*.db3`), GSAK (`sqlite.db3`), OpenSAK (`*.db`). | `Root`, `Root.Def`, `MultiNacitac` |
+| **Kořen zdrojů** | Místo, odkud se zdroje skenují: složka s GPX (rekurzivně: gpx, zip, jpg…, csv a txt jen jako export sbírky známek), GeoGet (`*.db3`), GSAK (`sqlite.db3`), OpenSAK (`*.db`) a stažený feed turistických známek (`data/znamky`). Soubor, který vyhoví vzoru, může kořen ještě odmítnout podle obsahu (predikát `Root.Def.prijmout`). | `Root`, `Root.Def`, `MultiNacitac` |
 | **Blokovaný zdroj** | Zdroj, který uživatel vyřadil z načítání, i s celým podstromem. | `KesoidModel.blokovaneZdroje` |
 | **Načítat až po vybrání** | Volba zdrojů GeoGet, GSAK a OpenSAK: nová databáze se nenačte, dokud ji uživatel nezapne v tabulce zdrojů. | `FPref.NOVE_DATABAZE_HNED_value` v uzlech `GSAK_node`, `OPENSAK_node`, `GEOGET_node` |
 | **Detekce zdrojů** | Při prvním spuštění (složka zdroje v nastavení chybí) hledání datové složky GeoGetu, GSAKu a OpenSAKu v obvyklých umístěních a v jejich souborech nastavení; nalezený zdroj se zapne jen s poslední použitou databází a s volbou Načítat až po vybrání. | `DetekceZdroju`, `KesoidModel.detekujZdroje` |
 | **Načítač** | Importér jednoho formátu: GPX, DB GeoGetu, DB GSAKu, DB OpenSAKu, metadata fotek. | `Nacitac*`, `GeogetLoader`, `GsakDbLoader`, `OpensakDbLoader` |
 | **Procák** | Část kešoidového pluginu, která v záznamu zdroje pozná svůj druh a volá sestavovač kešoidů. Procáky jsou řetězené podle pořadí pluginů, s koly pro záznamy, které zatím nejdou spárovat. Co nevezme žádný, skončí ve výlevce jako obecný waypoint. | `Procak`, `ZaznamProcak`, `*GpxWptProcak`, `ProcakDispatcher` |
-| **Nativní záznam** | Jeden řádek nebo prvek zdroje s údaji tak, jak jsou ve formátu, bez výkladu: waypoint GPX, řádek databáze, fotka. O druhu kešoidu rozhodují procáky. | `Zaznam`, `GpxWpt`, `GeogetKes`, `GeogetWpt`, `GsakKes`, `GsakWpt`, `OpensakKes`, `OpensakWpt`, `Fotka` |
+| **Nativní záznam** | Jeden řádek nebo prvek zdroje s údaji tak, jak jsou ve formátu, bez výkladu: waypoint GPX, řádek databáze, fotka, známka z feedu, řádek sbírky známek. O druhu kešoidu rozhodují procáky. | `Zaznam`, `GpxWpt`, `GeogetKes`, `GeogetWpt`, `GsakKes`, `GsakWpt`, `OpensakKes`, `OpensakWpt`, `Fotka`, `ZnamkaZFeedu`, `SouborSbirkyZnamek`, `ZnamkaZeSbirky` |
+| **Záznam bez polohy** | Nativní záznam, který nenese polohu, jen údaje k jinému kešoidu (řádek sbírky známek). Nejde přes kontrolu souřadnic ani rozpoznání duplicit a nemá klíč jména. | `Zaznam.bezPolohy()` |
 | **Bod zdroje** | Údaje záznamu společné všem formátům: jméno (identita pro duplicity), souřadnice, název, výška, nález a zdroj. | `BodZdroje`, `Vyska`, `Nalez` |
 | **Rozpoznání duplicit** | Fáze mezi načítačem a procáky. Ze záznamů se stejným jménem bodu pustí dál jen první přečtený (z nejnovějšího zdroje), u ostatních si zapamatuje nález. | `RozpoznaniDuplicit` |
 | **Sestavovač kešoidů** | Z volání procáků vyrábí kešoidy a waypointy, vede jejich zdroje, přiloží nálezy duplicit a postaví bag. | `KesoidyBuilder`, `KesoidBuilder`, `WptBuilder`, `SestavovacKesoidu` |
@@ -229,7 +230,12 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Skupina zdrojů** | Zdroje, které se navzájem ovlivňují. Když se žádný nezměnil, převezme se skupina z minulého načtení celá, i s hotovou částí bagu. | `SkupinyZdroju.Skupina`, `KesBag.Cast` |
 | **Otisk obsahu zdroje** | Hash všeho, co ze zdroje přišlo. Nezměněný zdroj si podle něj nechá dřívější čas dat. Ukládá se do nastavení (`casyDatZdroju`). | `KliceZdroje.otiskObsahu`, `CasyDatZdroju` |
 | **GeoGet rozšíření** | Data z `<gpxg:GeogetExtension>` (záznamy databází GeoGetu, GSAKu a OpenSAKu mají své údaje přímo, `GeogetKes`, `GsakKes`, `OpensakKes`): nalezení, flag ručního přidání, hodnocení, BestOf, favority, známka, výška, kraj, okres, uživatelské tagy `geokuk_*`. | `Gpxg` |
-| **Kepodr** (kešoid poddruh) | Ve skutečnosti **druh popisky**: určuje šablonu a dostupné zástupky popisku na mapě. Deklaruje ho plugin. Hodnoty `kes`, `kesadwpt`, `waymark`, `munzee`, `cgp`, `photo`, `simplewaypoint`. Popisky se kreslí jen u hlavních waypointů, takže `kesadwpt` se neuplatní a prakticky kepodr = druh kešoidu. | `Kepodr`, `KesoidPlugin.getKepodrs()`, `PopiskyPatterns` |
+| **Kepodr** (kešoid poddruh) | Ve skutečnosti **druh popisky**: určuje šablonu a dostupné zástupky popisku na mapě. Deklaruje ho plugin. Hodnoty `kes`, `kesadwpt`, `waymark`, `munzee`, `cgp`, `photo`, `znamka`, `simplewaypoint`. Popisky se kreslí jen u hlavních waypointů, takže `kesadwpt` se neuplatní a prakticky kepodr = druh kešoidu. | `Kepodr`, `KesoidPlugin.getKepodrs()`, `PopiskyPatterns` |
+| **Turistická známka** | Dřevěná známka prodávaná u turistického cíle (turisticke-znamky.cz). Kešoid se jménem `TZ` a id známky ve feedu. Zobrazí se jen uživateli se sbírkou: koupené jako nalezené, navštívené bez známky s alelou „byl jsem zde“. | `Znamka`, `plugins/kesoid/kind/znamka` |
+| **Feed známek** | Veřejný XML seznam všech známek se souřadnicemi a prodejními místy (`tourist-stamps.xml`). Stahuje se do `data/znamky` jen uživateli se sbírkou, nejvýš jednou denně; bez sbírky se smaže po 30 dnech. Stav stahování je v `tourist-stamps.stav`. | `NacitacFeeduZnamek`, `ZnamkyModel`, `SpravaFeeduZnamek` |
+| **Sbírka známek (export sbírky)** | Soubor CSV nebo TXT stažený uživatelem z turisticke-znamky.cz do složky kešoidů. Pozná se podle záhlaví (sloupce „Číslo“ a „Mám ve sbírce“). Nalezený soubor zapne turistické známky. | `NacitacSbirkyZnamek`, `RozpoznaniSbirkyZnamek` |
+| **Podoba známky** | Varianta téže známky (jiný obrázek, strana). Export sbírky ve sloupci „Mám ve sbírce“ uvádí počet podob, které uživatel má. | `Znamka.pocetPodob` |
+| **Prodejní místo** | Místo, kde se známka prodává. Systémové místo („Prodej dočasně pozastaven“) není místem, jen upozorněním. V 1. verzi jen text na kartě. | `ZnamkaZFeedu.ProdejniMisto` |
 | **Bag** | Množina všech načtených kešoidů s prostorovým indexem. | `KesBag` |
 | **Kód kešoidu** | Označení kešoidu (GC…, OC…, WM…) vytažené z textu nebo odkazu (coord.info, geocaching.com, Opencaching, Waymarking). Používá ho okno Najdi keš, dálkové ovládání a volba „Přejít na kešoid ze schránky“. | `KodKesoidu`, `HledejKesAction`, `PrejdiNaKesoidZeSchrankyAction`, `SledovaniSchranky` |
 | **Zobrazování kešoidů** | Vypínač F5 (Kešoidy > Zobrazovat kešoidy): skryje a ukáže kešoidy včetně kruhů a popisků. | `KesoidyOnoffAction`, `KesoidOnoffEvent` |
@@ -399,7 +405,8 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | `framework`: `EventManager`, `Event0`, `Model0` | Publish/subscribe podle třídy události přes metody `onEvent(X)`. Odběratelé přes slabé reference. Nový odběratel hned dostane poslední událost. Událost se odesílá jen z EDT. |
 | `framework`: `Onoff`, `OnoffEvent0`, `ToggleAction0` | Přepínač v modelu, který při změně vyšle událost. Akce se zaškrtnutím sdílená menu a tlačítkem. |
 | `framework`: `MyPreferences`, `Prefe`, `@Preferenceble`, `SouborovePreferences` | Nastavení přes rozhraní Java Preferences, uložené v souboru `data/nastaveni.xml` (ne v registru Windows), struktury přes JavaBeans. Soubor otevírá `core/profile/Nastaveni`. Jména klíčů drží `core/program/FPref`. |
-| `util/file`: `Filex`, `BezpecnyZapis`, `Soubory`, `TextovySoubor` | Cesta s příznakem, zda je relativní ke složce programu a zda je aktivní. Zápis souboru přes dočasný soubor a přejmenování. Čtení textu s rozpoznáním kódování. |
+| `util/file`: `Filex`, `BezpecnyZapis`, `Soubory`, `TextovySoubor`, `CsvReader` | Cesta s příznakem, zda je relativní ke složce programu a zda je aktivní. Zápis souboru přes dočasný soubor a přejmenování. Čtení textu s rozpoznáním kódování. Čtení CSV s uvozovkami a víceřádkovými poli. |
+| `util/net/ConditionalGet` | Podmíněné stažení souboru (ETag, 304) přes dočasný soubor; cíl se přepíše jen při jiném obsahu. |
 | `framework/Dlg` | Dialogy ano/ne, chyba, info, přepsat soubor. |
 | `framework/NabidkyPoStartu` | Okna, která program otevře sám (nová verze, doporučení optimalizace, průvodce map, zástupce): po jednom, až není otevřené modální ani blokující okno, a po pauze 3 s. |
 | `util/gui`: `CornerLayoutManager`, `ERoh` | Layout: podklad přes celou plochu a komponenty v rozích. |
@@ -454,7 +461,7 @@ Cesty jsou relativní k `src/main/java/cz/geokuk`.
 | `util/*` | obecný technický kód (turboware) | `util/file`, `util/gui` a `util/exception` importují `core` |
 | `start` | spouštěč přenosné verze (`Start`, `Cds`), balí se zvlášť do `start.jar` | nesmí používat žádné jiné třídy programu |
 | `plugins/kesoid` | kešoidy, waypointy, `KesBag`, filtr (`KesoidFilter`, `FilterDefinition`), vykreslení (`JKesoidySlide`, `Tecky`), krátké zprávy (`JToast`), stav vrstev kruhů | centrum aplikace |
-| `plugins/kesoid/kind/*` | **skutečné pluginy**: druhy kešoidů (`kes`, `waymark`, `munzee`, `cgp`, `photo`, `simplewaypoint`) | |
+| `plugins/kesoid/kind/*` | **skutečné pluginy**: druhy kešoidů (`kes`, `waymark`, `munzee`, `cgp`, `photo`, `znamka`, `simplewaypoint`) | |
 | `plugins/kesoid/importek` | načítače (GPX, GeoGet, GSAK, OpenSAK, fotky), typy a stavy zdrojů, vstup načítání (`KesoidImportBuilder`), rozpoznání duplicit (`RozpoznaniDuplicit`), sestavovač kešoidů (`SestavovacKesoidu`) | **`importek`**: `import` je v Javě klíčové slovo |
 | `plugins/kesoid/sestaveni` | API sestavení kešoidů pro procáky: `KesoidyBuilder`, `BodZdroje`, `Zdroj`, `Vyska`, `Nalez` | |
 | `plugins/kesoid/genetika` | genom, geny, alely, genotyp | |
@@ -499,6 +506,7 @@ Cesty jsou relativní k `src/main/java/cz/geokuk`.
 | **RÚIAN** | Registr, ze kterého jsou hranice oblastí pro challenge. |
 | **Project-GC, Stator** | Dvoje pravidla počítání challenge, která plánovač umí. |
 | **GitHub Releases** | Odtud se kontrolují a stahují nové verze programu. |
+| **turisticke-znamky.cz** | Oficiální stránky turistických známek: feed známek a export sbírky. |
 | **KMZ** | Zabalený KML pro Google Earth a navigace Garmin, výstup renderu. |
 | **OziExplorer** | Program pro kalibrované mapy, výstup renderu (obrázek + `.map`). |
 | **JTSK, S-42, UTM, MGRS** | Souřadnicové systémy pro zobrazení a zadávání souřadnic. |

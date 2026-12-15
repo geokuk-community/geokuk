@@ -118,6 +118,7 @@ public class Inicializator {
 		final KesoidPluginManager kpm = new KesoidPluginManager();
 		bb.registerSigleton(kpm);
 		kpm.getPlugins().stream().forEach(bb::registerSigleton);
+		kpm.getPlugins().stream().flatMap(p -> p.singletony().stream()).forEach(bb::registerSigleton);
 
 		// akce
 		akce = new Akce();

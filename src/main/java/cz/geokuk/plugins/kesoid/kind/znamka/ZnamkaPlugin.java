@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.znamka;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -17,9 +18,16 @@ public class ZnamkaPlugin implements KesoidPlugin {
 
 	/** Kam procák ohlásí výsledek načtení; null bez hlášení (testy). */
 	private volatile Consumer<ZnamkaProcak.Vysledek> hlaseni;
+	private ZnamkyModel model;
 
-	void setHlaseni(final Consumer<ZnamkaProcak.Vysledek> hlaseni) {
-		this.hlaseni = hlaseni;
+	/** Model stahování feedu vznikne, až ho program zaregistruje; testy načítání tak nic nestahují ani nezapisují. */
+	@Override
+	public synchronized List<Object> singletony() {
+		if (model == null) {
+			model = new ZnamkyModel();
+			hlaseni = model::hlaseniZNacteni;
+		}
+		return List.of(model);
 	}
 
 	@Override

@@ -147,6 +147,13 @@ jako `${GeoKuk}/data/gpx` a při přesunu nebo přejmenování složky se
 posune s ní, pod polem je výsledná cesta. Cesta mimo složku GeoKuk
 zůstává pevná.
 
+Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT,
+s počtem podob ve sloupci „Mám ve sbírce“) uložte do složky s kešemi.
+GeoKuk pak stáhne veřejný seznam známek do `data\znamky` (jednou denně,
+jen v online režimu) a na mapě ukáže všechny známky, koupené jako
+nalezené a navštívené bez známky jako „byl jsem zde“. Kdo sbírku nemá,
+tomu GeoKuk nic nestahuje; po odebrání sbírky se seznam smaže za 30 dní.
+
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
 
