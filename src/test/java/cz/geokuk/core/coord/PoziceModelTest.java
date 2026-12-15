@@ -47,6 +47,28 @@ public class PoziceModelTest {
 		assertEquals("jiný objekt na stejných souřadnicích je jiná pozice", 2, udalosti.size());
 	}
 
+	/** Příčina, proč klik, Najdi a Centruj nastavují pozici přímo na objekt: přes souřadnice se druhý objekt ve stejném bodě nevybere. */
+	@Test
+	public void setPoziceNaDruhyObjektVeStejnemBoduNezmeni() {
+		final Uchopenec a = objekt(1000, 2000);
+		final Uchopenec b = objekt(1000, 2000);
+		model.setPozice(a);
+		model.setPozice(b);
+		final long zmen = udalosti.stream().filter(PoziceChangedEvent.class::isInstance).count();
+		assertEquals("stejná třída i souřadnice, druhá pozice se neohlásí", 1, zmen);
+	}
+
+	@Test
+	public void setPoziceNaObjektVeStejnemBoduPrepne() {
+		final Uchopenec a = objekt(1000, 2000);
+		final Uchopenec b = objekt(1000, 2000);
+		model.setPoziceNaObjekt(a);
+		model.setPoziceNaObjekt(b);
+		assertEquals(2, udalosti.size());
+		assertSame(b, ((PoziceChangedEvent) udalosti.get(1)).poziceq.getPoziceMouable());
+		assertSame(b, model.getPoziceq().getPoziceMouable());
+	}
+
 	@Test
 	public void nullPoziciZrusi() {
 		model.setPoziceNaObjekt(objekt(1, 2));

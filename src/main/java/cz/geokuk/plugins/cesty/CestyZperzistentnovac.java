@@ -123,13 +123,14 @@ public class CestyZperzistentnovac {
 		}
 	}
 
-	private Wpt najdiExtremneBlizouckyWpt(final Mou mou, final KesBag kesBag) {
+	static Wpt najdiExtremneBlizouckyWpt(final Mou mou, final KesBag kesBag) {
 		if (kesBag == null) {
 			return null;
 		}
 		final Indexator<Wpt> indexator = kesBag.getIndexator();
 		final BoundingRect br = new BoundingRect(mou.xx, mou.yy, mou.xx, mou.yy).rozsir(100);
-		return indexator.bound(br).locateAnyOne().orElse(null);
+		// Waypoint, který je na mapě nahoře, jako výběr myší; jinak by se bod cesty po načtení přepnul na kešoid pod ním.
+		return indexator.bound(br).locateNearestTopmost(mou.xx, mou.yy, JKesoidySlide.PORADI_KRESLENI).orElse(null);
 	}
 
 	private void zapisKdyzNeni(final Writer wrt, final String kod, final Set<String> exportovano) throws IOException {
