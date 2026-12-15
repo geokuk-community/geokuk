@@ -147,13 +147,6 @@ jako `${GeoKuk}/data/gpx` a při přesunu nebo přejmenování složky se
 posune s ní, pod polem je výsledná cesta. Cesta mimo složku GeoKuk
 zůstává pevná.
 
-Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT,
-s počtem podob ve sloupci „Mám ve sbírce“) uložte do složky s kešemi.
-GeoKuk pak stáhne veřejný seznam známek do `data\znamky` (jednou denně,
-jen v online režimu) a na mapě ukáže všechny známky, koupené jako
-nalezené a navštívené bez známky jako „byl jsem zde“. Kdo sbírku nemá,
-tomu GeoKuk nic nestahuje; po odebrání sbírky se seznam smaže za 30 dní.
-
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
 
@@ -186,6 +179,39 @@ samotný program ve stávající složce, bez přibalené Javy. Další
 aktualizace pak už sama nenainstaluje. Pro automatické aktualizace
 a přibalenou Javu stáhněte `GeoKuk-windows.zip` a data přeneste podle
 postupu výše.
+
+## Turistické známky
+
+GeoKuk ukáže na mapě turistické známky z turisticke-znamky.cz a vyznačí,
+které máte ve sbírce a kde jste byli. Stačí mu export vaší sbírky:
+
+1. Na turisticke-znamky.cz se přihlaste a otevřete seznam známek jedné
+   země (například Turistické známky · Česká Republika).
+2. Ve filtru zvolte **Mám ve sbírce** (stačí i bez filtru, soubor pak
+   bude větší).
+3. Klikněte na **Export** a nastavte:
+   - Co se exportuje: **Výsledky filtrování**,
+   - záložka **Rozšířený**, sloupce **Číslo**, **Název**, **Země**,
+     **Typ**, **Mám ve sbírce** a **Byl jsem zde** (ostatní sloupce
+     GeoKuk nepotřebuje),
+   - Formát **CSV** nebo **TXT**, kódování libovolné (UTF-8 i Windows-1250).
+4. Uložený soubor (například `Turisticke znamky - Ceska Republika - Mam
+   ve sbirce.csv`) dejte do složky s kešemi (`data\gpx`). Má-li známky
+   z více zemí, exportujte každou zemi zvlášť a dejte tam všechny
+   soubory.
+
+GeoKuk soubor pozná podle záhlaví se sloupci „Číslo“ a „Mám ve sbírce“.
+Sloupce „Země“ a „Typ“ nejsou povinné, ale bez nich se známka páruje
+podle čísla a názvu a přejmenovaná známka se ze staršího exportu
+nespáruje. Veřejný seznam známek (`tz_<datum>.csv` a `.txt`, sloupce
+„No.“, „Název“, GPS…) sbírku neobsahuje a GeoKuk ho nečte.
+
+Po nalezení sbírky GeoKuk stáhne veřejný seznam všech známek do
+`data\znamky` (jednou denně, jen v online režimu) a na mapě ukáže
+všechny známky: koupené zeleně, navštívené bez známky („Byl jsem zde“)
+oranžově, ostatní hnědě. Kdo sbírku nemá, tomu GeoKuk nic nestahuje; po
+odebrání sbírky se seznam smaže za 30 dní. Po koupi nové známky export
+zopakujte a starý soubor přepište.
 
 ## Uživatelské mapy
 
