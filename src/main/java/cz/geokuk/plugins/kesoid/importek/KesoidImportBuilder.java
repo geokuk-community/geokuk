@@ -145,14 +145,25 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		return sestavovac.getWptyPodleZdroje();
 	}
 
+	/** Ohlášené souvislosti sledovaných zdrojů podle souboru, včetně převzatých; příště se převezmou se zdrojem. */
+	Map<File, List<OhlasenaSouvislost>> getSouvislostiPodleZdroje() {
+		return sestavovac.getSouvislostiPodleZdroje();
+	}
+
+	/** Výsledek vyřešení souvislostí po {@link #done()}, null bez ohlášení. */
+	SestaveniSouvislosti.Vysledek getVysledekSouvislosti() {
+		return sestavovac.getVysledekSouvislosti();
+	}
+
 	public boolean maWaypointyZe(final File zdroj) {
 		return sestavovac.maWaypointyZe(zdroj);
 	}
 
 	/**
 	 * Převezme kešoidy zdroje z minulého načtení (hlavní waypoint z toho zdroje) i s jejich waypointy. Kešoid, jehož hlavní waypoint už je načtený z jiného zdroje, se přeskočí.
+	 * Ohlášené souvislosti zdroje se převezmou všechny, souvislosti přeskočených kešoidů zahodí vyřešení.
 	 */
-	public void prevezmi(final KeFile zdroj, final List<Wpt> stareWpty, final InformaceOZdroji stareInformace) {
+	void prevezmi(final KeFile zdroj, final List<Wpt> stareWpty, final List<OhlasenaSouvislost> stareSouvislosti, final InformaceOZdroji stareInformace) {
 		setCurrentlyLoading(zdroj, true);
 		for (final Wpt hlavni : stareWpty) {
 			if (!hlavni.isMainWpt() || duplicity.zna(hlavni.getName())) {
@@ -164,6 +175,7 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 				}
 			}
 		}
+		sestavovac.pridejPrevzateSouvislosti(zdroj.getFile(), stareSouvislosti);
 		if (stareInformace != null) {
 			infoOCurrentnimZdroji.pocetWaypointuCelkem = stareInformace.pocetWaypointuCelkem;
 			infoOCurrentnimZdroji.pocetWaypointuBranych = stareInformace.pocetWaypointuBranych;
@@ -171,16 +183,18 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 	}
 
 	/**
-	 * Převezme waypointy zdroje ze skupiny minulého načtení, se kterou se nic jiného nepřekrývá: kešoidy už jsou spárované, neposílají se znovu procákům.
+	 * Převezme waypointy a ohlášené souvislosti zdroje ze skupiny minulého načtení, se kterou se nic jiného nepřekrývá: kešoidy už jsou spárované, neposílají se znovu
+	 * procákům. Souvislosti se vyřeší znovu proti celému novému bagu.
 	 *
 	 * @param skupina
 	 *            klíč skupiny; její kešoidy a nejvyšší hodnoty se počítají dohromady, po {@link #done()} jsou v {@link #getCastiSkupin()}
 	 * @param hotova
 	 *            část bagu skupiny z minula (stejná u všech členů), nebo null
 	 */
-	void prevezmiZeSkupiny(final KeFile zdroj, final List<Wpt> stareWpty, final int celkem, final int brano, final Object skupina, final KesBag.Cast hotova) {
+	void prevezmiZeSkupiny(final KeFile zdroj, final List<Wpt> stareWpty, final List<OhlasenaSouvislost> stareSouvislosti, final int celkem, final int brano,
+			final Object skupina, final KesBag.Cast hotova) {
 		setCurrentlyLoading(zdroj, true);
-		sestavovac.prevezmiZeSkupiny(zdroj.getFile(), stareWpty, skupina, hotova);
+		sestavovac.prevezmiZeSkupiny(zdroj.getFile(), stareWpty, stareSouvislosti, skupina, hotova);
 		infoOCurrentnimZdroji.pocetWaypointuCelkem = celkem;
 		infoOCurrentnimZdroji.pocetWaypointuBranych = brano;
 	}

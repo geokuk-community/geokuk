@@ -207,7 +207,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Pořadí kreslení** | Pořadí vrstev waypointů: ostatní, vedlejší waypoint keše, první, final (final nahoře). | `Wpt.EZOrder` |
 | **Weikoid** | Společný předek kešoidu a waypointu (waypoint + kešoid). | `Weikoid0` |
 | **Keš** | Geocachingová keš: typ, velikost, obtížnost, terén, hodnocení, známka, favority, BestOf. | `Kes` |
-| **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). Alela „byl jsem zde“ (`byl`) je jen v genotypu turistické známky, `EKesVztah` ji nemá. | `EKesVztah`, `GEN_vztah` |
+| **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). Alela „byl jsem zde“ (`byl`) je jen v genotypu turistické známky, `EKesVztah` ji nemá. Není to souvislost (vztah mezi kešoidy). | `EKesVztah`, `GEN_vztah` |
 | **Stav** | Aktivní, deaktivovaná, archivovaná. | `EKesStatus` |
 | **Hodnocení, BestOf, favority, známka** | Hodnocení z geocaching.cz a geocaching.com, přichází přes GeoGet. | `Kes`, `Gpxg` |
 | **Nick** | Přezdívka uživatele na geocaching.com, určuje vlastní keše. | `GccomNick` |
@@ -224,10 +224,10 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Záznam bez polohy** | Nativní záznam, který nenese polohu, jen údaje k jinému kešoidu (řádek sbírky známek). Nejde přes kontrolu souřadnic ani rozpoznání duplicit a nemá klíč jména. | `Zaznam.bezPolohy()` |
 | **Bod zdroje** | Údaje záznamu společné všem formátům: jméno (identita pro duplicity), souřadnice, název, výška, nález a zdroj. | `BodZdroje`, `Vyska`, `Nalez` |
 | **Rozpoznání duplicit** | Fáze mezi načítačem a procáky. Ze záznamů se stejným jménem bodu pustí dál jen první přečtený (z nejnovějšího zdroje), u ostatních si zapamatuje nález. | `RozpoznaniDuplicit` |
-| **Sestavovač kešoidů** | Z volání procáků vyrábí kešoidy a waypointy, vede jejich zdroje, přiloží nálezy duplicit a postaví bag. | `KesoidyBuilder`, `KesoidBuilder`, `WptBuilder`, `SestavovacKesoidu` |
+| **Sestavovač kešoidů** | Z volání procáků vyrábí kešoidy a waypointy, vede jejich zdroje, přiloží nálezy duplicit, postaví bag a vyřeší souvislosti. | `KesoidyBuilder`, `KesoidBuilder`, `WptBuilder`, `SestavovacKesoidu` |
 | **Výlevka** | Poslední procák řetězu. Co nevezme žádný druh, udělá z toho obecný waypoint. Sym obecného waypointu z databáze je typ kešoidu ve zdroji (bez typu „Waypoint“), nález ho nemění. | `SimpleWaypointGpxWptProcak`, `KesoidPluginManager.sinkPlugin()` |
-| **Vazba zdrojů** | Klíč, podle kterého se zdroje při načítání ovlivňují (stejné jméno bez prefixu, waymark u geodetického bodu z jiného souboru). Zdroje se společným klíčem se čtou a převezmou spolu. | `KliceZdroje`, `KesoidyBuilder.vazba` |
-| **Skupina zdrojů** | Zdroje, které se navzájem ovlivňují. Když se žádný nezměnil, převezme se skupina z minulého načtení celá, i s hotovou částí bagu. | `SkupinyZdroju.Skupina`, `KesBag.Cast` |
+| **Vazba zdrojů** | Klíč, podle kterého se zdroje při načítání ovlivňují (stejné jméno bez prefixu, waymark u geodetického bodu z jiného souboru). Zdroje se společným klíčem se čtou a převezmou spolu. Ohlášení souvislosti vazbu nevytváří; když souvislost plyne ze záznamu jiného zdroje, než ze kterého je první bod kešoidu, musí procák oba zdroje svázat sám při prvním zpracování záznamu. | `KliceZdroje`, `KesoidyBuilder.vazba` |
+| **Skupina zdrojů** | Zdroje, které se navzájem ovlivňují. Když se žádný nezměnil, převezme se skupina z minulého načtení celá, i s hotovou částí bagu a ohlášenými souvislostmi. | `SkupinyZdroju.Skupina`, `KesBag.Cast` |
 | **Otisk obsahu zdroje** | Hash všeho, co ze zdroje přišlo. Nezměněný zdroj si podle něj nechá dřívější čas dat. Ukládá se do nastavení (`casyDatZdroju`). | `KliceZdroje.otiskObsahu`, `CasyDatZdroju` |
 | **GeoGet rozšíření** | Data z `<gpxg:GeogetExtension>` (záznamy databází GeoGetu, GSAKu a OpenSAKu mají své údaje přímo, `GeogetKes`, `GsakKes`, `OpensakKes`): nalezení, flag ručního přidání, hodnocení, BestOf, favority, známka, výška, kraj, okres, uživatelské tagy `geokuk_*`. | `Gpxg` |
 | **Kepodr** (kešoid poddruh) | Ve skutečnosti **druh popisky**: určuje šablonu a dostupné zástupky popisku na mapě. Deklaruje ho plugin. Hodnoty `kes`, `kesadwpt`, `waymark`, `munzee`, `cgp`, `photo`, `znamka`, `simplewaypoint`. Popisky se kreslí jen u hlavních waypointů, takže `kesadwpt` se neuplatní a prakticky kepodr = druh kešoidu. | `Kepodr`, `KesoidPlugin.getKepodrs()`, `PopiskyPatterns` |
@@ -237,6 +237,9 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Podoba známky** | Varianta téže známky (jiný obrázek, strana). Export sbírky ve sloupci „Mám ve sbírce“ uvádí počet podob, které uživatel má. | `Znamka.pocetPodob` |
 | **Prodejní místo** | Místo, kde se známka prodává. Systémové místo („Prodej dočasně pozastaven“) není místem, jen upozorněním. V 1. verzi jen text na kartě. | `ZnamkaZFeedu.ProdejniMisto` |
 | **Bag** | Množina všech načtených kešoidů s prostorovým indexem. | `KesBag` |
+| **Souvislost** | Vztah dvou kešoidů odvozený z načtených dat, například prodejní místo ↔ turistická známka nebo zastávka Adventure Lab ↔ dobrodružství. Může být M:N, spojuje kešoidy z různých zdrojů i druhů a nikam se neukládá. Má ji jen plný bag, filtrovaný ne. Waypoint dál patří jedinému kešoidu. V UI zatím vidět není (#934). | `Souvislost`, `Souvislosti`, `KesBag.getSouvislosti()` |
+| **Typ souvislosti** | Definuje ho plugin: označení, nadpisy obou konců („Prodává“ / „Prodává se v“) a zda jsou první konce seřazené (pořadí z ohlášení), jinak se řadí přirozeně podle názvu. Jádro konkrétní typy nezná. | `TypSouvislosti` |
+| **Ohlášení souvislosti** | Procák ohlásí u rozestavěného kešoidu (prvního konce) kód druhého kešoidu. Vyřeší se v sestavovači kešoidů po načtení všech zdrojů a nálezech duplicit, při každém načtení znovu, i pro převzaté zdroje. Nenalezený druhý kešoid souvislost nedá. | `KesoidBuilder.souvisi`, `OhlasenaSouvislost`, `SestaveniSouvislosti` |
 | **Kód kešoidu** | Označení kešoidu (GC…, OC…, WM…) vytažené z textu nebo odkazu (coord.info, geocaching.com, Opencaching, Waymarking). Používá ho okno Najdi keš, dálkové ovládání a volba „Přejít na kešoid ze schránky“. | `KodKesoidu`, `HledejKesAction`, `PrejdiNaKesoidZeSchrankyAction`, `SledovaniSchranky` |
 | **Zobrazování kešoidů** | Vypínač F5 (Kešoidy > Zobrazovat kešoidy): skryje a ukáže kešoidy včetně kruhů a popisků. | `KesoidyOnoffAction`, `KesoidOnoffEvent` |
 | **Tečky** | Kreslení keší na oddálené mapě jako barevných teček podle typu místo ikon. Volby Tečky při oddálení / Vždy ikony / Vždy tečky. | `Tecky`, `EZobrazeniKesi`, `ZobrazeniKesiAction` |
@@ -460,7 +463,7 @@ Cesty jsou relativní k `src/main/java/cz/geokuk`.
 | `img` | javový balík s `ImageLoader`, ne složka obrázků | obrázky jsou v resources |
 | `util/*` | obecný technický kód (turboware) | `util/file`, `util/gui` a `util/exception` importují `core` |
 | `start` | spouštěč přenosné verze (`Start`, `Cds`), balí se zvlášť do `start.jar` | nesmí používat žádné jiné třídy programu |
-| `plugins/kesoid` | kešoidy, waypointy, `KesBag`, filtr (`KesoidFilter`, `FilterDefinition`), vykreslení (`JKesoidySlide`, `Tecky`), krátké zprávy (`JToast`), stav vrstev kruhů | centrum aplikace |
+| `plugins/kesoid` | kešoidy, waypointy, `KesBag`, souvislosti kešoidů (`Souvislosti`), filtr (`KesoidFilter`, `FilterDefinition`), vykreslení (`JKesoidySlide`, `Tecky`), krátké zprávy (`JToast`), stav vrstev kruhů | centrum aplikace |
 | `plugins/kesoid/kind/*` | **skutečné pluginy**: druhy kešoidů (`kes`, `waymark`, `munzee`, `cgp`, `photo`, `znamka`, `simplewaypoint`) | |
 | `plugins/kesoid/importek` | načítače (GPX, GeoGet, GSAK, OpenSAK, fotky), typy a stavy zdrojů, vstup načítání (`KesoidImportBuilder`), rozpoznání duplicit (`RozpoznaniDuplicit`), sestavovač kešoidů (`SestavovacKesoidu`) | **`importek`**: `import` je v Javě klíčové slovo |
 | `plugins/kesoid/sestaveni` | API sestavení kešoidů pro procáky: `KesoidyBuilder`, `BodZdroje`, `Zdroj`, `Vyska`, `Nalez` | |
@@ -545,6 +548,7 @@ Na tato místa si dejte pozor. Při úpravách kódu nebo textů UI je dobré je
 19. **Kruhy v metrech × jednotkové kruhy.** UI říká „Kruhy v metrech“ (a položku jmenuje podle poloměru), kód `JednotkoveKruhy`.
 20. **Lišta × pruh plánovače.** UI a CHANGELOG říkají „lišta“, kód `JPruhPlanovace`, `StavPruhu`.
 21. **Aktivní.** Aktivní výlet (`VyletModel`), aktivní (zapnutá) challenge (`ChallengeModel`) a aktivní složka v Umístění souborů (`Filex`).
+22. **Vztah × vazba × souvislost.** Vztah uživatele ke kešoidu (`EKesVztah`), vazba zdrojů při načítání (`KesoidyBuilder.vazba`, `KliceZdroje`) a souvislost mezi kešoidy (`Souvislost`). V `plugins/cesty/routovani/GrafCest` znamenají „komponenty souvislosti“ souvislost grafu cest (kam se dá dojít), s kešoidy nemají nic společného.
 
 ---
 

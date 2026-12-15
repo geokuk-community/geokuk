@@ -9,12 +9,14 @@ import cz.geokuk.plugins.kesoid.Wpt;
 /** Skupiny zdrojů, které se při načítání ovlivňují, a cache jejich načteného výsledku. */
 final class SkupinyZdroju {
 
-	/** Zdroje, které se vzájemně ovlivňují, z dokončeného načtení; otisky souborů, waypointy a počty po členech. */
+	/** Zdroje, které se vzájemně ovlivňují, z dokončeného načtení; otisky souborů, waypointy, ohlášené souvislosti a počty po členech. */
 	static final class Skupina {
 		final Object kontext;
 		final Map<File, String> otisky = new LinkedHashMap<>();
 		final Map<File, List<Wpt>> wpty = new HashMap<>();
 		final Map<File, int[]> pocty = new HashMap<>();
+		/** Ohlášené souvislosti po členech; při převzetí skupiny se vrátí sestavovači a vyřeší znovu. */
+		final Map<File, List<OhlasenaSouvislost>> souvislosti = new HashMap<>();
 		/** Část bagu skupiny (kešoidy, nejvyšší hodnoty) z jejího posledního převzetí a pořadí členů, ve kterém se postavila; bez ní se postaví při převzetí. */
 		KesBag.Cast cast;
 		List<File> poradiCasti;

@@ -16,7 +16,8 @@ import cz.geokuk.plugins.kesoid.sestaveni.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Sestaví kešoidy a waypointy z volání procáků, vede si, ze kterého zdroje který waypoint přišel, přiloží nálezy prohraných kopií a postaví bag. Procákům vydává pohledy
+ * Sestaví kešoidy a waypointy z volání procáků, vede si, ze kterého zdroje který waypoint a ohlášená souvislost přišly, přiloží nálezy prohraných kopií, postaví bag a
+ * vyřeší souvislosti. Procákům vydává pohledy
  * {@link KesoidyBuilder} pro jednotlivé pluginy. Jen z vlákna načítání.
  */
 @Slf4j
@@ -37,6 +38,11 @@ class SestavovacKesoidu {
 	private final Map<File, List<Wpt>> wptyPodleZdroje = new HashMap<>();
 	/** Názvy přídavných waypointů (parkoviště, finálka …) se opakují, stejný text se drží jednou. */
 	private final Map<String, String> nazvyPridavnych = new HashMap<>();
+	/** Ohlášené i převzaté souvislosti tohoto načtení; vyřeší se v {@link #done}. */
+	private final List<OhlasenaSouvislost> ohlaseni = new ArrayList<>();
+	/** Ohlášení sledovaných zdrojů podle souboru, aby šla příště převzít se skupinou nebo se zamčeným zdrojem. */
+	private final Map<File, List<OhlasenaSouvislost>> souvislostiPodleZdroje = new HashMap<>();
+	private SestaveniSouvislosti.Vysledek vysledekSouvislosti;
 	private KesBag kesBag;
 
 	private static final class Usek {
@@ -77,6 +83,17 @@ class SestavovacKesoidu {
 		};
 	}
 
+	/**
+	 * Převzatá ohlášení souvislostí zamčeného zdroje z minulého načtení. Uloží se i k tomuto načtení, aby šla převzít znovu, když zdroj zůstane zamčený i příště.
+	 */
+	void pridejPrevzateSouvislosti(final File zdroj, final List<OhlasenaSouvislost> stara) {
+		if (stara.isEmpty()) {
+			return;
+		}
+		ohlaseni.addAll(stara);
+		souvislostiPodleZdroje.computeIfAbsent(zdroj, f -> new ArrayList<>()).addAll(stara);
+	}
+
 	/** Převzatý waypoint zamčeného zdroje z minulého načtení, kešoid už je sestavený. */
 	void pridejPrevzaty(final Wpt wpt, final File zdroj) {
 		pridej(wpt);
@@ -87,7 +104,8 @@ class SestavovacKesoidu {
 	 * Převezme waypointy zdroje ze skupiny minulého načtení: kešoidy už jsou spárované. Waypoint bez souřadnic v minulém bagu nebyl a z kruhu kešoidu už je vyřazený,
 	 * podruhé se přidat nesmí.
 	 */
-	void prevezmiZeSkupiny(final File zdroj, final List<Wpt> stareWpty, final Object skupina, final KesBag.Cast hotova) {
+	void prevezmiZeSkupiny(final File zdroj, final List<Wpt> stareWpty, final List<OhlasenaSouvislost> stareSouvislosti, final Object skupina,
+			final KesBag.Cast hotova) {
 		usek = new Usek(skupina, hotova);
 		useky.add(usek);
 		for (final Wpt wpt : stareWpty) {
@@ -96,6 +114,10 @@ class SestavovacKesoidu {
 			}
 		}
 		wptyPodleZdroje.put(zdroj, stareWpty);
+		if (!stareSouvislosti.isEmpty()) {
+			ohlaseni.addAll(stareSouvislosti);
+			souvislostiPodleZdroje.put(zdroj, stareSouvislosti);
+		}
 	}
 
 	boolean maWaypointyZe(final File zdroj) {
@@ -104,6 +126,16 @@ class SestavovacKesoidu {
 
 	Map<File, List<Wpt>> getWptyPodleZdroje() {
 		return wptyPodleZdroje;
+	}
+
+	/** Ohlášené souvislosti sledovaných zdrojů podle souboru, včetně převzatých. */
+	Map<File, List<OhlasenaSouvislost>> getSouvislostiPodleZdroje() {
+		return souvislostiPodleZdroje;
+	}
+
+	/** Výsledek vyřešení souvislostí z {@link #done}, null bez ohlášení. */
+	SestaveniSouvislosti.Vysledek getVysledekSouvislosti() {
+		return vysledekSouvislosti;
 	}
 
 	/** Části bagu skupin z posledního {@link #done}, které se postavily znovu a jde je příště převzít. */
@@ -116,7 +148,7 @@ class SestavovacKesoidu {
 	}
 
 	/**
-	 * Dokončí sestavení po odložených kolech procáků: přiloží nálezy prohraných kopií a postaví bag.
+	 * Dokončí sestavení po odložených kolech procáků: přiloží nálezy prohraných kopií, postaví bag a vyřeší proti němu ohlášené souvislosti.
 	 *
 	 * @param nalezyDuplicit
 	 *            nálezy prohraných kopií podle jména
@@ -163,6 +195,10 @@ class SestavovacKesoidu {
 			kesBag.done();
 		} finally {
 			progressor.finish();
+		}
+		if (!ohlaseni.isEmpty()) {
+			vysledekSouvislosti = SestaveniSouvislosti.vyres(ohlaseni, kesBag);
+			kesBag.setSouvislosti(vysledekSouvislosti.souvislosti());
 		}
 		zapamatujCastiSkupin();
 		log.debug("Konec zpracování: " + pocet);
@@ -215,6 +251,13 @@ class SestavovacKesoidu {
 	private void zaznamenejZdroj(final File zdroj, final Wpt wpt) {
 		if (zdroj != null && sledovaneZdroje.test(zdroj)) {
 			wptyPodleZdroje.computeIfAbsent(zdroj, f -> new ArrayList<>()).add(wpt);
+		}
+	}
+
+	private void ohlas(final OhlasenaSouvislost o) {
+		ohlaseni.add(o);
+		if (o.zdroj() != null && sledovaneZdroje.test(o.zdroj().soubor())) {
+			souvislostiPodleZdroje.computeIfAbsent(o.zdroj().soubor(), f -> new ArrayList<>()).add(o);
 		}
 	}
 
@@ -352,6 +395,15 @@ class SestavovacKesoidu {
 		@Override
 		public K kesoid() {
 			return kesoid;
+		}
+
+		@Override
+		public KesoidBuilder<K> souvisi(final TypSouvislosti typ, final String kodDruheho, final int poradi, final Zdroj zdroj) {
+			if (typ == null || kodDruheho == null) {
+				throw new IllegalArgumentException("Souvislost kešoidu " + kesoid.getIdentifier() + " bez typu nebo kódu druhého: " + typ + ", " + kodDruheho);
+			}
+			ohlas(new OhlasenaSouvislost(typ, kesoid, kodDruheho, poradi, zdroj));
+			return this;
 		}
 
 		@Override

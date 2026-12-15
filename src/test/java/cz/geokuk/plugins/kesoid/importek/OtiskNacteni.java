@@ -12,6 +12,7 @@ import org.junit.Assert;
 
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.Souvislost;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Alela;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
@@ -87,6 +88,11 @@ final class OtiskNacteni {
 		}
 		zdroje(zobrazeny);
 		kesoidy(zobrazeny);
+		final List<String> souvislosti = souvislosti(zobrazeny);
+		if (!souvislosti.isEmpty()) {
+			radek("--- souvislosti (" + souvislosti.size() + ")");
+			souvislosti.forEach(this::radek);
+		}
 		radek("--- pořadí waypointů v bagu");
 		for (final Wpt w : zobrazeny.getWpts()) {
 			radek(text(w.getName()));
@@ -156,6 +162,16 @@ final class OtiskNacteni {
 			Collections.sort(stejne);
 			stejne.forEach(sb::append);
 		}
+	}
+
+	/** Souvislosti bagu jako „typ.id kódPrvního -> kódDruhého [pořadí]“, seřazené; prázdné bez souvislostí (vzory bez nich se nemění). */
+	static List<String> souvislosti(final KesBag bag) {
+		final List<String> radky = new ArrayList<>();
+		for (final Souvislost s : bag.getSouvislosti().vsechny()) {
+			radky.add(s.typ().id() + " " + s.prvni().getIdentifier() + " -> " + s.druhy().getIdentifier() + " [" + s.poradi() + "]");
+		}
+		Collections.sort(radky);
+		return radky;
 	}
 
 	/** Kešoid a pod ním jeho waypointy v pořadí kruhu, každý na řádku. */
