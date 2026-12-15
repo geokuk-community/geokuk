@@ -213,6 +213,13 @@ oranžově, ostatní hnědě. Kdo sbírku nemá, tomu GeoKuk nic nestahuje; po
 odebrání sbírky se seznam smaže za 30 dní. Po koupi nové známky export
 zopakujte a starý soubor přepište.
 
+Na mapě jsou i prodejní místa známek (modrý čtvereček se stánkem, šedý,
+když tam máte všechny prodávané známky). Na začátku jsou zhasnutá,
+zapnete je přepínačem se stánkem na nástrojové liště nebo v Kešoidy >
+Filtr. Karta místa ukazuje web a seznam prodávaných známek s tím, zda je
+máte. Místa bez souřadnic a upozornění typu „Prodej dočasně pozastaven“
+na mapě nejsou, zůstávají v kartě známky.
+
 ## Uživatelské mapy
 
 Vlastní mapové podklady se zadávají ve složce `data/mapy`, každá mapa
