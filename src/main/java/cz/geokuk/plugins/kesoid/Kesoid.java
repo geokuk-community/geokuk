@@ -3,7 +3,10 @@ package cz.geokuk.plugins.kesoid;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
@@ -144,6 +147,18 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		} catch (final MalformedURLException e) {
 			return null;
 		}
+	}
+
+	/** Adresy pro zobrazení ({@link #getUrlShow()}) v pořadí kešoidů; kešoidy bez adresy nebo s neplatnou adresou vynechá. */
+	public static List<URL> zobrazitelneAdresy(final Collection<? extends Kesoid> kesoidy) {
+		final List<URL> adresy = new ArrayList<>(kesoidy.size());
+		for (final Kesoid kesoid : kesoidy) {
+			final URL url = kesoid.getUrlShow();
+			if (url != null) {
+				adresy.add(url);
+			}
+		}
+		return adresy;
 	}
 
 	public EKesVztah getVztah() {
