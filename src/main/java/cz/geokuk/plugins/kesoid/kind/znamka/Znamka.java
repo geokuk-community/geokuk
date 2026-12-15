@@ -1,6 +1,8 @@
 package cz.geokuk.plugins.kesoid.kind.znamka;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import javax.swing.Icon;
 
@@ -12,6 +14,7 @@ import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu;
 import cz.geokuk.util.lang.FString;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -36,6 +39,26 @@ public class Znamka extends Kesoid {
 	/** Kolik podob známky je ve sbírce; 0 = nemám. */
 	private int pocetPodob;
 	private boolean bylJsemZde;
+	/**
+	 * Id prodejních míst známky, která vznikla jako kešoid (jsou na mapě a v oddílu Souvisí). Místo se slučuje ze všech výskytů ve feedu, souřadnice mu stačí
+	 * z jednoho, proto se nerozhoduje podle výskytu u této známky.
+	 */
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
+	private Set<Long> idMistNaMape = Set.of();
+
+	/** Místo s tímto id vzniklo jako kešoid a známku prodává; volá procák po vytvoření míst. */
+	void oznacMistoNaMape(final long idMista) {
+		if (idMistNaMape.isEmpty()) {
+			idMistNaMape = new HashSet<>();
+		}
+		idMistNaMape.add(idMista);
+	}
+
+	/** Zda je místo s tímto id na mapě jako kešoid. */
+	public boolean jeMistoNaMape(final long idMista) {
+		return idMistNaMape.contains(idMista);
+	}
 
 	@Override
 	public Genotyp buildGenotyp(final Genotyp genotyp) {

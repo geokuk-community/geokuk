@@ -2,7 +2,6 @@ package cz.geokuk.plugins.kesoid.kind.znamka;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
@@ -75,15 +74,5 @@ public class ProdejniMistoTest {
 		m.prispejDoTooltipu(sb, wpt);
 		assertThat(sb.toString()).contains("Kiosek &lt;b&gt;");
 		assertThat(sb.toString()).contains("Prodává 1 známku (nemám ji)");
-	}
-
-	@Test(expected = UnsupportedOperationException.class)
-	public void znamkyJsouNemenne() {
-		final ProdejniMisto m = new ProdejniMisto();
-		final List<Znamka> seznam = new ArrayList<>(List.of(znamka(0, false)));
-		m.setZnamky(seznam);
-		seznam.clear();
-		assertThat(m.getZnamky()).hasSize(1);
-		m.getZnamky().add(znamka(1, false));
 	}
 }

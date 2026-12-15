@@ -51,6 +51,28 @@ public class ProdejniMistaZnamekTest {
 		assertThat(idZnamek(mista.get(0))).containsExactly(2L, 5L).inOrder();
 	}
 
+	/** Feed dává 0/0 místo chybějících souřadnic; KesBag by takový waypoint zahodil, místo proto na mapu nejde. */
+	@Test
+	public void souradnice00JsouBezSouradnic() {
+		assertThat(ProdejniMistaZnamek.maSouradnice(new Wgs(0, 0))).isFalse();
+		assertThat(ProdejniMistaZnamek.maSouradnice(new Wgs(0, 15))).isTrue();
+		assertThat(ProdejniMistaZnamek.maSouradnice(null)).isFalse();
+		// Shodně s Wpt.hasEmptyCoords, podle kterého KesBag waypoint zahodí.
+		for (final Wgs wgs : List.of(new Wgs(0, 0), new Wgs(0, 15), POLOHA)) {
+			final cz.geokuk.plugins.kesoid.Wpt w = new cz.geokuk.plugins.kesoid.Wpt();
+			w.setWgs(wgs);
+			assertThat(ProdejniMistaZnamek.maSouradnice(wgs)).isEqualTo(!w.hasEmptyCoords());
+		}
+		final ProdejniMistaZnamek p = new ProdejniMistaZnamek();
+		p.pridej(zf(1, misto(7, new Wgs(0, 0))), znamka(1));
+		assertThat(p.mista()).isEmpty();
+		assertThat(p.bezSouradnic()).isEqualTo(1);
+		// Souřadnice z jiného výskytu stačí.
+		p.pridej(zf(2, misto(7, POLOHA)), znamka(2));
+		assertThat(p.mista()).hasSize(1);
+		assertThat(p.mista().get(0).wgs()).isEqualTo(POLOHA);
+	}
+
 	@Test
 	public void systemoveMistoSeVynecha() {
 		final ProdejniMistaZnamek p = new ProdejniMistaZnamek();

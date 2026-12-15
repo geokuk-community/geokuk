@@ -78,6 +78,8 @@ public class MultiNacitac {
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
 	private Map<File, List<Wpt>> zobrazeneWpty = Collections.emptyMap();
 	private Map<File, Map<String, Nalez>> zobrazeneNalezy = Collections.emptyMap();
+	/** Ohlášené souvislosti zobrazených zdrojů; převezmou se se zamčeným zdrojem. */
+	private Map<File, List<OhlasenaSouvislost>> zobrazeneSouvislosti = Collections.emptyMap();
 	private InformaceOZdrojich zobrazeneInformace;
 	/** Genom, nick a parametry, se kterými se načetly zobrazené keše; keše zamčeného zdroje se převezmou jen při stejném kontextu. */
 	private Object zobrazenyKontext;
@@ -331,7 +333,8 @@ public class MultiNacitac {
 		final Set<File> zamceneTed = cteni.zamceneTed;
 		Diagnostika.zaznamenej("Načteno " + bag.getKesoidy().size() + " kešoidů, " + bag.getWpts().size() + " waypointů za " + desetinySekund(start) + " s"
 				+ " (čteno " + pocetCteni + (pokus > 0 ? " v " + (pokus + 1) + " pokusech" : "") + ", párování a index " + desetinySekund(startDone) + " s)"
-				+ (cteni.vadne.isEmpty() ? "" : ", chyba v souborech " + cteni.vadne) + (zamceneTed.isEmpty() ? "" : ", zamčené " + jmena(zamceneTed)));
+				+ popisSouvislosti(builder.getVysledekSouvislosti()) + (cteni.vadne.isEmpty() ? "" : ", chyba v souborech " + cteni.vadne)
+				+ (zamceneTed.isEmpty() ? "" : ", zamčené " + jmena(zamceneTed)));
 		zamcene = zamceneTed;
 		posledniZapnute = otiskyTed.keySet();
 		posledniKontext = kontext;
@@ -366,6 +369,7 @@ public class MultiNacitac {
 		zobrazene = nactene;
 		zobrazeneWpty = builder.getWptyPodleZdroje();
 		zobrazeneNalezy = builder.getNalezyPodleZdroje();
+		zobrazeneSouvislosti = builder.getSouvislostiPodleZdroje();
 		zobrazeneInformace = bag.getInformaceOZdrojich();
 		zobrazenyKontext = kontext;
 		return bag;
@@ -431,7 +435,8 @@ public class MultiNacitac {
 				}
 				final KesBag.Cast hotova = cteni.poradiCasti.get(skupina).equals(skupina.poradiCasti) ? skupina.cast : null;
 				final int[] pocty = skupina.pocty.get(soubor);
-				builder.prevezmiZeSkupiny(file, skupina.wpty.getOrDefault(soubor, Collections.<Wpt> emptyList()), pocty[0], pocty[1], skupina, hotova);
+				builder.prevezmiZeSkupiny(file, skupina.wpty.getOrDefault(soubor, Collections.<Wpt> emptyList()),
+						skupina.souvislosti.getOrDefault(soubor, Collections.<OhlasenaSouvislost> emptyList()), pocty[0], pocty[1], skupina, hotova);
 				builder.prevezmiNalezy(soubor, zobrazeneNalezy.get(soubor), false);
 				registr.hotovo(generace, soubor, pocty[0], pocty[1]);
 				continue;
@@ -462,7 +467,8 @@ public class MultiNacitac {
 				if (zobrazene.contains(soubor)) {
 					// Zamčená uprostřed čtení by měla v builderu část nových keší, ty se se starými míchat nesmí.
 					if (kontext.equals(zobrazenyKontext) && !builder.maWaypointyZe(soubor)) {
-						builder.prevezmi(file, zobrazeneWpty.getOrDefault(soubor, Collections.<Wpt> emptyList()), zobrazeneInformace == null ? null : zobrazeneInformace.get(file));
+						builder.prevezmi(file, zobrazeneWpty.getOrDefault(soubor, Collections.<Wpt> emptyList()),
+								zobrazeneSouvislosti.getOrDefault(soubor, Collections.<OhlasenaSouvislost> emptyList()), zobrazeneInformace == null ? null : zobrazeneInformace.get(file));
 						builder.prevezmiNalezy(soubor, zobrazeneNalezy.get(soubor), true);
 						cteni.prevzateZamcene.add(soubor);
 					} else {
@@ -584,6 +590,15 @@ public class MultiNacitac {
 		return null;
 	}
 
+	/** Počty souvislostí do záznamu o načtení, bez kódů; prázdné bez ohlášení. */
+	static String popisSouvislosti(final SestaveniSouvislosti.Vysledek v) {
+		if (v == null) {
+			return "";
+		}
+		return ", souvislostí " + v.souvislosti().pocet() + (v.nevyresenych() == 0 ? "" : ", nevyřešených " + v.nevyresenych())
+				+ (v.samaNaSebe() == 0 ? "" : ", samých na sebe " + v.samaNaSebe());
+	}
+
 	/** Do Diagnostiky (bez jmen souborů): kterou skupinu je třeba číst znovu a kvůli kterým zdrojům. */
 	private void zaznamenejRozpusteni(final SkupinyZdroju.Skupina g, final Map<File, KliceZdroje> ctene, final Map<File, KeFile> poSouboru, final String kdy) {
 		int wpt = 0;
@@ -700,6 +715,10 @@ public class MultiNacitac {
 				skupina.otisky.put(f, otisky.get(f));
 				skupina.wpty.put(f, cteni.builder.getWptyPodleZdroje().getOrDefault(f, Collections.<Wpt> emptyList()));
 				skupina.pocty.put(f, cteni.pocty.get(f));
+				final List<OhlasenaSouvislost> souvislosti = cteni.builder.getSouvislostiPodleZdroje().get(f);
+				if (souvislosti != null) {
+					skupina.souvislosti.put(f, List.copyOf(souvislosti));
+				}
 				kliceSkupiny.add(jednotky.get(i));
 				nova.put(f, skupina);
 			}

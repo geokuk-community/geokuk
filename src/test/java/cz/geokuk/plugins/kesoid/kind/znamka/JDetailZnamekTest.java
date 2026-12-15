@@ -21,7 +21,6 @@ public class JDetailZnamekTest {
 			wptZnamky.setNazev("No. 1 Rozhledna Vymyšlená");
 			znamka.addWpt(wptZnamky);
 			final ProdejniMisto misto = new ProdejniMisto();
-			misto.setZnamky(List.of(znamka));
 			misto.spocitejZ(List.of(znamka));
 			final Wpt wptMista = new Wpt();
 			wptMista.setNazev("Chata pod rozhlednou");

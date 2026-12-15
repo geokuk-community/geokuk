@@ -46,6 +46,13 @@ public interface KesoidPlugin {
 	public int getOrder();
 
 	/**
+	 * Krátký stav kešoidu do seznamů souvisejících (oddíl Souvisí v detailu keše), například „Mám“ u známky; null = jen ikona a název. Ve vlákně Swingu.
+	 */
+	default String popisStavu(final Kesoid kesoid) {
+		return null;
+	}
+
+	/**
 	 * Modely a služby pluginu, které program zaregistruje vedle pluginu (injekce, události). Vrací pokaždé tytéž instance. Testy bez programu je nevolají, plugin
 	 * pak běží bez nich.
 	 */

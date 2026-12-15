@@ -113,7 +113,7 @@ public class ProdejniMistaPrevzetiTest {
 		final Map<String, Kesoid> podleJmena = bag.getKesoidy().stream().collect(Collectors.toMap(Kesoid::getIdentifier, Function.identity()));
 		assertThat(mista(bag)).isNotEmpty();
 		for (final ProdejniMisto m : mista(bag)) {
-			for (final Znamka z : m.getZnamky()) {
+			for (final Kesoid z : bag.getSouvislosti().souvisejici(m).get(0).kesoidy()) {
 				assertThat(z).isSameAs(podleJmena.get(z.getIdentifier()));
 			}
 		}
@@ -136,6 +136,33 @@ public class ProdejniMistaPrevzetiTest {
 		assertThat(jmenaWpt(druhy)).isEqualTo(jmenaWpt(znovu));
 		assertThat(mista(druhy).stream().map(Kesoid::getIdentifier).sorted().collect(Collectors.toList())).isEqualTo(mistaPrvni);
 		znamkyMistZBagu(druhy);
+		mistoNaMapeUZnamky(druhy);
+	}
+
+	/** Souvislosti míst a známek se převezmou se skupinou feed + sbírka a po přečtení skupiny vyjdou stejně jako při plném načtení. */
+	@Test
+	public void souvislostiPoPrevzetiAZmeneSbirky() throws Exception {
+		final Model model = new Model();
+		final MultiNacitac nacitac = new MultiNacitac(model);
+		final Genom genom = new Genom();
+		final List<String> prvni = OtiskNacteni.souvislosti(nacti(nacitac, genom));
+		assertThat(prvni).hasSize(9);
+
+		// změna nesouvisejícího GPX: skupina známek se nečte
+		Files.write(gpx.toPath(), ImportKesiTest.gpx(ImportKesiTest.kes("GC0002", "Geocache", "Traditional Cache", "Kačer", 1, true, false, "2", ""))
+				.getBytes(StandardCharsets.UTF_8));
+		Assert.assertTrue(gpx.setLastModified(System.currentTimeMillis() - 90_000));
+		final KesBag druhy = nacti(nacitac, genom);
+		assertThat((Iterable<File>) nacitac.getPosledniPrectene()).containsExactly(gpx);
+		assertThat(OtiskNacteni.souvislosti(druhy)).isEqualTo(prvni);
+
+		// změna sbírky: skupina se čte znovu, souvislosti se nemění
+		Files.writeString(sbirka.toPath(), Files.readString(sbirka.toPath()) + "\"3\";\"Vyhlídka Pomyslná\";\"Česká Republika\";\"Turistická známka\";\"1\";\"\"\n");
+		Assert.assertTrue(sbirka.setLastModified(System.currentTimeMillis() - 60_000));
+		final KesBag treti = nacti(nacitac, genom);
+		assertThat((Iterable<File>) nacitac.getPosledniPrectene()).containsAllOf(sbirka, feed);
+		assertThat(OtiskNacteni.souvislosti(treti)).isEqualTo(prvni);
+		assertThat(OtiskNacteni.souvislosti(nacti(new MultiNacitac(new Model()), new Genom()))).isEqualTo(prvni);
 	}
 
 	@Test
@@ -159,5 +186,12 @@ public class ProdejniMistaPrevzetiTest {
 		assertThat(jmenaWpt(druhy)).containsAllIn(wptPrvni.stream().filter(j -> j.startsWith("TZ")).collect(Collectors.toList()));
 		assertThat(mista(druhy)).hasSize(6);
 		znamkyMistZBagu(druhy);
+		mistoNaMapeUZnamky(druhy);
+	}
+
+	/** Místo 36 nemá u známky 303 souřadnice, je na mapě díky výskytu u 304; karta známky to po převzetí musí vědět dál. */
+	private static void mistoNaMapeUZnamky(final KesBag bag) {
+		final Znamka tz303 = (Znamka) bag.getKesoidy().stream().filter(k -> "TZ303".equals(k.getIdentifier())).findFirst().get();
+		assertThat(tz303.jeMistoNaMape(36)).isTrue();
 	}
 }
