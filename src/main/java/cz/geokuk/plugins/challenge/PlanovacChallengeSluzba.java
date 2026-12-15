@@ -144,7 +144,8 @@ public class PlanovacChallengeSluzba implements AfterInjectInit {
 				if (kandidat.id().equalsIgnoreCase(k.getIdentifier())) {
 					final Wpt wpt = k.getMainWpt();
 					if (wpt != null) {
-						poziceModel.setPozice(wpt);
+						// Přímo keš, ne její souřadnice: ve stejném bodě může být jiný kešoid.
+						poziceModel.setPoziceNaObjekt(wpt);
 						vyrezModel.vystredovatNaPozici();
 						return;
 					}

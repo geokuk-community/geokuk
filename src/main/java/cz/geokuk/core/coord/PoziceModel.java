@@ -43,9 +43,13 @@ public class PoziceModel extends Model0 implements AfterInjectInit {
 		poziceq = event.poziceq;
 	}
 
+	/**
+	 * Pozice se znovu uchopí na stejném místě (po změně cest). Objekt, který byl pozicí a nehnul se, zůstane pozicí, když ho žádná vrstva neuchopí (třeba
+	 * zhasnutý kešoid vybraný z Najdi); jinak by se pozice změnila na pouhé souřadnice a karta by se zavřela.
+	 */
 	public void refreshPozice() {
 		if (!poziceq.isNoPosition()) {
-			novaPozice(poziceq.getPoziceMou().getMou());
+			novaPozice(poziceq.getPoziceMou().getMou(), true);
 		}
 	}
 
@@ -62,7 +66,7 @@ public class PoziceModel extends Model0 implements AfterInjectInit {
 			poziceq = new Poziceq();
 			fire(new PoziceChangedEvent(poziceq));
 		} else { // jdeme na nějakou pozici
-			novaPozice(mouable.getMou());
+			novaPozice(mouable.getMou(), false);
 		}
 	}
 
@@ -100,9 +104,12 @@ public class PoziceModel extends Model0 implements AfterInjectInit {
 	 *
 	 * @param mou
 	 */
-	private void novaPozice(final Mou mou) {
+	private void novaPozice(final Mou mou, final boolean ponechatNeuchopenyObjekt) {
 		final PoziceSeMaMenitEvent event = new PoziceSeMaMenitEvent(mou);
 		fire(event); // proženeme event přes všechny
+		if (ponechatNeuchopenyObjekt && event.getUchopenec() == null && !poziceq.isNoPosition() && poziceq.getPoziceMouable() instanceof Uchopenec) {
+			return;
+		}
 		Mouable mouable = event.mou;
 		if (event.getUchopenec() != null) {
 			mouable = event.getUchopenec();

@@ -35,12 +35,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRegistrationInit {
 
-	/**
-	 * Pořadí kreslení ikon waypointů: vrstvy podle {@link Wpt.EZOrder}, uvnitř vrstvy v pořadí proudu indexu (viz {@code kresli}). S
-	 * {@link Indexator#locateNearestTopmost} vybírá waypoint, který je na mapě vidět nahoře.
-	 */
-	public static final Comparator<Wpt> PORADI_KRESLENI = Comparator.comparing(Wpt::getZorder);
-
 	private static class PaintovaciVlakno extends Thread {
 
 		private final WeakReference<JKesoidySlide> wrKesoidy;
@@ -322,12 +316,14 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	 */
 	@Override
 	public void mouseClicked(final MouseEvent e, final MouseGestureContext ctx) {
-		if (wptPodMysi != null) {
+		// Waypoint se vybere znovu v místě kliknutí: index se od posledního pohybu myši mohl změnit (filtr, načtení).
+		final Wpt wpt = wptPodMysi == null ? null : najdiWptVBlizkosti(e.getPoint());
+		if (wpt != null) {
 			if (SwingUtilities.isLeftMouseButton(e)) {
 				// Přímo waypoint, ne jeho souřadnice: ve stejném bodě může být jiný kešoid.
-				poziceModel.setPoziceNaObjekt(wptPodMysi);
+				poziceModel.setPoziceNaObjekt(wpt);
 			}
-			final Kesoid kesoid = wptPodMysi.getKesoid();
+			final Kesoid kesoid = wpt.getKesoid();
 			if (e.getClickCount() >= 3 && kesoid.getUrlPrint() != null) {
 				BrowserOpener.displayURL(kesoid.getUrlPrint());
 			} else if (e.getClickCount() >= 2 && kesoid.getUrlShow() != null) {
@@ -453,6 +449,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	public void onEvent(final KeskyVyfiltrovanyEvent aEvent) {
 		indexator = aEvent.getFiltrovane().getIndexator();
+		// Waypoint pod myší mohl z nového indexu zmizet; znovu se najde při dalším pohybu myši.
+		zrusPodMysi();
 		repaint();
 	}
 
@@ -474,7 +472,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		final Rectangle rect = new Rectangle(p.x - polomerCitlivosi, p.y - polomerCitlivosi, polomerCitlivosi * 2, polomerCitlivosi * 2);
 
 		final Wpt wpt = indexator == null ? null
-				: indexator.bound(getSoord().transforToBounding(rect)).locateNearestTopmost(event.mou.xx, event.mou.yy, PORADI_KRESLENI).orElse(null);
+				: indexator.bound(getSoord().transforToBounding(rect)).locateNearestTopmost(event.mou.xx, event.mou.yy, Wpt.PORADI_KRESLENI).orElse(null);
 		if (wpt != null && wpt.getMou().equals(event.mou)) { // je to přesně on
 			int priorita = 40;
 			if (wpt.isMainWpt()) {
@@ -747,7 +745,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			return null;
 		}
 		final Mou mou = getSoord().transform(p);
-		return indexator.bound(getSoord().transforToBounding(rect)).locateNearestTopmost(mou.xx, mou.yy, PORADI_KRESLENI).orElse(null);
+		return indexator.bound(getSoord().transforToBounding(rect)).locateNearestTopmost(mou.xx, mou.yy, Wpt.PORADI_KRESLENI).orElse(null);
 	}
 
 	/**

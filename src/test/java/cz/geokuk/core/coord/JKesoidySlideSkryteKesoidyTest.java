@@ -65,6 +65,31 @@ public class JKesoidySlideSkryteKesoidyTest {
 		assertNotNull("po zapnutí se zase chytají", znovu.getUchopenec());
 	}
 
+	/** Ve stejném bodě se uchopí waypoint, který je nahoře: dřív přidaný (TZ301), ne místo TZP35 přidané po něm. */
+	@Test
+	public void veStejnemBoduSeUchopiHorni() {
+		final Wpt horni = skutecnyWpt("TZ301");
+		final KesBag bag = new KesBag(new cz.geokuk.plugins.kesoid.genetika.Genom());
+		bag.add(horni);
+		bag.add(skutecnyWpt("TZP35"));
+		bag.done();
+		final JKesoidySlide slide = new JKesoidySlide(false);
+		slide.setSoord(new Coord(12, MISTO, new Dimension(800, 600), 0));
+		slide.onEvent(new KeskyVyfiltrovanyEvent(bag, bag));
+		final PoziceSeMaMenitEvent udalost = new PoziceSeMaMenitEvent(MISTO);
+		slide.onEvent(udalost);
+		assertSame(horni, udalost.getUchopenec());
+	}
+
+	private static Wpt skutecnyWpt(final String jmeno) {
+		final Wpt wpt = new Wpt();
+		wpt.setName(jmeno);
+		wpt.setNazev(jmeno);
+		wpt.setWgs(new Wgs(50.0755, 14.4378));
+		new cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint().addWpt(wpt);
+		return wpt;
+	}
+
 	private static Object pole(final JKesoidySlide slide, final String jmeno) throws Exception {
 		final java.lang.reflect.Field f = JKesoidySlide.class.getDeclaredField(jmeno);
 		f.setAccessible(true);

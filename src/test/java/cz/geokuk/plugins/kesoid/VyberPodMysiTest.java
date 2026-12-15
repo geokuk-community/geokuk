@@ -25,7 +25,7 @@ public class VyberPodMysiTest {
 
 	private static Wpt nahore(final List<Wpt> wpts, final Wpt kde) {
 		final Indexator<Wpt> ind = Indexator.postav(BoundingRect.ALL, wpts, w -> w.getMou().xx, w -> w.getMou().yy);
-		return ind.locateNearestTopmost(kde.getMou().xx, kde.getMou().yy, JKesoidySlide.PORADI_KRESLENI).orElse(null);
+		return ind.locateNearestTopmost(kde.getMou().xx, kde.getMou().yy, Wpt.PORADI_KRESLENI).orElse(null);
 	}
 
 	@Test

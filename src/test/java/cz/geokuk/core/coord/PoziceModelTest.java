@@ -69,6 +69,27 @@ public class PoziceModelTest {
 		assertSame(b, model.getPoziceq().getPoziceMouable());
 	}
 
+	/** Po změně cest se pozice znovu uchopí; zhasnutý kešoid z Najdi nikdo neuchopí, a přesto musí zůstat pozicí. */
+	@Test
+	public void refreshNechaObjektKteryNikdoNeuchopi() {
+		final Uchopenec o = objekt(1000, 2000);
+		model.setPoziceNaObjekt(o);
+		model.refreshPozice();
+		assertSame(o, model.getPoziceq().getPoziceMouable());
+		assertEquals("žádná nová pozice", 1, udalosti.stream().filter(PoziceChangedEvent.class::isInstance).count());
+	}
+
+	/** Objekt, který se mezitím posunul, pozicí nezůstane: pozice zůstane na původních souřadnicích. */
+	@Test
+	public void refreshPoPosunuObjektuJdePresSouradnice() {
+		final Mou[] kde = { new Mou(1000, 2000) };
+		final Uchopenec o = () -> kde[0];
+		model.setPoziceNaObjekt(o);
+		kde[0] = new Mou(1500, 2500);
+		model.refreshPozice();
+		assertEquals(new Mou(1000, 2000), model.getPoziceq().getPoziceMouable());
+	}
+
 	@Test
 	public void nullPoziciZrusi() {
 		model.setPoziceNaObjekt(objekt(1, 2));

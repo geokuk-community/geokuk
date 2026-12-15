@@ -263,7 +263,10 @@
   mapě vidět nahoře, ne ten pod ním; bod cesty po načtení zůstane na
   kešoidu, který je nahoře.
 - Najdi a Centruj waypoint vyberou nalezený kešoid i tehdy, když je ve
-  stejném bodě jiný; klik na kešoid přepne kartu i ve stejném bodě.
+  stejném bodě jiný; klik na kešoid přepne kartu i ve stejném bodě a vybere
+  kešoid, který je nahoře.
+- Najdi > Centruj otevře kartu i u zhasnutého kešoidu a karta zůstane
+  otevřená i po změně cest.
 - Nasypání výletu nebo cesty do GeoGetu nespadne na kešoidu bez odkazu.
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
   geodetický bod.

@@ -164,7 +164,7 @@ public class ProdejniMistaVBaguTest {
 			final int yy = znamka.getMou().yy;
 			final Indexator<Wpt> bod = ind.bound(new BoundingRect(xx, yy, xx + 1, yy + 1));
 			assertThat(bod.stream().map(w -> w.getKesoid().getIdentifier()).collect(Collectors.toList())).containsExactly("TZP35", "TZ301").inOrder();
-			assertThat(ind.bound(new BoundingRect(xx - 10, yy - 10, xx + 10, yy + 10)).locateNearestTopmost(xx, yy, JKesoidySlide.PORADI_KRESLENI).get())
+			assertThat(ind.bound(new BoundingRect(xx - 10, yy - 10, xx + 10, yy + 10)).locateNearestTopmost(xx, yy, Wpt.PORADI_KRESLENI).get())
 					.isSameAs(znamka);
 		}
 	}
