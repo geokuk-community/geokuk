@@ -56,6 +56,10 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 			throw new IllegalStateException("Načítač nedoplnil záznamu zdroj: " + zaznam);
 		}
 		sberacKlicu.obsah(zaznam);
+		if (zaznam.bezPolohy()) {
+			dispatcher.dispatch(zaznam);
+			return;
+		}
 		if (!BodZdroje.platneSouradnice(bod.wgs())) {
 			log.debug("Souradnice jsou mimo povoleny rozsah: {} - {}", bod.wgs(), zaznam);
 			return;
@@ -63,7 +67,9 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		if (bod.jmeno() == null) {
 			throw new IllegalStateException("Načítač nedoplnil jméno záznamu s platnými souřadnicemi: " + zaznam);
 		}
-		sberacKlicu.pridej(KliceZdroje.klicJmena(bod.jmeno()));
+		if (zaznam.klicJmena()) {
+			sberacKlicu.pridej(KliceZdroje.klicJmena(bod.jmeno()));
+		}
 		infoOCurrentnimZdroji.pocetWaypointuCelkem++;
 		if (duplicity.pust(bod)) {
 			infoOCurrentnimZdroji.pocetWaypointuBranych++;

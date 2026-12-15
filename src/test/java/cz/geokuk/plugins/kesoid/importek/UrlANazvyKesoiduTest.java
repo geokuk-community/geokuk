@@ -172,6 +172,9 @@ public class UrlANazvyKesoiduTest {
 				case OpensakKes k -> k.url();
 				case OpensakWpt w -> null;
 				case Fotka f -> null;
+				case ZnamkaZFeedu z -> z.odkazDetail();
+				case SouborSbirkyZnamek s -> null;
+				case ZnamkaZeSbirky z -> null;
 				});
 				builder.pridej(zaznam);
 			}

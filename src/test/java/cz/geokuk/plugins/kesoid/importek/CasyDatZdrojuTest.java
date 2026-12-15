@@ -189,6 +189,8 @@ public class CasyDatZdrojuTest {
 			return typ.getEnumConstants()[varianta];
 		} else if (typ == Map.class) {
 			return Map.of("gen", "alela" + varianta);
+		} else if (typ == java.util.List.class) {
+			return java.util.List.of(new ZnamkaZFeedu.ProdejniMisto(10 + varianta, false, "místo", null, "web"));
 		} else if (typ == cz.geokuk.plugins.kesoid.sestaveni.BodZdroje.class) {
 			return new cz.geokuk.plugins.kesoid.sestaveni.BodZdroje(varianta == 1 ? "GC2" : "GC1", false, new Wgs(varianta == 2 ? 51 : 50, varianta == 3 ? 15 : 14), "název",
 					cz.geokuk.plugins.kesoid.sestaveni.Vyska.NEUVEDENA, null, null);
