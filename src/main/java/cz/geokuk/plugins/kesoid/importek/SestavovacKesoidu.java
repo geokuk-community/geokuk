@@ -116,7 +116,8 @@ class SestavovacKesoidu {
 		wptyPodleZdroje.put(zdroj, stareWpty);
 		if (!stareSouvislosti.isEmpty()) {
 			ohlaseni.addAll(stareSouvislosti);
-			souvislostiPodleZdroje.put(zdroj, stareSouvislosti);
+			// kopie: seznam patří skupině minulého načtení, do tohoto se ještě může přidávat
+			souvislostiPodleZdroje.put(zdroj, new ArrayList<>(stareSouvislosti));
 		}
 	}
 
@@ -256,7 +257,7 @@ class SestavovacKesoidu {
 
 	private void ohlas(final OhlasenaSouvislost o) {
 		ohlaseni.add(o);
-		if (o.zdroj() != null && sledovaneZdroje.test(o.zdroj().soubor())) {
+		if (sledovaneZdroje.test(o.zdroj().soubor())) {
 			souvislostiPodleZdroje.computeIfAbsent(o.zdroj().soubor(), f -> new ArrayList<>()).add(o);
 		}
 	}
@@ -399,8 +400,8 @@ class SestavovacKesoidu {
 
 		@Override
 		public KesoidBuilder<K> souvisi(final TypSouvislosti typ, final String kodDruheho, final int poradi, final Zdroj zdroj) {
-			if (typ == null || kodDruheho == null) {
-				throw new IllegalArgumentException("Souvislost kešoidu " + kesoid.getIdentifier() + " bez typu nebo kódu druhého: " + typ + ", " + kodDruheho);
+			if (typ == null || kodDruheho == null || zdroj == null) {
+				throw new IllegalArgumentException("Souvislost kešoidu " + kesoid.getIdentifier() + " bez typu, kódu druhého nebo zdroje: " + typ + ", " + kodDruheho + ", " + zdroj);
 			}
 			ohlas(new OhlasenaSouvislost(typ, kesoid, kodDruheho, poradi, zdroj));
 			return this;

@@ -1,5 +1,6 @@
 package cz.geokuk.util.lang;
 
+import java.text.CollationKey;
 import java.text.Collator;
 import java.util.Comparator;
 import java.util.Locale;
@@ -32,6 +33,16 @@ public final class NaturalOrder implements Comparator<String> {
 			c = collator.compare(padNumbers(a), padNumbers(b));
 		}
 		return c != 0 ? c : a.compareTo(b);
+	}
+
+	/**
+	 * Collation key of the text in this order, for sorting many texts: computed once per text, keys compare faster than texts. Texts with equal keys must be ordered
+	 * by {@link String#compareTo} to get the same order as {@link #compare}.
+	 */
+	public CollationKey key(final String s) {
+		synchronized (collator) {
+			return collator.getCollationKey(padNumbers(s));
+		}
 	}
 
 	/** Every run of ASCII digits left-padded with zeros to {@link #PAD} characters. */

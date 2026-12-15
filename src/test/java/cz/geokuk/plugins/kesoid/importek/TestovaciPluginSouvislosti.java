@@ -13,7 +13,7 @@ import cz.geokuk.util.procak.EProcakResult;
 
 /**
  * Procák pro testy souvislostí. Waypoint GPX se jménem {@code SV…} je obecný waypoint, který ohlásí souvislosti typu {@link #TYP} ke kódům z {@code cmt} („GC0001
- * GC0002:3“, za dvojtečkou pořadí). Waypoint {@code SD…} kešoid nedává, ohlašuje ze svého zdroje souvislosti kešoidu {@code SV…} z jiného zdroje: první slovo
+ * GC0002:3“, za dvojtečkou pořadí); identifikátor je {@code desc}, jinak jméno. Waypoint {@code SD…} kešoid nedává, ohlašuje ze svého zdroje souvislosti kešoidu {@code SV…} z jiného zdroje: první slovo
  * {@code cmt} je jméno toho kešoidu, další jsou kódy druhých konců. Oba druhy záznamů při prvním {@code process} svážou zdroje klíčem {@link #VAZBA} a jménem
  * kešoidu {@code SV…}, jak žádá smlouva {@link KesoidBuilder#souvisi}; {@code SD…} se ke kešoidu, který ještě nevznikl, dostane v dalším kole.
  */
@@ -25,16 +25,13 @@ final class TestovaciPluginSouvislosti implements ZaznamProcak {
 	private final KesoidyBuilder builder;
 	/** Ohlásit souvislosti waypointů {@code SV…} až v {@code allDone}. */
 	private final boolean pozde;
-	/** Svazovat zdroje záznamu {@code SD…} a kešoidu, ke kterému ohlašuje (bez toho test ukáže, proč je vazba třeba). */
-	private final boolean svazovat;
 	private final Map<String, KesoidBuilder<SimpleWaypoint>> kesoidy = new HashMap<>();
 	private final List<Runnable> odlozene = new ArrayList<>();
 	private boolean dalsiKolo;
 
-	TestovaciPluginSouvislosti(final KesoidyBuilder builder, final boolean pozde, final boolean svazovat) {
+	TestovaciPluginSouvislosti(final KesoidyBuilder builder, final boolean pozde) {
 		this.builder = builder;
 		this.pozde = pozde;
-		this.svazovat = svazovat;
 	}
 
 	@Override
@@ -53,11 +50,9 @@ final class TestovaciPluginSouvislosti implements ZaznamProcak {
 
 	private EProcakResult kesoid(final GpxWpt g) {
 		final Zdroj zdroj = g.bod().zdroj();
-		if (svazovat) {
-			builder.vazba(zdroj, VAZBA + g.name);
-		}
+		builder.vazba(zdroj, VAZBA + g.name);
 		final SimpleWaypoint sw = new SimpleWaypoint();
-		sw.setIdentifier(g.name);
+		sw.setIdentifier(g.desc != null ? g.desc : g.name);
 		final KesoidBuilder<SimpleWaypoint> kb = builder.kesoid(sw, SimpleWaypointPlugin.SIMPLEWAYPOINT, g.bod()).sym("Waypoint");
 		kb.hotovo();
 		kesoidy.put(g.name, kb);
@@ -76,7 +71,7 @@ final class TestovaciPluginSouvislosti implements ZaznamProcak {
 			return EProcakResult.DONE;
 		}
 		final Zdroj zdroj = g.bod().zdroj();
-		if (!dalsiKolo && svazovat) {
+		if (!dalsiKolo) {
 			builder.vazba(zdroj, VAZBA + slova.get(0));
 		}
 		final KesoidBuilder<SimpleWaypoint> kb = kesoidy.get(slova.get(0));

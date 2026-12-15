@@ -14,22 +14,20 @@ import cz.geokuk.util.procak.ProcakDispatcher;
 final class KesoidPluginManagerSTestovacimPluginem extends KesoidPluginManager {
 
 	private final boolean pozde;
-	private final boolean svazovat;
 
 	KesoidPluginManagerSTestovacimPluginem() {
-		this(false, true);
+		this(false);
 	}
 
-	KesoidPluginManagerSTestovacimPluginem(final boolean pozde, final boolean svazovat) {
+	KesoidPluginManagerSTestovacimPluginem(final boolean pozde) {
 		this.pozde = pozde;
-		this.svazovat = svazovat;
 	}
 
 	@Override
 	public ProcakDispatcher<Zaznam> createProcakDispatcher(final GpxToWptContext ctx, final Function<KesoidPlugin, KesoidyBuilder> pohledy) {
 		final KesoidPlugin obecne = getPlugins().stream().filter(SimpleWaypointPlugin.class::isInstance).findFirst().orElseThrow();
 		final List<Procak<Zaznam>> procaci = new ArrayList<>();
-		procaci.add(new TestovaciPluginSouvislosti(pohledy.apply(obecne), pozde, svazovat));
+		procaci.add(new TestovaciPluginSouvislosti(pohledy.apply(obecne), pozde));
 		for (final KesoidPlugin plugin : getPlugins()) {
 			final ZaznamProcak procak = plugin.createProcak(ctx, pohledy.apply(plugin));
 			if (procak != null) {

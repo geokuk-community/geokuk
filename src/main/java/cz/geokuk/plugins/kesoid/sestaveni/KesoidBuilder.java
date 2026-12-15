@@ -45,6 +45,12 @@ public interface KesoidBuilder<K extends Kesoid> {
 	 * prvního bodu i záznamu, ze kterého souvislost plyne, ještě než záznam odloží do dalšího kola (vzor: geodetický bod a waymark v {@code CgpGpxWptProcak}). Jinak by se
 	 * po změně zdroje prvního bodu převzaté ohlášení vztahovalo ke starému objektu kešoidu a souvislost by zmizela.
 	 *
+	 * <p>
+	 * Známé omezení: plyne-li souvislost ze zdroje D a první bod kešoidu je ze zdroje A, souvislost se ztratí, dokud je jeden z nich zamčený jiným programem a druhý se
+	 * čte znovu. Zamčený zdroj se převezme ze zobrazeného bagu bez procáků: zamčený A dá starý objekt kešoidu, ke kterému procák při čtení D nemá builder; zamčený D dá
+	 * převzaté ohlášení ke starému objektu kešoidu, který znovu přečtený A nahradil. Po uvolnění zámku se souvislost vrátí. Stejné omezení mají přídavné waypointy
+	 * z jiného zdroje u keše ze zamčené databáze.
+	 *
 	 * @param typ
 	 *            typ souvislosti, konstanta pluginu
 	 * @param kodDruheho
@@ -52,9 +58,9 @@ public interface KesoidBuilder<K extends Kesoid> {
 	 * @param poradi
 	 *            pořadí tohoto kešoidu mezi prvními konci téhož druhého (seřazený typ, jinak 0)
 	 * @param zdroj
-	 *            zdroj záznamu, ze kterého souvislost plyne; s ním se ohlášení uloží a příště převezme. Smí být null (testy sestavení), pak se ohlášení nepřevezme.
+	 *            zdroj záznamu, ze kterého souvislost plyne; s ním se ohlášení uloží a příště převezme
 	 * @throws IllegalArgumentException
-	 *             typ nebo kód druhého je null
+	 *             typ, kód druhého nebo zdroj je null (bez zdroje by se souvislost po přenačtení tiše ztratila)
 	 */
 	KesoidBuilder<K> souvisi(TypSouvislosti typ, String kodDruheho, int poradi, Zdroj zdroj);
 

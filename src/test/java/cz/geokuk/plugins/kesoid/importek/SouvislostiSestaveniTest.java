@@ -209,7 +209,8 @@ public class SouvislostiSestaveniTest {
 		final List<String> uZnamky = kody(s.souvisejici(bezNazvu.kesoid()).get(0).kesoidy());
 		Assert.assertEquals("kešoid bez identifikátoru souvislost má, při shodě názvu null kód na konci", Arrays.asList("GCA", "GCM", "GCM2", null), uZnamky);
 		Assert.assertTrue(s.ma(bezKodu));
-		Assert.assertNull(s.nastupce(bezKodu));
+		Assert.assertSame("kešoid indexu i bez identifikátoru", bezKodu, s.nastupce(bezKodu));
+		Assert.assertNull("jiný kešoid bez identifikátoru nástupce nemá", s.nastupce(kes(null)));
 		Assert.assertSame(prvni, s.nastupce(prvni));
 
 		final List<String> vsechny = new ArrayList<>();
@@ -222,6 +223,12 @@ public class SouvislostiSestaveniTest {
 	@Test(expected = IllegalArgumentException.class)
 	public void nullKodDruhehoNejde() {
 		hotova("GCM1").souvisi(TYP, null, ZDROJ);
+	}
+
+	/** Bez zdroje by se ohlášení neuložilo a souvislost by se po přenačtení tiše ztratila. */
+	@Test(expected = IllegalArgumentException.class)
+	public void nullZdrojNejde() {
+		hotova("GCM1").souvisi(TYP, "GCZ1", null);
 	}
 
 	@Test(expected = IllegalArgumentException.class)
@@ -260,14 +267,63 @@ public class SouvislostiSestaveniTest {
 		Assert.assertEquals(Collections.singletonList("WM1"), kody(s.souvisejici(z).get(0).kesoidy()));
 	}
 
+	/** Pořadí bagu se mezi plným a částečným načtením liší, vítěz proto nezávisí na něm, ale na jménu prvního waypointu. */
 	@Test
-	public void stejnyIdentifikatorVyhrajePrvniWaypointBagu() {
+	public void stejnyIdentifikatorVyhrajeNejmensiJmenoPrvnihoWaypointu() {
 		hotova("GCM1").souvisi(TYP, "GCZ1", ZDROJ);
-		final Kes prvni = hotova("GCZ1").kesoid();
-		hotova("GCZ1");
+		builder.kesoid(kes("GCZ1"), KesPlugin.KES, bod("B2", 50)).hotovo();
+		final KesoidBuilder<Kes> mensi = builder.kesoid(kes("GCZ1"), KesPlugin.KES, bod("A1", 50));
+		mensi.hotovo();
 		final Souvislosti s = hotovo().getSouvislosti();
 		Assert.assertEquals(1, s.pocet());
-		Assert.assertSame(prvni, s.vsechny().get(0).druhy());
+		Assert.assertSame("ač je v bagu druhý", mensi.kesoid(), s.vsechny().get(0).druhy());
+	}
+
+	@Test
+	public void kesoidyBezIdentifikatoruSeRadiPodleJmenaPrvnihoWaypointuNezavisleNaPoradiOhlaseni() {
+		for (final boolean obracene : new boolean[] { false, true }) {
+			setUp();
+			final String[] jmena = obracene ? new String[] { "BB", "AA" } : new String[] { "AA", "BB" };
+			final Kes[] kesoidy = new Kes[2];
+			for (int i = 0; i < 2; i++) {
+				final KesoidBuilder<Kes> kb = builder.kesoid(kes(null), KesPlugin.KES, bod(jmena[i], 50)).nazev("Stejný název").souvisi(TYP, "GCZ1", ZDROJ);
+				kb.hotovo();
+				kesoidy[i] = kb.kesoid();
+			}
+			final Kes z = hotova("GCZ1").kesoid();
+			final Souvislosti s = hotovo().getSouvislosti();
+			final List<String> poradi = new ArrayList<>();
+			for (final Kesoid k : s.souvisejici(z).get(0).kesoidy()) {
+				poradi.add(k.getFirstWpt().getName());
+			}
+			Assert.assertEquals("obráceně " + obracene, Arrays.asList("AA", "BB"), poradi);
+			final List<String> vsechny = new ArrayList<>();
+			for (final Souvislost sv : s.vsechny()) {
+				vsechny.add(sv.prvni().getFirstWpt().getName());
+			}
+			Assert.assertEquals("obráceně " + obracene, Arrays.asList("AA", "BB"), vsechny);
+		}
+	}
+
+	@Test
+	public void serazenyTypZPohleduPrvnihoKoncePodleNazvu() {
+		// zastávka patří do dvou dobrodružství; pořadí zastávky v nich na řazení u zastávky nemá vliv
+		final Kes zastavka = hotova("GCS", "Zastávka").souvisi(SERAZENY, "GCD2", 1, ZDROJ).souvisi(SERAZENY, "GCD1", 5, ZDROJ).kesoid();
+		hotova("GCD1", "Alfa");
+		hotova("GCD2", "Beta");
+		final Souvislosti s = hotovo().getSouvislosti();
+		Assert.assertTrue(s.souvisejici(zastavka).get(0).prvniKonec());
+		Assert.assertEquals(Arrays.asList("GCD1", "GCD2"), kody(s.souvisejici(zastavka).get(0).kesoidy()));
+	}
+
+	@Test
+	public void protejsek() {
+		final Kes a = kes("GCA");
+		final Kes b = kes("GCB");
+		final Souvislost sv = new Souvislost(TYP, a, b, 0);
+		Assert.assertSame(b, sv.protejsek(a));
+		Assert.assertSame(a, sv.protejsek(b));
+		Assert.assertThrows(IllegalArgumentException.class, () -> sv.protejsek(kes("GCC")));
 	}
 
 	@Test
@@ -292,12 +348,11 @@ public class SouvislostiSestaveniTest {
 	}
 
 	@Test
-	public void ohlaseniSeUkladajiPodleZdrojeOhlaseniKromeNull() {
-		final Kes m = hotova("GCM1").souvisi(TYP, "GCZ1", ZDROJ).souvisi(TYP, "GCZ2", JINY).souvisi(TYP, "GCZ3", null).kesoid();
+	public void ohlaseniSeUkladajiPodleZdrojeOhlaseni() {
+		final Kes m = hotova("GCM1").souvisi(TYP, "GCZ1", ZDROJ).souvisi(TYP, "GCZ2", JINY).kesoid();
 		hotova("GCZ1");
 		hotova("GCZ2");
-		hotova("GCZ3");
-		Assert.assertEquals(3, hotovo().getSouvislosti().pocet());
+		Assert.assertEquals(2, hotovo().getSouvislosti().pocet());
 		final Map<File, List<OhlasenaSouvislost>> poZdrojich = sestavovac.getSouvislostiPodleZdroje();
 		Assert.assertEquals(new HashSet<>(Arrays.asList(ZDROJ.soubor(), JINY.soubor())), poZdrojich.keySet());
 		Assert.assertEquals(Collections.singletonList(new OhlasenaSouvislost(TYP, m, "GCZ2", 0, JINY)), poZdrojich.get(JINY.soubor()));
@@ -327,7 +382,8 @@ public class SouvislostiSestaveniTest {
 		Assert.assertEquals(1, s.pocet());
 		Assert.assertSame(m, s.vsechny().get(0).prvni());
 		Assert.assertSame(z, s.vsechny().get(0).druhy());
-		Assert.assertSame("znovu uložené pro další převzetí", stara, sestavovac.getSouvislostiPodleZdroje().get(ZDROJ.soubor()));
+		Assert.assertEquals("znovu uložené pro další převzetí", stara, sestavovac.getSouvislostiPodleZdroje().get(ZDROJ.soubor()));
+		Assert.assertNotSame("kopie, seznam skupiny se nemění", stara, sestavovac.getSouvislostiPodleZdroje().get(ZDROJ.soubor()));
 	}
 
 	@Test

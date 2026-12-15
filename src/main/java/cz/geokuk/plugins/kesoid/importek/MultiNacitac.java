@@ -717,7 +717,7 @@ public class MultiNacitac {
 				skupina.pocty.put(f, cteni.pocty.get(f));
 				final List<OhlasenaSouvislost> souvislosti = cteni.builder.getSouvislostiPodleZdroje().get(f);
 				if (souvislosti != null) {
-					skupina.souvislosti.put(f, souvislosti);
+					skupina.souvislosti.put(f, List.copyOf(souvislosti));
 				}
 				kliceSkupiny.add(jednotky.get(i));
 				nova.put(f, skupina);

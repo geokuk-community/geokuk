@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.text.CollationKey;
 import java.text.Collator;
 import java.util.*;
 
@@ -50,20 +51,30 @@ public final class Souvislosti {
 		this.podleKodu = podleKodu;
 	}
 
-	/** Index z vyřešených souvislostí, jen pro sestavení a testy. Opakované souvislosti už mají být sloučené. */
+	/**
+	 * Index z vyřešených souvislostí, jen pro sestavení a testy. Opakované souvislosti už mají být sloučené. Všechna řazení končí jménem prvního waypointu, které je po
+	 * rozpoznání duplicit jednoznačné, takže výsledek nezávisí na pořadí souvislostí ani bagu.
+	 */
 	public static Souvislosti z(final List<Souvislost> souvislosti) {
 		if (souvislosti.isEmpty()) {
 			return ZADNE;
 		}
-		final Comparator<String> prirozene = Comparator.nullsLast(NaturalOrder.of(CESTINA));
-		final Comparator<String> kody = Comparator.nullsLast(Comparator.naturalOrder());
-		final Comparator<Kesoid> podleNazvu = Comparator.comparing(Souvislosti::nazev, prirozene).thenComparing(Kesoid::getIdentifier, kody);
+		final NaturalOrder prirozene = NaturalOrder.of(CESTINA);
+		// Klíč řazení se spočítá jednou na kešoid.
+		final Map<Kesoid, Razeni> razeni = new IdentityHashMap<>();
+		for (final Souvislost s : souvislosti) {
+			for (final Kesoid k : new Kesoid[] { s.prvni(), s.druhy() }) {
+				razeni.computeIfAbsent(k, x -> Razeni.z(x, prirozene));
+			}
+		}
+		final Comparator<Kesoid> podleNazvu = Comparator.comparing(razeni::get, Razeni.PORADI);
+		final Comparator<Kesoid> kodem = Comparator.comparing(razeni::get, Razeni.PODLE_KODU);
 
 		final List<Souvislost> serazene = new ArrayList<>(souvislosti);
-		serazene.sort(Comparator.comparing((final Souvislost s) -> s.typ().id()).thenComparing(s -> s.prvni().getIdentifier(), kody)
-				.thenComparing(s -> s.druhy().getIdentifier(), kody).thenComparingInt(Souvislost::poradi));
+		serazene.sort(Comparator.comparing((final Souvislost s) -> s.typ().id()).thenComparing(Souvislost::prvni, kodem).thenComparing(Souvislost::druhy, kodem)
+				.thenComparingInt(Souvislost::poradi));
 
-		// kešoid → (typ, konec) → souvislosti, v pořadí výskytu; seřadí se až nakonec
+		// kešoid → (typ, konec) → souvislosti; seřadí se až nakonec
 		final Map<Kesoid, Map<Konec, List<Souvislost>>> skupiny = new IdentityHashMap<>();
 		for (final Souvislost s : serazene) {
 			skupiny.computeIfAbsent(s.prvni(), k -> new HashMap<>()).computeIfAbsent(new Konec(s.typ(), true), k -> new ArrayList<>()).add(s);
@@ -74,38 +85,48 @@ public final class Souvislosti {
 				.thenComparing(g -> !g.prvniKonec());
 		final Map<Kesoid, List<Souvisejici>> podleKesoidu = new IdentityHashMap<>();
 		final Map<String, List<Kesoid>> podleKodu = new HashMap<>();
-		// Pořadí kešoidů podle seřazených souvislostí, aby nástupce byl deterministický.
-		final Set<Kesoid> zapsane = Collections.newSetFromMap(new IdentityHashMap<>());
-		for (final Souvislost s : serazene) {
-			for (final Kesoid k : new Kesoid[] { s.prvni(), s.druhy() }) {
-				if (!zapsane.add(k)) {
-					continue;
+		for (final Map.Entry<Kesoid, Map<Konec, List<Souvislost>>> ek : skupiny.entrySet()) {
+			final Kesoid k = ek.getKey();
+			final List<Souvisejici> seznam = new ArrayList<>();
+			for (final Map.Entry<Konec, List<Souvislost>> e : ek.getValue().entrySet()) {
+				final Konec konec = e.getKey();
+				final List<Souvislost> sv = e.getValue();
+				if (konec.typ().serazena() && !konec.prvni()) {
+					sv.sort(Comparator.comparingInt(Souvislost::poradi).thenComparing(Souvislost::prvni, podleNazvu));
+				} else {
+					sv.sort(Comparator.comparing(x -> x.protejsek(k), podleNazvu));
 				}
-				final List<Souvisejici> seznam = new ArrayList<>();
-				for (final Map.Entry<Konec, List<Souvislost>> e : skupiny.get(k).entrySet()) {
-					final Konec konec = e.getKey();
-					final List<Souvislost> sv = e.getValue();
-					if (konec.typ().serazena() && !konec.prvni()) {
-						sv.sort(Comparator.comparingInt(Souvislost::poradi).thenComparing(x -> x.prvni(), podleNazvu));
-					} else {
-						sv.sort(Comparator.comparing(x -> x.protejsek(k), podleNazvu));
-					}
-					seznam.add(new Souvisejici(konec.typ(), konec.prvni(), Collections.unmodifiableList(sv)));
-				}
-				seznam.sort(poradiSkupin);
-				podleKesoidu.put(k, Collections.unmodifiableList(seznam));
-				if (k.getIdentifier() != null) {
-					podleKodu.computeIfAbsent(k.getIdentifier(), x -> new ArrayList<>(1)).add(k);
-				}
+				seznam.add(new Souvisejici(konec.typ(), konec.prvni(), Collections.unmodifiableList(sv)));
 			}
+			seznam.sort(poradiSkupin);
+			podleKesoidu.put(k, Collections.unmodifiableList(seznam));
+			if (k.getIdentifier() != null) {
+				podleKodu.computeIfAbsent(k.getIdentifier(), x -> new ArrayList<>(1)).add(k);
+			}
+		}
+		// Kandidáti na nástupce podle jména prvního waypointu, aby výběr nezávisel na pořadí.
+		for (final List<Kesoid> kandidati : podleKodu.values()) {
+			kandidati.sort(kodem);
 		}
 		return new Souvislosti(Collections.unmodifiableList(serazene), Collections.unmodifiableMap(podleKesoidu), Collections.unmodifiableMap(podleKodu));
 	}
 
 	private record Konec(TypSouvislosti typ, boolean prvni) {}
 
-	private static String nazev(final Kesoid k) {
-		return k.getFirstWpt() == null ? null : k.getNazev();
+	/** Údaje kešoidu pro řazení: klíč přirozeného řazení názvu, název, identifikátor a jméno prvního waypointu; cokoli z toho smí být null. */
+	private record Razeni(CollationKey klicNazvu, String nazev, String id, String jmeno) {
+		private static final Comparator<String> TEXT = Comparator.nullsLast(Comparator.naturalOrder());
+		/** Identifikátor, pak jméno prvního waypointu. */
+		static final Comparator<Razeni> PODLE_KODU = Comparator.comparing(Razeni::id, TEXT).thenComparing(Razeni::jmeno, TEXT);
+		/** Přirozeně podle názvu, při shodě podle identifikátoru a jména prvního waypointu. */
+		static final Comparator<Razeni> PORADI = Comparator.comparing(Razeni::klicNazvu, Comparator.nullsLast(Comparator.<CollationKey> naturalOrder()))
+				.thenComparing(Razeni::nazev, TEXT).thenComparing(PODLE_KODU);
+
+		static Razeni z(final Kesoid k, final NaturalOrder prirozene) {
+			final Wpt prvni = k.getFirstWpt();
+			final String nazev = prvni == null ? null : prvni.getNazev();
+			return new Razeni(nazev == null ? null : prirozene.key(nazev), nazev, k.getIdentifier(), prvni == null ? null : prvni.getName());
+		}
 	}
 
 	/** Skupiny souvisejících s kešoidem tohoto indexu, seřazené podle nadpisu; nikdy null. */
@@ -121,14 +142,15 @@ public final class Souvislosti {
 
 	/**
 	 * Kešoid tohoto indexu se stejným identifikátorem a třídou jako {@code k}, nebo null. {@code k} smí být objekt z jiného bagu, dřívějšího i novějšího (detail po
-	 * přenačtení drží starý objekt). Kešoid tohoto indexu vrátí sám sebe. Kešoid bez identifikátoru nástupce nemá.
+	 * přenačtení drží starý objekt). Kešoid tohoto indexu vrátí sám sebe, i bez identifikátoru; jiný kešoid bez identifikátoru nástupce nemá. Ze
+	 * shodných vyhraje ten s nejmenším jménem prvního waypointu.
 	 */
 	public Kesoid nastupce(final Kesoid k) {
+		if (k != null && podleKesoidu.containsKey(k)) {
+			return k;
+		}
 		if (k == null || k.getIdentifier() == null) {
 			return null;
-		}
-		if (podleKesoidu.containsKey(k)) {
-			return k;
 		}
 		final List<Kesoid> kandidati = podleKodu.get(k.getIdentifier());
 		if (kandidati != null) {
@@ -141,7 +163,10 @@ public final class Souvislosti {
 		return null;
 	}
 
-	/** Všechny souvislosti seřazené podle {@code typ.id}, identifikátoru prvního a identifikátoru druhého konce (null na konci) a pořadí; deterministické. */
+	/**
+	 * Všechny souvislosti seřazené podle {@code typ.id}, identifikátoru a jména prvního waypointu prvního konce, totéž u druhého konce (null na konci) a pořadí;
+	 * deterministické.
+	 */
 	public List<Souvislost> vsechny() {
 		return vsechny;
 	}

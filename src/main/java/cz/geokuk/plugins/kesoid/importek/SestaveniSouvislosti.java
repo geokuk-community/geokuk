@@ -17,11 +17,17 @@ final class SestaveniSouvislosti {
 
 	private record Klic(TypSouvislosti typ, Kesoid prvni, Kesoid druhy) {}
 
+	/** Pořadí kešoidů se stejným identifikátorem nezávislé na pořadí bagu. */
+	private static final Comparator<Kesoid> PORADI_STEJNYCH = Comparator
+			.comparing((final Kesoid k) -> k.getFirstWpt() == null ? null : k.getFirstWpt().getName(), Comparator.nullsLast(Comparator.<String> naturalOrder()))
+			.thenComparing(k -> k.getClass().getName());
+
 	private SestaveniSouvislosti() {}
 
 	/**
 	 * Ohlášení, jehož první kešoid v bagu není (nedokončený builder, waypointy bez souřadnic, přeskočený kešoid zamčeného zdroje), se zahodí bez započtení. Při více
-	 * kešoidech se stejným identifikátorem vyhraje ten, jehož waypoint je v bagu první. Opakovaná souvislost se sloučí s nejmenším pořadím.
+	 * kešoidech se stejným identifikátorem vyhraje ten s nejmenším jménem prvního waypointu (po rozpoznání duplicit jednoznačné), při shodě s menším jménem třídy;
+	 * výběr tak nezávisí na pořadí bagu, které se mezi plným a částečným načtením liší. Opakovaná souvislost se sloučí s nejmenším pořadím.
 	 */
 	static Vysledek vyres(final List<OhlasenaSouvislost> ohlaseni, final KesBag bag) {
 		final Set<String> kody = new HashSet<>();
@@ -36,7 +42,7 @@ final class SestaveniSouvislosti {
 			vBagu.replace(k, Boolean.TRUE);
 			final String id = k.getIdentifier();
 			if (id != null && kody.contains(id)) {
-				podleKodu.putIfAbsent(id, k);
+				podleKodu.merge(id, k, (stary, novy) -> PORADI_STEJNYCH.compare(novy, stary) < 0 ? novy : stary);
 			}
 		}
 		int nevyresenych = 0;

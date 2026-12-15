@@ -8,8 +8,19 @@ package cz.geokuk.plugins.kesoid;
  */
 public record Souvislost(TypSouvislosti typ, Kesoid prvni, Kesoid druhy, int poradi) {
 
-	/** Druhý konec pro první a naopak. */
+	/**
+	 * Druhý konec pro první a naopak.
+	 *
+	 * @throws IllegalArgumentException
+	 *             {@code k} není konec této souvislosti
+	 */
 	public Kesoid protejsek(final Kesoid k) {
-		return k == prvni ? druhy : prvni;
+		if (k == druhy) {
+			return prvni;
+		}
+		if (k == prvni) {
+			return druhy;
+		}
+		throw new IllegalArgumentException("Kešoid " + (k == null ? null : k.getIdentifier()) + " není konec souvislosti " + typ.id());
 	}
 }

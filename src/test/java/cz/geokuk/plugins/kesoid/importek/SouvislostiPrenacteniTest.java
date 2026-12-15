@@ -42,7 +42,6 @@ public class SouvislostiPrenacteniTest {
 	private File geoget;
 	private MultiNacitac nacitac;
 	private KesBag zobrazene;
-	private boolean svazovat = true;
 	private boolean pozde;
 	/** Kolikrát ještě otevření zamykaného souboru selže jako ve Windows, když ho drží jiný program. */
 	private int zamceno;
@@ -155,7 +154,7 @@ public class SouvislostiPrenacteniTest {
 		final File a = gpx("a.gpx", sv("SVA1", null));
 		final File e = gpx("e.gpx", sd("SDZ9", "SVA1 GC0001:4"));
 		gpxKesi("b.gpx", "GC0001");
-		gpxKesi("c.gpx", "GC0100");
+		final File c = gpxKesi("c.gpx", "GC0100");
 		nastavCasy(a, e, ohlaseniNovejsi);
 		nacti();
 		Assert.assertEquals(List.of("test.souvisi SVA1 -> GC0001 [4]"), souvislosti());
@@ -167,24 +166,36 @@ public class SouvislostiPrenacteniTest {
 		Assert.assertTrue("zdroj ohlášení se čte se zdrojem prvního bodu", nacitac.getPosledniPrectene().containsAll(List.of(a, e)));
 		Assert.assertEquals(List.of("test.souvisi SVA1 -> GC0001 [4]"), souvislosti());
 		over("změna a.gpx, ohlášení novější " + ohlaseniNovejsi);
+
+		gpxKesi("c.gpx", "GC0101");
+		nacti();
+		Assert.assertEquals("skupina a.gpx + e.gpx se převezme", Set.of(c), nacitac.getPosledniPrectene());
+		Assert.assertEquals(List.of("test.souvisi SVA1 -> GC0001 [4]"), souvislosti());
+		over("změna c.gpx, ohlášení novější " + ohlaseniNovejsi);
 	}
 
-	/** Bez vazby zdrojů by převzaté ohlášení ukazovalo na starý objekt kešoidu a souvislost by po změně zdroje prvního bodu zmizela; proto ji smlouva žádá. */
+	/**
+	 * Dva kešoidy se stejným identifikátorem ve dvou zdrojích: druhý konec se vybere podle jména prvního waypointu, ne podle pořadí bagu, které se mezi plným a
+	 * částečným načtením liší.
+	 */
 	@Test
-	public void bezVazbyBySeSouvislostPoZmeneZdrojePrvnihoBoduZtratila() throws Exception {
-		svazovat = false;
-		nacitac = new MultiNacitac(model(() -> zobrazene), casy);
-		final File a = gpx("a.gpx", sv("SVA1", null));
-		final File e = gpx("e.gpx", sd("SDZ9", "SVA1 GC0001"));
-		gpxKesi("b.gpx", "GC0001");
-		nastavCasy(a, e, false);
+	public void stejnyIdentifikatorVeDvouZdrojich() throws Exception {
+		gpx("a.gpx", svId("SVB2", "X1", 50.2));
+		gpx("b.gpx", svId("SVA1", "X1", 50.2));
+		gpx("c.gpx", sv("SVC3", "X1"));
 		nacti();
-		Assert.assertEquals(List.of(SV_GC0001), souvislosti());
-		gpx("a.gpx", sv("SVA1", null, 50.2));
-		zmenCas(a, e, false);
+		Assert.assertEquals(List.of("test.souvisi SVC3 -> X1 [0]"), souvislosti());
+		Assert.assertEquals("SVA1", zobrazene.getSouvislosti().vsechny().get(0).druhy().getFirstWpt().getName());
+		over("start");
+		// změna obsahu udělá zdroj nejnovějším, jeho kešoid je v bagu první
+		gpx("a.gpx", svId("SVB2", "X1", 50.21));
 		nacti();
-		Assert.assertFalse(nacitac.getPosledniPrectene().contains(e));
-		Assert.assertEquals(List.of(), souvislosti());
+		Assert.assertEquals("SVA1", zobrazene.getSouvislosti().vsechny().get(0).druhy().getFirstWpt().getName());
+		over("změna a.gpx");
+		gpx("b.gpx", svId("SVA1", "X1", 50.22));
+		nacti();
+		Assert.assertEquals("SVA1", zobrazene.getSouvislosti().vsechny().get(0).druhy().getFirstWpt().getName());
+		over("změna b.gpx");
 	}
 
 	@Test
@@ -250,8 +261,9 @@ public class SouvislostiPrenacteniTest {
 				wpty.add(w.getName() + "|" + w.getNazev() + "|" + w.getWgs() + "|" + w.getSym());
 			}
 			Collections.sort(wpty);
+			// kešoidy se stejným identifikátorem seřazené, pořadí v bagu nehraje roli
 			vysledek.merge(k.getClass().getSimpleName() + ":" + k.getIdentifier(), "hlavní=" + k.getMainWpt().getName() + " autor=" + k.getAuthor() + " " + wpty,
-					(x, y) -> x + " || " + y);
+					(x, y) -> x.compareTo(y) < 0 ? x + " || " + y : y + " || " + x);
 		}
 		vysledek.put("~waypointů v bagu", String.valueOf(bag.getWpts().size()));
 		vysledek.put("~souvislosti", String.join("; ", OtiskNacteni.souvislosti(bag)));
@@ -293,6 +305,11 @@ public class SouvislostiPrenacteniTest {
 
 	private static String sv(final String jmeno, final String cile, final double lat) {
 		return "<wpt lat=\"" + lat + "\" lon=\"14.4\"><name>" + jmeno + "</name>" + (cile == null ? "" : "<cmt>" + cile + "</cmt>") + "<sym>Waypoint</sym></wpt>\n";
+	}
+
+	/** Kešoid {@code SV…} s identifikátorem jiným než jméno, bez ohlášení. */
+	private static String svId(final String jmeno, final String id, final double lat) {
+		return "<wpt lat=\"" + lat + "\" lon=\"14.4\"><name>" + jmeno + "</name><desc>" + id + "</desc><sym>Waypoint</sym></wpt>\n";
 	}
 
 	private static String sd(final String jmeno, final String cmt) {
@@ -403,7 +420,7 @@ public class SouvislostiPrenacteniTest {
 			public synchronized void setCasyDatZdroju(final Set<String> zaznamy) {}
 		};
 		model.inject(progress);
-		model.inject(new KesoidPluginManagerSTestovacimPluginem(pozde, svazovat));
+		model.inject(new KesoidPluginManagerSTestovacimPluginem(pozde));
 		return model;
 	}
 }
