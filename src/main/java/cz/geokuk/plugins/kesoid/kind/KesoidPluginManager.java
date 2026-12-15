@@ -14,6 +14,7 @@ import cz.geokuk.plugins.kesoid.kind.kes.KesPlugin;
 import cz.geokuk.plugins.kesoid.kind.munzee.MunzeePlugin;
 import cz.geokuk.plugins.kesoid.kind.photo.PhotoPlugin;
 import cz.geokuk.plugins.kesoid.kind.waymark.WaymarkPlugin;
+import cz.geokuk.plugins.kesoid.kind.znamka.ZnamkaPlugin;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypointGpxWptProcak;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypointPlugin;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
@@ -40,7 +41,7 @@ public class KesoidPluginManager {
 
 	public KesoidPluginManager() {
 		log.debug("Found kesoid plugins:");
-		plugins = Stream.of(new KesPlugin(), new CgpPlugin(), new WaymarkPlugin(), new MunzeePlugin(), new PhotoPlugin(), new SimpleWaypointPlugin())
+		plugins = Stream.of(new KesPlugin(), new CgpPlugin(), new WaymarkPlugin(), new MunzeePlugin(), new PhotoPlugin(), new ZnamkaPlugin(), new SimpleWaypointPlugin())
 				.sorted( (p1, p2) -> p1.getOrder() - p2.getOrder())
 				.peek(plugin -> log.debug("   {}", plugin.getClass().getName()))
 				.collect(Collectors.toList());
