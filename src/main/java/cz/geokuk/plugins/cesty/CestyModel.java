@@ -7,6 +7,7 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
 import java.io.File;
 import java.io.IOException;
+import java.net.URL;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
@@ -82,11 +83,12 @@ public class CestyModel extends Model0 {
 		@Override
 		protected Void doInBackground() throws Exception {
 			final Clipboard scl = getSystemClipboard();
-			for (final Kesoid kes : kese) {
+			// Kešoid bez odkazu (např. prodejní místo známek) GeoGet nepřevezme, přeskočí se.
+			for (final URL url : Kesoid.zobrazitelneAdresy(kese)) {
 				if (isCancelled()) {
 					break;
 				}
-				scl.setContents(new StringSelection(kes.getUrlShow().toExternalForm()), null);
+				scl.setContents(new StringSelection(url.toExternalForm()), null);
 				Thread.sleep(100);
 			}
 			return null;
