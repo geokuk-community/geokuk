@@ -137,7 +137,7 @@ Sloupec **V kódu** odkazuje na hlavní třídy a pole. Cesty balíků jsou rela
 | **Soord / Roord / Moord** | Coord slidu (vrstvy mapového okna) / renderovaného výstupu / výřezu. | `soord`, `roord`, `moord` |
 | **Natočení** | Úhel otočení mapy proti severu. V Mercatoru je vždy 0. Volba renderu „Srovnat do severu“ je proto bez účinku, pravděpodobně pozůstatek map v S-JTSK. | `natoceni`, `isSrovnatDoSeveru` |
 | **Výřez** | Právě zobrazená část mapy. Ukládá se, aby se po startu obnovila. | `VyrezModel` |
-| **Pozice** | Uživatelem označený bod, zobrazený jako **záměrný kříž**. Může být prázdná. Přilepí se na uchopence (waypoint má prioritu 40–50, bod cesty 20–22) a pamatuje si původní Mou. | `PoziceModel`, `Poziceq` |
+| **Pozice** | Uživatelem označený bod, zobrazený jako **záměrný kříž**. Může být prázdná. Přilepí se na uchopence (waypoint má prioritu 40–50, bod cesty 20–22) a pamatuje si původní Mou. Vybraný kešoid (klik, Najdi, Centruj, Přejít ze schránky, plánovač challenge) se nastavuje přímo jako objekt (`setPoziceNaObjekt`); souřadnice přes `setPozice` vybírají objekt v bodě znovu, takže ve stejném bodě by vybraly jiný. Po změně cest se pozice uchopí znovu (`refreshPozice`), objekt, který se nehnul a nikdo jiný ho neuchopí, zůstává. | `PoziceModel`, `Poziceq` |
 | **Záměrný kříž** | Grafické znázornění pozice: na hlavní mapě kříž se dvěma kroužky, v detailu v rohu pevný kříž uprostřed. | `JPozicovnikSlide`, `JZamernyKriz`, `OdstranKrizAction` |
 | **Referenční bod** | Odvozená hodnota: **pozice, a pokud není, střed výřezu**. Od něj se počítá vzdálenost v hledání, geocodingu a renderu. | `HlidacReferencnihoBodu`, `ReferencniBodSeZmenilEvent` |
 | **Domov** | Trvale uložené domácí souřadnice („Jsem doma…“, Ctrl+D „Přesunout domů“). Od nich se počítá vzdálenost a azimut v detailu keše a může být středem challenge. | `RefbodyModel.hc`, `TadyJsemDomaAction`, `BezDomuAction` |
@@ -204,7 +204,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Hlavní × první waypoint** | **První waypoint** jsou úvodní (listingové) souřadnice keše. **Hlavní waypoint** je u keše final, pokud má neprázdné souřadnice, jinak první waypoint. Ostatní waypointy jsou **vedlejší**. | `getMainWpt`, `getFirstWpt`, `Kes.setMainWpt` |
 | **Ručně přidaný waypoint** | Vedlejší waypoint přidaný uživatelem v GeoGetu (podle flagu GeoGet rozšíření). V tooltipu označen „+“. | `Wpt.rucnePridany` |
 | **Nutný k luštění** | Vlastnost waypointu: hlavní, otázka nebo stage multiny. Stojí na ní volba filtru „Jen do terénu“. | `Wpt.nutnyKLusteni()` |
-| **Pořadí kreslení** | Pořadí vrstev waypointů: ostatní, vedlejší waypoint keše, první, final (final nahoře). | `Wpt.EZOrder` |
+| **Pořadí kreslení** | Pořadí vrstev waypointů: ostatní, vedlejší waypoint keše, první, final (final nahoře). Ve stejné vrstvě a bodě se dřív přidaný waypoint kreslí nahoře. Myš i připnutí bodu cesty po načtení vybírá waypoint, který je při kreslení ikon nahoře (`Indexator.locateNearestTopmost`, `Wpt.PORADI_KRESLENI`); tečky se kreslí jinak. | `Wpt.EZOrder` |
 | **Weikoid** | Společný předek kešoidu a waypointu (waypoint + kešoid). | `Weikoid0` |
 | **Keš** | Geocachingová keš: typ, velikost, obtížnost, terén, hodnocení, známka, favority, BestOf. | `Kes` |
 | **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). Alela „byl jsem zde“ (`byl`) je jen v genotypu turistické známky, `EKesVztah` ji nemá. | `EKesVztah`, `GEN_vztah` |

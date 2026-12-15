@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -18,6 +19,12 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	public static enum EZOrder {
 		OTHER, KESWPT, FIRST, FINAL,
 	}
+
+	/**
+	 * Pořadí kreslení ikon waypointů: vrstvy podle {@link EZOrder}, uvnitř vrstvy v pořadí proudu indexu (viz {@code JKesoidySlide.kresli}). S
+	 * {@code Indexator.locateNearestTopmost} vybírá waypoint, který je na mapě vidět nahoře.
+	 */
+	public static final Comparator<Wpt> PORADI_KRESLENI = Comparator.comparing(Wpt::getZorder);
 
 	public static final String TRADITIONAL_CACHE = "Traditional Cache";
 
