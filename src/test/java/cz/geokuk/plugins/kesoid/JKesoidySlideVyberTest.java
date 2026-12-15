@@ -46,7 +46,13 @@ public class JKesoidySlideVyberTest {
 	}
 
 	private JKesoidySlide slide(final KesBag bag) {
-		final JKesoidySlide slide = new JKesoidySlide(false);
+		// Sklivce se tu nepočítají (bez sady ikon a modelů výletu a cest), vlákno Paintovani je jen spolkne.
+		final JKesoidySlide slide = new JKesoidySlide(false) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			void computeSklivec(final Wpt wpt) {}
+		};
 		slide.inject(poziceModel);
 		slide.setSoord(new Coord(12, MISTO, new Dimension(800, 600), 0));
 		slide.onEvent(new KeskyVyfiltrovanyEvent(bag, bag));
