@@ -190,7 +190,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	private final JLabel jakoTooltip = new JLabel();
 
-	private IkonBag ikonBag;
+	/** Čte ho i vlákno Paintovani. */
+	private volatile IkonBag ikonBag;
 
 	private Set<Alela> fenotypoveZakazaneAlely;
 
@@ -664,7 +665,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	}
 
 	void computeSklivec(final Wpt wpt) {
-		final Sklivec sklivec = ikonBag.getSada().getSklivec(computeGenotyp(wpt));
+		final IkonBag bag = ikonBag;
+		if (bag == null) {
+			return; // sada ikon ještě není načtená, sklivce se spočítají po jejím načtení
+		}
+		final Sklivec sklivec = bag.getSada().getSklivec(computeGenotyp(wpt));
 		wpt.setSklivec(sklivec);
 	}
 
