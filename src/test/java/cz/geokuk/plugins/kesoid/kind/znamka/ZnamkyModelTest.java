@@ -6,6 +6,9 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -15,9 +18,15 @@ import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.core.onoffline.OnofflineModelChangeEvent;
+import cz.geokuk.core.program.FPref;
+import cz.geokuk.framework.MyPreferences;
+import cz.geokuk.plugins.kesoid.KesoidFilterModel;
+import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.genetika.QualAlelaNames;
+import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.util.net.ConditionalGet;
 
-/** Model stahuje jen v online režimu a jen se sbírkou. */
+/** Model stahuje jen v online režimu a jen se sbírkou; prodejní místa ve filtru zhasne jednou. */
 public class ZnamkyModelTest {
 
 	@Rule
@@ -34,6 +43,33 @@ public class ZnamkyModelTest {
 			return new ConditionalGet.NotModified();
 		});
 		model = new ZnamkyModel(sprava, Clock.fixed(Instant.parse("2026-12-15T10:00:00Z"), ZoneOffset.UTC));
+		// Uzel je trvalý (target/test-data), příznak z minulého běhu by test zkreslil.
+		uzel().remove(FPref.KESOID_FILTER_PRODEJNI_MISTA_ZHASNUTA_value);
+		uzel().remove(FPref.KESOID_FILTER_ALELY_value);
+	}
+
+	private static MyPreferences uzel() {
+		return MyPreferences.current().node("test-znamky-zhasnuti");
+	}
+
+	/** Model filtru nad testovacím uzlem; bez bagu filtrování nespouští. */
+	private static final class FiltrModel extends KesoidModel {
+		FiltrModel(final String... nechtene) {
+			inject(new KesoidFilterModel());
+			setJmenaNechtenychAlel(new QualAlelaNames(nechtene));
+		}
+
+		@Override
+		public void fire(final cz.geokuk.framework.Event0<?> udalost) {}
+
+		@Override
+		protected MyPreferences currPrefe() {
+			return MyPreferences.current().node("test-znamky-zhasnuti-model");
+		}
+
+		Iterable<String> nechtene() {
+			return getFilter().getJmenaNechtenychAlel().getQualNames();
+		}
 	}
 
 	private void naEdt(final Runnable r) throws Exception {
@@ -78,5 +114,52 @@ public class ZnamkyModelTest {
 			model.onEvent(new OnofflineModelChangeEvent(true));
 		});
 		assertThat(stazeno.await(10, TimeUnit.SECONDS)).isTrue();
+	}
+
+	@Test
+	public void mistaSeZhasnouJednou() {
+		final List<String> zhasnute = new ArrayList<>();
+		assertThat(ZnamkyModel.zhasniMistaPoprve(uzel(), zhasnute::add)).isTrue();
+		assertThat(zhasnute).containsExactly("tzp:druh");
+		assertThat(ZnamkyModel.zhasniMistaPoprve(uzel(), zhasnute::add)).isFalse();
+		assertThat(zhasnute).containsExactly("tzp:druh");
+	}
+
+	@Test
+	public void ulozenyFiltrBezMistSeDoplni() {
+		final FiltrModel filtr = new FiltrModel("fnd:vztah", "dsbl:stav");
+		ZnamkyModel.zhasniMistaPoprve(uzel(), a -> filtr.filtrujDleAlely(a, false));
+		assertThat(filtr.nechtene()).containsExactly("fnd:vztah", "dsbl:stav", "tzp:druh");
+	}
+
+	@Test
+	public void vychoziFiltrSMistyJenZapisePriznak() {
+		final FiltrModel filtr = new FiltrModel("fnd:vztah", "dsbl:stav", "arch:stav", "tzp:druh");
+		assertThat(ZnamkyModel.zhasniMistaPoprve(uzel(), a -> filtr.filtrujDleAlely(a, false))).isTrue();
+		assertThat(filtr.nechtene()).containsExactly("fnd:vztah", "dsbl:stav", "arch:stav", "tzp:druh");
+		assertThat(uzel().getBoolean(FPref.KESOID_FILTER_PRODEJNI_MISTA_ZHASNUTA_value, false)).isTrue();
+		assertThat(ZnamkyModel.zhasniMistaPoprve(uzel(), a -> filtr.filtrujDleAlely(a, false))).isFalse();
+	}
+
+	@Test
+	public void uzivatelZapnulMistaZustanou() {
+		final FiltrModel filtr = new FiltrModel("fnd:vztah");
+		ZnamkyModel.zhasniMistaPoprve(uzel(), a -> filtr.filtrujDleAlely(a, false));
+		filtr.filtrujDleAlely("tzp:druh", true);
+		ZnamkyModel.zhasniMistaPoprve(uzel(), a -> filtr.filtrujDleAlely(a, false));
+		assertThat(filtr.nechtene()).containsExactly("fnd:vztah");
+	}
+
+	@Test
+	public void hlaseniBezFeeduNezhasina() throws Exception {
+		final FiltrModel filtr = new FiltrModel("fnd:vztah");
+		model.inject(filtr);
+		naEdt(() -> model.hlaseni(new ZnamkaProcak.Vysledek(true, false, 0, 0)));
+		assertThat(filtr.nechtene()).containsExactly("fnd:vztah");
+	}
+
+	@Test
+	public void qualJmenoAlelyMista() {
+		assertThat(ZnamkaPlugin.QUAL_ALELA_MISTA).isEqualTo(new Genom().ALELA_tzp.qualName());
 	}
 }

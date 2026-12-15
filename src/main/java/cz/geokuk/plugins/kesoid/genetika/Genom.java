@@ -49,6 +49,7 @@ public class Genom {
 	public final Alela ALELA_gb = GEN_druhKesoidu.alela("gb").displayName("Český geodetický bod");
 	public final Alela ALELA_wp = GEN_druhKesoidu.alela("wp").displayName("Obecný waypoint");
 	public final Alela ALELA_tz = GEN_druhKesoidu.alela("tz").displayName("Turistická známka");
+	public final Alela ALELA_tzp = GEN_druhKesoidu.alela("tzp").displayName("Prodejní místo známek");
 
 	public final Gen GEN_vztah = genu("vztah", "Vztah", "Nehledané", true);
 	//public final Alela ALELA_hnf = GEN_vztah.alela("hnf").displayName("Nehledané");

@@ -46,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 public class KesoidModel extends Model0 implements OvladaniZdroju {
 
 	// FIXME tady nemohou být takovéto konstant, mohou se změnit
-	private static final QualAlelaNames VYCHOZI_NECHTENE_ALELY = new QualAlelaNames("fnd:vztah", "dsbl:stav", "arch:stav");
+	private static final QualAlelaNames VYCHOZI_NECHTENE_ALELY = new QualAlelaNames("fnd:vztah", "dsbl:stav", "arch:stav", "tzp:druh");
 
 	// Datamodelu
 	private KesoidFilterModel filter;

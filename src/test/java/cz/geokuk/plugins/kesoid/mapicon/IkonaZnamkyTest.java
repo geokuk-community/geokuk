@@ -5,12 +5,14 @@ import java.net.URLDecoder;
 
 import org.junit.*;
 
+import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
+import cz.geokuk.plugins.kesoid.kind.znamka.ProdejniMisto;
 import cz.geokuk.plugins.kesoid.kind.znamka.Znamka;
 
-/** Turistická známka má v sadě Standard vlastní ikonu: nemám (p4), mám a byl jsem zde (p7, přebijí obecné ikony vztahu). */
+/** Turistická známka a prodejní místo mají v sadě Standard vlastní ikonu: nemám (p4), mám a byl jsem zde (p7, přebijí obecné ikony vztahu). */
 public class IkonaZnamkyTest {
 
 	private static IkonBag bag;
@@ -43,6 +45,28 @@ public class IkonaZnamkyTest {
 		final Genotyp vychozi = genom.UNIVERZALNI_DRUH.genotypVychozi();
 		Assert.assertEquals("_druh-tz_p4.png", soubor(vychozi.with(genom.ALELA_tz)));
 		Assert.assertEquals("_h_vztah-byl_p6.png", soubor(vychozi.with(genom.ALELA_byl)));
+		Assert.assertEquals("_druh-tzp_p4.png", soubor(vychozi.with(genom.ALELA_tzp)));
+	}
+
+	@Test
+	public void mistoNemam() throws Exception {
+		Assert.assertEquals("_druh-tzp_p4.png", ikona(misto(EKesVztah.NORMAL)));
+	}
+
+	/** Místo, kde mám všechno: p7 přebije obecnou ikonu nalezeného (p6). */
+	@Test
+	public void mistoMamVse() throws Exception {
+		Assert.assertEquals("_h_druh-tzp_vztah-fnd_p7.png", ikona(misto(EKesVztah.FOUND)));
+	}
+
+	private static Wpt misto(final EKesVztah vztah) {
+		final ProdejniMisto m = new ProdejniMisto();
+		m.setVztahx(vztah);
+		final Wpt wpt = new Wpt();
+		wpt.setSym("Prodejní místo");
+		m.addWpt(wpt);
+		wpt.computeGenotypIfNotExistsForAllRing(bag.getGenom());
+		return wpt;
 	}
 
 	private static Wpt znamka(final int pocetPodob, final boolean byl) {
