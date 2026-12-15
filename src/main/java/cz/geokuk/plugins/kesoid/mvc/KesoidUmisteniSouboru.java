@@ -27,6 +27,9 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	public static final Filex IMAGE_3RDPARTY_DIR = new Filex(new File(IKONY_DIR, "ostatni"), false, true);
 	public static final Filex IMAGE_MY_DIR = new Filex(new File(IKONY_DIR, "moje"), false, true);
 
+	/** Stažený feed turistických známek; složka vzniká až s prvním stažením, kdo známky nesbírá, ji nemá. */
+	public static final File ZNAMKY_DIR = new File(FConst.DATA_DIR, "znamky");
+
 	public static final File VYLETY_DIR = new File(FConst.DATA_DIR, "vylety");
 	public static final Filex ANO_GGT = new Filex(new File(VYLETY_DIR, "lovim.ggt"), false, true);
 	public static final Filex NE_GGT = new Filex(new File(VYLETY_DIR, "tedne.ggt"), false, true);

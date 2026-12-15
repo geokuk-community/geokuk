@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tourist_stamp_feed schema_version="1" data_version="7" generated_at="2026-12-14T16:30:04Z">
+  <content_hash algorithm="sha256">0000</content_hash>
+  <tourist_stamp_count>4</tourist_stamp_count>
+  <neznamy_element>přeskočit</neznamy_element>
+  <tourist_stamps>
+    <tourist_stamp id="101">
+      <code>1000001</code>
+      <number>1</number>
+      <name>Vrch Ukázkový</name>
+      <description>Vymyšlená známka na vymyšleném vrchu.</description>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <location>
+        <latitude>50.1</latitude>
+        <longitude>17.2</longitude>
+      </location>
+      <links>
+        <detail>https://example.test/items/101</detail>
+        <website>https://example.test/vrch</website>
+      </links>
+      <primary_image id="5">
+        <url>https://example.test/obrazek.png</url>
+      </primary_image>
+      <budouci_element><vnoreny>ignorovat</vnoreny></budouci_element>
+      <salespoints count="3">
+        <salespoint id="11" system="false" sort="1">
+          <name>Chata na vrchu</name>
+          <location>
+            <latitude>50.11</latitude>
+            <longitude>17.21</longitude>
+          </location>
+          <website>https://example.test/chata</website>
+        </salespoint>
+        <salespoint id="12" system="false">
+          <name>Obchod bez souřadnic</name>
+        </salespoint>
+        <salespoint id="13" system="true">
+          <name>Prodej dočasně pozastaven</name>
+        </salespoint>
+      </salespoints>
+    </tourist_stamp>
+    <tourist_stamp id="102">
+      <number>2</number>
+      <name>Hrad Smyšlený</name>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <location>
+        <latitude>49.5</latitude>
+        <longitude>16.5</longitude>
+      </location>
+      <salespoints count="0"/>
+    </tourist_stamp>
+    <tourist_stamp id="201">
+      <number>1</number>
+      <name>Chata Vymyslená</name>
+      <country id="2">
+        <code>SK</code>
+        <name>Slovak Republic</name>
+      </country>
+      <location>
+        <latitude>49.2</latitude>
+        <longitude>20.1</longitude>
+      </location>
+      <salespoints count="0"/>
+    </tourist_stamp>
+    <tourist_stamp id="202">
+      <number>2</number>
+      <name>Bez souřadnic</name>
+      <country id="2">
+        <code>SK</code>
+        <name>Slovak Republic</name>
+      </country>
+      <salespoints count="0"/>
+    </tourist_stamp>
+  </tourist_stamps>
+</tourist_stamp_feed>

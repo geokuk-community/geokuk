@@ -251,6 +251,9 @@
   dřív.
 - Soubory `.geokuk` (první vlastní formát GeoKuku) se už nenačítají a exportní
   skript GeoGetu, který je zapisoval, odpadl. Keše načtěte z GPX nebo z databáze.
+- Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT) ve
+  složce s kešemi zobrazí na mapě všechny známky s vyznačením koupených
+  a navštívených (#1029).
 
 ### Opravy
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako

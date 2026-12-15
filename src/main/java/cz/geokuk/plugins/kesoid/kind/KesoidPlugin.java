@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind;
 
+import java.util.List;
 import java.util.Set;
 
 import cz.geokuk.plugins.kesoid.Kepodr;
@@ -43,4 +44,12 @@ public interface KesoidPlugin {
 	 * @return
 	 */
 	public int getOrder();
+
+	/**
+	 * Modely a služby pluginu, které program zaregistruje vedle pluginu (injekce, události). Vrací pokaždé tytéž instance. Testy bez programu je nevolají, plugin
+	 * pak běží bez nich.
+	 */
+	default List<Object> singletony() {
+		return List.of();
+	}
 }

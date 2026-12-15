@@ -106,4 +106,29 @@ public class DirScannerTest {
 		Assert.assertNotNull("stejná velikost, jiný čas", ds.coMamNacist());
 		Assert.assertNull(ds.coMamNacist());
 	}
+
+	/** Soubor, který predikát kořene odmítne, ve výsledku není a jeho změna nic nespustí. */
+	@Test
+	public void predikatOdmitnutySouborIgnoruje() throws Exception {
+		final File sbirka = tmp.newFile("sbirka.txt");
+		Files.write(sbirka.toPath(), "Číslo".getBytes(StandardCharsets.UTF_8));
+		final File cizi = tmp.newFile("cizi.txt");
+		Files.write(cizi.toPath(), "nic".getBytes(StandardCharsets.UTF_8));
+		final Root.Def def = new Root.Def(10, java.util.regex.Pattern.compile(".*\\.txt"), null, true, f -> f.getName().startsWith("sbirka"));
+		final DirScanner ds = new DirScanner();
+		ds.seRootDirs(true, new Root(tmp.getRoot(), def));
+		final List<KeFile> prvni = ds.coMamNacist();
+		Assert.assertEquals(1, prvni.size());
+		Assert.assertEquals(sbirka, prvni.get(0).getFile());
+		Files.write(cizi.toPath(), "jiný obsah".getBytes(StandardCharsets.UTF_8));
+		Assert.assertTrue(cizi.setLastModified(cizi.lastModified() + 10_000));
+		Assert.assertNull("změna odmítnutého souboru", ds.coMamNacist());
+	}
+
+	/** Predikát nepatří do rovnosti definic, podle které se pozná typ zdroje. */
+	@Test
+	public void predikatNemeniRovnostDefinic() {
+		final java.util.regex.Pattern vzor = java.util.regex.Pattern.compile(".*");
+		Assert.assertEquals(new Root.Def(1, vzor, null, true), new Root.Def(1, vzor, null, true, f -> false));
+	}
 }

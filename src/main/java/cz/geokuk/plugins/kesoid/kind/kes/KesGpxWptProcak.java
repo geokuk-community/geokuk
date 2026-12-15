@@ -49,6 +49,9 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		case OpensakKes k -> EProcakResult.NEVER;
 		case OpensakWpt w -> pridejWaypoint(w.kodKese(), w.bod(), w.typ() == null ? DEFAULT_SYM : w.typ(), true);
 		case Fotka f -> EProcakResult.NEVER;
+		case ZnamkaZFeedu z -> EProcakResult.NEVER;
+		case SouborSbirkyZnamek s -> EProcakResult.NEVER;
+		case ZnamkaZeSbirky z -> EProcakResult.NEVER;
 		};
 	}
 

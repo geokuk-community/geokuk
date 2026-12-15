@@ -15,10 +15,16 @@ public class JCitelnyPopisek extends JLabel {
 
 	static final double MIN_KONTRAST = 4.5;
 
-	private final Color odstin;
+	private Color odstin;
 
 	public JCitelnyPopisek(final Color odstin) {
 		this.odstin = odstin;
+	}
+
+	/** Změní odstín; null znamená běžnou barvu textu podle vzhledu. */
+	public void setOdstin(final Color odstin) {
+		this.odstin = odstin;
+		repaint();
 	}
 
 	@Override

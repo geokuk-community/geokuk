@@ -27,6 +27,10 @@ public class SimpleWaypointGpxWptProcak implements ZaznamProcak {
 		case OpensakKes k -> obecny(k.bod(), k.url(), symTypu(k.typ()), Map.of());
 		case OpensakWpt w -> obecny(w.bod(), null, w.typ() == null ? DEFAULT_SYM : w.typ(), Map.of());
 		case Fotka f -> zFotky(f);
+		// Známky bez pluginu známek nemají být tisíce obecných waypointů, sbírka nemá polohu.
+		case ZnamkaZFeedu z -> EProcakResult.DONE;
+		case SouborSbirkyZnamek s -> EProcakResult.DONE;
+		case ZnamkaZeSbirky z -> EProcakResult.DONE;
 		};
 	}
 

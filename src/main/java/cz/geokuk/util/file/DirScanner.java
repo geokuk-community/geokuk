@@ -109,7 +109,7 @@ public class DirScanner {
 				public FileVisitResult visitFile(final Path path, final BasicFileAttributes aAttrs) throws IOException {
 
 					final Path jmeno = path.getFileName();
-					if (jmeno != null && matches(jmeno.toString(), root.def)) {
+					if (jmeno != null && matches(jmeno.toString(), root.def) && (root.def.prijmout == null || root.def.prijmout.test(path.toFile()))) {
 						list.add(new KeFile(new FileAndTime(path.toFile(), aAttrs.lastModifiedTime().toMillis(), aAttrs.size()), root));
 					}
 					return FileVisitResult.CONTINUE;

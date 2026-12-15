@@ -15,6 +15,7 @@ import cz.geokuk.plugins.kesoid.kind.munzee.MunzeePlugin;
 import cz.geokuk.plugins.kesoid.kind.photo.PhotoPlugin;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypointPlugin;
 import cz.geokuk.plugins.kesoid.kind.waymark.WaymarkPlugin;
+import cz.geokuk.plugins.kesoid.kind.znamka.ZnamkaPlugin;
 import lombok.Data;
 
 /**
@@ -33,6 +34,7 @@ public class PopiskyPatterns implements Copyable<PopiskyPatterns> {
 	private  String simplewaypointPattern = "{nazev} ({wpt})";
 	private  String munzeePattern = "{nazev} ({wpt})";
 	private  String photoPattern = "{wpt}";
+	private  String znamkaPattern = "{nazev}";
 
 	public Map<Kepodr, String> asMap() {
 		final Map<Kepodr, String> map = new HashMap<>();
@@ -43,6 +45,7 @@ public class PopiskyPatterns implements Copyable<PopiskyPatterns> {
 		map.put(SimpleWaypointPlugin.SIMPLEWAYPOINT, simplewaypointPattern);
 		map.put(MunzeePlugin.MUNZEE, munzeePattern);
 		map.put(PhotoPlugin.PHOTO, photoPattern);
+		map.put(ZnamkaPlugin.ZNAMKA, znamkaPattern);
 		return map;
 	}
 
@@ -76,6 +79,9 @@ public class PopiskyPatterns implements Copyable<PopiskyPatterns> {
 		}
 		if (kepodr == PhotoPlugin.PHOTO) {
 			photoPattern = text;
+		}
+		if (kepodr == ZnamkaPlugin.ZNAMKA) {
+			znamkaPattern = text;
 		}
 	}
 

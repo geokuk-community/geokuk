@@ -132,7 +132,45 @@ final class KliceZdroje {
 			case OpensakKes k -> obsah(k);
 			case OpensakWpt w -> obsah(w);
 			case Fotka f -> obsah(f);
+			case ZnamkaZFeedu z -> obsah(z);
+			case SouborSbirkyZnamek s -> obsah = hash(bod(obsah, s.bod()), s.pocetRadku());
+			case ZnamkaZeSbirky z -> obsah(z);
 			}
+		}
+
+		private void obsah(final ZnamkaZFeedu z) {
+			long h = bod(obsah, z.bod());
+			h = hash(h, z.bod().nazev());
+			h = hash(h, z.id());
+			h = hash(h, z.kodZeme());
+			h = hash(h, z.nazevZeme());
+			h = hash(h, z.cislo());
+			h = hash(h, z.popis());
+			h = hash(h, z.odkazDetail());
+			h = hash(h, z.odkazWeb());
+			h = hash(h, z.odkazWikipedie());
+			h = hash(h, z.odkazFacebook());
+			h = hash(h, z.obrazek());
+			h = hash(h, z.prodejniMista().size());
+			for (final ZnamkaZFeedu.ProdejniMisto m : z.prodejniMista()) {
+				h = hash(h, m.id());
+				h = hash(h, m.systemove() ? 1 : 0);
+				h = hash(h, m.nazev());
+				h = hash(h, m.wgs() == null ? 0 : Double.doubleToLongBits(m.wgs().lat));
+				h = hash(h, m.wgs() == null ? 0 : Double.doubleToLongBits(m.wgs().lon));
+				h = hash(h, m.web());
+			}
+			obsah = h;
+		}
+
+		private void obsah(final ZnamkaZeSbirky z) {
+			long h = bod(obsah, z.bod());
+			h = hash(h, z.zeme());
+			h = hash(h, z.typ());
+			h = hash(h, z.cislo());
+			h = hash(h, z.nazev());
+			h = hash(h, z.pocetPodob());
+			obsah = hash(h, z.bylJsemZde() ? 1 : 0);
 		}
 
 		private void obsah(final OpensakKes k) {

@@ -33,7 +33,11 @@ public class MultiNacitac {
 
 
 	// TODO: Doporučuji přejmenovat na GEOKUK_ROOTDIR_DEF resp. GEOGET_ROOTDIR_DEF. Už dávno nejde jen o jméno souboru/složky. [2016-04-09, Bohusz]
-	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|jpg|raw|tif)"), null, true);
+	/** Soubory csv a txt jen jako export sbírky turistických známek: jiné (třeba výlety v datové složce) nesmí být zdroji ani spouštět načítání. */
+	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|jpg|raw|tif|csv|txt)"), null, true,
+			f -> !RozpoznaniSbirkyZnamek.maPriponu(f.getName()) || RozpoznaniSbirkyZnamek.jeSbirka(f));
+	/** Stažený feed turistických známek. */
+	static final Root.Def ZNAMKY_ROOTDIR_DEF = new Root.Def(1, Pattern.compile(Pattern.quote(NacitacFeeduZnamek.JMENO_SOUBORU)), null, true);
 	static final Root.Def FILE_NAME_REGEX_GEOGET_DIR = new Root.Def(1, Pattern.compile("(?i).*\\.db3"), Pattern.compile("(?i).*\\.[0-9]{8}\\.db3"));
 	static final Root.Def GSAK_ROOTDIR_DEF = new Root.Def(2, Pattern.compile("sqlite.db3"), null);
 	static final Root.Def OPENSAK_ROOTDIR_DEF = new Root.Def(1, Pattern.compile("(?i).*\\.db"), null);
@@ -129,6 +133,8 @@ public class MultiNacitac {
 		nacitace.add(new GeogetLoader());
 		nacitace.add(new GsakDbLoader(kesoidModel::getGsakParametryNacitani));
 		nacitace.add(new OpensakDbLoader());
+		nacitace.add(new NacitacFeeduZnamek());
+		nacitace.add(new NacitacSbirkyZnamek());
 	}
 
 	public RegistrStavuZdroju getRegistr() {
@@ -867,6 +873,15 @@ public class MultiNacitac {
 	}
 
 	public void setRootDirs(final boolean prenacti, final File kesDir, final File geogetDir, final File gsakDir, final File opensakDir, final Set<File> vynechane) {
+		setRootDirs(prenacti, kesDir, geogetDir, gsakDir, opensakDir, null, vynechane);
+	}
+
+	/**
+	 * @param znamkyDir
+	 *            složka staženého feedu turistických známek, null bez známek
+	 */
+	public void setRootDirs(final boolean prenacti, final File kesDir, final File geogetDir, final File gsakDir, final File opensakDir, final File znamkyDir,
+			final Set<File> vynechane) {
 		this.geogetDir = geogetDir;
 		this.gsakDir = gsakDir;
 		this.opensakDir = opensakDir;
@@ -882,6 +897,9 @@ public class MultiNacitac {
 		}
 		if (opensakDir != null) {
 			roots.add(new Root(opensakDir, OPENSAK_ROOTDIR_DEF));
+		}
+		if (znamkyDir != null) {
+			roots.add(new Root(znamkyDir, ZNAMKY_ROOTDIR_DEF));
 		}
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
 	}
