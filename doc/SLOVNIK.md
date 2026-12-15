@@ -235,7 +235,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Feed známek** | Veřejný XML seznam všech známek se souřadnicemi a prodejními místy (`tourist-stamps.xml`). Stahuje se do `data/znamky` jen uživateli se sbírkou, nejvýš jednou denně; bez sbírky se smaže po 30 dnech. Stav stahování je v `tourist-stamps.stav`. | `NacitacFeeduZnamek`, `ZnamkyModel`, `SpravaFeeduZnamek` |
 | **Sbírka známek (export sbírky)** | Soubor CSV nebo TXT stažený uživatelem z turisticke-znamky.cz do složky kešoidů. Pozná se podle záhlaví (sloupce „Číslo“ a „Mám ve sbírce“). Nalezený soubor zapne turistické známky. | `NacitacSbirkyZnamek`, `RozpoznaniSbirkyZnamek` |
 | **Podoba známky** | Varianta téže známky (jiný obrázek, strana). Export sbírky ve sloupci „Mám ve sbírce“ uvádí počet podob, které uživatel má. | `Znamka.pocetPodob` |
-| **Prodejní místo** | Místo, kde se známka prodává. Systémové místo („Prodej dočasně pozastaven“) není místem, jen upozorněním. V 1. verzi jen text na kartě. | `ZnamkaZFeedu.ProdejniMisto` |
+| **Prodejní místo** | Místo, kde se známka prodává. Systémové místo („Prodej dočasně pozastaven“) není místem, jen upozorněním. V 1. verzi jen text na kartě. | `ZnamkaZFeedu.MistoZFeedu` |
 | **Bag** | Množina všech načtených kešoidů s prostorovým indexem. | `KesBag` |
 | **Kód kešoidu** | Označení kešoidu (GC…, OC…, WM…) vytažené z textu nebo odkazu (coord.info, geocaching.com, Opencaching, Waymarking). Používá ho okno Najdi keš, dálkové ovládání a volba „Přejít na kešoid ze schránky“. | `KodKesoidu`, `HledejKesAction`, `PrejdiNaKesoidZeSchrankyAction`, `SledovaniSchranky` |
 | **Zobrazování kešoidů** | Vypínač F5 (Kešoidy > Zobrazovat kešoidy): skryje a ukáže kešoidy včetně kruhů a popisků. | `KesoidyOnoffAction`, `KesoidOnoffEvent` |

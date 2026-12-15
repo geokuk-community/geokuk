@@ -56,7 +56,7 @@ public class NacitacFeeduZnamekTest {
 		assertThat(vrch.bezPolohy()).isFalse();
 
 		assertThat(vrch.prodejniMista()).hasSize(3);
-		final ZnamkaZFeedu.ProdejniMisto chata = vrch.prodejniMista().get(0);
+		final ZnamkaZFeedu.MistoZFeedu chata = vrch.prodejniMista().get(0);
 		assertThat(chata.id()).isEqualTo(11);
 		assertThat(chata.nazev()).isEqualTo("Chata na vrchu");
 		assertThat(chata.wgs().lat).isEqualTo(50.11);

@@ -144,10 +144,10 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 		repaint();
 	}
 
-	private void naplnMista(final List<ZnamkaZFeedu.ProdejniMisto> mista) {
+	private void naplnMista(final List<ZnamkaZFeedu.MistoZFeedu> mista) {
 		jMista.removeAll();
-		final List<ZnamkaZFeedu.ProdejniMisto> bezne = new ArrayList<>();
-		for (final ZnamkaZFeedu.ProdejniMisto m : mista) {
+		final List<ZnamkaZFeedu.MistoZFeedu> bezne = new ArrayList<>();
+		for (final ZnamkaZFeedu.MistoZFeedu m : mista) {
 			if (m.systemove()) {
 				// Systémové místo („Prodej dočasně pozastaven“) je upozornění, patří nahoru.
 				final JCitelnyPopisek l = new JCitelnyPopisek(UPOZORNENI);
@@ -171,7 +171,7 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 		jMista.setVisible(!mista.isEmpty());
 	}
 
-	private static JComponent misto(final ZnamkaZFeedu.ProdejniMisto m) {
+	private static JComponent misto(final ZnamkaZFeedu.MistoZFeedu m) {
 		final JLabel nazev = new JZkratitelnyPopisek();
 		normalne(nazev);
 		nazev.setText(m.nazev());
