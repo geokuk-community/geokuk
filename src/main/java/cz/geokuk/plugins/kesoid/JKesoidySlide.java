@@ -186,6 +186,9 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	private Kesoid kesoidPodMysi;
 
+	/** Poslední bod myši nad mapou bez tažení; po změně výřezu se podle něj výběr pod myší vyhodnotí znovu. Null, když myš mapu opustila nebo táhne. */
+	private Point posledniBodMysi;
+
 	private Wpt wptPodMysi;
 
 	private final JLabel jakoTooltip = new JLabel();
@@ -206,6 +209,12 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	private final boolean vykreslovatOkamtiteAleDlouho;
 
 	private VyletModel vyletModel;
+
+	private VyrezModel vyrezModel;
+	/** Souvislosti plného bagu a viditelnost podle filtru, obojí z téhož {@link KeskyVyfiltrovanyEvent}. */
+	private Souvislosti souvislosti = Souvislosti.ZADNE;
+	private final ViditelnostFiltrem viditelnost = new ViditelnostFiltrem();
+	private final SouvisejiciPodMysi souvisejiciPodMysi = new SouvisejiciPodMysi();
 
 	public JKesoidySlide(final boolean vykreslovatOkamtiteAleDlouho) {
 		this.vykreslovatOkamtiteAleDlouho = vykreslovatOkamtiteAleDlouho;
@@ -305,6 +314,10 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		this.vyletModel = vyletModel;
 	}
 
+	public void inject(final VyrezModel vyrezModel) {
+		this.vyrezModel = vyrezModel;
+	}
+
 	@Override
 	public EJakOtacetPriRendrovani jakOtacetProRendrovani() {
 		return EJakOtacetPriRendrovani.COORD;
@@ -343,11 +356,17 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	 */
 	@Override
 	public void mouseMoved(final MouseEvent e, final MouseGestureContext ctx) {
+		posledniBodMysi = new Point(e.getX(), e.getY());
+		vyberPodMysi(posledniBodMysi);
+	}
+
+	/** Vybere waypoint pod bodem myši: zvýraznění, popisek a kroužky souvisejících. */
+	private void vyberPodMysi(final Point bod) {
 		if (getSoord().getMoumer() < ZOOM_POPISKU) {
 			zrusPodMysi();
 			return;
 		}
-		final Wpt wpt = najdiWptVBlizkosti(new Point(e.getX(), e.getY()));
+		final Wpt wpt = najdiWptVBlizkosti(bod);
 		wptPodMysi = wpt;
 		final Kesoid kes = wpt == null ? null : wpt.getKesoid();
 
@@ -357,6 +376,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			// repaint();
 			repaintKes(staraKes);
 			repaintKes(kesoidPodMysi);
+			prekresli(souvisejiciPodMysi.nastav(kesoidPodMysi, souvislosti, viditelnost, getSoord(), meritkoIkon));
 		}
 
 		if (wptPodMysi != null) {
@@ -381,14 +401,24 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	@Override
 	public void mouseDragged(final MouseEvent e, final MouseGestureContext ctx) {
+		// Při tažení se mapa posouvá pod kurzorem, výběr počká na další pohyb myši.
+		posledniBodMysi = null;
 		zrusPodMysi();
 		super.mouseDragged(e, ctx);
 	}
 
 	@Override
 	public void mouseWheelMoved(final MouseWheelEvent e, final MouseGestureContext ctx) {
+		// Zoom kolečkem: po změně výřezu se vybere kešoid pod kurzorem (onVyrezChanged).
+		posledniBodMysi = new Point(e.getX(), e.getY());
 		zrusPodMysi();
 		super.mouseWheelMoved(e, ctx);
+	}
+
+	@Override
+	public void mouseExited(final MouseEvent e, final MouseGestureContext ctx) {
+		posledniBodMysi = null;
+		super.mouseExited(e, ctx);
 	}
 
 	/** Zvýraznění a popisek by při posunu mapy zůstaly viset na starém místě. */
@@ -401,6 +431,14 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		kesoidPodMysi = null;
 		wptPodMysi = null;
 		repaintKes(stara);
+		prekresli(souvisejiciPodMysi.nastav(null, souvislosti, viditelnost, getSoord(), meritkoIkon));
+	}
+
+	/** Překreslí oblast kroužků souvisejících; null nic. */
+	private void prekresli(final Rectangle oblast) {
+		if (oblast != null) {
+			repaint(oblast);
+		}
 	}
 
 	public void onEvent(final ZobrazeniKesiEvent event) {
@@ -409,8 +447,38 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	}
 
 	public void onEvent(final ZvetseniIkonEvent event) {
+		// Kroužky souvisejících mají poloměr podle starého měřítka.
+		zrusPodMysi();
 		meritkoIkon = event.getNasobek();
 		repaint();
+	}
+
+	/**
+	 * Po změně výřezu by zvýraznění, popisek a kroužky souvisejících zůstaly na starém místě a nad stropem kroužků by chyběly ty, které se do výřezu dostaly. Výběr
+	 * se proto zruší a vyhodnotí znovu v posledním bodě myši (i s kroužky), aby klik a pravé tlačítko zabraly i na kešoid pod stojícím kurzorem. Obdélník starých
+	 * kroužků se při tom počítá už novým zobrazením; nevadí to, změna výřezu překresluje celou vrstvu.
+	 */
+	@Override
+	protected void onVyrezChanged() {
+		zrusPodMysi();
+		if (posledniBodMysi != null && isVisible()) {
+			vyberPodMysi(posledniBodMysi);
+		}
+	}
+
+	/** Poloměr kroužků souvisejících v pixelech (testy). */
+	int polomerKrouzkuSouvisejicich() {
+		return souvisejiciPodMysi.polomer();
+	}
+
+	/** Kroužky souvisejících jen na obrazovce, do exportu (obrázek, KMZ, tisk) ne. */
+	boolean kresliKrouzkySouvisejicich() {
+		return !vykreslovatOkamtiteAleDlouho;
+	}
+
+	/** Kešoid, jehož související jsou zakroužkované (testy). */
+	Kesoid getSouvisejiciPodMysi() {
+		return souvisejiciPodMysi.getPodMysi();
 	}
 
 	/** Kam až od bodu sahá největší ikona sady při aktuálním zvětšení. */
@@ -450,7 +518,9 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	public void onEvent(final KeskyVyfiltrovanyEvent aEvent) {
 		indexator = aEvent.getFiltrovane().getIndexator();
-		// Waypoint pod myší mohl z nového indexu zmizet; znovu se najde při dalším pohybu myši.
+		viditelnost.nastav(indexator);
+		souvislosti = aEvent.getVsechny() == null ? Souvislosti.ZADNE : aEvent.getVsechny().getSouvislosti();
+		// Waypoint pod myší mohl z nového indexu zmizet a kroužky souvisejících by ukazovaly staré souvislosti; obojí se znovu najde při dalším pohybu myši.
 		zrusPodMysi();
 		repaint();
 	}
@@ -539,6 +609,9 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			}
 			// Při tečkách už jen zvýrazněná keš pod myší.
 			kresli(gg, mapa, prekrocenLimit || husteTecky);
+			if (kresliKrouzkySouvisejicich()) {
+				souvisejiciPodMysi.kresli(gg, getSoord());
+			}
 			if (MERIT && !vykreslovatOkamtiteAleDlouho) {
 				log.info("Kreslení kešoidů: {}, waypointů {}, {} ms", prekrocenLimitTecek || prekrocenLimit ? "nad limitem" : husteTecky ? "tečky" : "ikony", pocet,
 						(System.nanoTime() - zacatek) / 1_000_000);
@@ -729,6 +802,10 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		if (kesoid.getIdentifier() != null) {
 			p.add(factory.init(new KesoidCodeToClipboard(kesoid)));
 		}
+		final JMenu prejdiNa = MenuSouvisejicich.vytvor(kesoid, souvislosti, ikonBag, viditelnost, this::prejdiNa);
+		if (prejdiNa != null) {
+			p.add(prejdiNa);
+		}
 		p.addSeparator();
 		p.add(factory.init(new PridatDoCestyAction(mysNadWpt)));
 		p.add(factory.init(new OdebratZCestyAction(mysNadWpt)));
@@ -740,6 +817,15 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		for (final Wpt wpt : kesoid.getWpts()) {
 			p.add(factory.init(new CenterWaypointAction(wpt)));
 		}
+	}
+
+	/** Vystředí mapu na související kešoid, detail ho ukáže; skrytý filtrem na mapě ikonu nemá. */
+	private void prejdiNa(final Kesoid k) {
+		if (poziceModel == null || vyrezModel == null || k.getMainWpt() == null) {
+			return;
+		}
+		poziceModel.setPoziceNaObjekt(k.getMainWpt());
+		vyrezModel.vystredovatNaPozici();
 	}
 
 	private Wpt najdiWptVBlizkosti(final Point p) {

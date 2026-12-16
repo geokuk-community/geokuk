@@ -14,7 +14,9 @@ import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu;
 import cz.geokuk.util.lang.FString;
 
 /**
- * Karta turistické známky: stav sbírky, země, popis, odkazy a prodejní místa. Číslo, název a odkaz na oficiální stránky ukazuje společná část karty.
+ * Karta turistické známky: stav sbírky, země, popis, odkazy a prodejní místa, která nejsou na mapě (systémová upozornění jako „Prodej dočasně pozastaven“ a místa
+ * bez souřadnic nebo bez id). Místa na mapě jsou kešoidy a ukazuje je oddíl Souvisí detailu keše. Číslo, název a odkaz na oficiální stránky ukazuje společná část
+ * karty.
  * <p>
  * Karta kontejner nerozšiřuje (viz {@link JKartaZnamek0}), delší texty zkrátí (popis zalomí) a celé je ukáže v tooltipu.
  */
@@ -29,8 +31,9 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 	private final JLabel jZeme = new JZkratitelnyPopisek();
 	private final JLabel jPopis = new JLabel();
 	private final Box jOdkazy = Box.createHorizontalBox();
-	private final JLabel jMistaNadpis = new JLabel("Prodejní místa:");
+	private final JLabel jMistaNadpis = new JLabel("Prodejní místa mimo mapu:");
 	private final Box jMista = Box.createVerticalBox();
+	private final Box jUpozorneni = Box.createVerticalBox();
 
 	public JZnamkaDetail() {
 		jStav.setFont(jStav.getFont().deriveFont(Font.BOLD));
@@ -43,8 +46,8 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		radekStavu.add(Box.createHorizontalStrut(8));
 		radekStavu.add(jZeme);
 
-		for (final JComponent c : new JComponent[] { radekStavu, jPopis, jOdkazy, jMistaNadpis, jMista }) {
-			if (c == jPopis || c == jOdkazy || c == jMistaNadpis) {
+		for (final JComponent c : new JComponent[] { radekStavu, jPopis, jOdkazy, jUpozorneni, jMistaNadpis, jMista }) {
+			if (c == jPopis || c == jOdkazy || c == jUpozorneni || c == jMistaNadpis) {
 				final Component mezera = Box.createVerticalStrut(MEZERA);
 				((JComponent) mezera).setAlignmentX(Component.LEFT_ALIGNMENT);
 				add(mezera);
@@ -86,14 +89,16 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		odkaz("Facebook", z.getOdkazFacebook());
 		jOdkazy.setVisible(jOdkazy.getComponentCount() > 0);
 
-		naplnMista(z.getProdejniMista());
+		naplnMista(z);
 		revalidate();
 		repaint();
 	}
 
-	private void naplnMista(final List<ZnamkaZFeedu.MistoZFeedu> mista) {
+	private void naplnMista(final Znamka z) {
+		final List<ZnamkaZFeedu.MistoZFeedu> mista = z.getProdejniMista();
 		jMista.removeAll();
-		final List<ZnamkaZFeedu.MistoZFeedu> bezne = new ArrayList<>();
+		jUpozorneni.removeAll();
+		final List<ZnamkaZFeedu.MistoZFeedu> mimoMapu = new ArrayList<>();
 		for (final ZnamkaZFeedu.MistoZFeedu m : mista) {
 			if (m.systemove()) {
 				// Systémové místo („Prodej dočasně pozastaven“) je upozornění, patří nahoru.
@@ -101,21 +106,28 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 				normalne(l);
 				l.setText(m.nazev());
 				l.setToolTipText(m.nazev());
-				jMista.add(odsazenyRadek(l));
-			} else {
-				bezne.add(m);
+				l.setAlignmentX(Component.LEFT_ALIGNMENT);
+				jUpozorneni.add(l);
+			} else if (!jeNaMape(z, m)) {
+				mimoMapu.add(m);
 			}
 		}
-		for (int i = 0; i < Math.min(MAX_MIST, bezne.size()); i++) {
-			jMista.add(misto(bezne.get(i)));
+		for (int i = 0; i < Math.min(MAX_MIST, mimoMapu.size()); i++) {
+			jMista.add(misto(mimoMapu.get(i)));
 		}
-		if (bezne.size() > MAX_MIST) {
-			final JLabel dalsi = new JLabel("… a další " + (bezne.size() - MAX_MIST));
+		if (mimoMapu.size() > MAX_MIST) {
+			final JLabel dalsi = new JLabel("… a další " + (mimoMapu.size() - MAX_MIST));
 			normalne(dalsi);
 			jMista.add(odsazenyRadek(dalsi));
 		}
-		jMistaNadpis.setVisible(!mista.isEmpty());
-		jMista.setVisible(!mista.isEmpty());
+		jUpozorneni.setVisible(jUpozorneni.getComponentCount() > 0);
+		jMistaNadpis.setVisible(!mimoMapu.isEmpty());
+		jMista.setVisible(!mimoMapu.isEmpty());
+	}
+
+	/** Místo je na mapě jako kešoid (a v oddílu Souvisí), když místo s jeho id vzniklo jako kešoid; souřadnice mohlo dostat z jiného výskytu. */
+	static boolean jeNaMape(final Znamka z, final ZnamkaZFeedu.MistoZFeedu m) {
+		return !m.systemove() && m.id() > 0 && z.jeMistoNaMape(m.id());
 	}
 
 	private static JComponent misto(final ZnamkaZFeedu.MistoZFeedu m) {

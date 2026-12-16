@@ -2,6 +2,7 @@ package cz.geokuk.plugins.kesoid.kind.znamka;
 
 import java.util.*;
 
+import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu;
 import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
@@ -9,7 +10,7 @@ import cz.geokuk.plugins.kesoid.sestaveni.Zdroj;
 
 /**
  * Sloučí výskyty prodejních míst ve feedu podle id: místo → známky, které prodává. Vynechá systémová místa, místa bez id a místa bez platných souřadnic.
- * Seskupení zůstane i po #934, ze sebraných míst pak vzniknou souvislosti.
+ * Ze sebraných míst vzniknou kešoidy míst a jejich souvislosti se známkami ({@link ZnamkaPlugin#PRODEJ}).
  */
 final class ProdejniMistaZnamek {
 
@@ -36,7 +37,7 @@ final class ProdejniMistaZnamek {
 				continue;
 			}
 			final Sber s = podleId.computeIfAbsent(m.id(), id -> new Sber());
-			if (s.wgs == null && BodZdroje.platneSouradnice(m.wgs())) {
+			if (s.wgs == null && maSouradnice(m.wgs())) {
 				s.nazev = m.nazev() == null ? "" : m.nazev();
 				s.wgs = m.wgs();
 				s.web = m.web();
@@ -46,6 +47,18 @@ final class ProdejniMistaZnamek {
 				s.znamky.add(znamka);
 			}
 		}
+	}
+
+	/**
+	 * Zda výskyt místa má souřadnice pro mapu: platné a ne prázdné. Feed dává 0/0 místo chybějících souřadnic a {@code KesBag} by waypoint, jehož Mou je 0/0,
+	 * zahodil ({@code Wpt.hasEmptyCoords}); místo by pak mělo souvislosti, ale na mapě by nebylo. Proto stejný test na Mou.
+	 */
+	static boolean maSouradnice(final Wgs wgs) {
+		if (!BodZdroje.platneSouradnice(wgs)) {
+			return false;
+		}
+		final Mou mou = wgs.toMou();
+		return !(mou.xx == 0 && mou.yy == 0);
 	}
 
 	/** Místa s platnými souřadnicemi v pořadí prvního výskytu ve feedu. */

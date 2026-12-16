@@ -125,16 +125,22 @@ public class ProdejniMistaVBaguTest {
 		final KesBag bag = nacti(FEED, SBIRKA);
 		final Map<String, Znamka> z = znamky(bag);
 		for (final ProdejniMisto misto : mista(bag)) {
-			for (final Znamka znamka : misto.getZnamky()) {
+			for (final Kesoid znamka : prodavane(bag, misto)) {
 				assertThat(znamka).isSameAs(z.get(znamka.getIdentifier()));
 			}
 		}
 		// Údaje místa 36 jsou z výskytu se souřadnicemi (u známky 304), známky obě.
 		final ProdejniMisto obchod = mistaPodleJmena(bag).get("TZP36");
-		assertThat(jmena(obchod.getZnamky())).containsExactly("TZ303", "TZ304").inOrder();
+		assertThat(jmena(prodavane(bag, obchod))).containsExactly("TZ303", "TZ304").inOrder();
 		assertThat(obchod.getWeb()).isEqualTo("https://example.test/mlyn");
 		// Známka 304 má místo 31 ve feedu dvakrát, v místě je jednou.
-		assertThat(jmena(mistaPodleJmena(bag).get("TZP31").getZnamky())).containsExactly("TZ301", "TZ304").inOrder();
+		assertThat(jmena(prodavane(bag, mistaPodleJmena(bag).get("TZP31")))).containsExactly("TZ301", "TZ304").inOrder();
+	}
+
+	/** Známky, které místo prodává, ze souvislostí bagu. */
+	private static List<Kesoid> prodavane(final KesBag bag, final ProdejniMisto misto) {
+		return bag.getSouvislosti().souvisejici(misto).stream().filter(g -> g.typ() == ZnamkaPlugin.PRODEJ && g.prvniKonec()).flatMap(g -> g.kesoidy().stream())
+				.collect(Collectors.toList());
 	}
 
 	@Test

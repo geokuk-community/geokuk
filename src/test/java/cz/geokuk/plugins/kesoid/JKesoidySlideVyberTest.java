@@ -1,11 +1,19 @@
 package cz.geokuk.plugins.kesoid;
 
 import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.util.List;
+
+import javax.swing.JMenu;
+import javax.swing.JPopupMenu;
 
 import org.junit.Test;
 
@@ -14,9 +22,12 @@ import cz.geokuk.core.coord.PoziceModel;
 import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.Event0;
+import cz.geokuk.framework.Factory;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint;
+import cz.geokuk.plugins.kesoid.kind.znamka.ZnamkaPlugin;
 import cz.geokuk.plugins.kesoid.mvc.KeskyVyfiltrovanyEvent;
+import cz.geokuk.plugins.kesoid.mvc.ZvetseniIkonEvent;
 
 /** Myš vybírá ve stejném bodě waypoint, který je nahoře (dřív přidaný), a klik ho udělá pozicí přímo; uchopení viz JKesoidySlideSkryteKesoidyTest. */
 public class JKesoidySlideVyberTest {
@@ -83,5 +94,122 @@ public class JKesoidySlideVyberTest {
 		final KesBag prazdny = bag(List.of());
 		slide.onEvent(new KeskyVyfiltrovanyEvent(prazdny, prazdny));
 		assertNull(slide.getWptPodMysi());
+	}
+
+	/** Bag se dvěma kešoidy spojenými souvislostí: TZ301 pod myší, TZP35 o kus dál. */
+	private static KesBag bagSeSouvislosti(final Wpt podMysi, final Wpt dalsi) {
+		final KesBag bag = bag(List.of(podMysi, dalsi));
+		bag.setSouvislosti(Souvislosti.z(List.of(new Souvislost(ZnamkaPlugin.PRODEJ, dalsi.getKesoid(), podMysi.getKesoid(), 0))));
+		return bag;
+	}
+
+	private static Wpt wpt(final String jmeno, final Wgs wgs) {
+		final Wpt w = wpt(jmeno);
+		w.setWgs(wgs);
+		return w;
+	}
+
+	@Test
+	public void popupObsahujePrejdiNa() {
+		final Wpt horni = wpt("TZ301");
+		final JKesoidySlide slide = slide(bagSeSouvislosti(horni, wpt("TZP35", new Wgs(50.08, 14.44))));
+		final Factory factory = mock(Factory.class);
+		when(factory.init(any())).thenAnswer(inv -> inv.getArgument(0));
+		slide.inject(factory);
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		final JPopupMenu popup = new JPopupMenu();
+		slide.addPopouItems(popup, null);
+		JMenu prejdiNa = null;
+		for (final Component c : popup.getComponents()) {
+			if (c instanceof final JMenu menu && MenuSouvisejicich.NAZEV.equals(menu.getText())) {
+				prejdiNa = menu;
+			}
+		}
+		assertNotNull("v nabídce je Přejít na", prejdiNa);
+		assertEquals(2, prejdiNa.getItemCount());
+	}
+
+	@Test
+	public void mysNadKesoidemSeSouvislostiZakrouzkujeSouvisejici() {
+		final Wpt horni = wpt("TZ301");
+		final JKesoidySlide slide = slide(bagSeSouvislosti(horni, wpt("TZP35", new Wgs(50.08, 14.44))));
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		assertSame(horni.getKesoid(), slide.getSouvisejiciPodMysi());
+	}
+
+	@Test
+	public void kesoidBezSouvislostiNicNezakrouzkuje() {
+		final JKesoidySlide slide = slide(bag(List.of(wpt("TZ301"))));
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		assertNotNull(slide.getWptPodMysi());
+		assertNull(slide.getSouvisejiciPodMysi());
+	}
+
+	@Test
+	public void filtrTazeniKoleckoAMeritkoKrouzkyZrusi() {
+		final Wpt horni = wpt("TZ301");
+		final KesBag bag = bagSeSouvislosti(horni, wpt("TZP35", new Wgs(50.08, 14.44)));
+		final JKesoidySlide slide = slide(bag);
+		final List<Runnable> ruseni = List.of(() -> slide.onEvent(new KeskyVyfiltrovanyEvent(bag, bag)),
+				() -> slide.mouseDragged(mys(slide, MouseEvent.MOUSE_DRAGGED), null),
+				() -> slide.mouseWheelMoved(new MouseWheelEvent(slide, MouseEvent.MOUSE_WHEEL, 0, 0, 400, 300, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, 1), null),
+				() -> slide.onEvent(new ZvetseniIkonEvent(200)));
+		for (final Runnable r : ruseni) {
+			slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+			assertNotNull(slide.getSouvisejiciPodMysi());
+			r.run();
+			assertNull(slide.getSouvisejiciPodMysi());
+			assertNull(slide.getWptPodMysi());
+		}
+	}
+
+	/** Po změně výřezu se výběr vyhodnotí znovu v posledním bodě myši: kešoid pod stojícím kurzorem jde dál kliknout. */
+	@Test
+	public void zmenaVyrezuVyberVyhodnotiZnovu() {
+		final Wpt horni = wpt("TZ301");
+		final JKesoidySlide slide = slide(bagSeSouvislosti(horni, wpt("TZP35", new Wgs(50.08, 14.44))));
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		// Stejný výřez: kešoid zůstává pod kurzorem i s kroužky.
+		slide.onVyrezChanged();
+		assertSame(horni, slide.getWptPodMysi());
+		assertSame(horni.getKesoid(), slide.getSouvisejiciPodMysi());
+		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED), null);
+		assertSame(horni, poziceModel.getPoziceq().getPoziceMouable());
+		// Mapa se posunula, pod kurzorem nic není.
+		slide.setSoord(new Coord(12, new Mou(MISTO.xx + 100_000, MISTO.yy), new Dimension(800, 600), 0));
+		slide.onVyrezChanged();
+		assertNull(slide.getWptPodMysi());
+		assertNull(slide.getSouvisejiciPodMysi());
+		// Mapa zpět: kešoid je zase pod kurzorem.
+		slide.setSoord(new Coord(12, MISTO, new Dimension(800, 600), 0));
+		slide.onVyrezChanged();
+		assertSame(horni, slide.getWptPodMysi());
+	}
+
+	/** Po tažení nebo odjetí myši z mapy se po změně výřezu nic nevybere. */
+	@Test
+	public void poTazeniAOdjetiSeNicNevybere() {
+		final JKesoidySlide slide = slide(bag(List.of(wpt("TZ301"))));
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		slide.mouseDragged(mys(slide, MouseEvent.MOUSE_DRAGGED), null);
+		slide.onVyrezChanged();
+		assertNull(slide.getWptPodMysi());
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		slide.mouseExited(mys(slide, MouseEvent.MOUSE_EXITED), null);
+		assertNotNull("odjetí samo výběr nemění", slide.getWptPodMysi());
+		slide.onVyrezChanged();
+		assertNull("po odjetí se při změně výřezu znovu nevybírá", slide.getWptPodMysi());
+	}
+
+	/** Kroužky souvisejících mají poloměr podle zvětšení ikon. */
+	@Test
+	public void polomerKrouzkuPodleZvetseniIkon() {
+		final Wpt horni = wpt("TZ301");
+		final JKesoidySlide slide = slide(bagSeSouvislosti(horni, wpt("TZP35", new Wgs(50.08, 14.44))));
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		assertEquals(SouvisejiciPodMysi.POLOMER, slide.polomerKrouzkuSouvisejicich());
+		slide.onEvent(new ZvetseniIkonEvent(200));
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		assertEquals(2 * SouvisejiciPodMysi.POLOMER, slide.polomerKrouzkuSouvisejicich());
 	}
 }

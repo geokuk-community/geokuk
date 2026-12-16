@@ -328,6 +328,11 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 		weikoid.next = weikoid.next.next;
 	}
 
+	/** Plugin, nebo null, když ho waypoint nemá (testy, rozestavěný waypoint). */
+	public KesoidPlugin getKesoidPluginNeboNull() {
+		return kesoidPlugin;
+	}
+
 	public KesoidPlugin getKesoidPlugin() {
 		if (kesoidPlugin == null) {
 			throw new NullPointerException(this.getNazev() + " nemá kesoidPlugin");

@@ -7,6 +7,7 @@ import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.ZaznamProcak;
 import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidBuilder;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import cz.geokuk.plugins.kesoid.sestaveni.Zdroj;
@@ -90,6 +91,11 @@ class ZnamkaProcak implements ZaznamProcak {
 			// Místa až po všech známkách: ve stejném bodě se známka kreslí nad místem a myš ji vybere. Vztah místa potřebuje stav sbírky všech jeho známek.
 			final List<ProdejniMistaZnamek.SebraneMisto> naMapu = mista.mista();
 			naMapu.forEach(this::vytvorMisto);
+			for (final ProdejniMistaZnamek.SebraneMisto m : naMapu) {
+				for (final Znamka z : m.znamky()) {
+					z.oznacMistoNaMape(m.id());
+				}
+			}
 			log.info("Turistické známky: {} známek, {} prodejních míst na mapě, {} míst bez souřadnic, vynecháno {} výskytů systémových míst a {} bez id.",
 					feed.size(), naMapu.size(), mista.bezSouradnic(), mista.systemovych(), mista.bezId());
 			if (parovani.nesparovanych() > 0) {
@@ -129,19 +135,23 @@ class ZnamkaProcak implements ZaznamProcak {
 		return znamka;
 	}
 
-	/** Kešoid prodejního místa. Bod má zdroj feedu, aby se místo převzalo z minula spolu se známkami. */
+	/**
+	 * Kešoid prodejního místa a jeho souvislosti se známkami, které prodává. Bod i ohlášení mají zdroj feedu, aby se místo převzalo z minula spolu se známkami; vazba
+	 * zdrojů proto není potřeba a ohlášení v allDone je v pořádku. Kód známky je identifikátor jejího kešoidu (jméno bodu z feedu).
+	 */
 	private void vytvorMisto(final ProdejniMistaZnamek.SebraneMisto m) {
 		final ProdejniMisto misto = new ProdejniMisto();
 		misto.setIdentifier(ProdejniMisto.PREFIX_JMENA + m.id());
 		misto.setId(m.id());
 		misto.setWeb(m.web());
 		misto.spocitejZ(m.znamky());
-		misto.setZnamky(m.znamky());
 		misto.setVztahx(misto.getPocetNemam() == 0 ? EKesVztah.FOUND : EKesVztah.NORMAL);
 		final BodZdroje bod = new BodZdroje(misto.getIdentifier(), false, m.wgs(), m.nazev(), Vyska.NEUVEDENA, null, m.zdroj());
-		builder.kesoid(misto, ZnamkaPlugin.PRODEJNI_MISTO, bod)
-				.sym(SYM_MISTA)
-				.hotovo();
+		final KesoidBuilder<ProdejniMisto> kb = builder.kesoid(misto, ZnamkaPlugin.PRODEJNI_MISTO, bod).sym(SYM_MISTA);
+		kb.hotovo();
+		for (final Znamka z : m.znamky()) {
+			kb.souvisi(ZnamkaPlugin.PRODEJ, z.getIdentifier(), m.zdroj());
+		}
 	}
 
 	/** „No. 1 Praděd“, jak známky číslují oficiální stránky. */

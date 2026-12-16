@@ -254,9 +254,19 @@
 - Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT) ve
   složce s kešemi zobrazí na mapě všechny známky s vyznačením koupených
   a navštívených (#1029).
-- Turistické známky: prodejní místa na mapě s webem a seznamem prodávaných
-  známek a jejich stavem ve sbírce. Na začátku jsou zhasnutá, zapnou se
-  přepínačem na liště nebo ve filtru (#1036).
+- Turistické známky: prodejní místa na mapě s webem a souhrnem prodávaných
+  známek; které to jsou a jaký mají stav ve sbírce, ukazuje oddíl „Souvisí“
+  v detailu. Na začátku jsou zhasnutá, zapnou se přepínačem na liště nebo
+  ve filtru (#1036).
+- Detail keše ukazuje oddíl „Souvisí“: u prodejního místa prodávané známky,
+  u známky prodejní místa, s ikonou a stavem ve sbírce. Kešoid skrytý filtrem
+  je šedý. Kliknutím na řádek se mapa přesune na související kešoid. Karta
+  známky už vypisuje jen místa, která na mapě nejsou (#934).
+- V nabídce pravého tlačítka nad známkou nebo prodejním místem je podmenu
+  „Přejít na“ se souvisejícími místy a známkami (#934).
+- Při najetí myší na známku se zakroužkují místa, kde se prodává (místa
+  skrytá filtrem čárkovaným kroužkem), a na prodejním místě známky, které
+  prodává (#934).
 
 ### Opravy
 - Kešoidy na stejném místě: myš při kreslení ikon vybere ten, který je na

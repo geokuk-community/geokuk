@@ -16,8 +16,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Prodejní místo turistických známek z feedu. Identifikátor je {@code TZP} a id místa ve feedu. Počty a vztah spočítá procák při načtení, seznam
- * prodávaných známek drží jen pro kartu; v #934 ho nahradí souvislosti.
+ * Prodejní místo turistických známek z feedu. Identifikátor je {@code TZP} a id místa ve feedu. Počty a vztah spočítá procák při načtení z prodávaných
+ * známek; samotné známky místo nedrží, spojuje je s ním souvislost {@link ZnamkaPlugin#PRODEJ}.
  */
 @Getter
 @Setter
@@ -33,13 +33,6 @@ public class ProdejniMisto extends Kesoid {
 	private int pocetZnamek;
 	/** Kolik z nich uživatel nemá; „byl jsem zde“ bez známky se počítá jako nemám (nastaví procák). */
 	private int pocetNemam;
-	/** Prodávané známky podle čísla; neměnný seznam jen pro kartu, v #934 zmizí. */
-	private List<Znamka> znamky = List.of();
-
-	public void setZnamky(final List<Znamka> znamky) {
-		this.znamky = List.copyOf(znamky);
-	}
-
 	/** Spočítá počty z prodávaných známek. Genotyp, tooltip a souhrn čtou jen počty, ne seznam. */
 	public void spocitejZ(final List<Znamka> prodavane) {
 		pocetZnamek = prodavane.size();
