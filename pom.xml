@@ -104,7 +104,7 @@
 					<properties>
 						<property>
 							<name>listener</name>
-							<value>cz.geokuk.testy.NezachyceneVyjimky,cz.geokuk.testy.ZabranaZaseknuti</value>
+							<value>cz.geokuk.testy.NezachyceneVyjimky,cz.geokuk.testy.ZabranaZaseknuti,cz.geokuk.util.exception.TichyPrehledProblemu</value>
 						</property>
 					</properties>
 				</configuration>
