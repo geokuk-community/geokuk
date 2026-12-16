@@ -190,7 +190,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	private final JLabel jakoTooltip = new JLabel();
 
-	private IkonBag ikonBag;
+	/** Čte ho i vlákno Paintovani. */
+	private volatile IkonBag ikonBag;
 
 	private Set<Alela> fenotypoveZakazaneAlely;
 
@@ -316,11 +317,14 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	 */
 	@Override
 	public void mouseClicked(final MouseEvent e, final MouseGestureContext ctx) {
-		if (wptPodMysi != null) {
+		// Waypoint se vybere znovu v místě kliknutí: index se od posledního pohybu myši mohl změnit (filtr, načtení).
+		final Wpt wpt = wptPodMysi == null ? null : najdiWptVBlizkosti(e.getPoint());
+		if (wpt != null) {
 			if (SwingUtilities.isLeftMouseButton(e)) {
-				poziceModel.setPozice(wptPodMysi);
+				// Přímo waypoint, ne jeho souřadnice: ve stejném bodě může být jiný kešoid.
+				poziceModel.setPoziceNaObjekt(wpt);
 			}
-			final Kesoid kesoid = wptPodMysi.getKesoid();
+			final Kesoid kesoid = wpt.getKesoid();
 			if (e.getClickCount() >= 3 && kesoid.getUrlPrint() != null) {
 				BrowserOpener.displayURL(kesoid.getUrlPrint());
 			} else if (e.getClickCount() >= 2 && kesoid.getUrlShow() != null) {
@@ -446,6 +450,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	public void onEvent(final KeskyVyfiltrovanyEvent aEvent) {
 		indexator = aEvent.getFiltrovane().getIndexator();
+		// Waypoint pod myší mohl z nového indexu zmizet; znovu se najde při dalším pohybu myši.
+		zrusPodMysi();
 		repaint();
 	}
 
@@ -466,7 +472,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		final Point p = getSoord().transform(event.mou);
 		final Rectangle rect = new Rectangle(p.x - polomerCitlivosi, p.y - polomerCitlivosi, polomerCitlivosi * 2, polomerCitlivosi * 2);
 
-		final Wpt wpt = indexator == null ? null : indexator.bound(getSoord().transforToBounding(rect)).locateNearestOne(event.mou.xx, event.mou.yy).orElse(null);
+		final Wpt wpt = indexator == null ? null
+				: indexator.bound(getSoord().transforToBounding(rect)).locateNearestTopmost(event.mou.xx, event.mou.yy, Wpt.PORADI_KRESLENI).orElse(null);
 		if (wpt != null && wpt.getMou().equals(event.mou)) { // je to přesně on
 			int priorita = 40;
 			if (wpt.isMainWpt()) {
@@ -658,7 +665,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	}
 
 	void computeSklivec(final Wpt wpt) {
-		final Sklivec sklivec = ikonBag.getSada().getSklivec(computeGenotyp(wpt));
+		final IkonBag bag = ikonBag;
+		if (bag == null) {
+			return; // sada ikon ještě není načtená, sklivce se spočítají po jejím načtení
+		}
+		final Sklivec sklivec = bag.getSada().getSklivec(computeGenotyp(wpt));
 		wpt.setSklivec(sklivec);
 	}
 
@@ -735,8 +746,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		// System.out.println("POSUNOVACKA TO ASI BUDE: " + e);
 		final int polomerCitlivosi = polomerCitlivosti();
 		final Rectangle rect = new Rectangle(p.x - polomerCitlivosi, p.y - polomerCitlivosi, polomerCitlivosi * 2, polomerCitlivosi * 2);
-		final Wpt wpt = indexator == null ? null : indexator.bound(getSoord().transforToBounding(rect)).locateAnyOne().orElse(null);
-		return wpt;
+		if (indexator == null) {
+			return null;
+		}
+		final Mou mou = getSoord().transform(p);
+		return indexator.bound(getSoord().transforToBounding(rect)).locateNearestTopmost(mou.xx, mou.yy, Wpt.PORADI_KRESLENI).orElse(null);
 	}
 
 	/**

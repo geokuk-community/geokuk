@@ -47,6 +47,49 @@ public class PoziceModelTest {
 		assertEquals("jiný objekt na stejných souřadnicích je jiná pozice", 2, udalosti.size());
 	}
 
+	/** Příčina, proč klik, Najdi a Centruj nastavují pozici přímo na objekt: přes souřadnice se druhý objekt ve stejném bodě nevybere. */
+	@Test
+	public void setPoziceNaDruhyObjektVeStejnemBoduNezmeni() {
+		final Uchopenec a = objekt(1000, 2000);
+		final Uchopenec b = objekt(1000, 2000);
+		model.setPozice(a);
+		model.setPozice(b);
+		final long zmen = udalosti.stream().filter(PoziceChangedEvent.class::isInstance).count();
+		assertEquals("stejná třída i souřadnice, druhá pozice se neohlásí", 1, zmen);
+	}
+
+	@Test
+	public void setPoziceNaObjektVeStejnemBoduPrepne() {
+		final Uchopenec a = objekt(1000, 2000);
+		final Uchopenec b = objekt(1000, 2000);
+		model.setPoziceNaObjekt(a);
+		model.setPoziceNaObjekt(b);
+		assertEquals(2, udalosti.size());
+		assertSame(b, ((PoziceChangedEvent) udalosti.get(1)).poziceq.getPoziceMouable());
+		assertSame(b, model.getPoziceq().getPoziceMouable());
+	}
+
+	/** Po změně cest se pozice znovu uchopí; zhasnutý kešoid z Najdi nikdo neuchopí, a přesto musí zůstat pozicí. */
+	@Test
+	public void refreshNechaObjektKteryNikdoNeuchopi() {
+		final Uchopenec o = objekt(1000, 2000);
+		model.setPoziceNaObjekt(o);
+		model.refreshPozice();
+		assertSame(o, model.getPoziceq().getPoziceMouable());
+		assertEquals("žádná nová pozice", 1, udalosti.stream().filter(PoziceChangedEvent.class::isInstance).count());
+	}
+
+	/** Objekt, který se mezitím posunul, pozicí nezůstane: pozice zůstane na původních souřadnicích. */
+	@Test
+	public void refreshPoPosunuObjektuJdePresSouradnice() {
+		final Mou[] kde = { new Mou(1000, 2000) };
+		final Uchopenec o = () -> kde[0];
+		model.setPoziceNaObjekt(o);
+		kde[0] = new Mou(1500, 2500);
+		model.refreshPozice();
+		assertEquals(new Mou(1000, 2000), model.getPoziceq().getPoziceMouable());
+	}
+
 	@Test
 	public void nullPoziciZrusi() {
 		model.setPoziceNaObjekt(objekt(1, 2));

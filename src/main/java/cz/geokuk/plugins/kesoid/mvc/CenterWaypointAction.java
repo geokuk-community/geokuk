@@ -38,7 +38,8 @@ public class CenterWaypointAction extends Action0 implements AfterEventReceiverR
 
 	@Override
 	public void actionPerformed(final ActionEvent e) {
-		poziceModel.setPozice(wpt);
+		// Přímo waypoint, ne jeho souřadnice: ve stejném bodě může být jiný kešoid.
+		poziceModel.setPoziceNaObjekt(wpt);
 		vyrezModel.vystredovatNaPozici();
 	}
 
