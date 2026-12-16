@@ -253,7 +253,7 @@ public class OpensakDbLoaderTest {
 		}
 		Assert.assertEquals(dobrych, w.size());
 		Assert.assertEquals(hlasky.toString(), 1, hlasky.size());
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("DISPLAY") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych)));
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("CATCHE") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych)));
 	}
 
 	@Test

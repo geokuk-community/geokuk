@@ -140,7 +140,8 @@ public class RozepsanyGpxTest {
 		zapis(pulka(cely("GC0001", "GC0002", "GC0003")), System.currentTimeMillis() - 60_000);
 		nacti();
 		Assert.assertEquals(hlaseni.toString(), 1, hlaseni.size());
-		Assert.assertTrue(hlaseni.get(0), hlaseni.get(0).startsWith("DISPLAY"));
+		Assert.assertTrue(hlaseni.get(0), hlaseni.get(0).startsWith("CATCHE"));
+		Assert.assertEquals("chyba je v přehledu zdrojů, ne v okně", StavZdroje.CHYBA, stavSouboru());
 	}
 
 	@Test
@@ -154,7 +155,8 @@ public class RozepsanyGpxTest {
 		Files.setLastModifiedTime(new File(gpx, "kesky.gpx").toPath(), FileTime.fromMillis(System.currentTimeMillis() - 60_000));
 		nacti();
 		Assert.assertEquals(hlaseni.toString(), 1, hlaseni.size());
-		Assert.assertTrue(hlaseni.get(0), hlaseni.get(0).startsWith("DISPLAY"));
+		Assert.assertTrue(hlaseni.get(0), hlaseni.get(0).startsWith("CATCHE"));
+		Assert.assertEquals("chyba je v přehledu zdrojů, ne v okně", StavZdroje.CHYBA, stavSouboru());
 	}
 
 	@Test

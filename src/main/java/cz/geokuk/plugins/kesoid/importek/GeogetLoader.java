@@ -83,7 +83,7 @@ public class GeogetLoader extends Nacitac0 {
 	@Override
 	protected void nacti(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) throws IOException {
 		if (!GsakDbLoader.dbFileContains(file, EXPECTED_TABLES, DatabazeJinehoProgramu.CEKANI_NA_ZAMEK_MS)) {
-			throw new IllegalArgumentException("Cannot load from file " + file);
+			throw new IllegalArgumentException("Soubor není databáze GeoGetu");
 		}
 		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement()) {
 			DatabazeJinehoProgramu.zkontrolujSloupce(statement, file, "GeoGetu", POVINNE_SLOUPCE, Collections.emptySet());
@@ -105,7 +105,7 @@ public class GeogetLoader extends Nacitac0 {
 			loadWaypoints(statement, builder, future, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
-			throw new IOException("Unable to load from " + file, e);
+			throw new IOException("Databázi GeoGetu nejde přečíst", e);
 		}
 	}
 
@@ -133,8 +133,7 @@ public class GeogetLoader extends Nacitac0 {
 		if (DatabazeJinehoProgramu.jeZamcena(e)) {
 			throw e;
 		}
-		FExceptionDumper.dump(new IOException(co + " z databáze \"" + file + "\" nejde přečíst, keše se načtou bez nich. Databáze je asi poškozená, spusťte v GeoGetu její údržbu.", e),
-				EExceptionSeverity.DISPLAY, "Poškozená databáze GeoGetu");
+		ohlasChybuCasti(co + " nejde přečíst, keše se načetly bez nich. Databáze je asi poškozená, spusťte v GeoGetu její údržbu.", file, e);
 	}
 
 	private int count(final Statement statement, final String countQuery) throws SQLException {

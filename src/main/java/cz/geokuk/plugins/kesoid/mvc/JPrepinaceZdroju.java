@@ -138,6 +138,14 @@ public class JPrepinaceZdroju extends JPanel {
 			});
 			ikona.addMouseListener(new MouseAdapter() {
 				@Override
+				public void mouseClicked(final MouseEvent e) {
+					final List<StavPolozky> chybne = JTabulkaZdroju.chybne(stav.getPolozky(typ));
+					if (SwingUtilities.isLeftMouseButton(e) && !chybne.isEmpty()) {
+						ukazChyby(chybne);
+					}
+				}
+
+				@Override
 				public void mouseEntered(final MouseEvent e) {
 					if (!nazev.isVisible()) {
 						naCil(popupTypu(typ), () -> ukazTyp(typ), System.currentTimeMillis());
@@ -209,8 +217,23 @@ public class JPrepinaceZdroju extends JPanel {
 		return popup;
 	}
 
+	/**
+	 * Okno s důvody chyb: popup se nejdřív zavře (i ten, který se teprve chystá otevřít), jinak by ho jeho hlídání myši zavřelo i s oknem, které z něj
+	 * vzešlo.
+	 */
+	private void ukazChyby(final List<StavPolozky> chybne) {
+		opustenCil(popup.viditelny());
+		for (final JComponent p : popupyTypu.values()) {
+			opustenCil(p);
+		}
+		opustenCil(souhrn);
+		popup.zavri();
+		JTabulkaZdroju.ukazChyby(this, chybne);
+	}
+
 	/** Předá nové tabulce to, co blok dosud nastavil ostatním. */
 	private void nastav(final JTabulkaZdroju t) {
+		t.setUkazovacChyb(this::ukazChyby);
 		t.setOvladani(ovladani);
 		if (povolene != null && t == uplna) {
 			t.setPovoleneTypy(povolene);
@@ -480,6 +503,8 @@ public class JPrepinaceZdroju extends JPanel {
 			}
 			if (s == StavZdroje.CEKA_NA_ZAPIS) {
 				sb.append("<br>").append(FString.html(JTabulkaZdroju.RADA_ZAMCENO));
+			} else {
+				sb.append("<br><i>").append(FString.html(JTabulkaZdroju.RADA_KLIK)).append("</i>");
 			}
 		}
 		return sb.toString();

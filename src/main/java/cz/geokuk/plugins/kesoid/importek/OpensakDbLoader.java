@@ -69,7 +69,7 @@ public class OpensakDbLoader extends Nacitac0 {
 	protected void nacti(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) throws IOException {
 		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement()) {
 			if (!jeDatabazeOpensaku(statement)) {
-				throw new IllegalArgumentException("Cannot load from file " + file);
+				throw new IllegalArgumentException("Soubor není databáze OpenSAKu");
 			}
 			DatabazeJinehoProgramu.zkontrolujSloupce(statement, file, "OpenSAKu", POVINNE_SLOUPCE, Collections.emptySet());
 			final int verze = verzeSchematu(statement);
@@ -82,7 +82,7 @@ public class OpensakDbLoader extends Nacitac0 {
 			loadWaypoints(statement, builder, future, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
-			throw new IOException("Unable to load from " + file, e);
+			throw new IOException("Databázi OpenSAKu nejde přečíst", e);
 		}
 	}
 

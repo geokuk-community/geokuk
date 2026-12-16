@@ -68,6 +68,12 @@ public class JTabulkaZdroju extends JPanel {
 	private final Tocitko tocitko = new Tocitko(this, () -> getTabulka().repaint());
 	private Set<TypZdroje> povolene = EnumSet.allOf(TypZdroje.class);
 	private OvladaniZdroju ovladani;
+	/** Co udělá klik na chybný řádek; tabulka v popupu ho dostane od bloku, který popup nejdřív zavře, aby nezrušil i okno s důvodem. */
+	private java.util.function.Consumer<List<StavPolozky>> ukazovacChyb = chybne -> ukazChyby(this, chybne);
+
+	void setUkazovacChyb(final java.util.function.Consumer<List<StavPolozky>> ukazovac) {
+		ukazovacChyb = ukazovac;
+	}
 	private boolean uzka;
 	private int sirka = PLNA_SIRKA;
 	/** Nejvyšší výška celé tabulky; nad ní se řádky posouvají. */
@@ -153,6 +159,11 @@ public class JTabulkaZdroju extends JPanel {
 				final int c = tabulka.columnAtPoint(e.getPoint());
 				if (r >= 0 && c >= 0 && tabulka.convertColumnIndexToModel(c) == SL_NACIST) {
 					klik(radky.get(r), jenTato(e));
+				} else if (r >= 0) {
+					final List<StavPolozky> chybne = chybne(radky.get(r));
+					if (!chybne.isEmpty()) {
+						ukazovacChyb.accept(chybne);
+					}
 				}
 			}
 		});
@@ -392,7 +403,7 @@ public class JTabulkaZdroju extends JPanel {
 		}
 		if (sloupec == SL_STAV && p != null && p.isNacitat()) {
 			if (p.getStav() == StavZdroje.CHYBA && p.getChyba() != null) {
-				return FString.text(p.getChyba());
+				return "<html>" + FString.html(p.getChyba()) + "<br><i>" + FString.html(RADA_KLIK) + "</i>";
 			}
 			if (p.getStav() == StavZdroje.CEKA_NA_ZAPIS) {
 				return RADA_ZAMCENO;
@@ -402,6 +413,55 @@ public class JTabulkaZdroju extends JPanel {
 	}
 
 	static final String ZAMCENO = "Zamčeno jiným programem";
+	static final String RADA_KLIK = "Kliknutím zobrazíte podrobnosti.";
+	static final Color BARVA_CHYBY = new Color(0xC00000);
+
+	/** Načítané položky řádku, které skončily chybou: u řádku souboru on sám, u řádku typu všechny jeho chybné. */
+	List<StavPolozky> chybne(final Radek radek) {
+		return chybne(radek.polozka != null ? List.of(radek.polozka) : stav.getPolozky(radek.typ));
+	}
+
+	/** Načítané položky, které skončily chybou. */
+	static List<StavPolozky> chybne(final List<StavPolozky> polozky) {
+		final List<StavPolozky> vysledek = new ArrayList<>();
+		for (final StavPolozky p : polozky) {
+			if (p.isNacitat() && p.getStav() == StavZdroje.CHYBA) {
+				vysledek.add(p);
+			}
+		}
+		return vysledek;
+	}
+
+	/** Text okna s chybami: u každého souboru název, celá cesta a důvod. */
+	static String textChyb(final List<StavPolozky> chybne) {
+		final StringBuilder sb = new StringBuilder();
+		for (final StavPolozky p : chybne) {
+			if (sb.length() > 0) {
+				sb.append("\n\n");
+			}
+			sb.append(p.getNazev()).append('\n').append(p.getCesta()).append("\n\n").append(p.getChyba() != null ? p.getChyba() : StavZdroje.CHYBA.getText());
+		}
+		return sb.toString();
+	}
+
+	/**
+	 * Okno s důvody, proč se soubory nenačetly. Text jde označit a zkopírovat; co se ze souboru přečíst dalo, zůstává načtené a soubor se zkusí znovu, až se
+	 * změní.
+	 */
+	static void ukazChyby(final Component vlastnik, final List<StavPolozky> chybne) {
+		final JTextArea text = new JTextArea(textChyb(chybne));
+		text.setEditable(false);
+		text.setLineWrap(true);
+		text.setWrapStyleWord(true);
+		text.setColumns(60);
+		text.setRows(Math.min(20, Math.max(5, text.getLineCount() + 2)));
+		text.setOpaque(false);
+		final JPanel obsah = new JPanel(new BorderLayout(0, 8));
+		obsah.add(new JScrollPane(text), BorderLayout.CENTER);
+		obsah.add(new JLabel("Soubor se zkusí načíst znovu, až se změní. Co se z něj přečíst dalo, je načtené."), BorderLayout.SOUTH);
+		final Window okno = vlastnik == null ? null : SwingUtilities.getWindowAncestor(vlastnik);
+		JOptionPane.showMessageDialog(okno, obsah, chybne.size() == 1 ? "Soubor se nenačetl celý" : "Soubory se nenačetly celé", JOptionPane.WARNING_MESSAGE);
+	}
 	static final String RADA_SLOZKA = "Zkontrolujte složku v Soubor > Umístění souborů.";
 	static final String RADA_ZAMCENO = "Zavřete program, který databázi používá; načte se sama.";
 
@@ -529,7 +589,11 @@ public class JTabulkaZdroju extends JPanel {
 				setIcon(IkonyZdroju.pro(StavZdroje.CHYBA));
 				setForeground(t.getForeground());
 			} else if (c == SL_STAV && aktivni) {
-				setIcon(IkonyZdroju.pro(p != null ? p.getStav() : stav.getStavTypu(radek.typ)));
+				final StavZdroje s = p != null ? p.getStav() : stav.getStavTypu(radek.typ);
+				setIcon(IkonyZdroju.pro(s));
+				if (s == StavZdroje.CHYBA) {
+					setForeground(BARVA_CHYBY);
+				}
 			} else if (c == SL_WP && maDuplicity(radek)) {
 				setForeground(BARVA_DUPLICIT);
 			}

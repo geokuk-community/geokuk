@@ -178,7 +178,7 @@ public class SchemaCiziDatabazeTest {
 		}
 		final List<String> hlasky = hlaseni(() -> nacti(new GeogetLoader(), db, vadneOdKodu(1, dobrych)));
 		Assert.assertEquals(hlasky.toString(), 1, hlasky.size());
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("DISPLAY") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych + 1)));
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("CATCHE") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych + 1)));
 	}
 
 	@Test
@@ -193,7 +193,7 @@ public class SchemaCiziDatabazeTest {
 		}
 		final List<String> hlasky = hlaseni(() -> nacti(gsakLoader(), db, vadneOdKodu(1, dobrych)));
 		Assert.assertEquals(hlasky.toString(), 1, hlasky.size());
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("DISPLAY") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych + 1)));
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("CATCHE") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych + 1)));
 	}
 
 	/** Keš GC1111 a prvních {@code dobrych} dalších projde, ostatní spadnou při přidání. */

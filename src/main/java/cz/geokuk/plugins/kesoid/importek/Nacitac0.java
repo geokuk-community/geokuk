@@ -6,8 +6,13 @@ import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import java.io.*;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.function.LongSupplier;
@@ -32,6 +37,25 @@ public abstract class Nacitac0 {
 	static Pattern osetriCislo = Pattern.compile("[^0-9]");
 
 	private static final ThreadLocal<String> POPIS_PRUBEHU = new ThreadLocal<>();
+	/** Chyby částí souboru, který se právě čte ve vlákně; null mimo {@link #nactiBezVyjimky(File, IImportBuilder, Future, ProgressModel)}. */
+	private static final ThreadLocal<List<String>> CHYBY_CASTI = new ThreadLocal<>();
+
+	/**
+	 * Část souboru nejde přečíst (třeba vlastní hodnoty nebo většina keší databáze), zbytek se načte. Okno se neotevírá: soubor bude v přehledu zdrojů chybný s
+	 * tímto popisem, výjimka jde do logu a do informací pro hlášení chyby.
+	 *
+	 * @param popis
+	 *            věta pro uživatele bez cesty k souboru, tu přehled zdrojů ukazuje sám
+	 * @param soubor
+	 *            čtený soubor, do logu
+	 */
+	protected static void ohlasChybuCasti(final String popis, final File soubor, final Throwable chyba) {
+		FExceptionDumper.dump(chyba, EExceptionSeverity.CATCHE, popis + " (" + soubor + ")");
+		final List<String> chyby = CHYBY_CASTI.get();
+		if (chyby != null && !chyby.contains(popis)) {
+			chyby.add(popis);
+		}
+	}
 
 	/** Průběhy založené ve volajícím vláknu ukážou místo plné cesty krátký popis zdroje; null popis zruší. */
 	static void setPopisPrubehu(final String popis) {
@@ -91,14 +115,22 @@ public abstract class Nacitac0 {
 
 	protected abstract void nacti(ZipFile zipFile, ZipEntry zipEntry, IImportBuilder builder, Future<?> future, ProgressModel aProgressModel) throws IOException;
 
-	protected final void nactiBezVyjimky(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) {
+	/**
+	 * Načte soubor; chyba čtení neukončí načítání ostatních souborů a neotevře okno, vrátí se jako popis pro přehled zdrojů. Co se do chyby přečetlo, zůstane.
+	 *
+	 * @return krátký popis chyby pro uživatele, null když se soubor přečetl celý
+	 */
+	protected final String nactiBezVyjimky(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) {
+		final List<String> chybyCasti = new ArrayList<>();
+		CHYBY_CASTI.set(chybyCasti);
 		try {
 			try {
 				nacti(file, builder, future, aProgressModel);
 				prectenCely(file);
+				return chybyCasti.isEmpty() ? null : String.join(" ", chybyCasti);
 			} catch (final IOException e) {
 				final String popis = DatabazeJinehoProgramu.popisChyby(file, e);
-				throw new RuntimeException(popis != null ? popis : "Chyba při čtení \"" + file + "\"", e);
+				throw new RuntimeException(popis != null ? popis : "Chyba při čtení souboru", e);
 			}
 		} catch (final Exception e) {
 			if (DatabazeJinehoProgramu.jeZamcena(e) || jeDrzenyJinymProgramem(e, file)) {
@@ -107,14 +139,53 @@ public abstract class Nacitac0 {
 			if (RozepsanySoubor.jeRozepsany(file)) {
 				throw new RozepsanySoubor.Rozepsany(file, e);
 			}
-			FExceptionDumper.dump(e, EExceptionSeverity.DISPLAY, "Problém při načítání keší, ostatní soubory se načtou");
+			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Problém při načítání souboru \"" + file + "\", ostatní soubory se načtou");
+			return sChybamiCasti(popisChyby(e), chybyCasti);
 		} catch (final StackOverflowError | OutOfMemoryError e) {
 			// Poškozený soubor (třeba EXIF fotky) nesmí ukončit načítání ostatních.
 			if (e instanceof OutOfMemoryError && jeMaloPameti()) {
 				throw e;
 			}
-			FExceptionDumper.dump(e, EExceptionSeverity.DISPLAY, "Soubor \"" + file + "\" je asi poškozený, ostatní soubory se načtou");
+			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Soubor \"" + file + "\" je asi poškozený, ostatní soubory se načtou");
+			return sChybamiCasti(POSKOZENY, chybyCasti);
+		} finally {
+			CHYBY_CASTI.remove();
 		}
+	}
+
+	private static String sChybamiCasti(final String chyba, final List<String> chybyCasti) {
+		return chybyCasti.isEmpty() ? chyba : String.join(" ", chybyCasti) + " " + chyba;
+	}
+
+	static final String POSKOZENY = "Soubor je asi poškozený, nejde přečíst.";
+
+	/** Nejdelší popis chyby; delší zprávy (třeba výpis SQL) se zkrátí. */
+	static final int MAX_POPIS = 300;
+
+	/**
+	 * Krátký popis chyby čtení pro uživatele: zprávy výjimky a jejích příčin oddělené dvojtečkou, bez opakování, každá jen do konce prvního řádku. Samotná zpráva
+	 * výjimky často neřekne, proč čtení selhalo; to bývá až v příčině.
+	 */
+	static String popisChyby(final Throwable chyba) {
+		final List<String> casti = new ArrayList<>();
+		final Set<Throwable> projite = Collections.newSetFromMap(new IdentityHashMap<>());
+		for (Throwable t = chyba; t != null && projite.add(t); t = t.getCause()) {
+			String zprava = t.getMessage();
+			if (zprava == null || zprava.equals(String.valueOf(t.getCause()))) {
+				continue;
+			}
+			final int konec = zprava.indexOf('\n');
+			zprava = (konec < 0 ? zprava : zprava.substring(0, konec)).trim();
+			final String z = zprava;
+			if (!z.isEmpty() && casti.stream().noneMatch(c -> c.contains(z))) {
+				casti.add(z);
+			}
+		}
+		if (casti.isEmpty()) {
+			return "Soubor se nepodařilo přečíst" + (chyba == null ? "." : " (" + chyba.getClass().getSimpleName() + ").");
+		}
+		final String popis = String.join(": ", casti);
+		return popis.length() <= MAX_POPIS ? popis : popis.substring(0, MAX_POPIS - 1) + "…";
 	}
 
 	/** Jak dlouho se soubor držený jiným programem jen tiše zkouší znovu; pak se chyba ohlásí jako u jiných souborů. */
@@ -152,20 +223,28 @@ public abstract class Nacitac0 {
 		prvniDrzeni.remove(file);
 	}
 
-	protected final void nactiBezVyjimky(final ZipFile zipFile, final ZipEntry zipEntry, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) {
+	/**
+	 * Načte položku zipu; chyba neukončí načítání ostatních položek ani souborů a neotevře okno.
+	 *
+	 * @return krátký popis chyby pro uživatele, null když se položka přečetla celá
+	 */
+	protected final String nactiBezVyjimky(final ZipFile zipFile, final ZipEntry zipEntry, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) {
 		try {
 			try {
 				nacti(zipFile, zipEntry, builder, future, aProgressModel);
+				return null;
 			} catch (final IOException e) {
-				throw new RuntimeException("Chyba při čtení \"" + zipEntry + "\"", e);
+				throw new RuntimeException("Chyba při čtení souboru", e);
 			}
 		} catch (final Exception e) {
-			FExceptionDumper.dump(e, EExceptionSeverity.DISPLAY, "Problém při načítání keší, ostatní soubory se načtou");
+			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Problém při načítání \"" + zipEntry + "\" ze zipu \"" + zipFile.getName() + "\", ostatní soubory se načtou");
+			return zipEntry.getName() + ": " + popisChyby(e);
 		} catch (final StackOverflowError | OutOfMemoryError e) {
 			if (e instanceof OutOfMemoryError && jeMaloPameti()) {
 				throw e;
 			}
-			FExceptionDumper.dump(e, EExceptionSeverity.DISPLAY, "Soubor \"" + zipEntry + "\" je asi poškozený, ostatní soubory se načtou");
+			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Soubor \"" + zipEntry + "\" ze zipu \"" + zipFile.getName() + "\" je asi poškozený, ostatní soubory se načtou");
+			return zipEntry.getName() + ": " + POSKOZENY;
 		}
 	}
 
@@ -181,7 +260,8 @@ public abstract class Nacitac0 {
 		try {
 			return Integer.parseInt(s);
 		} catch (final NumberFormatException e) {
-			FExceptionDumper.dump(e, EExceptionSeverity.WORKARROUND, "Neplatné číslo \"" + s + "\" v hodnocení nebo BestOf");
+			// Jen do logu: okno při načítání by se opakovalo u každé keše.
+			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Neplatné číslo \"" + s + "\" v hodnocení nebo BestOf");
 			return 0; // je to španě, vrátíme nuli
 		}
 	}
