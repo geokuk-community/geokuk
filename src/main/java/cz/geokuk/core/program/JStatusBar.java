@@ -352,6 +352,11 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 		prepinaceZdroju.setOvladani(kesoidModel);
 		prepinaceZdroju.obnov(kesoidModel.getStavZdroju());
 		prepinaceZdroju.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+	}
+
+	public void inject(final Akce akce) {
+		prepinaceZdroju.setUmisteniSouboru(() -> akce.umisteniSouboruAction.actionPerformed(null));
 	}
 
 	public void inject(final CestyModel cestyModel) {
@@ -373,6 +378,7 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 
 	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
 		prepinaceZdroju.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(event.getUmisteniSouboru()));
+		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(event.getUmisteniSouboru()));
 	}
 
 	public void onEvent(final CestyChangedEvent aEvent) {

@@ -262,4 +262,82 @@ public class JTabulkaZdrojuTest {
 		Assert.assertEquals("Ve složce nejsou databáze .db3.", text(t, TypZdroje.GSAK, null, JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Načteno", text(t, TypZdroje.GEOGET, null, JTabulkaZdroju.SL_STAV));
 	}
+
+	@Test
+	public void radekTypuUkazeSlozkuZkracenouDoSloupce() throws Exception {
+		final JTabulkaZdroju t = tabulka(null);
+		final File slozka = new File(new File(System.getProperty("java.io.tmpdir")), "velmi dlouhý název složky s daty z GeoGetu na OneDrivu/a ještě jedna podsložka/data");
+		t.setSlozky(Collections.singletonMap(TypZdroje.GEOGET, slozka));
+		final JTable tab = t.getTabulka();
+		tab.setSize(700, 400);
+		tab.doLayout();
+		final int r = radek(t, TypZdroje.GEOGET, null);
+		final int sirkaSloupce = tab.getColumnModel().getColumn(JTabulkaZdroju.SL_ZDROJ).getWidth();
+		final java.awt.Component bunka = tab.prepareRenderer(tab.getCellRenderer(r, JTabulkaZdroju.SL_ZDROJ), r, JTabulkaZdroju.SL_ZDROJ);
+		Assert.assertTrue(bunka instanceof JTabulkaZdroju.BunkaTypu);
+		final JTabulkaZdroju.BunkaTypu b = (JTabulkaZdroju.BunkaTypu) bunka;
+		Assert.assertEquals(JTabulkaZdroju.nazevTypuSeZkratkou(TypZdroje.GEOGET), b.nazev.getText());
+		Assert.assertTrue(b.cesta.getText(), b.cesta.getText().contains("…") && b.cesta.getText().endsWith("data"));
+		Assert.assertTrue("dlouhá cesta nesmí rozšířit sloupec: " + b.getPreferredSize().width + " > " + sirkaSloupce, b.getPreferredSize().width <= sirkaSloupce);
+		Assert.assertEquals("text řádku typu (a tím šířka sloupce) se nemění", JTabulkaZdroju.nazevTypuSeZkratkou(TypZdroje.GEOGET), text(t, TypZdroje.GEOGET, null, JTabulkaZdroju.SL_ZDROJ));
+		final String tip = t.tooltip(t.getRadky().get(r), JTabulkaZdroju.SL_ZDROJ);
+		Assert.assertTrue(tip, tip.contains("a ještě jedna podsložka"));
+		Assert.assertTrue("bez problému složky z posledního skenu rada otevřít: " + tip, tip.contains(JTabulkaZdroju.RADA_OTEVRIT));
+		final int rGpx = radek(t, TypZdroje.GPX, null);
+		Assert.assertFalse("typ bez složky má obyčejnou buňku", tab.prepareRenderer(tab.getCellRenderer(rGpx, JTabulkaZdroju.SL_ZDROJ), rGpx, JTabulkaZdroju.SL_ZDROJ) instanceof JTabulkaZdroju.BunkaTypu);
+	}
+
+	@Test
+	public void bublinaZalomiDlouhouCestuZaOddelovacem() {
+		final StringBuilder cesta = new StringBuilder();
+		for (int i = 0; i < 12; i++) {
+			cesta.append(File.separator).append("slozka-cislo-").append(i);
+		}
+		final String html = JTabulkaZdroju.htmlCesty(new File(cesta.toString()));
+		final String[] radky = html.split("<br>");
+		Assert.assertTrue(html, radky.length > 2);
+		for (int i = 0; i < radky.length - 1; i++) {
+			Assert.assertTrue(radky[i], radky[i].endsWith(File.separator));
+			Assert.assertTrue(radky[i], radky[i].length() <= JTabulkaZdroju.RADEK_BUBLINY + 20);
+		}
+		Assert.assertEquals("celá cesta se zachová", cesta.toString(), String.join("", radky));
+	}
+
+	@Test
+	public void klikNaNazevTypuUkazeChybyNaCestuOtevreSlozku() {
+		final JTabulkaZdroju t = tabulka(null);
+		t.setSlozky(Collections.singletonMap(TypZdroje.GEOGET, new File(System.getProperty("java.io.tmpdir"))));
+		final JTable tab = t.getTabulka();
+		tab.setSize(700, 400);
+		tab.doLayout();
+		final int r = radek(t, TypZdroje.GEOGET, null);
+		final java.awt.Rectangle bunka = tab.getCellRect(r, JTabulkaZdroju.SL_ZDROJ, true);
+		Assert.assertFalse("název typu není cesta", t.jeNaCeste(new java.awt.Point(bunka.x + 10, bunka.y + 5)));
+		Assert.assertTrue("šedá cesta za názvem", t.jeNaCeste(new java.awt.Point(bunka.x + bunka.width - 12, bunka.y + 5)));
+		Assert.assertNull("nad názvem typu bublina cesty není", tab.getToolTipText(new MouseEvent(tab, MouseEvent.MOUSE_MOVED, 0, 0, bunka.x + 10, bunka.y + 5, 0, false)));
+	}
+
+	@Test
+	public void nabidkaTypuOtevreSlozkuAUmisteniSouboru() throws Exception {
+		final JTabulkaZdroju t = tabulka(null);
+		final File slozka = new File(System.getProperty("java.io.tmpdir"));
+		final boolean[] umisteni = { false };
+		t.setSlozky(Collections.singletonMap(TypZdroje.GEOGET, slozka));
+		t.setUmisteniSouboru(() -> umisteni[0] = true);
+		final JPopupMenu menu = t.menu(t.getRadky().get(radek(t, TypZdroje.GEOGET, null)));
+		final java.util.List<String> texty = new java.util.ArrayList<>();
+		for (final java.awt.Component c : menu.getComponents()) {
+			if (c instanceof JMenuItem) {
+				texty.add(((JMenuItem) c).getText());
+			}
+		}
+		Assert.assertTrue(texty.toString(), texty.containsAll(Arrays.asList("Otevřít složku", "Kopírovat cestu ke složce", "Umístění souborů...")));
+		for (final java.awt.Component c : menu.getComponents()) {
+			if (c instanceof JMenuItem && ((JMenuItem) c).getText().equals("Umístění souborů...")) {
+				((JMenuItem) c).doClick();
+			}
+		}
+		Assert.assertTrue(umisteni[0]);
+		Assert.assertFalse("položka souboru složku nenabízí", t.menu(t.getRadky().get(radek(t, TypZdroje.GEOGET, "Cesko.db3"))).getComponentCount() > 3);
+	}
 }

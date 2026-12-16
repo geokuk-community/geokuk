@@ -5,6 +5,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.util.*;
 import java.util.List;
 
@@ -74,6 +75,12 @@ public class JTabulkaZdroju extends JPanel {
 	void setUkazovacChyb(final java.util.function.Consumer<List<StavPolozky>> ukazovac) {
 		ukazovacChyb = ukazovac;
 	}
+
+	/** Datová složka každého typu, ukazuje se v řádku typu. */
+	private Map<TypZdroje, File> slozky = Collections.emptyMap();
+	/** Otevře Umístění souborů; null, kde není k dispozici. */
+	private Runnable umisteniSouboru;
+	private final BunkaTypu bunkaTypu = new BunkaTypu();
 	private boolean uzka;
 	private int sirka = PLNA_SIRKA;
 	/** Nejvyšší výška celé tabulky; nad ní se řádky posouvají. */
@@ -121,7 +128,14 @@ public class JTabulkaZdroju extends JPanel {
 			public String getToolTipText(final MouseEvent e) {
 				final int r = rowAtPoint(e.getPoint());
 				final int c = columnAtPoint(e.getPoint());
-				return r < 0 || c < 0 ? null : tooltip(radky.get(r), convertColumnIndexToModel(c));
+				if (r < 0 || c < 0) {
+					return null;
+				}
+				final Radek radek = radky.get(r);
+				if (convertColumnIndexToModel(c) == SL_ZDROJ && radek.polozka == null && slozky.get(radek.typ) != null && !jeNaCeste(e.getPoint())) {
+					return null;
+				}
+				return tooltip(radek, convertColumnIndexToModel(c));
 			}
 		};
 		tabulka.setRowHeight(VYSKA_RADKU);
@@ -159,12 +173,22 @@ public class JTabulkaZdroju extends JPanel {
 				final int c = tabulka.columnAtPoint(e.getPoint());
 				if (r >= 0 && c >= 0 && tabulka.convertColumnIndexToModel(c) == SL_NACIST) {
 					klik(radky.get(r), jenTato(e));
+				} else if (jeNaCeste(e.getPoint())) {
+					if (e.getClickCount() == 1) {
+						otevriSlozku(slozky.get(radky.get(r).typ));
+					}
 				} else if (r >= 0) {
 					final List<StavPolozky> chybne = chybne(radky.get(r));
 					if (!chybne.isEmpty()) {
 						ukazovacChyb.accept(chybne);
 					}
 				}
+			}
+		});
+		tabulka.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+			@Override
+			public void mouseMoved(final MouseEvent e) {
+				tabulka.setCursor(jeNaCeste(e.getPoint()) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : null);
 			}
 		});
 		sloupecVelikost = tabulka.getColumnModel().getColumn(SL_VELIKOST);
@@ -214,6 +238,69 @@ public class JTabulkaZdroju extends JPanel {
 		povolene = EnumSet.noneOf(TypZdroje.class);
 		povolene.addAll(nove);
 		obnov(stav);
+	}
+
+	/** Datové složky typů podle Nastavení (Umístění souborů). */
+	public void setSlozky(final Map<TypZdroje, File> nove) {
+		slozky = nove.isEmpty() ? Collections.<TypZdroje, File>emptyMap() : new EnumMap<>(nove);
+		tabulka.repaint();
+	}
+
+	File getSlozka(final TypZdroje typ) {
+		return slozky.get(typ);
+	}
+
+	/** Akce, která otevře Umístění souborů; bez ní nabídka položku nemá. */
+	public void setUmisteniSouboru(final Runnable akce) {
+		umisteniSouboru = akce;
+	}
+
+	/** Nejdelší řádek bubliny s cestou; dlouhá cesta se zalomí za oddělovačem složek, aby bublina nepřetekla obrazovku. */
+	static final int RADEK_BUBLINY = 70;
+
+	/** Celá cesta pro bublinu (bez {@code <html>}), zalomená za oddělovači složek. */
+	static String htmlCesty(final File slozka) {
+		final List<String> radky = new ArrayList<>();
+		for (final String r : cz.geokuk.util.file.ZobrazeniCesty.zalom(slozka.getPath(), RADEK_BUBLINY)) {
+			radky.add(FString.html(r));
+		}
+		return String.join("<br>", radky);
+	}
+
+	/**
+	 * Bublina složky typu. Na disk se nesahá (volá se při každém pohybu myši, složka může být na síti nebo v cloudu): dostupnost se bere z posledního skenu.
+	 */
+	String tooltipSlozky(final TypZdroje typ) {
+		final File slozka = slozky.get(typ);
+		return "<html>" + htmlCesty(slozka) + "<br><i>" + FString.html(stav.getProblemSlozky(typ) == null ? RADA_OTEVRIT : RADA_NENI) + "</i>";
+	}
+
+	static final String RADA_OTEVRIT = "Kliknutím otevřete složku.";
+	static final String RADA_NENI = "Složka není dostupná, zkontrolujte ji v Soubor > Umístění souborů.";
+
+	/** Bod je nad šedou cestou ke složce v řádku typu (ne nad názvem typu); klik na ni otevře složku. */
+	boolean jeNaCeste(final java.awt.Point bod) {
+		final int r = tabulka.rowAtPoint(bod);
+		final int c = tabulka.columnAtPoint(bod);
+		if (r < 0 || c < 0 || tabulka.convertColumnIndexToModel(c) != SL_ZDROJ || radky.get(r).polozka != null || slozky.get(radky.get(r).typ) == null) {
+			return false;
+		}
+		final java.awt.Component bunka = tabulka.prepareRenderer(tabulka.getCellRenderer(r, c), r, c);
+		if (!(bunka instanceof BunkaTypu)) {
+			return false;
+		}
+		final BunkaTypu b = (BunkaTypu) bunka;
+		final int zacatekCesty = tabulka.getCellRect(r, c, true).x + b.zacatekCesty();
+		return !b.cesta.getText().isEmpty() && bod.x >= zacatekCesty && bod.x < zacatekCesty + b.cesta.getFontMetrics(b.cesta.getFont()).stringWidth(b.cesta.getText());
+	}
+
+	/** Otevře složku ve správci souborů; mimo EDT, protože se ptá disku a spouští proces. */
+	static void otevriSlozku(final File slozka) {
+		new Thread(() -> {
+			if (slozka.isDirectory()) {
+				cz.geokuk.util.process.OtevreniSlozky.otevri(slozka);
+			}
+		}, "Otevření složky").start();
 	}
 
 	/** Čas nejmladšího načteného souboru; jen v tabulce všech typů. */
@@ -306,6 +393,18 @@ public class JTabulkaZdroju extends JPanel {
 			pridej(menu, "Načítat jen " + typ.getNazev(), () -> ovladani.setNacitatJenTyp(typ));
 			pridej(menu, "Načítat všechny položky " + typ.getNazev(), () -> ovladani.setNacitatVseVTypu(typ, true));
 			pridej(menu, "Nenačítat " + typ.getNazev(), () -> ovladani.setNacitatTyp(typ, false)).setEnabled(stav.getStavVyberuTypu(typ) != StavVyberu.VYPNUTO);
+			final File slozka = slozky.get(typ);
+			if (slozka != null || umisteniSouboru != null) {
+				menu.addSeparator();
+			}
+			if (slozka != null) {
+				pridej(menu, "Otevřít složku", () -> otevriSlozku(slozka)).setEnabled(stav.getProblemSlozky(typ) == null);
+				pridej(menu, "Kopírovat cestu ke složce", () -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+						.setContents(new java.awt.datatransfer.StringSelection(slozka.getPath()), null));
+			}
+			if (umisteniSouboru != null) {
+				pridej(menu, "Umístění souborů...", umisteniSouboru);
+			}
 		} else {
 			pridej(menu, "Načítat jen tuto", () -> ovladani.setNacitatJenPolozku(typ, p.getSoubor()));
 			pridej(menu, "Načítat všechny v typu " + typ.getNazev(), () -> ovladani.setNacitatVseVTypu(typ, true));
@@ -387,6 +486,9 @@ public class JTabulkaZdroju extends JPanel {
 		final StavPolozky p = radek.polozka;
 		if (sloupec == SL_ZDROJ && p != null) {
 			return FString.text(p.getCesta());
+		}
+		if (sloupec == SL_ZDROJ && slozky.get(radek.typ) != null) {
+			return tooltipSlozky(radek.typ);
 		}
 		if (sloupec == SL_NACIST && p != null && p.isTypVypnut()) {
 			return "Zapnout " + radek.typ.getNazev() + " jen s tímto souborem";
@@ -598,7 +700,50 @@ public class JTabulkaZdroju extends JPanel {
 				setForeground(BARVA_DUPLICIT);
 			}
 			setOpaque(true);
+			if (c == SL_ZDROJ && p == null && slozky.get(radek.typ) != null) {
+				return bunkaTypu.nastav(this, slozky.get(radek.typ), t.getColumnModel().getColumn(sloupec).getWidth());
+			}
 			return this;
+		}
+	}
+
+	/**
+	 * Buňka Zdroj řádku typu: název typu a za ním šedě složka, zkrácená uprostřed do místa, které sloupec má. Do šířky sloupce se cesta nezapočítává, takže
+	 * dlouhá cesta tabulku ani okno nerozšíří; celá je v bublině.
+	 */
+	static final class BunkaTypu extends JPanel {
+		private static final long serialVersionUID = 1L;
+		static final int MEZERA = 8;
+		final JLabel nazev = new JLabel();
+		final JLabel cesta = new JLabel();
+
+		BunkaTypu() {
+			setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
+			nazev.putClientProperty("html.disable", Boolean.TRUE);
+			cesta.putClientProperty("html.disable", Boolean.TRUE);
+			add(nazev);
+			add(Box.createHorizontalStrut(MEZERA));
+			add(cesta);
+		}
+
+		BunkaTypu nastav(final JLabel vzor, final File slozka, final int sirkaSloupce) {
+			setBackground(vzor.getBackground());
+			setBorder(vzor.getBorder());
+			setOpaque(true);
+			nazev.setText(vzor.getText());
+			nazev.setFont(vzor.getFont());
+			nazev.setForeground(vzor.getForeground());
+			cesta.setFont(vzor.getFont().deriveFont(Font.PLAIN, vzor.getFont().getSize2D() - 1));
+			cesta.setForeground(Color.GRAY);
+			final Insets ins = vzor.getBorder().getBorderInsets(vzor);
+			final int volno = sirkaSloupce - ins.left - ins.right - nazev.getFontMetrics(nazev.getFont()).stringWidth(vzor.getText()) - MEZERA;
+			cesta.setText(volno <= 0 ? "" : cz.geokuk.util.gui.ZkraceniTextu.zkratUprostred(cz.geokuk.util.file.ZobrazeniCesty.sVlnovkou(slozka), cesta.getFontMetrics(cesta.getFont()), volno));
+			return this;
+		}
+
+		/** Kde v buňce začíná text cesty. */
+		int zacatekCesty() {
+			return getInsets().left + nazev.getFontMetrics(nazev.getFont()).stringWidth(nazev.getText()) + MEZERA;
 		}
 	}
 }
