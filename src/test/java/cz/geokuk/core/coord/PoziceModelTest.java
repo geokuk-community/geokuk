@@ -81,6 +81,27 @@ public class PoziceModelTest {
 
 	/** Objekt, který se mezitím posunul, pozicí nezůstane: pozice zůstane na původních souřadnicích. */
 	@Test
+	public void refreshNenechaObjektKteryUzNeexistuje() {
+		final boolean[] existuje = { true };
+		final Mou mou = new Mou(1000, 2000);
+		final Uchopenec o = new Uchopenec() {
+			@Override
+			public Mou getMou() {
+				return mou;
+			}
+
+			@Override
+			public boolean existuje() {
+				return existuje[0];
+			}
+		};
+		model.setPoziceNaObjekt(o);
+		existuje[0] = false;
+		model.refreshPozice();
+		assertEquals(mou, model.getPoziceq().getPoziceMouable());
+	}
+
+	@Test
 	public void refreshPoPosunuObjektuJdePresSouradnice() {
 		final Mou[] kde = { new Mou(1000, 2000) };
 		final Uchopenec o = () -> kde[0];
