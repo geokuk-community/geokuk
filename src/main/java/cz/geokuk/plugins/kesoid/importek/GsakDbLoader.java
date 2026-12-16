@@ -79,8 +79,7 @@ public class GsakDbLoader extends Nacitac0 {
 				if (DatabazeJinehoProgramu.jeZamcena(e)) {
 					throw e;
 				}
-				FExceptionDumper.dump(new IOException("Vlastní hodnoty z databáze \"" + aDbFile + "\" nejde přečíst, keše se načtou bez nich. Databáze je asi poškozená, spusťte v GSAKu její údržbu.", e),
-						EExceptionSeverity.DISPLAY, "Poškozená databáze GSAKu");
+				ohlasChybuCasti("Vlastní hodnoty nejde přečíst, keše se načetly bez nich. Databáze je asi poškozená, spusťte v GSAKu její údržbu.", aDbFile, e);
 				vlastniHodnoty = new HashMap<>();
 			}
 			loadCaches(aDbFile, dao, aBuilder, vlastniHodnoty, aFuture, progressor);
@@ -92,7 +91,7 @@ public class GsakDbLoader extends Nacitac0 {
 				log.warn("Nestandardní řazení v {}", aDbFile, e);
 				throw new IOException("Databáze GSAKu \"" + aDbFile + "\" obsahuje nestandardní řazení, a proto se nenačetla. Mělo by stačit ji v GSAKu na chvíli vybrat jako aktivní, GSAK ji opraví.");
 			}
-			throw new IOException("Unable to load from " + aDbFile, e);
+			throw new IOException("Databázi GSAKu nejde přečíst", e);
 		}
 	}
 

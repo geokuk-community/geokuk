@@ -4,6 +4,7 @@ import java.io.*;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -83,6 +84,11 @@ public class MultiNacitac {
 	private InformaceOZdrojich zobrazeneInformace;
 	/** Genom, nick a parametry, se kterými se načetly zobrazené keše; keše zamčeného zdroje se převezmou jen při stejném kontextu. */
 	private Object zobrazenyKontext;
+	/**
+	 * Popis chyby ze zdrojů, které se při posledním čtení nepřečetly celé. Platí, dokud se zdroj nepřečte znovu; zdroj převzatý bez čtení (ze skupiny) tak
+	 * zůstane v přehledu zdrojů chybný.
+	 */
+	private final Map<File, String> chybyCteni = new ConcurrentHashMap<>();
 
 	private final List<Nacitac0> nacitace = new ArrayList<>();
 	private final KesoidModel kesoidModel;
@@ -103,7 +109,7 @@ public class MultiNacitac {
 			final int test = in.readInt();
 			return test == 0x504b0304;
 		} catch (final IOException e) {
-			throw new IllegalArgumentException("The file " + fileToTest + " cannot be checked!", e);
+			throw new UncheckedIOException("Soubor nejde přečíst", e);
 		}
 	}
 
@@ -438,7 +444,7 @@ public class MultiNacitac {
 				builder.prevezmiZeSkupiny(file, skupina.wpty.getOrDefault(soubor, Collections.<Wpt> emptyList()),
 						skupina.souvislosti.getOrDefault(soubor, Collections.<OhlasenaSouvislost> emptyList()), pocty[0], pocty[1], skupina, hotova);
 				builder.prevezmiNalezy(soubor, zobrazeneNalezy.get(soubor), false);
-				registr.hotovo(generace, soubor, pocty[0], pocty[1]);
+				hotovoNeboChyba(generace, soubor, pocty[0], pocty[1]);
 				continue;
 			}
 			log.debug("Nacitam: " + file);
@@ -450,12 +456,19 @@ public class MultiNacitac {
 					registr.zacina(generace, soubor);
 					ProgressModel.setSledovacPostupu(procent -> registr.postup(generace, soubor, procent));
 				}
-				zpracujJedenFile(file, builder, future);
+				final List<String> chyby = zpracujJedenFile(file, builder, future);
 				if (cist && !(future != null && future.isCancelled())) {
 					final int[] pocty = builder.getPoctyCurrent();
 					cteni.pocty.put(soubor, pocty);
 					cteni.precteno.add(soubor);
-					registr.hotovo(generace, soubor, pocty[0], pocty[1]);
+					// Co se do chyby přečetlo, zůstane načtené; soubor se znovu zkusí, až se změní.
+					if (chyby.isEmpty()) {
+						chybyCteni.remove(soubor);
+					} else {
+						chybyCteni.put(soubor, String.join("; ", chyby));
+						cteni.vadne.add(soubor.getName());
+					}
+					hotovoNeboChyba(generace, soubor, pocty[0], pocty[1]);
 				}
 			} catch (final DatabazeJinehoProgramu.Zamcena e) {
 				registr.cekaNaZapis(generace, soubor);
@@ -477,9 +490,14 @@ public class MultiNacitac {
 				}
 			} catch (final Exception e) {
 				// znovu se zkusí, až se soubory změní; jinak by se chyba opakovala každých pár vteřin
-				FExceptionDumper.dump(e, EExceptionSeverity.DISPLAY, "Problém při čtení souboru " + file);
+				// Okno se neotevírá: chybu s důvodem ukáže přehled zdrojů a ikona zdroje ve stavovém řádku.
+				FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Problém při čtení souboru " + file);
 				cteni.vadne.add(soubor.getName());
-				registr.chyba(generace, soubor, popisChyby(e));
+				final String popis = Nacitac0.popisChyby(e);
+				if (cist && !(future != null && future.isCancelled())) {
+					chybyCteni.put(soubor, popis);
+				}
+				registr.chyba(generace, soubor, popis);
 			} finally {
 				ProgressModel.setSledovacPostupu(null);
 			}
@@ -666,6 +684,7 @@ public class MultiNacitac {
 	private void ulozCache(final Set<File> vSeznamu, final Cteni cteni, final Map<File, KliceZdroje> klice, final Map<File, Long> casyPoCteni, final Map<File, String> otisky,
 			final Set<SkupinyZdroju.Skupina> prevzate, final Object kontext) {
 		znameZdroje.keySet().retainAll(vSeznamu);
+		chybyCteni.keySet().retainAll(vSeznamu);
 		for (final File f : cteni.precteno) {
 			final KliceZdroje k = klice.getOrDefault(f, KliceZdroje.PRAZDNE);
 			znameZdroje.put(f, new SkupinyZdroju.ZnamyZdroj(otisky.get(f), k));
@@ -830,13 +849,14 @@ public class MultiNacitac {
 		return "V datové složce " + program + " \"" + slozka + "\" nejsou žádné databáze (" + pripona + ").";
 	}
 
-	private static String popisChyby(final Exception e) {
-		final String zprava = e.getMessage();
-		if (zprava == null || zprava.isEmpty()) {
-			return "Soubor se nepodařilo přečíst.";
+	/** Zdroj s chybou z posledního čtení zůstane chybný, i když se tentokrát jen převzal. */
+	private void hotovoNeboChyba(final int generace, final File soubor, final int celkem, final int brano) {
+		final String chyba = chybyCteni.get(soubor);
+		if (chyba == null) {
+			registr.hotovo(generace, soubor, celkem, brano);
+		} else {
+			registr.chybaPoNacteni(generace, soubor, celkem, brano, chyba);
 		}
-		final int konec = zprava.indexOf('\n');
-		return konec < 0 ? zprava : zprava.substring(0, konec);
 	}
 
 	private Set<File> zapnute(final List<KeFile> seznam) {
@@ -961,7 +981,9 @@ public class MultiNacitac {
 		}
 	}
 
-	private void zpracujJedenFile(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) throws IOException {
+	/** @return popisy chyb ze souborů a položek zipu, které se nepřečetly celé; prázdný, když se přečetlo vše */
+	private List<String> zpracujJedenFile(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) throws IOException {
+		final List<String> chyby = new ArrayList<>();
 		final File file = kefile.getFile();
 		if (isZipFile(file)) {
 			try (ZipFile zipFile = otevriZip(file)) {
@@ -974,7 +996,7 @@ public class MultiNacitac {
 						if (nacitat && nacitac.umiNacist(entry)) {
 							Nacitac0.setPopisPrubehu(popisPrubehu(kefile, entry));
 							try {
-								nacitac.nactiBezVyjimky(zipFile, entry, builder, future, kesoidModel.getProgressModel());
+								pridej(chyby, nacitac.nactiBezVyjimky(zipFile, entry, builder, future, kesoidModel.getProgressModel()));
 							} finally {
 								Nacitac0.setPopisPrubehu(null);
 							}
@@ -989,12 +1011,19 @@ public class MultiNacitac {
 				if (nacitat && umiNacist(nacitac, file)) {
 					Nacitac0.setPopisPrubehu(popisPrubehu(kefile, null));
 					try {
-						nacitac.nactiBezVyjimky(file, builder, future, kesoidModel.getProgressModel());
+						pridej(chyby, nacitac.nactiBezVyjimky(file, builder, future, kesoidModel.getProgressModel()));
 					} finally {
 						Nacitac0.setPopisPrubehu(null);
 					}
 				}
 			}
+		}
+		return chyby;
+	}
+
+	private static void pridej(final List<String> chyby, final String chyba) {
+		if (chyba != null && !chyby.contains(chyba)) {
+			chyby.add(chyba);
 		}
 	}
 }

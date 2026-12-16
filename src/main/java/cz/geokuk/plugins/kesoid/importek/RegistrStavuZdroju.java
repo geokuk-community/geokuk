@@ -138,6 +138,11 @@ public class RegistrStavuZdroju {
 		zmen(gen, soubor, p -> p.s(StavZdroje.CHYBA, 0, chyba));
 	}
 
+	/** Zdroj se přečetl jen zčásti: co se přečetlo, se použije (počty waypointů), ale stav je chyba s důvodem. */
+	public void chybaPoNacteni(final int gen, final File soubor, final int celkem, final int brano, final String chyba) {
+		zmen(gen, soubor, p -> p.s(StavZdroje.CHYBA, 0, chyba).sPocty(celkem, brano));
+	}
+
 	private void zmen(final int gen, final File soubor, final Function<StavPolozky, StavPolozky> uprava) {
 		synchronized (this) {
 			final StavPolozky p = polozky.get(soubor);

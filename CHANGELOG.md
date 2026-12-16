@@ -269,6 +269,10 @@
   prodává (#934).
 
 ### Opravy
+- Soubor zdroje, který nejde přečíst celý (vadný GPX, poškozená databáze),
+  už neotevře okno s chybou. V Přehledu zdrojů a ve stavovém řádku má
+  červený stav „Chyba čtení“, klik na něj ukáže důvod. Co se ze souboru
+  přečíst dalo, zůstane načtené.
 - Kešoidy na stejném místě: myš při kreslení ikon vybere ten, který je na
   mapě vidět nahoře, ne ten pod ním; bod cesty po načtení zůstane na
   kešoidu, který je nahoře.
