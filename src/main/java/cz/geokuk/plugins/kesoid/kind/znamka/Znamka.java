@@ -32,7 +32,7 @@ public class Znamka extends Kesoid {
 	private String odkazWikipedie;
 	private String odkazFacebook;
 	private String obrazek;
-	private List<ZnamkaZFeedu.ProdejniMisto> prodejniMista = List.of();
+	private List<ZnamkaZFeedu.MistoZFeedu> prodejniMista = List.of();
 	/** Kolik podob známky je ve sbírce; 0 = nemám. */
 	private int pocetPodob;
 	private boolean bylJsemZde;

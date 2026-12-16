@@ -1,53 +1,29 @@
 package cz.geokuk.plugins.kesoid.kind.znamka;
 
-import java.awt.Color;
 import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.font.TextAttribute;
-import java.net.MalformedURLException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import javax.swing.*;
 
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.JCitelnyPopisek;
-import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu;
 import cz.geokuk.util.lang.FString;
-import cz.geokuk.util.net.Urls;
-import cz.geokuk.util.process.BrowserOpener;
 
 /**
  * Karta turistické známky: stav sbírky, země, popis, odkazy a prodejní místa. Číslo, název a odkaz na oficiální stránky ukazuje společná část karty.
  * <p>
- * Karta kontejner nerozšiřuje: šířku si nárokuje jen {@link #SIRKA_V_ZNACICH} násobků velikosti písma, delší texty zkrátí (popis zalomí) a celé je ukáže v
- * tooltipu.
+ * Karta kontejner nerozšiřuje (viz {@link JKartaZnamek0}), delší texty zkrátí (popis zalomí) a celé je ukáže v tooltipu.
  */
-public class JZnamkaDetail extends JKesoidDetail0 {
+public class JZnamkaDetail extends JKartaZnamek0 {
 
 	private static final long serialVersionUID = 1L;
 
-	/** Šířka karty jako násobek velikosti písma, zhruba jako karta keše. */
-	private static final float SIRKA_V_ZNACICH = 25f;
 	private static final int RADKU_POPISU = 3;
 	private static final int MAX_MIST = 3;
-	private static final int ODSAZENI_MIST = 8;
-	/** Svislá mezera mezi oddíly karty. */
-	private static final int MEZERA = 3;
-
-	// Syté odstíny: JCitelnyPopisek je na světlém pozadí ztmaví, na tmavém zůstanou barevné (bledé by zesvětlil skoro do bíla).
-	private static final Color MAM = Color.GREEN;
-	private static final Color BYL_JSEM_ZDE = new Color(0xFF, 0x99, 0x00);
-	private static final Color ODKAZ = new Color(0x33, 0x99, 0xFF);
-	private static final Color UPOZORNENI = new Color(0xFF, 0x55, 0x00);
 
 	private final JCitelnyPopisek jStav = new JCitelnyPopisek(null);
 	private final JLabel jZeme = new JZkratitelnyPopisek();
@@ -57,9 +33,6 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 	private final Box jMista = Box.createVerticalBox();
 
 	public JZnamkaDetail() {
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		// Jinak by BoxLayout odvodil zarovnání vlevo z řádků a kontejner, který řádky zarovnává na střed, by se rozšířil.
-		setAlignmentX(Component.CENTER_ALIGNMENT);
 		jStav.setFont(jStav.getFont().deriveFont(Font.BOLD));
 		normalne(jZeme);
 		normalne(jMistaNadpis);
@@ -82,36 +55,10 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 	}
 
 	@Override
-	public Dimension getPreferredSize() {
-		final Dimension d = super.getPreferredSize();
-		d.width = Math.min(d.width, sirka());
-		return d;
-	}
-
-	@Override
-	public Dimension getMinimumSize() {
-		final Dimension d = super.getMinimumSize();
-		d.width = Math.min(d.width, sirka());
-		return d;
-	}
-
-	/** Karta se roztáhne na celou šířku kontejneru, aby byla zarovnaná vlevo s ostatními řádky. */
-	@Override
-	public Dimension getMaximumSize() {
-		final Dimension d = super.getMaximumSize();
-		d.width = Integer.MAX_VALUE;
-		return d;
-	}
-
-	private int sirka() {
-		return Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH);
-	}
-
-	@Override
 	public void napln(final Wpt wpt) {
 		final Znamka z = (Znamka) wpt.getKesoid();
 		jStav.setText(z.stavSbirky());
-		jStav.setOdstin(z.getPocetPodob() > 0 ? MAM : z.isBylJsemZde() ? BYL_JSEM_ZDE : null);
+		jStav.setOdstin(odstinStavu(z));
 		final String zeme = z.ceskyNazevZeme();
 		jZeme.setText(zeme);
 		jZeme.setToolTipText(zeme);
@@ -144,17 +91,17 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 		repaint();
 	}
 
-	private void naplnMista(final List<ZnamkaZFeedu.ProdejniMisto> mista) {
+	private void naplnMista(final List<ZnamkaZFeedu.MistoZFeedu> mista) {
 		jMista.removeAll();
-		final List<ZnamkaZFeedu.ProdejniMisto> bezne = new ArrayList<>();
-		for (final ZnamkaZFeedu.ProdejniMisto m : mista) {
+		final List<ZnamkaZFeedu.MistoZFeedu> bezne = new ArrayList<>();
+		for (final ZnamkaZFeedu.MistoZFeedu m : mista) {
 			if (m.systemove()) {
 				// Systémové místo („Prodej dočasně pozastaven“) je upozornění, patří nahoru.
 				final JCitelnyPopisek l = new JCitelnyPopisek(UPOZORNENI);
 				normalne(l);
 				l.setText(m.nazev());
 				l.setToolTipText(m.nazev());
-				jMista.add(radekMista(l));
+				jMista.add(odsazenyRadek(l));
 			} else {
 				bezne.add(m);
 			}
@@ -165,73 +112,34 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 		if (bezne.size() > MAX_MIST) {
 			final JLabel dalsi = new JLabel("… a další " + (bezne.size() - MAX_MIST));
 			normalne(dalsi);
-			jMista.add(radekMista(dalsi));
+			jMista.add(odsazenyRadek(dalsi));
 		}
 		jMistaNadpis.setVisible(!mista.isEmpty());
 		jMista.setVisible(!mista.isEmpty());
 	}
 
-	private static JComponent misto(final ZnamkaZFeedu.ProdejniMisto m) {
+	private static JComponent misto(final ZnamkaZFeedu.MistoZFeedu m) {
 		final JLabel nazev = new JZkratitelnyPopisek();
 		normalne(nazev);
 		nazev.setText(m.nazev());
 		nazev.setToolTipText(m.nazev());
-		final Box radek = radekMista(nazev);
-		if (m.web() != null) {
+		final Box radek = odsazenyRadek(nazev);
+		if (jeWebovyOdkaz(m.web())) {
 			radek.add(Box.createHorizontalStrut(6));
 			radek.add(odkazovyPopisek("web", m.web()));
 		}
 		return radek;
 	}
 
-	private static Box radekMista(final JComponent obsah) {
-		final Box radek = Box.createHorizontalBox();
-		radek.setAlignmentX(Component.LEFT_ALIGNMENT);
-		radek.add(Box.createHorizontalStrut(ODSAZENI_MIST));
-		radek.add(obsah);
-		return radek;
-	}
-
 	private void odkaz(final String text, final String url) {
-		if (url == null) {
+		if (!jeWebovyOdkaz(url)) {
+			// Do 6.5.0 se ukazoval i odkaz s jiným protokolem (jen se neotevřel); feed podle dokumentace dává jen http a https.
 			return;
 		}
 		if (jOdkazy.getComponentCount() > 0) {
 			jOdkazy.add(Box.createHorizontalStrut(10));
 		}
 		jOdkazy.add(odkazovyPopisek(text, url));
-	}
-
-	/** Podtržený popisek v barvě odkazu (čitelné i na tmavém vzhledu), kliknutí otevře adresu v prohlížeči. */
-	private static JLabel odkazovyPopisek(final String text, final String url) {
-		final JCitelnyPopisek l = new JCitelnyPopisek(ODKAZ);
-		l.setText(text);
-		l.setFont(l.getFont().deriveFont(Font.PLAIN).deriveFont(Map.of(TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON)));
-		l.setToolTipText(url);
-		l.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		l.addMouseListener(new MouseAdapter() {
-			@Override
-			public void mouseClicked(final MouseEvent e) {
-				otevri(url);
-			}
-		});
-		return l;
-	}
-
-	private static void otevri(final String url) {
-		try {
-			final URL u = Urls.of(url);
-			// Odkaz z feedu se otevře jen jako webová stránka, ne jako soubor nebo jiný protokol.
-			if ("https".equals(u.getProtocol()) || "http".equals(u.getProtocol())) {
-				BrowserOpener.displayURL(u);
-			}
-		} catch (final MalformedURLException ex) {
-			// Feed dal neplatný odkaz, není co otevřít.
-		}
-	}
-
-	private static void normalne(final JComponent c) {
-		c.setFont(c.getFont().deriveFont(Font.PLAIN));
 	}
 
 	/**
@@ -274,15 +182,5 @@ public class JZnamkaDetail extends JKesoidDetail0 {
 			radky.set(radky.size() - 1, posledni.stripTrailing() + " …");
 		}
 		return radky;
-	}
-
-	/** Popisek, který se v úzkém řádku zkrátí výpustkou, místo aby řádek rozšiřoval. */
-	private static class JZkratitelnyPopisek extends JLabel {
-		private static final long serialVersionUID = 1L;
-
-		@Override
-		public Dimension getMinimumSize() {
-			return new Dimension(0, getPreferredSize().height);
-		}
 	}
 }

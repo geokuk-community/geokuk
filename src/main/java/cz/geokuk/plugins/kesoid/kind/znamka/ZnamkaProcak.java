@@ -6,13 +6,15 @@ import java.util.function.Consumer;
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.kind.ZaznamProcak;
+import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import cz.geokuk.plugins.kesoid.sestaveni.Zdroj;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Sbírá známky z feedu a řádky sbírky, kešoidy vytvoří až na konci načtení, když je feed i aspoň jeden soubor sbírky. Feed a soubory sbírky jsou jedna
+ * Sbírá známky z feedu a řádky sbírky, kešoidy známek a prodejních míst vytvoří až na konci načtení, když je feed i aspoň jeden soubor sbírky. Feed a soubory sbírky jsou jedna
  * skupina zdrojů (vazba {@value #VAZBA}): změna kteréhokoli přečte znovu všechny.
  */
 @Slf4j
@@ -20,6 +22,7 @@ class ZnamkaProcak implements ZaznamProcak {
 
 	static final String VAZBA = "turisticke-znamky";
 	static final String SYM = "Turistická známka";
+	static final String SYM_MISTA = "Prodejní místo";
 
 	/** Co načtení zjistilo o známkách. */
 	record Vysledek(boolean sbirka, boolean feed, int znamek, int nesparovanych) {}
@@ -80,9 +83,15 @@ class ZnamkaProcak implements ZaznamProcak {
 		} else {
 			final ParovaniSbirky parovani = new ParovaniSbirky(feed);
 			sbirka.forEach(parovani::pridej);
+			final ProdejniMistaZnamek mista = new ProdejniMistaZnamek();
 			for (final ZnamkaZFeedu z : feed) {
-				vytvor(z, parovani.stav(z.id()));
+				mista.pridej(z, vytvor(z, parovani.stav(z.id())));
 			}
+			// Místa až po všech známkách: ve stejném bodě se známka kreslí nad místem a myš ji vybere. Vztah místa potřebuje stav sbírky všech jeho známek.
+			final List<ProdejniMistaZnamek.SebraneMisto> naMapu = mista.mista();
+			naMapu.forEach(this::vytvorMisto);
+			log.info("Turistické známky: {} známek, {} prodejních míst na mapě, {} míst bez souřadnic, vynecháno {} výskytů systémových míst a {} bez id.",
+					feed.size(), naMapu.size(), mista.bezSouradnic(), mista.systemovych(), mista.bezId());
 			if (parovani.nesparovanych() > 0) {
 				log.info("Turistické známky: {} řádků sbírky nemá známku ve feedu (výroční, zrušené, jiný název).", parovani.nesparovanych());
 			}
@@ -93,7 +102,8 @@ class ZnamkaProcak implements ZaznamProcak {
 		}
 	}
 
-	private void vytvor(final ZnamkaZFeedu z, final ParovaniSbirky.Stav stav) {
+	/** Vytvoří kešoid známky a vrátí ho; zorder zůstává výchozí (OTHER). */
+	private Znamka vytvor(final ZnamkaZFeedu z, final ParovaniSbirky.Stav stav) {
 		final Znamka znamka = new Znamka();
 		znamka.setIdentifier(z.bod().jmeno());
 		znamka.setUrl(z.odkazDetail());
@@ -115,6 +125,22 @@ class ZnamkaProcak implements ZaznamProcak {
 		builder.kesoid(znamka, ZnamkaPlugin.ZNAMKA, z.bod())
 				.nazev(nazev(z))
 				.sym(SYM)
+				.hotovo();
+		return znamka;
+	}
+
+	/** Kešoid prodejního místa. Bod má zdroj feedu, aby se místo převzalo z minula spolu se známkami. */
+	private void vytvorMisto(final ProdejniMistaZnamek.SebraneMisto m) {
+		final ProdejniMisto misto = new ProdejniMisto();
+		misto.setIdentifier(ProdejniMisto.PREFIX_JMENA + m.id());
+		misto.setId(m.id());
+		misto.setWeb(m.web());
+		misto.spocitejZ(m.znamky());
+		misto.setZnamky(m.znamky());
+		misto.setVztahx(misto.getPocetNemam() == 0 ? EKesVztah.FOUND : EKesVztah.NORMAL);
+		final BodZdroje bod = new BodZdroje(misto.getIdentifier(), false, m.wgs(), m.nazev(), Vyska.NEUVEDENA, null, m.zdroj());
+		builder.kesoid(misto, ZnamkaPlugin.PRODEJNI_MISTO, bod)
+				.sym(SYM_MISTA)
 				.hotovo();
 	}
 

@@ -11,10 +11,14 @@ import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 
-/** Turistické známky z feedu turisticke-znamky.cz se stavem sbírky z exportu. */
+/** Turistické známky z feedu turisticke-znamky.cz se stavem sbírky z exportu a jejich prodejní místa. */
 public class ZnamkaPlugin implements KesoidPlugin {
 
 	public static final Kepodr ZNAMKA = Kepodr.of("znamka");
+	public static final Kepodr PRODEJNI_MISTO = Kepodr.of("prodejnimisto");
+
+	/** Kvalifikované jméno alely druhu prodejního místa ({@code Genom.ALELA_tzp}); shodu hlídá test. */
+	public static final String QUAL_ALELA_MISTA = "tzp:druh";
 
 	/** Kam procák ohlásí výsledek načtení; null bez hlášení (testy). */
 	private volatile Consumer<ZnamkaProcak.Vysledek> hlaseni;
@@ -37,17 +41,17 @@ public class ZnamkaPlugin implements KesoidPlugin {
 
 	@Override
 	public JKesoidDetail0 createDetail() {
-		return new JZnamkaDetail();
+		return new JDetailZnamek();
 	}
 
 	@Override
 	public Set<Kepodr> getKepodrs() {
-		return ImmutableSet.of(ZNAMKA);
+		return ImmutableSet.of(ZNAMKA, PRODEJNI_MISTO);
 	}
 
 	@Override
 	public PopiskyDef getPopiskyDef(final Kepodr kepodr) {
-		return new ZnamkaPopiskyDef().doInit().build();
+		return (kepodr == PRODEJNI_MISTO ? new ProdejniMistoPopiskyDef() : new ZnamkaPopiskyDef()).doInit().build();
 	}
 
 	/** Za fotkami, před obecnými waypointy (výlevka musí zůstat poslední). */

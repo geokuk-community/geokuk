@@ -194,7 +194,7 @@ public class NacitacFeeduZnamek extends NacitacInputStream0 {
 		String wikipedie;
 		String facebook;
 		String obrazek;
-		final List<ZnamkaZFeedu.ProdejniMisto> mista = new ArrayList<>();
+		final List<ZnamkaZFeedu.MistoZFeedu> mista = new ArrayList<>();
 
 		ZnamkaZFeedu zaznam(final IImportBuilder builder) {
 			return new ZnamkaZFeedu(bod(builder, ZnamkaZFeedu.PREFIX_JMENA + id, new Wgs(lat, lon), nazev, Vyska.NEUVEDENA, null), id, kodZeme, nazevZeme, cislo, popis,
@@ -219,8 +219,8 @@ public class NacitacFeeduZnamek extends NacitacInputStream0 {
 			}
 		}
 
-		ZnamkaZFeedu.ProdejniMisto zaznam() {
-			return new ZnamkaZFeedu.ProdejniMisto(id, systemove, nazev, lat == null || lon == null ? null : new Wgs(lat, lon), web);
+		ZnamkaZFeedu.MistoZFeedu zaznam() {
+			return new ZnamkaZFeedu.MistoZFeedu(id, systemove, nazev, lat == null || lon == null ? null : new Wgs(lat, lon), web);
 		}
 	}
 }

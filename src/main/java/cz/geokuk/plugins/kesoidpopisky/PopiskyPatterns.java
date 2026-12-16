@@ -35,6 +35,7 @@ public class PopiskyPatterns implements Copyable<PopiskyPatterns> {
 	private  String munzeePattern = "{nazev} ({wpt})";
 	private  String photoPattern = "{wpt}";
 	private  String znamkaPattern = "{nazev}";
+	private  String prodejniMistoPattern = "{nazev}";
 
 	public Map<Kepodr, String> asMap() {
 		final Map<Kepodr, String> map = new HashMap<>();
@@ -46,6 +47,7 @@ public class PopiskyPatterns implements Copyable<PopiskyPatterns> {
 		map.put(MunzeePlugin.MUNZEE, munzeePattern);
 		map.put(PhotoPlugin.PHOTO, photoPattern);
 		map.put(ZnamkaPlugin.ZNAMKA, znamkaPattern);
+		map.put(ZnamkaPlugin.PRODEJNI_MISTO, prodejniMistoPattern);
 		return map;
 	}
 
@@ -82,6 +84,9 @@ public class PopiskyPatterns implements Copyable<PopiskyPatterns> {
 		}
 		if (kepodr == ZnamkaPlugin.ZNAMKA) {
 			znamkaPattern = text;
+		}
+		if (kepodr == ZnamkaPlugin.PRODEJNI_MISTO) {
+			prodejniMistoPattern = text;
 		}
 	}
 

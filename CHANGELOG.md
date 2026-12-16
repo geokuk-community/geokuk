@@ -254,6 +254,9 @@
 - Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT) ve
   složce s kešemi zobrazí na mapě všechny známky s vyznačením koupených
   a navštívených (#1029).
+- Turistické známky: prodejní místa na mapě s webem a seznamem prodávaných
+  známek a jejich stavem ve sbírce. Na začátku jsou zhasnutá, zapnou se
+  přepínačem na liště nebo ve filtru (#1036).
 
 ### Opravy
 - Kešoidy na stejném místě: myš při kreslení ikon vybere ten, který je na
@@ -264,6 +267,7 @@
   kešoid, který je nahoře.
 - Najdi > Centruj otevře kartu i u zhasnutého kešoidu a karta zůstane
   otevřená i po změně cest.
+- Nasypání výletu nebo cesty do GeoGetu nespadne na kešoidu bez odkazu.
 - Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
   geodetický bod.
 - Nastavený práh favoritů ve filtru skryje i keše, které favority nemají.

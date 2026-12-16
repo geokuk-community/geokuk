@@ -85,6 +85,7 @@ public class JToolbarOvladaceAlel extends JPanel {
 		ovladac(bezIkony, vsechny, genom.ALELA_gb);
 		ovladac(bezIkony, vsechny, genom.ALELA_wp);
 		ovladac(bezIkony, vsechny, genom.ALELA_tz);
+		ovladac(bezIkony, vsechny, genom.ALELA_tzp);
 		add(new JSeparator(SwingConstants.VERTICAL));
 		ovladac(bezIkony, vsechny, genom.ALELA_nevyluste);
 		add(new JSeparator(SwingConstants.VERTICAL));

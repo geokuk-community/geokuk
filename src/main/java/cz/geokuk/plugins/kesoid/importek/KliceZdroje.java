@@ -152,7 +152,7 @@ final class KliceZdroje {
 			h = hash(h, z.odkazFacebook());
 			h = hash(h, z.obrazek());
 			h = hash(h, z.prodejniMista().size());
-			for (final ZnamkaZFeedu.ProdejniMisto m : z.prodejniMista()) {
+			for (final ZnamkaZFeedu.MistoZFeedu m : z.prodejniMista()) {
 				h = hash(h, m.id());
 				h = hash(h, m.systemove() ? 1 : 0);
 				h = hash(h, m.nazev());

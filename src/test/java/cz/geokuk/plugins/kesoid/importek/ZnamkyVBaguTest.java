@@ -69,7 +69,7 @@ public class ZnamkyVBaguTest {
 	}
 
 	private static Map<String, Znamka> znamky(final KesBag bag) {
-		return bag.getKesoidy().stream().map(Znamka.class::cast).collect(Collectors.toMap(Kesoid::getIdentifier, Function.identity()));
+		return bag.getKesoidy().stream().filter(Znamka.class::isInstance).map(Znamka.class::cast).collect(Collectors.toMap(Kesoid::getIdentifier, Function.identity()));
 	}
 
 	@Test

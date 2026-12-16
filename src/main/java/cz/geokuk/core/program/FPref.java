@@ -35,6 +35,8 @@ public class FPref {
 	public static final String KESOID_FILTER_ALELY_value = "alely";
 	public static final String KESOID_FILTER_NATOOLBARU_value = "alelyNaToolbaru";
 	public static final String KESOID_FILTR_node = "kesoid/filtr";
+	/** V uzlu filtru: prodejní místa turistických známek už byla jednou zhasnutá, dál o nich rozhoduje uživatel. */
+	public static final String KESOID_FILTER_PRODEJNI_MISTA_ZHASNUTA_value = "prodejniMistaZhasnuta";
 	public static final String KESOID_node = "kesoid";
 	public static final String ZVYRAZNENI_node = "kesoid/zvyrazneni";
 	public static final String ZVYRAZNENI_value = "zvyrazneni";
