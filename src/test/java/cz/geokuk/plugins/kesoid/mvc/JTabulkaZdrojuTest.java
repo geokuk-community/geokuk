@@ -313,7 +313,10 @@ public class JTabulkaZdrojuTest {
 		final int r = radek(t, TypZdroje.GEOGET, null);
 		final java.awt.Rectangle bunka = tab.getCellRect(r, JTabulkaZdroju.SL_ZDROJ, true);
 		Assert.assertFalse("název typu není cesta", t.jeNaCeste(new java.awt.Point(bunka.x + 10, bunka.y + 5)));
-		Assert.assertTrue("šedá cesta za názvem", t.jeNaCeste(new java.awt.Point(bunka.x + bunka.width - 12, bunka.y + 5)));
+		final JTabulkaZdroju.BunkaTypu b = (JTabulkaZdroju.BunkaTypu) tab.prepareRenderer(tab.getCellRenderer(r, JTabulkaZdroju.SL_ZDROJ), r, JTabulkaZdroju.SL_ZDROJ);
+		Assert.assertTrue("šedá cesta za názvem", t.jeNaCeste(new java.awt.Point(bunka.x + b.zacatekCesty() + 2, bunka.y + 5)));
+		Assert.assertFalse("za koncem krátké cesty už cesta není", b.cesta.getFontMetrics(b.cesta.getFont()).stringWidth(b.cesta.getText()) + b.zacatekCesty() + 20 < bunka.width
+				&& t.jeNaCeste(new java.awt.Point(bunka.x + bunka.width - 2, bunka.y + 5)));
 		Assert.assertNull("nad názvem typu bublina cesty není", tab.getToolTipText(new MouseEvent(tab, MouseEvent.MOUSE_MOVED, 0, 0, bunka.x + 10, bunka.y + 5, 0, false)));
 	}
 
