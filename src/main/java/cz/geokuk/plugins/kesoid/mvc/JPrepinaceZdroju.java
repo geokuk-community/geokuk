@@ -59,6 +59,8 @@ public class JPrepinaceZdroju extends JPanel {
 	private int dostupnaVyska = Integer.MAX_VALUE;
 	private final Tocitko tocitko = new Tocitko(this, this::prekresliTocitka);
 	private OvladaniZdroju ovladani;
+	private Map<TypZdroje, java.io.File> slozky = Collections.emptyMap();
+	private Runnable umisteniSouboru;
 
 	public JPrepinaceZdroju() {
 		setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
@@ -222,18 +224,25 @@ public class JPrepinaceZdroju extends JPanel {
 	 * vzešlo.
 	 */
 	private void ukazChyby(final List<StavPolozky> chybne) {
+		zavriPopupy();
+		JTabulkaZdroju.ukazChyby(this, chybne);
+	}
+
+	/** Zavře popup i ten, který se teprve chystá otevřít. */
+	private void zavriPopupy() {
 		opustenCil(popup.viditelny());
 		for (final JComponent p : popupyTypu.values()) {
 			opustenCil(p);
 		}
 		opustenCil(souhrn);
 		popup.zavri();
-		JTabulkaZdroju.ukazChyby(this, chybne);
 	}
 
 	/** Předá nové tabulce to, co blok dosud nastavil ostatním. */
 	private void nastav(final JTabulkaZdroju t) {
 		t.setUkazovacChyb(this::ukazChyby);
+		t.setSlozky(slozky);
+		t.setUmisteniSouboru(umisteniSouboruZPopupu());
 		t.setOvladani(ovladani);
 		if (povolene != null && t == uplna) {
 			t.setPovoleneTypy(povolene);
@@ -265,6 +274,58 @@ public class JPrepinaceZdroju extends JPanel {
 			zavriSeznam();
 			revalidate();
 			repaint();
+		}
+	}
+
+	/** Datové složky typů; ukazují se v řádcích typů tabulek a v bublině ikony. */
+	public void setSlozky(final Map<TypZdroje, java.io.File> nove) {
+		slozky = nove;
+		if (uplna != null) {
+			uplna.setSlozky(nove);
+		}
+		for (final JTabulkaZdroju t : detaily.values()) {
+			t.setSlozky(nove);
+		}
+		obnov(stav);
+	}
+
+	/** Akce, která otevře Umístění souborů, pro nabídku řádku typu. */
+	public void setUmisteniSouboru(final Runnable akce) {
+		umisteniSouboru = akce;
+		if (uplna != null) {
+			uplna.setUmisteniSouboru(umisteniSouboruZPopupu());
+		}
+		for (final JTabulkaZdroju t : detaily.values()) {
+			t.setUmisteniSouboru(umisteniSouboruZPopupu());
+		}
+	}
+
+	/** Akce z tabulky v popupu nejdřív popup zavře, jako okno s chybami, aby nezůstal nad otevřeným dialogem. */
+	private Runnable umisteniSouboruZPopupu() {
+		if (umisteniSouboru == null) {
+			return null;
+		}
+		return () -> {
+			zavriPopupy();
+			umisteniSouboru.run();
+		};
+	}
+
+	/** Aktivní datové složky typů podle Nastavení. */
+	public static Map<TypZdroje, java.io.File> slozky(final KesoidUmisteniSouboru u) {
+		final Map<TypZdroje, java.io.File> vysledek = new EnumMap<>(TypZdroje.class);
+		if (u != null) {
+			pridejSlozku(vysledek, TypZdroje.GPX, u.getKesDir());
+			pridejSlozku(vysledek, TypZdroje.GEOGET, u.getGeogetDataDir());
+			pridejSlozku(vysledek, TypZdroje.GSAK, u.getGsakDataDir());
+			pridejSlozku(vysledek, TypZdroje.OPENSAK, u.getOpensakDataDir());
+		}
+		return vysledek;
+	}
+
+	private static void pridejSlozku(final Map<TypZdroje, java.io.File> slozky, final TypZdroje typ, final Filex slozka) {
+		if (slozka != null && slozka.isActive()) {
+			slozky.put(typ, slozka.getEffectiveFile());
 		}
 	}
 
@@ -434,7 +495,7 @@ public class JPrepinaceZdroju extends JPanel {
 			z.setToolTipText(tooltipZaskrtavatka(typ, volba));
 			final JLabel ikona = ikony.get(typ);
 			ikona.setIcon(stav.getProblemSlozky(typ) != null ? IkonyZdroju.pro(StavZdroje.CHYBA) : zapnuto ? IkonyZdroju.pro(stavTypu) : IkonyZdroju.prazdna());
-			ikona.setToolTipText(tooltipIkony(stav, typ));
+			ikona.setToolTipText(tooltipIkony(stav, typ, slozky.get(typ)));
 			nazvy.get(typ).setForeground(zapnuto ? UIManager.getColor("Label.foreground") : sedaNazvu());
 		}
 		tocitko.nastav(ikony.values().stream().anyMatch(i -> i.getIcon() == IkonyZdroju.pro(StavZdroje.NACITA_SE)));
@@ -486,15 +547,21 @@ public class JPrepinaceZdroju extends JPanel {
 
 	/** Stav typu; u zámku a chyby i dotčené položky. */
 	static String tooltipIkony(final StavZdroju stav, final TypZdroje typ) {
+		return tooltipIkony(stav, typ, null);
+	}
+
+	/** Bublina ikony typu; se složkou ji ukáže na druhém řádku, šedě. */
+	static String tooltipIkony(final StavZdroju stav, final TypZdroje typ, final java.io.File slozka) {
+		final String radekSlozky = slozka == null ? "" : "<br><font color=gray>" + JTabulkaZdroju.htmlCesty(slozka) + "</font>";
 		final String problem = stav.getProblemSlozky(typ);
 		if (problem != null) {
-			return "<html>" + FString.html(typ.getNazev() + ": " + problem) + "<br>" + FString.html(JTabulkaZdroju.RADA_SLOZKA);
+			return "<html>" + FString.html(typ.getNazev() + ": " + problem) + radekSlozky + "<br>" + FString.html(JTabulkaZdroju.RADA_SLOZKA);
 		}
 		final StavZdroje s = stav.getStavTypu(typ);
 		if (s == StavZdroje.VYPNUTO) {
 			return null;
 		}
-		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, postup(stav, typ))));
+		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, postup(stav, typ)))).append(radekSlozky);
 		if (s == StavZdroje.CEKA_NA_ZAPIS || s == StavZdroje.CHYBA) {
 			for (final StavPolozky p : stav.getPolozky(typ)) {
 				if (p.isNacitat() && p.getStav() == s) {

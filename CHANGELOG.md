@@ -267,6 +267,10 @@
 - Při najetí myší na známku se zakroužkují místa, kde se prodává (místa
   skrytá filtrem čárkovaným kroužkem), a na prodejním místě známky, které
   prodává (#934).
+- Přehled zdrojů ukazuje u každého typu zdroje (GPX, GeoGet…) složku, ze
+  které se načítá, zkrácenou do šířky sloupce; celá je v bublině. Klik na ni
+  otevře složku, pravé tlačítko nabídne i kopírování cesty a Umístění
+  souborů.
 
 ### Opravy
 - Soubor zdroje, který nejde přečíst celý (vadný GPX, poškozená databáze),

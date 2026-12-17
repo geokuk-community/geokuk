@@ -46,4 +46,20 @@ public class ZkraceniTextuTest {
 		Assert.assertEquals("abcd…", z);
 		Assert.assertEquals("abc…", ZkraceniTextu.zkrat("abcdefghij", fm, fm.stringWidth("abcd…") - 1));
 	}
+
+	@Test
+	public void zkraceniUprostredNechaZacatekAKonec() {
+		final FontMetrics fm = fm();
+		final String cesta = "/Users/martin/OneDrive - Asseco Central Europe, a.s/_home/gc/geoget/data";
+		Assert.assertEquals(cesta, ZkraceniTextu.zkratUprostred(cesta, fm, fm.stringWidth(cesta)));
+		for (int sirka = 30; sirka < fm.stringWidth(cesta); sirka += 11) {
+			final String z = ZkraceniTextu.zkratUprostred(cesta, fm, sirka);
+			Assert.assertTrue(z, fm.stringWidth(z) <= sirka);
+			Assert.assertTrue(z, z.contains("…"));
+			final String[] casti = z.split("…", -1);
+			Assert.assertTrue(z, cesta.startsWith(casti[0]) && cesta.endsWith(casti[1]));
+			Assert.assertTrue("konec je delší než začátek: " + z, casti[1].length() >= casti[0].length());
+		}
+		Assert.assertEquals("", ZkraceniTextu.zkratUprostred(cesta, fm, 0));
+	}
 }
