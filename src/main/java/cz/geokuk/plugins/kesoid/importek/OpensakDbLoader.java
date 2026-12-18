@@ -132,29 +132,22 @@ public class OpensakDbLoader extends Nacitac0 {
 	private static final int VZORKU_DATA = 20;
 
 	/**
-	 * Datum nálezu se čte jen z textového sloupce {@code caches.found_date} se zápisem {@link #ZAPIS_DATA}. Jiný typ sloupce nebo zápis (změna formátu v novější verzi
-	 * OpenSAKu) by se četl špatně, proto se pak datum nálezu nepoužije a ohlásí se to.
+	 * Datum nálezu se čte jen z textových hodnot {@code caches.found_date} se zápisem {@link #ZAPIS_DATA}; deklarovaný typ sloupce nerozhoduje (OpenSAK ho zakládá jako
+	 * DATETIME). Jiný typ hodnot nebo zápis (změna formátu v novější verzi OpenSAKu) by se četl špatně, proto se pak datum nálezu nepoužije a ohlásí se to.
 	 */
 	private static boolean datumNalezuPouzitelny(final Statement statement, final File file) throws SQLException {
 		final Set<String> sloupce = DatabazeJinehoProgramu.sloupce(statement, "caches");
 		if (!sloupce.contains("found_date") || !sloupce.contains("found")) {
 			return true;
 		}
-		String typ = "";
-		try (ResultSet rs = statement.executeQuery("PRAGMA table_info(caches)")) {
+		try (ResultSet rs = statement.executeQuery("SELECT typeof(found_date), found_date FROM caches WHERE found = 1 AND found_date IS NOT NULL LIMIT " + VZORKU_DATA)) {
 			while (rs.next()) {
-				if ("found_date".equalsIgnoreCase(rs.getString("name"))) {
-					typ = String.valueOf(rs.getString("type")).toUpperCase(Locale.ROOT);
+				final String typ = rs.getString(1);
+				if (!"text".equals(typ)) {
+					log.warn("Databáze OpenSAKu {}: datum nálezu má typ „{}“, datum nálezu se nepoužije.", file, typ);
+					return false;
 				}
-			}
-		}
-		if (!typ.contains("TEXT") && !typ.contains("CHAR") && !typ.contains("CLOB")) {
-			log.warn("Databáze OpenSAKu {}: sloupec caches.found_date má typ „{}“, datum nálezu se nepoužije.", file, typ);
-			return false;
-		}
-		try (ResultSet rs = statement.executeQuery("SELECT found_date FROM caches WHERE found = 1 AND found_date IS NOT NULL LIMIT " + VZORKU_DATA)) {
-			while (rs.next()) {
-				final String hodnota = rs.getString(1).trim();
+				final String hodnota = rs.getString(2).trim();
 				if (!hodnota.isEmpty() && !ZAPIS_DATA.matcher(hodnota).matches()) {
 					log.warn("Databáze OpenSAKu {}: datum nálezu „{}“ má neznámý tvar, datum nálezu se nepoužije.", file, hodnota);
 					return false;

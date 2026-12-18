@@ -365,10 +365,25 @@ public class OpensakDbLoaderTest {
 	}
 
 	@Test
-	public void datumNalezuSeNepouzijeVeCiselnemSloupciIKdyzMaZnamyZapis() throws Exception {
-		for (final String typ : new String[] { "INTEGER", "REAL", "BLOB" }) {
+	public void datumNalezuVeSloupciDatetimeSeNacte() throws Exception {
+		final Map<String, Zaznam> w = nacti(dbSNalezy("Datetime.db", "DATETIME", "2026-01-01 00:00:00.000000"));
+		Assert.assertEquals("2026-01-01T00:00:00", ((OpensakKes) w.get("GC1000")).nalezeno());
+	}
+
+	@Test
+	public void textoveDatumNalezuSeNacteBezOhleduNaTypSloupce() throws Exception {
+		for (final String typ : new String[] { "INTEGER", "REAL", "BLOB", "DATE", "TIMESTAMP" }) {
 			final Map<String, Zaznam> w = nacti(dbSNalezy("ZapisVTypu" + typ + ".db", typ, "2020-05-01 10:15:00"));
-			Assert.assertNull(typ, ((OpensakKes) w.get("GC1000")).nalezeno());
+			Assert.assertEquals(typ, "2020-05-01T10:15:00", ((OpensakKes) w.get("GC1000")).nalezeno());
+		}
+	}
+
+	@Test
+	public void netextoveDatumNalezuSeNepouzijeIVeSloupciDatetime() throws Exception {
+		for (final Object hodnota : new Object[] { 20200501, 2458970.5 }) {
+			final Map<String, Zaznam> w = nacti(dbSNalezy("Netextove" + hodnota.hashCode() + ".db", "DATETIME", "2020-05-01", hodnota));
+			Assert.assertNull(String.valueOf(hodnota), ((OpensakKes) w.get("GC1000")).nalezeno());
+			Assert.assertTrue("keš zůstává nalezená", ((OpensakKes) w.get("GC1001")).nalezena());
 		}
 	}
 
