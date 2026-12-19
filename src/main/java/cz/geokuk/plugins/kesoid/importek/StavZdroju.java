@@ -36,6 +36,17 @@ public final class StavZdroju {
 		return zmeny.get(soubor);
 	}
 
+	/** Nejbližší čas kontroly změny s odpočtem; 0, když žádná nečeká. */
+	public long nejblizsiKontrola() {
+		long nejblizsi = 0;
+		for (final long kdy : zmeny.values()) {
+			if (kdy != ZMENA_ZAPIS && kdy != ZMENA_KONTROLA && (nejblizsi == 0 || kdy < nejblizsi)) {
+				nejblizsi = kdy;
+			}
+		}
+		return nejblizsi;
+	}
+
 	/** Některá změna čeká na načtení. */
 	public boolean maZmeny() {
 		return !zmeny.isEmpty();
