@@ -8,8 +8,10 @@
   Kešoidy > Plánovač challenge > Zapnout plánovač. Má výběr challenge
   („360° ▾“), odznak s počtem chybějících sektorů nebo políček D/T, tlačítka
   ◀ ▶, která posouvají výběr na předchozí a další chybějící sektor nebo
-  políčko (Shift+← a Shift+→), přepínače Jen kandidáti (F4), Štítky (štítky keší a středu) a u 360° Sektory (prstenec a klín sektoru). Nastavení plánovače se otevře z menu
-  výběru challenge a z menu Kešoidy > Plánovač challenge.
+  políčko (Shift+← a Shift+→), přepínače Jen kandidáti (F4), Štítky (štítky
+  keší a středu) a u 360° Sektory (prstenec a klín sektoru). Nastavení
+  plánovače se otevře z menu výběru challenge a z menu Kešoidy > Plánovač
+  challenge.
 - Plánovač challenge: Ctrl+Shift+šipka skočí na nejbližšího kandidáta ve směru
   šipky, vystředí na něj mapu a u 360° vybere i jeho sektor. Když tam žádný
   není, ukáže se o tom krátká zpráva.
@@ -27,8 +29,13 @@
 - Matici D/T jde nastavit, kolikrát se má každé políčko splnit (Kolikrát
   splnit, 1 až 9); odznak počítá chybějící nálezy a políčko ukazuje například
   „1/3“.
-- Plánovač challenge: tooltip tlačítek ◀ ▶ říká, kam se výběr posune (například „Další políčko: D3/T4 · 12 kandidátů, nejbližší 2,1 km od středu mapy · mapa se neposune“), a bez dalšího cíle tlačítko zešedne; odznak s počtem chybějících je tlačítko se šipkou ▾.
-- Plánovač challenge: když výřez mapy přesahuje oblast, pro kterou jsou kandidáti D/T spočítáni, ukáže se na mapě i v popupu dovětek „Kandidáti spočítáni do X km od středu mapy – posunutím mapy se dopočítají další“.
+- Plánovač challenge: tooltip tlačítek ◀ ▶ říká, kam se výběr posune
+  (například „Další políčko: D3/T4 · 12 kandidátů, nejbližší 2,1 km od středu
+  mapy · mapa se neposune“), a bez dalšího cíle tlačítko zešedne; odznak s
+  počtem chybějících je tlačítko se šipkou ▾.
+- Plánovač challenge: když výřez mapy přesahuje oblast, pro kterou jsou
+  kandidáti D/T spočítáni, ukáže se na mapě i v popupu dovětek „Kandidáti
+  spočítáni do X km od středu mapy – posunutím mapy se dopočítají další“.
 - Zapnutá může být jen jedna challenge; zapnutí další vypne dosavadní.
 - V dialogu plánovače se střed zadává jedním polem souřadnic a kopii jde
   vytvořit i z vlastní challenge; domov se mění v Soubor > Jsem doma….
@@ -159,7 +166,6 @@
 - Dálkové ovládání umí otevřít kešoid podle odkazu nebo kódu, i mimo aktuální
   filtr, a pokusit se přenést okno GeoKuku do popředí; podrobnosti jsou
   v README.
-- Aktualizace knihovny Guava.
 - Regiony stažené země jsou ve Správci offline map pod ní. Země stažená celá
   i po regionech se pozná a program nabídne smazat regiony, nebo celek.
 - Dole ve Správci offline map jsou přepínače Turistické a cyklotrasy a Stínování
@@ -240,8 +246,8 @@
 - Okna, která program při startu nabídne sám (nová verze, optimalizace cache,
   průvodce map, zástupce), se ukazují po jednom a nepřekryjí otevřené okno ani
   běžící optimalizaci.
-- Aktualizace ověřují podpis vydání.
-- Aktualizace se nainstaluje, až když jsou staženy a ověřeny všechny soubory.
+- Aktualizace ověřují podpis vydání a nainstalují se, až když jsou staženy
+  a ověřeny všechny soubory.
 - Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
   denně, také po probuzení počítače.
 - Okno O programu: společné autorství a aktuální odkazy.
