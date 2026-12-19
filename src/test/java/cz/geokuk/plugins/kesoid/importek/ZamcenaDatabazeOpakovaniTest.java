@@ -239,7 +239,7 @@ public class ZamcenaDatabazeOpakovaniTest {
 		Assert.assertNull(nacti());
 	}
 
-	/** Import může běžet v několika transakcích; změněná databáze se čte, až se chvíli nemění a nemá rozepsaný žurnál. */
+	/** Import může běžet v několika transakcích; po změně zobrazené databáze se načítá, až se chvíli nemění a nemá rozepsaný žurnál. */
 	@Test
 	public void zmenenaDatabazeSeCteAzPoDokonceniZapisu() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC000A");
@@ -250,13 +250,14 @@ public class ZamcenaDatabazeOpakovaniTest {
 		try {
 			DatabazeJinehoProgramu.klidPredCtenimMs = 60_000;
 			pridejKes(a, "GC000B");
-			Assert.assertEquals("čerstvě změněná zůstane, jak byla", set("GC1111", "GC000A"), kody(nacti()));
+			Assert.assertNull("během zápisu se nenačítá", nacti());
 			Assert.assertNull(nacti());
 			DatabazeJinehoProgramu.klidPredCtenimMs = 0;
 			Files.write(journal.toPath(), new byte[512]);
 			Assert.assertNull("rozepsaný žurnál", nacti());
 			Assert.assertTrue(journal.delete());
 			Assert.assertEquals(set("GC1111", "GC000A", "GC000B"), kody(nacti()));
+			Assert.assertEquals("jedno čtení změněné databáze", 1, nacitac.getPosledniPocetCteni());
 		} finally {
 			DatabazeJinehoProgramu.klidPredCtenimMs = klid;
 			Files.deleteIfExists(journal.toPath());

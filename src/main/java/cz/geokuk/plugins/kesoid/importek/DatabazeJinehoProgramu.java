@@ -172,10 +172,6 @@ final class DatabazeJinehoProgramu {
 		return databaze.lastModified() + ":" + databaze.length() + (wal.exists() ? ":" + wal.lastModified() + ":" + wal.length() : "");
 	}
 
-	static boolean seZapisuje(final File databaze) {
-		return seZapisuje(databaze, System.currentTimeMillis());
-	}
-
 	/**
 	 * Jiný program do databáze právě zapisuje, nebo ji změnil před chvílí a import ještě může pokračovat. Žurnál starší než čekání na zámek zbyl po přerušeném zápisu a
 	 * čtení se nezdrží.

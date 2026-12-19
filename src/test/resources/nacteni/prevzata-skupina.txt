@@ -94,7 +94,7 @@ Kes „GC0003“ | název=„Keš GC0003“ | vztah=NORMAL | stav=ACTIVE autor=�
 === Načtení 5: a.gpx změněný a překrývá se s c.gpx
 výsledek: nový bag
 přečtené zdroje: [gpx/a.gpx, gpx/b.gpx, gpx/c.gpx]
-počet čtení: 6
+počet čtení: 3
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 gpx/a.gpx 3/3

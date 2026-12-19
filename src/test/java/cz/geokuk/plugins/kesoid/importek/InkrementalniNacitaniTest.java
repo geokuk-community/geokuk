@@ -78,6 +78,39 @@ public class InkrementalniNacitaniTest {
 		pridejKes(a, "GC000C");
 		Assert.assertEquals(set("GC000A", "GC000B", "GC000C", "GC1111"), kody(nacti()));
 		Assert.assertEquals(soubory(a), nacitac.getPosledniPrectene());
+		Assert.assertEquals("jedno čtení, ostatní beze čtení", 1, nacitac.getPosledniPocetCteni());
+		Assert.assertNull("beze změny se nenačítá", nacitac.nacti(null, genom));
+	}
+
+	/** Změněná databáze dostane nový čas dat; čte se se zdroji, se kterými se překrývá, jednou a bez opakování. */
+	@Test
+	public void zmenaPrekryvajiciSeDatabazeSeCteJednou() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC0001", "GC0002");
+		final File b = zalozGeoget("b.db3", "GC0002", "GC0003");
+		zalozGeoget("c.db3", "GC0009");
+		final long ted = System.currentTimeMillis();
+		Assert.assertTrue(a.setLastModified(ted - 100_000));
+		Assert.assertTrue(b.setLastModified(ted - 50_000));
+		nacti();
+		pridejKes(a, "GC0004");
+		Assert.assertEquals(set("GC0001", "GC0002", "GC0003", "GC0004", "GC0009"), kody(nacti()));
+		Assert.assertEquals(soubory(a, b), nacitac.getPosledniPrectene());
+		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
+	}
+
+	/** Databáze, kterou program jen otevřel (změnil se čas, ne obsah), se přečte se skupinou jednou, pořadí zdrojů zůstává. */
+	@Test
+	public void dotcenaDatabazeBezZmenyObsahuSeNeopakuje() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC0001", "GC0002");
+		final File b = zalozGeoget("b.db3", "GC0002", "GC0003");
+		final long ted = System.currentTimeMillis();
+		Assert.assertTrue(a.setLastModified(ted - 50_000));
+		Assert.assertTrue(b.setLastModified(ted - 100_000));
+		nacti();
+		Assert.assertTrue(a.setLastModified(ted));
+		Assert.assertEquals(set("GC0001", "GC0002", "GC0003"), kody(nacti()));
+		Assert.assertEquals(soubory(a, b), nacitac.getPosledniPrectene());
+		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
 	}
 
 	@Test

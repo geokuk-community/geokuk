@@ -76,6 +76,10 @@ public class MultiNacitac {
 	 * rozpracovaná.
 	 */
 	private final Map<File, String> sledovane = new HashMap<>();
+	/** Od kdy se načítání odkládá kvůli zápisu do zobrazené databáze; 0 = neodkládá se. */
+	private long odlozenoOd;
+	/** Otisky zapnutých zdrojů z posledního dokončeného načtení. */
+	private Map<File, String> posledniOtisky = Collections.emptyMap();
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
 	private Map<File, List<Wpt>> zobrazeneWpty = Collections.emptyMap();
 	private Map<File, Map<String, Nalez>> zobrazeneNalezy = Collections.emptyMap();
@@ -212,7 +216,7 @@ public class MultiNacitac {
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom) throws IOException {
 		List<KeFile> list = ds.coMamNacist();
 		if (!zamcene.isEmpty()) {
-			if (!zamcene.stream().allMatch(f -> DatabazeJinehoProgramu.seZapisuje(f) || DatabazeJinehoProgramu.jeZamcena(f))) {
+			if (!zamcene.stream().allMatch(DatabazeJinehoProgramu::jeZamcena)) {
 				ds.nulujLastScaned();
 				list = ds.coMamNacist();
 			} else if (list != null && bezZamcenych(list).equals(bezZamcenych(posledniSeznam)) && zapnute(list).equals(posledniZapnute) && kontext(genom).equals(posledniKontext)) {
@@ -224,6 +228,11 @@ public class MultiNacitac {
 			list = ds.coMamNacist();
 		}
 		if (list == null) {
+			return null;
+		}
+		if (odlozitKvuliZapisu(list, kontext(genom))) {
+			// Sken změnu ohlásí znovu, načte se v klidu najednou.
+			ds.nulujLastScaned();
 			return null;
 		}
 		posledniSeznam = list;
@@ -263,9 +272,11 @@ public class MultiNacitac {
 			poSouboru.put(soubor, f);
 			if (kesoidModel.maSeNacist(soubor)) {
 				otiskyTed.put(soubor, otisk(soubor));
-				// Předpoklad: obsah se nezměnil; když ano, ukáže se po přečtení a běh se případně zopakuje.
+				// Předpoklad: nezměněný soubor má stejná data, změněný nová; jiné pořadí se ukáže po přečtení a běh se případně zopakuje.
 				final CasyDatZdroju.Polozka z = casyDat.get(soubor);
-				poradi.put(soubor, z != null ? z.cas : CasyDatZdroju.casZmeny(soubor));
+				final SkupinyZdroju.ZnamyZdroj znamy = znameZdroje.get(soubor);
+				final boolean zmeneny = znamy != null && !znamy.otisk.equals(otiskyTed.get(soubor));
+				poradi.put(soubor, z != null && !zmeneny ? z.cas : CasyDatZdroju.casZmeny(soubor));
 			}
 		}
 		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext);
@@ -343,6 +354,7 @@ public class MultiNacitac {
 				+ (zamceneTed.isEmpty() ? "" : ", zamčené " + jmena(zamceneTed)));
 		zamcene = zamceneTed;
 		posledniZapnute = otiskyTed.keySet();
+		posledniOtisky = otiskyTed;
 		posledniKontext = kontext;
 		final Set<File> rozepsane = cteni.rozepsane;
 		kesoidModel.setZamceneDatabaze(jmena(zamceneTed.stream().filter(f -> !rozepsane.contains(f)).collect(Collectors.toSet())));
@@ -450,10 +462,6 @@ public class MultiNacitac {
 			log.debug("Nacitam: " + file);
 			final boolean cist = kCteni.contains(soubor);
 			try {
-				// Změněná zobrazená databáze se čte, až zápis skončí; do té doby zůstanou zobrazené její dosavadní keše.
-				if (cist && zobrazene.contains(soubor) && typ(file) != TypZdroje.GPX && DatabazeJinehoProgramu.seZapisuje(soubor)) {
-					throw new RozepsanySoubor.Rozepsany(soubor, null);
-				}
 				if (cist) {
 					cteni.zkouseno.add(soubor);
 					cteni.casyZmeny.put(soubor, CasyDatZdroju.casZmeny(soubor));
@@ -551,13 +559,28 @@ public class MultiNacitac {
 				opakovat = true;
 			}
 		}
+		// Vadí jen jiné pořadí zdrojů, které se překrývají; čas dat sám o sobě výsledek nemění.
+		final Map<Integer, List<File>> clenove = new HashMap<>();
 		for (int i = 0; i < soubory.size(); i++) {
-			final Long cas = casyPoCteni.get(soubory.get(i));
-			if (cas != null && !cas.equals(poradi.get(soubory.get(i))) && velikost.get(komponenta[i]) > 1) {
+			if (velikost.get(komponenta[i]) > 1) {
+				clenove.computeIfAbsent(komponenta[i], k -> new ArrayList<>()).add(soubory.get(i));
+			}
+		}
+		final Map<File, Long> poCteni = new HashMap<>(poradi);
+		poCteni.putAll(casyPoCteni);
+		for (final List<File> c : clenove.values()) {
+			if (!poradiPodle(c, poradi).equals(poradiPodle(c, poCteni))) {
 				opakovat = true;
 			}
 		}
 		return opakovat;
+	}
+
+	/** Soubory v pořadí čtení podle {@link #serazene}: od nejnovějších dat, při shodě podle cesty. */
+	private static List<File> poradiPodle(final List<File> soubory, final Map<File, Long> casy) {
+		final List<File> vysledek = new ArrayList<>(soubory);
+		vysledek.sort(Comparator.<File, Long> comparing(f -> -casy.getOrDefault(f, 0L)).thenComparing(File::getPath));
+		return vysledek;
 	}
 
 	/** Převzaté skupiny, které sdílejí klíč se zdrojem ke čtení, se přečtou s ním. */
@@ -758,6 +781,40 @@ public class MultiNacitac {
 	/** Kolikrát se při posledním načtení četl nějaký zdroj, včetně opakování běhu. */
 	int getPosledniPocetCteni() {
 		return posledniPocetCteni;
+	}
+
+	/**
+	 * Od posledního načtení se změnily jen zobrazené databáze, do kterých jiný program právě zapisuje (import může běžet v několika transakcích); načítání počká, až zápis
+	 * skončí. Databáze, do které se zapisuje pořád, načítání nezdrží déle než čekání na zámek.
+	 */
+	private boolean odlozitKvuliZapisu(final List<KeFile> list, final Object kontext) {
+		final long ted = System.currentTimeMillis();
+		final Set<File> zapnuteTed = zapnute(list);
+		boolean zapis = false;
+		if (zapnuteTed.equals(posledniOtisky.keySet()) && kontext.equals(posledniKontext)) {
+			for (final KeFile f : list) {
+				final File soubor = f.getFile();
+				if (zapnuteTed.contains(soubor) && !otisk(soubor).equals(posledniOtisky.get(soubor))) {
+					if (!(zobrazene.contains(soubor) && typ(f) != TypZdroje.GPX && DatabazeJinehoProgramu.seZapisuje(soubor, ted))) {
+						zapis = false;
+						break;
+					}
+					zapis = true;
+				}
+			}
+		}
+		if (!zapis) {
+			odlozenoOd = 0;
+			return false;
+		}
+		if (odlozenoOd == 0) {
+			odlozenoOd = ted;
+		}
+		if (ted - odlozenoOd < DatabazeJinehoProgramu.CEKANI_NA_ZAMEK_MS) {
+			return true;
+		}
+		odlozenoOd = 0;
+		return false;
 	}
 
 	/** Sledovaná databáze se od načtení změnila a jiný program ji už nedrží. */

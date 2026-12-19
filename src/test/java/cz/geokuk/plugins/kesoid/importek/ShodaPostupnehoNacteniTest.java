@@ -213,11 +213,15 @@ public class ShodaPostupnehoNacteniTest {
 		final File b = gpxKesi("b.gpx", "b", "GC0001");
 		final File c = gpxKesi("c.gpx", "c", "GC0100");
 		final boolean[] prepisuje = { false };
-		final int[] volani = { 0 };
+		final int[] cteniB = { 0 };
+		// b je po každém čtení střídavě starší a novější než a, pořadí se tak pokaždé obrátí.
 		nacitac = new MultiNacitac(model(() -> zobrazene), new CasyDatZdroju() {
 			@Override
 			synchronized long casPoPrecteni(final File zdroj, final long otiskObsahu, final long casZmeny) {
-				return prepisuje[0] ? ++volani[0] * 1000L : super.casPoPrecteni(zdroj, otiskObsahu, casZmeny);
+				if (!prepisuje[0]) {
+					return super.casPoPrecteni(zdroj, otiskObsahu, casZmeny);
+				}
+				return zdroj.equals(b) ? ++cteniB[0] % 2 == 1 ? 1000L : 3000L : 2000L;
 			}
 		});
 		nacti();
