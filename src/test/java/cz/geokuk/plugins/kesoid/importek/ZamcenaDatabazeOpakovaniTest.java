@@ -277,6 +277,24 @@ public class ZamcenaDatabazeOpakovaniTest {
 		}
 	}
 
+	/** Databáze, kterou jiný program dřív zamkl: po shodě obsahu se v dalším běhu nic nepřestavuje a čekající změna zmizí z přehledu zdrojů. */
+	@Test
+	public void poShodeObsahuDrivZamceneDatabazeSeNicNeprestavuje() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		final CountDownLatch pustitA = zamkni(a);
+		start();
+		nacti();
+		pustitA.countDown();
+		Assert.assertNotNull(nacti());
+		Assert.assertNull(nacti());
+		Assert.assertTrue(a.setLastModified(a.lastModified() + 5_000));
+		Assert.assertNull("obsah se nezměnil", nacti());
+		Assert.assertEquals(1, nacitac.getPosledniPocetCteni());
+		Assert.assertFalse("po shodě obsahu nic nečeká", nacitac.getRegistr().getSnimek().maZmeny());
+		Assert.assertNull(nacitac.getRegistr().getSnimek().getZmena(a));
+		Assert.assertNull("nový bag nevznikne", nacti());
+	}
+
 	/** Série zápisů delší než minuta (aktualizace po dávkách s pauzou) dostane delší okno; každý zápis okno posune. */
 	@Test
 	public void dlouhaSerieZapisuMaDelsiOkno() throws Exception {

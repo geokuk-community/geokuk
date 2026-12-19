@@ -13,6 +13,7 @@ import org.junit.rules.TemporaryFolder;
 import cz.geokuk.framework.Event0;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.plugins.kesoid.KesBag;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
@@ -96,6 +97,29 @@ public class InkrementalniNacitaniTest {
 		Assert.assertEquals(set("GC0001", "GC0002", "GC0003", "GC0004", "GC0009"), kody(nacti()));
 		Assert.assertEquals(soubory(a, b), nacitac.getPosledniPrectene());
 		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
+	}
+
+	/** Hint a výška se čtou až při zobrazení a do otisku obsahu nejdou; po shodě obsahu se přečtou znovu. */
+	@Test
+	public void poShodeObsahuSeHintAVyskaPrectouZnovu() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + a); Statement s = c.createStatement()) {
+			s.execute("INSERT INTO geolist VALUES ('GC000A', NULL, 'starý hint')");
+			s.execute("INSERT INTO geotagcategory VALUES (90, 'Elevation')");
+			s.execute("INSERT INTO geotagvalue VALUES (91, '300')");
+			s.execute("INSERT INTO geotag VALUES ('GC000A', 90, 91)");
+		}
+		final Kes kes = (Kes) nacti().getKesoidy().stream().filter(k -> k.getIdentifier().equals("GC000A")).findFirst().get();
+		Assert.assertEquals("starý hint", kes.getHint());
+		Assert.assertEquals(300, kes.getMainWpt().getElevation());
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + a); Statement s = c.createStatement()) {
+			s.execute("UPDATE geolist SET hint = 'nový hint' WHERE id = 'GC000A'");
+			s.execute("UPDATE geotagvalue SET value = '400' WHERE key = 91");
+		}
+		Assert.assertTrue(a.setLastModified(System.currentTimeMillis() + 5_000));
+		Assert.assertNull("obsah se nezměnil", nacti());
+		Assert.assertEquals("nový hint", kes.getHint());
+		Assert.assertEquals(400, kes.getMainWpt().getElevation());
 	}
 
 	/** Databáze, kterou jiný program jen otevřel (změnil se čas, ne obsah): přečte se jen ona a skupina, se kterou se překrývá, se nečte. */

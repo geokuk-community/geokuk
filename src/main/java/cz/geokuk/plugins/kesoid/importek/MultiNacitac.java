@@ -910,6 +910,9 @@ public class MultiNacitac {
 			if (skupina != null && skupina.otisky.containsKey(soubor)) {
 				skupina.otisky.put(soubor, e.getValue());
 			}
+			if (sledovane.containsKey(soubor)) {
+				sledovane.put(soubor, e.getValue());
+			}
 			// Hint a výška se čtou až při zobrazení a do otisku nejdou.
 			for (final Wpt wpt : zobrazeneWpty.getOrDefault(soubor, Collections.<Wpt> emptyList())) {
 				wpt.getKesoid().zapomenDotazeneUdaje();

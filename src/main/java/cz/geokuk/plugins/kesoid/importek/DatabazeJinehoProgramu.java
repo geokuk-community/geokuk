@@ -191,7 +191,10 @@ final class DatabazeJinehoProgramu {
 		return Math.max(databaze.lastModified(), new File(databaze.getPath() + "-wal").lastModified());
 	}
 
-	/** Jiný program má rozepsanou transakci (neprázdný {@code -journal}); čas změny databáze se přitom měnit nemusí. */
+	/**
+	 * Jiný program má rozepsanou transakci (neprázdný {@code -journal}); čas změny databáze se přitom měnit nemusí. GeoGet a GSAK mají žurnál v režimu DELETE, OpenSAK
+	 * WAL; v režimu PERSIST by žurnál zůstával neprázdný a změna by čekala až do {@link OknoZapisu#opustenyZurnalMs}.
+	 */
 	static boolean probihaZapis(final File databaze, final long ted) {
 		final File journal = new File(databaze.getPath() + "-journal");
 		return journal.length() > 0 && ted - journal.lastModified() < OknoZapisu.opustenyZurnalMs;
