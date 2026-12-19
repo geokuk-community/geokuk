@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.importek;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,14 +12,28 @@ public final class StavZdroju {
 
 	private final List<StavPolozky> polozky;
 	private final Map<TypZdroje, String> problemySlozek;
+	private final Map<File, Long> zmeny;
 
 	StavZdroju(final List<StavPolozky> polozky) {
-		this(polozky, Collections.<TypZdroje, String>emptyMap());
+		this(polozky, Collections.<TypZdroje, String>emptyMap(), Collections.<File, Long>emptyMap());
 	}
 
-	StavZdroju(final List<StavPolozky> polozky, final Map<TypZdroje, String> problemySlozek) {
+	StavZdroju(final List<StavPolozky> polozky, final Map<TypZdroje, String> problemySlozek, final Map<File, Long> zmeny) {
 		this.polozky = Collections.unmodifiableList(new ArrayList<>(polozky));
 		this.problemySlozek = problemySlozek;
+		this.zmeny = zmeny;
+	}
+
+	/**
+	 * Kdy se načte změna databáze, do které jiný program zapisoval (čas v ms); {@link Long#MAX_VALUE}, dokud zápis probíhá; null, když na načtení změny nečeká.
+	 */
+	public Long getZmena(final File soubor) {
+		return zmeny.get(soubor);
+	}
+
+	/** Některá změna čeká na načtení. */
+	public boolean maZmeny() {
+		return !zmeny.isEmpty();
 	}
 
 	/** Proč aktivní datová složka typu nedává žádné položky (neexistuje, není čitelná, je prázdná); null, když je v pořádku. */

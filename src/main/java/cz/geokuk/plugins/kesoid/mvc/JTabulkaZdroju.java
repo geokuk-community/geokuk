@@ -67,6 +67,11 @@ public class JTabulkaZdroju extends JPanel {
 	private final JLabel casDat = new JLabel();
 	private StavZdroju stav = StavZdroju.PRAZDNY;
 	private final Tocitko tocitko = new Tocitko(this, () -> getTabulka().repaint());
+	/** Odpočet do načtení změněné databáze se překresluje po sekundě. */
+	private final javax.swing.Timer odpocet = new javax.swing.Timer(1000, e -> getTabulka().repaint());
+	private final JButton nactiHned = new JButton("<html><a href=\"#\">Načíst hned</a></html>");
+	/** Hodiny pro odpočet; testy je nahradí. */
+	java.util.function.LongSupplier hodiny = System::currentTimeMillis;
 	private Set<TypZdroje> povolene = EnumSet.allOf(TypZdroje.class);
 	private OvladaniZdroju ovladani;
 	/** Co udělá klik na chybný řádek; tabulka v popupu ho dostane od bloku, který popup nejdřív zavře, aby nezrušil i okno s důvodem. */
@@ -119,6 +124,14 @@ public class JTabulkaZdroju extends JPanel {
 		odkazy.add(odkaz("Vše zapnout", true));
 		odkazy.add(new JLabel("|"));
 		odkazy.add(odkaz("Vše vypnout", false));
+		stylOdkazu(nactiHned);
+		nactiHned.setToolTipText("Načíst změněné databáze hned, bez čekání na konec zápisu");
+		nactiHned.addActionListener(e -> {
+			if (ovladani != null) {
+				ovladani.nactiZmenyHned();
+			}
+		});
+		odkazy.add(nactiHned);
 		add(odkazy, BorderLayout.NORTH);
 
 		tabulka = new JTable(tm) {
@@ -222,7 +235,38 @@ public class JTabulkaZdroju extends JPanel {
 		prepocitejVelikost();
 		tocitko.nastav(radky.stream().anyMatch(r -> r.polozka != null ? r.polozka.isNacitat() && r.polozka.getStav() == StavZdroje.NACITA_SE
 				: stav.getStavTypu(r.typ) == StavZdroje.NACITA_SE));
+		final boolean zmeny = radky.stream().anyMatch(r -> r.polozka != null && stav.getZmena(r.polozka.getSoubor()) != null);
+		nactiHned.setVisible(zmeny);
+		if (zmeny) {
+			odpocet.start();
+		} else {
+			odpocet.stop();
+		}
 	}
+
+	/** Tlačítko Načíst hned je vidět, jen když některá změna čeká na načtení. */
+	boolean nabiziNacistHned() {
+		return nactiHned.isVisible();
+	}
+
+	void klikNaNacistHned() {
+		nactiHned.doClick();
+	}
+
+	/** Stav databáze, jejíž změna čeká, až do ní jiný program přestane zapisovat; null bez čekající změny. */
+	String textZmeny(final StavPolozky p) {
+		final Long kdy = stav.getZmena(p.getSoubor());
+		if (kdy == null) {
+			return null;
+		}
+		if (kdy == Long.MAX_VALUE) {
+			return PROBIHA_ZAPIS;
+		}
+		final long zbyva = Math.max(0, (kdy - hodiny.getAsLong() + 999) / 1000);
+		return "Změněno – načte se za " + zbyva / 60 + ":" + (zbyva % 60 < 10 ? "0" : "") + zbyva % 60;
+	}
+
+	static final String PROBIHA_ZAPIS = "Probíhá zápis…";
 
 	boolean animuje() {
 		return tocitko.bezi();
@@ -344,12 +388,16 @@ public class JTabulkaZdroju extends JPanel {
 		revalidate();
 	}
 
-	private JButton odkaz(final String text, final boolean zapnout) {
-		final JButton b = new JButton("<html><a href=\"#\">" + text + "</a></html>");
+	private static void stylOdkazu(final JButton b) {
 		b.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
 		b.setContentAreaFilled(false);
 		b.setFocusable(false);
 		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+	}
+
+	private JButton odkaz(final String text, final boolean zapnout) {
+		final JButton b = new JButton("<html><a href=\"#\">" + text + "</a></html>");
+		stylOdkazu(b);
 		b.addActionListener(e -> {
 			if (ovladani == null) {
 				return;
@@ -477,6 +525,9 @@ public class JTabulkaZdroju extends JPanel {
 		default:
 			if (p == null && stav.getProblemSlozky(radek.typ) != null) {
 				return stav.getProblemSlozky(radek.typ);
+			}
+			if (p != null && p.isNacitat() && p.getStav() == StavZdroje.NACTENO && textZmeny(p) != null) {
+				return textZmeny(p);
 			}
 			return p != null ? (p.isNacitat() ? textStavu(p.getStav(), p.getPostup()) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), postupTypu(radek.typ));
 		}

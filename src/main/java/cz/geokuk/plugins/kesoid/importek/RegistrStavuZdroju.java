@@ -17,6 +17,7 @@ public class RegistrStavuZdroju {
 	private volatile Map<File, TypZdroje> typy = Collections.emptyMap();
 	private volatile Runnable posluchac = () -> {};
 	private Map<TypZdroje, String> problemySlozek = Collections.emptyMap();
+	private Map<File, Long> zmeny = Collections.emptyMap();
 	/** Zvyšuje se s každým během načítání i přepnutím zdroje; zápis s jinou generací pochází ze zrušeného běhu. */
 	private int generace;
 
@@ -171,10 +172,22 @@ public class RegistrStavuZdroju {
 		posluchac.run();
 	}
 
+	/** Změny databází, které čekají na konec zápisu jiného programu: soubor a kdy se načte ({@link StavZdroju#getZmena}). Nezávisí na generaci. */
+	public void setZmeny(final Map<File, Long> nove) {
+		synchronized (this) {
+			if (nove.equals(zmeny)) {
+				return;
+			}
+			zmeny = nove.isEmpty() ? Collections.<File, Long>emptyMap() : new HashMap<>(nove);
+			obnovSnimek();
+		}
+		posluchac.run();
+	}
+
 	/** Pořadí ve snímku je stálé: podle typu (GPX, GeoGet, GSAK, OpenSAK), pak podle názvu. */
 	private void obnovSnimek() {
 		final List<StavPolozky> seznam = new ArrayList<>(polozky.values());
 		seznam.sort(Comparator.comparing(StavPolozky::getTyp).thenComparing(p -> p.getNazev().toLowerCase(Locale.ROOT)).thenComparing(StavPolozky::getCesta));
-		snimek = new StavZdroju(seznam, problemySlozek);
+		snimek = new StavZdroju(seznam, problemySlozek, zmeny);
 	}
 }

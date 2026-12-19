@@ -534,6 +534,11 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		}
 	}
 
+	@Override
+	public void nactiZmenyHned() {
+		multiNacitacLoaderManager.nactiHned();
+	}
+
 	/** Zapne typ a z jeho položek nechá vybranou jen tuto. */
 	public void setNacitatJenPolozku(final TypZdroje typ, final File soubor) {
 		final List<File> ostatni = new ArrayList<>(getRegistrStavuZdroju().getSoubory(typ));

@@ -251,10 +251,12 @@ public class ZamcenaDatabazeOpakovaniTest {
 			zapis(a, "GC000B", t);
 			Assert.assertNull("během okna se nenačítá", nactiV(t + 10_000));
 			Assert.assertNull(nactiV(t + 14_000));
+			Assert.assertEquals("přehled zdrojů ví, kdy se načte", Long.valueOf(t + 15_000), nacitac.getRegistr().getSnimek().getZmena(a));
 			Assert.assertTrue("během okna se nic nehlásí jako zamčené", ohlasenaZamceni.stream().allMatch(List::isEmpty));
 			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C"), kody(nactiV(t + 16_000)));
 			Assert.assertEquals("čte se jen změněná databáze", Collections.singleton(a), nacitac.getPosledniPrectene());
 			Assert.assertEquals("jedno načtení", 1, nacitac.getPosledniPocetCteni());
+			Assert.assertFalse(nacitac.getRegistr().getSnimek().maZmeny());
 			Assert.assertNull("bez načtení navíc", nactiV(t + 30_000));
 		} finally {
 			obnovOkna();
@@ -298,6 +300,7 @@ public class ZamcenaDatabazeOpakovaniTest {
 			Files.write(journal.toPath(), new byte[512]);
 			Assert.assertTrue(journal.setLastModified(t + 5_000));
 			Assert.assertNull("rozepsaný žurnál", nactiV(t + 30_000));
+			Assert.assertEquals("probíhá zápis", Long.valueOf(Long.MAX_VALUE), nacitac.getRegistr().getSnimek().getZmena(a));
 			Assert.assertNull(nactiV(t + 50_000));
 			Assert.assertTrue(journal.delete());
 			Assert.assertTrue(a.setLastModified(t + 55_000));

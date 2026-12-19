@@ -4,6 +4,8 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.swing.*;
 
@@ -61,6 +63,43 @@ public class JTabulkaZdrojuTest {
 			s.pridej(TypZdroje.GPX, "trasa" + i + ".gpx");
 		}
 		return s.prepis();
+	}
+
+	/** Změněná databáze ukazuje odpočet do načtení, při probíhajícím zápisu jen stav zápisu; Načíst hned je vidět jen tehdy. */
+	@Test
+	public void zmenenaDatabazeUkazujeOdpocetANacistHned() {
+		final JTabulkaZdroju t = tabulka(null);
+		Assert.assertFalse(t.nabiziNacistHned());
+		final File cesko = new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3");
+		final File domov = new File("/data/" + TypZdroje.GSAK + "/Domov.db3");
+		final Map<File, Long> zmeny = new HashMap<>();
+		zmeny.put(cesko, 100_000L + 12_000);
+		zmeny.put(domov, Long.MAX_VALUE);
+		data.registr.setZmeny(zmeny);
+		t.hodiny = () -> 100_000L;
+		t.obnov(data.snimek());
+		Assert.assertEquals("Změněno – načte se za 0:12", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals(JTabulkaZdroju.PROBIHA_ZAPIS, text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Načteno", text(t, TypZdroje.GEOGET, "Slovensko.db3", JTabulkaZdroju.SL_STAV));
+		t.hodiny = () -> 100_000L + 75_500;
+		Assert.assertEquals("Změněno – načte se za 0:00", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertTrue(t.nabiziNacistHned());
+		t.klikNaNacistHned();
+		Assert.assertEquals(Collections.singletonList("nactiHned"), ovladani.volani);
+
+		data.registr.setZmeny(Collections.<File, Long>emptyMap());
+		t.obnov(data.snimek());
+		Assert.assertEquals("Načteno", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertFalse(t.nabiziNacistHned());
+	}
+
+	@Test
+	public void odpocetVMinutach() {
+		final JTabulkaZdroju t = tabulka(TypZdroje.GEOGET);
+		data.registr.setZmeny(Collections.singletonMap(new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3"), 75_000L));
+		t.hodiny = () -> 0L;
+		t.obnov(data.snimek());
+		Assert.assertEquals("Změněno – načte se za 1:15", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 	}
 
 	@Test

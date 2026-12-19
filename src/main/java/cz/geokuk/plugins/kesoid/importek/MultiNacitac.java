@@ -819,14 +819,19 @@ public class MultiNacitac {
 	private boolean odlozitKvuliZapisu(final List<KeFile> zmenene) {
 		final long ted = hodiny.getAsLong();
 		long nacteSe = 0;
+		final Map<File, Long> zmeny = new HashMap<>();
 		if (zmenene != null && !nacistHned) {
 			for (final KeFile f : zmenene) {
-				nacteSe = Math.max(nacteSe, nacteSeV(f.getFile(), ted));
+				final long kdy = nacteSeV(f.getFile(), ted);
+				zmeny.put(f.getFile(), kdy);
+				nacteSe = Math.max(nacteSe, kdy);
 			}
 		}
 		if (ted < nacteSe) {
+			registr.setZmeny(zmeny);
 			return true;
 		}
+		registr.setZmeny(Collections.<File, Long>emptyMap());
 		prvniZapisSerie.clear();
 		nacistHned = false;
 		return false;

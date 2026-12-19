@@ -23,12 +23,15 @@ public class MultiNacitacLoaderManager {
 
 	private final KesoidModel kesoidModel;
 
+	private Genom posledniGenom;
+
 	public MultiNacitacLoaderManager(final KesoidModel kesoidModel) {
 		this.kesoidModel = kesoidModel;
 		multiNacitac = new MultiNacitac(kesoidModel);
 	}
 
 	public void startLoad(final boolean prenacti, final Genom genom) {
+		posledniGenom = genom;
 		if (iTimer != null) {
 			iTimer.stop();
 		}
@@ -59,6 +62,14 @@ public class MultiNacitacLoaderManager {
 			}
 		}
 		return vysledek;
+	}
+
+	/** Načte změněné databáze hned, bez čekání na konec okna po zápisu jiného programu. */
+	public void nactiHned() {
+		multiNacitac.nactiHned();
+		if (posledniGenom != null) {
+			startLoad(false, posledniGenom);
+		}
 	}
 
 	/** Zastaví načítání i pravidelné kontroly změn. */

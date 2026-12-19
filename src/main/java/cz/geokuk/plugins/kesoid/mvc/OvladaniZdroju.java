@@ -28,4 +28,7 @@ public interface OvladaniZdroju {
 
 	/** Uživatel zapnul typ, který nemá vybranou žádnou databázi a všechny se zapnout nemají. */
 	default void zadnaVybranaDatabaze(final TypZdroje typ) {}
+
+	/** Načíst změněné databáze hned, bez čekání, až do nich jiný program přestane zapisovat. */
+	default void nactiZmenyHned() {}
 }

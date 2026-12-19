@@ -95,5 +95,10 @@ final class StavyZdrojuProTesty {
 		public void setNacitatJenTyp(final TypZdroje typ) {
 			volani.add("jenTyp " + typ);
 		}
+
+		@Override
+		public void nactiZmenyHned() {
+			volani.add("nactiHned");
+		}
 	}
 }
