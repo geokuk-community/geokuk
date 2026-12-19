@@ -161,16 +161,18 @@ final class DatabazeJinehoProgramu {
 	}
 
 	/**
-	 * Okno po zápisu jiného programu do databáze: načítání počká, až od posledního zápisu uplyne, každý další zápis ho posune. Hodnoty jdou přepsat systémovou
-	 * vlastností.
+	 * Okno po zápisu jiného programu do databáze: načítání počká, až od posledního zápisu uplyne, každý další zápis ho posune; dokud zápis probíhá, okno neběží. Hodnoty
+	 * jdou přepsat systémovou vlastností.
 	 */
 	static final class OknoZapisu {
-		/** Okno po jednom zápisu. */
-		static volatile long zakladniMs = Long.getLong("geokuk.oknoZapisuMs", 30_000);
-		/** Okno, když se během odkladu objevilo víc zápisů (dávkový import, aktualizace po dávkách s prodlevou). */
-		static volatile long davkaMs = Long.getLong("geokuk.oknoDavkyMs", 75_000);
-		/** Nejdelší odklad, aby databáze, do které se zapisuje pořád, nezastavila načítání úplně. */
-		static volatile long nejdeleMs = Long.getLong("geokuk.oknoNejdeleMs", 600_000);
+		/** Okno po zápisu. */
+		static volatile long zakladniMs = Long.getLong("geokuk.oknoZapisuMs", 15_000);
+		/** Série zápisů delší než tato doba od prvního zápisu dostane delší okno (aktualizace po dávkách s pauzou při omezení API). */
+		static volatile long dlouhaSerieMs = Long.getLong("geokuk.oknoDlouhaSerieMs", 60_000);
+		/** Okno po dlouhé sérii zápisů. */
+		static volatile long poDlouheSeriiMs = Long.getLong("geokuk.oknoPoDlouheSeriiMs", 75_000);
+		/** Žurnál, který se tak dlouho nezměnil, zbyl po přerušeném zápisu a zápis už neprobíhá. */
+		static volatile long opustenyZurnalMs = Long.getLong("geokuk.opustenyZurnalMs", 600_000);
 
 		private OknoZapisu() {}
 	}
@@ -184,11 +186,15 @@ final class DatabazeJinehoProgramu {
 		return databaze.lastModified() + ":" + databaze.length() + (wal.exists() ? ":" + wal.lastModified() + ":" + wal.length() : "");
 	}
 
-	/** Čas posledního zápisu do databáze: změna souboru, {@code -wal}, nebo rozepsaného {@code -journal}. */
+	/** Čas posledního zápisu do databáze: změna souboru nebo {@code -wal}. */
 	static long posledniZapis(final File databaze) {
+		return Math.max(databaze.lastModified(), new File(databaze.getPath() + "-wal").lastModified());
+	}
+
+	/** Jiný program má rozepsanou transakci (neprázdný {@code -journal}); čas změny databáze se přitom měnit nemusí. */
+	static boolean probihaZapis(final File databaze, final long ted) {
 		final File journal = new File(databaze.getPath() + "-journal");
-		final long zapisJournalu = journal.length() > 0 ? journal.lastModified() : 0;
-		return Math.max(Math.max(databaze.lastModified(), new File(databaze.getPath() + "-wal").lastModified()), zapisJournalu);
+		return journal.length() > 0 && ted - journal.lastModified() < OknoZapisu.opustenyZurnalMs;
 	}
 
 	/** Zda databázi pořád drží zamčenou jiný program, bez čekání. */

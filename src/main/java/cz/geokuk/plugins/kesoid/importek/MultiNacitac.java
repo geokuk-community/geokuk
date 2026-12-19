@@ -77,10 +77,10 @@ public class MultiNacitac {
 	 * rozpracovaná.
 	 */
 	private final Map<File, String> sledovane = new HashMap<>();
-	/** Od kdy se načítání odkládá kvůli zápisu do zobrazené databáze; 0 = neodkládá se. */
-	private long odlozenoOd;
-	/** Různé časy posledního zápisu databází zjištěné během odkladu. */
-	private final Map<File, Set<Long>> zapisyBehemOdkladu = new HashMap<>();
+	/** Čas prvního zápisu série do změněné databáze, zjištěný během odkladu. */
+	private final Map<File, Long> prvniZapisSerie = new HashMap<>();
+	/** Uživatel chce změny načíst hned, bez okna po zápisu. */
+	private volatile boolean nacistHned;
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
 	LongSupplier hodiny = System::currentTimeMillis;
 	/** Otisky zapnutých zdrojů z posledního dokončeného načtení. */
@@ -235,9 +235,13 @@ public class MultiNacitac {
 		if (list == null) {
 			return null;
 		}
-		if (odlozitKvuliZapisu(list, kontext(genom))) {
+		final List<KeFile> zmeneneDatabaze = jenZmeneneDatabaze(list, kontext(genom));
+		if (odlozitKvuliZapisu(zmeneneDatabaze)) {
 			// Sken změnu ohlásí znovu, načte se v klidu najednou.
 			ds.nulujLastScaned();
+			return null;
+		}
+		if (zmeneneDatabaze != null && obsahBezeZmeny(zmeneneDatabaze, genom, future)) {
 			return null;
 		}
 		posledniSeznam = list;
@@ -788,45 +792,116 @@ public class MultiNacitac {
 		return posledniPocetCteni;
 	}
 
-	/**
-	 * Od posledního načtení se změnily jen zobrazené databáze a od posledního zápisu do některé z nich ještě neuplynulo okno ({@link DatabazeJinehoProgramu.OknoZapisu});
-	 * načítání počká. Když se během odkladu objeví víc zápisů do téže databáze, platí delší okno pro dávkový zápis.
-	 */
-	private boolean odlozitKvuliZapisu(final List<KeFile> list, final Object kontext) {
-		final long ted = hodiny.getAsLong();
+	/** Zobrazené databáze změněné od posledního načtení, když se nic jiného nezměnilo (ostatní zdroje, zapnutí, kontext); jinak null. */
+	private List<KeFile> jenZmeneneDatabaze(final List<KeFile> list, final Object kontext) {
 		final Set<File> zapnuteTed = zapnute(list);
-		boolean odlozit = false;
-		if (zapnuteTed.equals(posledniOtisky.keySet()) && kontext.equals(posledniKontext)) {
-			for (final KeFile f : list) {
-				final File soubor = f.getFile();
-				if (!zapnuteTed.contains(soubor) || otisk(soubor).equals(posledniOtisky.get(soubor))) {
-					continue;
-				}
-				if (!zobrazene.contains(soubor) || typ(f) == TypZdroje.GPX) {
-					odlozit = false;
-					break;
-				}
-				final long zapis = DatabazeJinehoProgramu.posledniZapis(soubor);
-				final Set<Long> zapisy = zapisyBehemOdkladu.computeIfAbsent(soubor, k -> new HashSet<>());
-				zapisy.add(zapis);
-				final long okno = zapisy.size() > 1 ? DatabazeJinehoProgramu.OknoZapisu.davkaMs : DatabazeJinehoProgramu.OknoZapisu.zakladniMs;
-				// Čas v budoucnosti (jiné hodiny síťového disku) načítání nezdrží.
-				if (zapis <= ted && ted - zapis < okno) {
-					odlozit = true;
-				}
+		if (!zapnuteTed.equals(posledniOtisky.keySet()) || !kontext.equals(posledniKontext)) {
+			return null;
+		}
+		final List<KeFile> zmenene = new ArrayList<>();
+		for (final KeFile f : list) {
+			final File soubor = f.getFile();
+			if (!zapnuteTed.contains(soubor) || otisk(soubor).equals(posledniOtisky.get(soubor))) {
+				continue;
+			}
+			if (!zobrazene.contains(soubor) || typ(f) == TypZdroje.GPX || zamcene.contains(soubor)) {
+				return null;
+			}
+			zmenene.add(f);
+		}
+		return zmenene.isEmpty() ? null : zmenene;
+	}
+
+	/**
+	 * Od posledního zápisu do některé změněné databáze ještě neuplynulo okno ({@link DatabazeJinehoProgramu.OknoZapisu}), nebo do ní jiný program právě zapisuje;
+	 * načítání počká. Po {@link #nactiHned()} se nečeká.
+	 */
+	private boolean odlozitKvuliZapisu(final List<KeFile> zmenene) {
+		final long ted = hodiny.getAsLong();
+		long nacteSe = 0;
+		if (zmenene != null && !nacistHned) {
+			for (final KeFile f : zmenene) {
+				nacteSe = Math.max(nacteSe, nacteSeV(f.getFile(), ted));
 			}
 		}
-		if (odlozit) {
-			if (odlozenoOd == 0) {
-				odlozenoOd = ted;
-			}
-			if (ted - odlozenoOd < DatabazeJinehoProgramu.OknoZapisu.nejdeleMs) {
-				return true;
-			}
+		if (ted < nacteSe) {
+			return true;
 		}
-		odlozenoOd = 0;
-		zapisyBehemOdkladu.clear();
+		prvniZapisSerie.clear();
+		nacistHned = false;
 		return false;
+	}
+
+	/** Kdy se změněná databáze načte; {@link Long#MAX_VALUE}, dokud do ní jiný program zapisuje. */
+	private long nacteSeV(final File databaze, final long ted) {
+		if (DatabazeJinehoProgramu.probihaZapis(databaze, ted)) {
+			return Long.MAX_VALUE;
+		}
+		final long zapis = DatabazeJinehoProgramu.posledniZapis(databaze);
+		// Čas v budoucnosti (jiné hodiny síťového disku) načítání nezdrží.
+		if (zapis > ted) {
+			return ted;
+		}
+		final long prvni = prvniZapisSerie.computeIfAbsent(databaze, k -> zapis);
+		final long okno = zapis - prvni > DatabazeJinehoProgramu.OknoZapisu.dlouhaSerieMs ? DatabazeJinehoProgramu.OknoZapisu.poDlouheSeriiMs
+				: DatabazeJinehoProgramu.OknoZapisu.zakladniMs;
+		return zapis + okno;
+	}
+
+	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */
+	public void nactiHned() {
+		nacistHned = true;
+	}
+
+	/**
+	 * Přečte jen změněné databáze a porovná otisk načtených údajů s minulým; když se nezměnil (jiný program jen otevřel databázi), převezme nové otisky souborů a
+	 * nic dalšího se nečte. Jinak, i při chybě nebo zámku, se načítá jako obvykle.
+	 */
+	private boolean obsahBezeZmeny(final List<KeFile> zmenene, final Genom genom, final Future<?> future) {
+		final Map<File, String> noveOtisky = new HashMap<>();
+		for (final KeFile f : zmenene) {
+			final File soubor = f.getFile();
+			final SkupinyZdroju.ZnamyZdroj znamy = znameZdroje.get(soubor);
+			if (znamy == null) {
+				return false;
+			}
+			final String otiskPred = otisk(soubor);
+			final KesoidImportBuilder builder = new KesoidImportBuilder(genom, kesoidModel.getGccomNick(), kesoidModel.getProgressModel(), kesoidModel.getKesopidPluginManager());
+			builder.init();
+			builder.setSledovaneZdroje(z -> true);
+			try {
+				if (!zpracujJedenFile(f, builder, future).isEmpty() || future != null && future.isCancelled()) {
+					return false;
+				}
+			} catch (final Exception e) {
+				log.debug("Obsah {} se nepodařilo ověřit: {}", soubor, e.toString());
+				return false;
+			}
+			final KliceZdroje klice = builder.getKliceZdroju().get(soubor);
+			if (klice == null || klice.otiskObsahu != znamy.klice.otiskObsahu) {
+				return false;
+			}
+			noveOtisky.put(soubor, otiskPred);
+		}
+		final Map<File, String> otisky = new HashMap<>(posledniOtisky);
+		for (final Map.Entry<File, String> e : noveOtisky.entrySet()) {
+			final File soubor = e.getKey();
+			otisky.put(soubor, e.getValue());
+			znameZdroje.put(soubor, new SkupinyZdroju.ZnamyZdroj(e.getValue(), znameZdroje.get(soubor).klice));
+			final SkupinyZdroju.Skupina skupina = cacheSkupin.get(soubor);
+			if (skupina != null && skupina.otisky.containsKey(soubor)) {
+				skupina.otisky.put(soubor, e.getValue());
+			}
+			// Hint a výška se čtou až při zobrazení a do otisku nejdou.
+			for (final Wpt wpt : zobrazeneWpty.getOrDefault(soubor, Collections.<Wpt> emptyList())) {
+				wpt.getKesoid().zapomenDotazeneUdaje();
+			}
+		}
+		posledniOtisky = otisky;
+		posledniPrectene = new HashSet<>(noveOtisky.keySet());
+		posledniPocetCteni = noveOtisky.size();
+		Diagnostika.zaznamenej("Změna databáze bez změny načítaných údajů, nic dalšího se nečte: " + jmena(noveOtisky.keySet()));
+		return true;
 	}
 
 	/** Sledovaná databáze se od načtení změnila a jiný program ji už nedrží. */

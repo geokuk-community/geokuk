@@ -246,82 +246,83 @@ public class ZamcenaDatabazeOpakovaniTest {
 		zalozGeoget("b.db3", "GC000C");
 		start();
 		nacti();
-		final long t = hodiny(30_000, 75_000, 600_000);
+		final long t = hodiny(15_000, 60_000, 75_000);
 		try {
 			zapis(a, "GC000B", t);
 			Assert.assertNull("během okna se nenačítá", nactiV(t + 10_000));
-			Assert.assertNull(nactiV(t + 29_000));
+			Assert.assertNull(nactiV(t + 14_000));
 			Assert.assertTrue("během okna se nic nehlásí jako zamčené", ohlasenaZamceni.stream().allMatch(List::isEmpty));
-			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C"), kody(nactiV(t + 31_000)));
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C"), kody(nactiV(t + 16_000)));
 			Assert.assertEquals("čte se jen změněná databáze", Collections.singleton(a), nacitac.getPosledniPrectene());
-			Assert.assertEquals("bez opakování", 1, nacitac.getPosledniPocetCteni());
-			Assert.assertNull("bez načtení navíc", nactiV(t + 41_000));
+			Assert.assertEquals("jedno načtení", 1, nacitac.getPosledniPocetCteni());
+			Assert.assertNull("bez načtení navíc", nactiV(t + 30_000));
 		} finally {
 			obnovOkna();
 		}
 	}
 
-	/** Další zápis během okna (dávkový import) okno posune a prodlouží. */
+	/** Série zápisů delší než minuta (aktualizace po dávkách s pauzou) dostane delší okno; každý zápis okno posune. */
 	@Test
-	public void davkovyZapisOknoProdlouzi() throws Exception {
+	public void dlouhaSerieZapisuMaDelsiOkno() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC000A");
 		start();
 		nacti();
-		final long t = hodiny(30_000, 75_000, 600_000);
+		final long t = hodiny(15_000, 60_000, 75_000);
 		try {
 			zapis(a, "GC000B", t);
-			Assert.assertNull(nactiV(t + 10_000));
-			zapis(a, "GC000D", t + 20_000);
-			Assert.assertNull(nactiV(t + 25_000));
-			Assert.assertNull("po dvou zápisech platí delší okno", nactiV(t + 20_000 + 31_000));
-			Assert.assertNull(nactiV(t + 20_000 + 74_000));
-			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000D"), kody(nactiV(t + 20_000 + 76_000)));
+			for (int i = 1; i <= 5; i++) {
+				Assert.assertNull(nactiV(t + i * 12_000 - 2_000));
+				zapis(a, "GC00B" + i, t + i * 12_000);
+			}
+			final long posledni = t + 60_000;
+			zapis(a, "GC00B6", posledni + 2_000);
+			Assert.assertNull("série přes minutu: delší okno", nactiV(posledni + 2_000 + 20_000));
+			Assert.assertNull(nactiV(posledni + 2_000 + 74_000));
+			Assert.assertNotNull(nactiV(posledni + 2_000 + 76_000));
 			Assert.assertEquals(1, nacitac.getPosledniPocetCteni());
-			Assert.assertNull(nactiV(t + 20_000 + 86_000));
 		} finally {
 			obnovOkna();
 		}
 	}
 
-	/** Rozepsaný žurnál je zápis; po potvrzení transakce se čte až po okně. */
+	/** Dokud existuje rozepsaný žurnál, okno neběží; transakce může trvat déle, než okno, beze změny času databáze. */
 	@Test
-	public void rozepsanyZurnalJeZapis() throws Exception {
+	public void rozepsanyZurnalOknoPozastavi() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC000A");
 		start();
 		nacti();
-		final long t = hodiny(30_000, 30_000, 600_000);
+		final long t = hodiny(15_000, 60_000, 75_000);
 		final File journal = new File(a.getPath() + "-journal");
 		try {
 			zapis(a, "GC000B", t);
 			Files.write(journal.toPath(), new byte[512]);
-			Assert.assertTrue(journal.setLastModified(t + 40_000));
-			Assert.assertNull("rozepsaný žurnál", nactiV(t + 45_000));
+			Assert.assertTrue(journal.setLastModified(t + 5_000));
+			Assert.assertNull("rozepsaný žurnál", nactiV(t + 30_000));
+			Assert.assertNull(nactiV(t + 50_000));
 			Assert.assertTrue(journal.delete());
-			Assert.assertTrue(a.setLastModified(t + 50_000));
-			Assert.assertNull(nactiV(t + 60_000));
-			Assert.assertEquals(set("GC1111", "GC000A", "GC000B"), kody(nactiV(t + 81_000)));
+			Assert.assertTrue(a.setLastModified(t + 55_000));
+			Assert.assertNull(nactiV(t + 65_000));
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B"), kody(nactiV(t + 71_000)));
 		} finally {
 			obnovOkna();
 			Files.deleteIfExists(journal.toPath());
 		}
 	}
 
-	/** Databáze, do které se zapisuje pořád, načítání nezastaví déle než nejdelší odklad. */
+	/** Načíst hned přeskočí okno po zápisu. */
 	@Test
-	public void ustavicnyZapisNezdrziDeleNezNejdelsiOdklad() throws Exception {
+	public void nacistHnedPreskociOkno() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC000A");
 		start();
 		nacti();
-		final long t = hodiny(30_000, 75_000, 100_000);
+		final long t = hodiny(15_000, 60_000, 75_000);
 		try {
 			zapis(a, "GC000B", t);
 			Assert.assertNull(nactiV(t + 1_000));
-			for (int i = 1; i <= 4; i++) {
-				zapis(a, "GC00B" + i, t + i * 20_000);
-				Assert.assertNull(nactiV(t + i * 20_000 + 1_000));
-			}
-			zapis(a, "GC00B5", t + 100_000);
-			Assert.assertNotNull("po nejdelším odkladu se načte", nactiV(t + 101_000));
+			nacitac.nactiHned();
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B"), kody(nactiV(t + 2_000)));
+			zapis(a, "GC000D", t + 3_000);
+			Assert.assertNull("Načíst hned platí jen jednou", nactiV(t + 4_000));
 		} finally {
 			obnovOkna();
 		}
@@ -331,11 +332,11 @@ public class ZamcenaDatabazeOpakovaniTest {
 	private long[] puvodniOkna;
 
 	/** Nahradí hodiny načítání a nastaví okna; vrátí čas, od kterého test počítá. */
-	private long hodiny(final long zakladni, final long davka, final long nejdele) {
-		puvodniOkna = new long[] { DatabazeJinehoProgramu.OknoZapisu.zakladniMs, DatabazeJinehoProgramu.OknoZapisu.davkaMs, DatabazeJinehoProgramu.OknoZapisu.nejdeleMs };
+	private long hodiny(final long zakladni, final long dlouhaSerie, final long poDlouheSerii) {
+		puvodniOkna = new long[] { DatabazeJinehoProgramu.OknoZapisu.zakladniMs, DatabazeJinehoProgramu.OknoZapisu.dlouhaSerieMs, DatabazeJinehoProgramu.OknoZapisu.poDlouheSeriiMs };
 		DatabazeJinehoProgramu.OknoZapisu.zakladniMs = zakladni;
-		DatabazeJinehoProgramu.OknoZapisu.davkaMs = davka;
-		DatabazeJinehoProgramu.OknoZapisu.nejdeleMs = nejdele;
+		DatabazeJinehoProgramu.OknoZapisu.dlouhaSerieMs = dlouhaSerie;
+		DatabazeJinehoProgramu.OknoZapisu.poDlouheSeriiMs = poDlouheSerii;
 		// Čas zápisu nastavuje test sám, celé sekundy kvůli souborovým systémům s hrubším časem.
 		ted[0] = (System.currentTimeMillis() / 1000 - 3600) * 1000;
 		nacitac.hodiny = () -> ted[0];
@@ -344,8 +345,8 @@ public class ZamcenaDatabazeOpakovaniTest {
 
 	private void obnovOkna() {
 		DatabazeJinehoProgramu.OknoZapisu.zakladniMs = puvodniOkna[0];
-		DatabazeJinehoProgramu.OknoZapisu.davkaMs = puvodniOkna[1];
-		DatabazeJinehoProgramu.OknoZapisu.nejdeleMs = puvodniOkna[2];
+		DatabazeJinehoProgramu.OknoZapisu.dlouhaSerieMs = puvodniOkna[1];
+		DatabazeJinehoProgramu.OknoZapisu.poDlouheSeriiMs = puvodniOkna[2];
 	}
 
 	private KesBag nactiV(final long cas) throws Exception {

@@ -101,7 +101,7 @@
 						<geokuk.data>${project.build.directory}/test-data</geokuk.data>
 						<geokuk.detekceZdroju>false</geokuk.detekceZdroju>
 						<geokuk.oknoZapisuMs>0</geokuk.oknoZapisuMs>
-						<geokuk.oknoDavkyMs>0</geokuk.oknoDavkyMs>
+						<geokuk.oknoPoDlouheSeriiMs>0</geokuk.oknoPoDlouheSeriiMs>
 					</systemPropertyVariables>
 					<properties>
 						<property>

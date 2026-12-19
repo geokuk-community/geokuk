@@ -98,19 +98,21 @@ public class InkrementalniNacitaniTest {
 		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
 	}
 
-	/** Databáze, kterou program jen otevřel (změnil se čas, ne obsah), se přečte se skupinou jednou, pořadí zdrojů zůstává. */
+	/** Databáze, kterou jiný program jen otevřel (změnil se čas, ne obsah): přečte se jen ona a skupina, se kterou se překrývá, se nečte. */
 	@Test
-	public void dotcenaDatabazeBezZmenyObsahuSeNeopakuje() throws Exception {
+	public void databazeBezZmenyObsahuNecteSkupinu() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC0001", "GC0002");
-		final File b = zalozGeoget("b.db3", "GC0002", "GC0003");
-		final long ted = System.currentTimeMillis();
-		Assert.assertTrue(a.setLastModified(ted - 50_000));
-		Assert.assertTrue(b.setLastModified(ted - 100_000));
+		zalozGeoget("b.db3", "GC0002", "GC0003");
+		zapisGpx("a.gpx", "GC1111");
 		nacti();
-		Assert.assertTrue(a.setLastModified(ted));
+		Assert.assertTrue(a.setLastModified(System.currentTimeMillis() + 5_000));
+		Assert.assertNull("obsah se nezměnil, nic se nenačítá", nacti());
+		Assert.assertEquals("přečte se jen změněná databáze", soubory(a), nacitac.getPosledniPrectene());
+		Assert.assertEquals(1, nacitac.getPosledniPocetCteni());
+		Assert.assertNull("nový čas souboru se převzal, znovu se nečte", nacitac.nacti(null, genom));
+		vypnute.add(g("a.gpx"));
 		Assert.assertEquals(set("GC0001", "GC0002", "GC0003"), kody(nacti()));
-		Assert.assertEquals(soubory(a, b), nacitac.getPosledniPrectene());
-		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
+		Assert.assertEquals("skupina zůstala platná", soubory(), nacitac.getPosledniPrectene());
 	}
 
 	@Test

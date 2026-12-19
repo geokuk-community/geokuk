@@ -116,6 +116,14 @@ public class Kes extends Kesoid {
 		}
 	}
 
+	@Override
+	public void zapomenDotazeneUdaje() {
+		super.zapomenDotazeneUdaje();
+		if (hintZDatabaze != null) {
+			hint = null;
+		}
+	}
+
 	/** Keš hint má, nebo se teprve načte z databáze. */
 	public boolean moznaMaHint() {
 		return hint != null ? !hint.trim().isEmpty() : hintZDatabaze != null;

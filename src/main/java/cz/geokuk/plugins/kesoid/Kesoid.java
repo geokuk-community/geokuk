@@ -66,6 +66,13 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		return g;
 	}
 
+	/** Údaje čtené ze zdroje až při zobrazení (hint, výška) se při příštím zobrazení přečtou znovu; zdroj se mohl změnit. */
+	public void zapomenDotazeneUdaje() {
+		for (final Wpt wpt : getWpts()) {
+			wpt.zapomenDotazenouVysku();
+		}
+	}
+
 	/** Nadmořská výška načtená až při zobrazení; {@link Wpt#VYSKA_NENACTENA}, když se ji nepodařilo přečíst. */
 	public int nactiNadmorskouVysku() {
 		return 0;

@@ -43,7 +43,7 @@ public class DatabazeJinehoProgramuTest {
 	}
 
 	@Test
-	public void posledniZapisZDatabazeWalARozepsanehoZurnalu() throws Exception {
+	public void posledniZapisZDatabazeAWal() throws Exception {
 		final long t = 1_000_000_000_000L;
 		final File db = zapis("geoget.db3", 4096);
 		Assert.assertTrue(db.setLastModified(t));
@@ -51,12 +51,20 @@ public class DatabazeJinehoProgramuTest {
 		final File wal = zapis("geoget.db3-wal", 100);
 		Assert.assertTrue(wal.setLastModified(t + 1_000));
 		Assert.assertEquals(t + 1_000, DatabazeJinehoProgramu.posledniZapis(db));
+	}
+
+	@Test
+	public void zapisProbihaSRozepsanymZurnalem() throws Exception {
+		final long t = 1_000_000_000_000L;
+		final File db = zapis("geoget.db3", 4096);
+		Assert.assertFalse(DatabazeJinehoProgramu.probihaZapis(db, t));
 		final File journal = zapis("geoget.db3-journal", 512);
-		Assert.assertTrue(journal.setLastModified(t + 2_000));
-		Assert.assertEquals("rozepsaný žurnál", t + 2_000, DatabazeJinehoProgramu.posledniZapis(db));
+		Assert.assertTrue(journal.setLastModified(t));
+		Assert.assertTrue(DatabazeJinehoProgramu.probihaZapis(db, t + 30_000));
+		Assert.assertFalse("opuštěný žurnál", DatabazeJinehoProgramu.probihaZapis(db, t + DatabazeJinehoProgramu.OknoZapisu.opustenyZurnalMs));
 		zapis("geoget.db3-journal", 0);
-		Assert.assertTrue(journal.setLastModified(t + 3_000));
-		Assert.assertEquals("prázdný žurnál se nepočítá", t + 1_000, DatabazeJinehoProgramu.posledniZapis(db));
+		Assert.assertTrue(journal.setLastModified(t));
+		Assert.assertFalse("prázdný žurnál", DatabazeJinehoProgramu.probihaZapis(db, t + 1_000));
 	}
 
 	private File zapis(final String jmeno, final int bajtu) throws Exception {
