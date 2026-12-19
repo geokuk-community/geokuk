@@ -47,13 +47,17 @@ public class DirScanner {
 		return list;
 	}
 
-	/** Cesta souboru, u sledovaných kořenů i čas změny a velikost; přepsaný soubor se tak načte znovu, i když se seznam souborů nezměnil. */
+	/** Cesta souboru, u sledovaných kořenů i otisk souboru; přepsaný soubor se tak načte znovu, i když se seznam souborů nezměnil. */
 	private static Set<String> otisk(final List<KeFile> list) {
 		final Set<String> otisk = new HashSet<>();
 		for (final KeFile f : list) {
-			otisk.add(f.root.dir + "|" + f.getFile() + (f.root.def.sledovatZmeny ? "|" + f.getLastModified() + "|" + f.getVelikost() : ""));
+			otisk.add(f.root.dir + "|" + f.getFile() + (f.root.def.sledovatZmeny ? "|" + otiskSouboru(f) : ""));
 		}
 		return otisk;
+	}
+
+	private static String otiskSouboru(final KeFile f) {
+		return f.root.def.otisk != null ? f.root.def.otisk.apply(f.getFile()) : f.getLastModified() + "|" + f.getVelikost();
 	}
 
 	/** Kořeny a složky, které se při posledním {@link #coMamNacist()} nepodařilo přečíst; nevíme, co v nich je. */

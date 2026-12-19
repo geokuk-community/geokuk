@@ -100,6 +100,7 @@
 					<systemPropertyVariables>
 						<geokuk.data>${project.build.directory}/test-data</geokuk.data>
 						<geokuk.detekceZdroju>false</geokuk.detekceZdroju>
+						<geokuk.klidPredCtenimMs>0</geokuk.klidPredCtenimMs>
 					</systemPropertyVariables>
 					<properties>
 						<property>

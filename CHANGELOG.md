@@ -352,6 +352,8 @@
   má výraznější obrys.
 - Přepsaný soubor s kešemi (GPX, zip) ve složce dat se načte znovu,
   i když v ní nepřibyl ani neubyl žádný soubor.
+- Databáze GeoGetu, GSAKu nebo OpenSAKu, kterou ten program za běhu GeoKuku
+  změní, se načte znovu, jakmile do ní přestane zapisovat.
 - Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16.
 - Poškozený soubor vylety.txt nepřepíše uložené výlety.
 - Zip s kešemi, který má jména souborů ve starším kódování Windows, se načte.

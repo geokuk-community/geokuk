@@ -160,6 +160,40 @@ final class DatabazeJinehoProgramu {
 		return vysledek;
 	}
 
+	/** Jak dlouho se databáze nesmí měnit, než se po změně čte; import může běžet v několika transakcích po sobě. Testy čtou hned. */
+	static volatile long klidPredCtenimMs = Long.getLong("geokuk.klidPredCtenimMs", 2_500);
+
+	/**
+	 * Čas změny a velikost databáze, s WAL i čas změny a velikost {@code -wal}; potvrzený zápis změní aspoň jedno z nich. {@code -journal} je jen po dobu
+	 * zápisu, proto do otisku nepatří.
+	 */
+	static String otisk(final File databaze) {
+		final File wal = new File(databaze.getPath() + "-wal");
+		return databaze.lastModified() + ":" + databaze.length() + (wal.exists() ? ":" + wal.lastModified() + ":" + wal.length() : "");
+	}
+
+	static boolean seZapisuje(final File databaze) {
+		return seZapisuje(databaze, System.currentTimeMillis());
+	}
+
+	/**
+	 * Jiný program do databáze právě zapisuje, nebo ji změnil před chvílí a import ještě může pokračovat. Žurnál starší než čekání na zámek zbyl po přerušeném zápisu a
+	 * čtení se nezdrží.
+	 */
+	static boolean seZapisuje(final File databaze, final long ted) {
+		final File journal = new File(databaze.getPath() + "-journal");
+		if (journal.length() > 0 && cerstve(journal.lastModified(), ted, CEKANI_NA_ZAMEK_MS)) {
+			return true;
+		}
+		final File wal = new File(databaze.getPath() + "-wal");
+		return cerstve(Math.max(databaze.lastModified(), wal.lastModified()), ted, klidPredCtenimMs);
+	}
+
+	/** Čas v budoucnosti (jiné hodiny síťového disku) za čerstvý nepovažujeme, jinak by se databáze nenačetla vůbec. */
+	private static boolean cerstve(final long zmena, final long ted, final long limitMs) {
+		return zmena != 0 && ted >= zmena && ted - zmena < limitMs;
+	}
+
 	/** Zda databázi pořád drží zamčenou jiný program, bez čekání. */
 	static boolean jeZamcena(final File soubor) {
 		try (Connection c = otevri(soubor, 0); Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM sqlite_master")) {

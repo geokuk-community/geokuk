@@ -107,6 +107,20 @@ public class DirScannerTest {
 		Assert.assertNull(ds.coMamNacist());
 	}
 
+	/** Kořen s vlastním otiskem pozná změnu podle něj, i když se soubor sám nezměnil. */
+	@Test
+	public void vlastniOtiskSouboru() throws Exception {
+		final File db = tmp.newFile("a.db");
+		final String[] otisk = { "1" };
+		final DirScanner ds = new DirScanner();
+		ds.seRootDirs(false, new Root(tmp.getRoot(), new Root.Def(10, null, null, f -> otisk[0])));
+		Assert.assertNotNull(ds.coMamNacist());
+		Assert.assertNull("beze změny se nenačítá", ds.coMamNacist());
+		otisk[0] = "2";
+		Assert.assertNotNull(ds.coMamNacist());
+		Assert.assertTrue(db.exists());
+	}
+
 	/** Soubor, který predikát kořene odmítne, ve výsledku není a jeho změna nic nespustí. */
 	@Test
 	public void predikatOdmitnutySouborIgnoruje() throws Exception {

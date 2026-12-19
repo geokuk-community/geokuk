@@ -39,9 +39,9 @@ public class MultiNacitac {
 			f -> !RozpoznaniSbirkyZnamek.maPriponu(f.getName()) || RozpoznaniSbirkyZnamek.jeSbirka(f));
 	/** Stažený feed turistických známek. */
 	static final Root.Def ZNAMKY_ROOTDIR_DEF = new Root.Def(1, Pattern.compile(Pattern.quote(NacitacFeeduZnamek.JMENO_SOUBORU)), null, true);
-	static final Root.Def FILE_NAME_REGEX_GEOGET_DIR = new Root.Def(1, Pattern.compile("(?i).*\\.db3"), Pattern.compile("(?i).*\\.[0-9]{8}\\.db3"));
-	static final Root.Def GSAK_ROOTDIR_DEF = new Root.Def(2, Pattern.compile("sqlite.db3"), null);
-	static final Root.Def OPENSAK_ROOTDIR_DEF = new Root.Def(1, Pattern.compile("(?i).*\\.db"), null);
+	static final Root.Def FILE_NAME_REGEX_GEOGET_DIR = new Root.Def(1, Pattern.compile("(?i).*\\.db3"), Pattern.compile("(?i).*\\.[0-9]{8}\\.db3"), DatabazeJinehoProgramu::otisk);
+	static final Root.Def GSAK_ROOTDIR_DEF = new Root.Def(2, Pattern.compile("sqlite.db3"), null, DatabazeJinehoProgramu::otisk);
+	static final Root.Def OPENSAK_ROOTDIR_DEF = new Root.Def(1, Pattern.compile("(?i).*\\.db"), null, DatabazeJinehoProgramu::otisk);
 
 	private final DirScanner ds;
 	private final RegistrStavuZdroju registr;
@@ -73,7 +73,7 @@ public class MultiNacitac {
 	private Set<File> zobrazene = Collections.emptySet();
 	/**
 	 * Databáze, které jiný program v tomto běhu zamkl, s otiskem souboru z jejich posledního načtení. Import může běžet v několika transakcích a mezi nimi se mohla načíst
-	 * rozpracovaná; změnu po dokončení zápisu sken sám nepozná.
+	 * rozpracovaná.
 	 */
 	private final Map<File, String> sledovane = new HashMap<>();
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
@@ -212,7 +212,7 @@ public class MultiNacitac {
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom) throws IOException {
 		List<KeFile> list = ds.coMamNacist();
 		if (!zamcene.isEmpty()) {
-			if (!zamcene.stream().allMatch(DatabazeJinehoProgramu::jeZamcena)) {
+			if (!zamcene.stream().allMatch(f -> DatabazeJinehoProgramu.seZapisuje(f) || DatabazeJinehoProgramu.jeZamcena(f))) {
 				ds.nulujLastScaned();
 				list = ds.coMamNacist();
 			} else if (list != null && bezZamcenych(list).equals(bezZamcenych(posledniSeznam)) && zapnute(list).equals(posledniZapnute) && kontext(genom).equals(posledniKontext)) {
@@ -450,6 +450,10 @@ public class MultiNacitac {
 			log.debug("Nacitam: " + file);
 			final boolean cist = kCteni.contains(soubor);
 			try {
+				// Změněná zobrazená databáze se čte, až zápis skončí; do té doby zůstanou zobrazené její dosavadní keše.
+				if (cist && zobrazene.contains(soubor) && typ(file) != TypZdroje.GPX && DatabazeJinehoProgramu.seZapisuje(soubor)) {
+					throw new RozepsanySoubor.Rozepsany(soubor, null);
+				}
 				if (cist) {
 					cteni.zkouseno.add(soubor);
 					cteni.casyZmeny.put(soubor, CasyDatZdroju.casZmeny(soubor));
@@ -775,10 +779,8 @@ public class MultiNacitac {
 		return false;
 	}
 
-	/** Čas a velikost databáze i jejího WAL, zápis se projeví aspoň v jednom z nich. */
 	private static String otisk(final File databaze) {
-		final File wal = new File(databaze.getPath() + "-wal");
-		return databaze.lastModified() + ":" + databaze.length() + ":" + wal.lastModified() + ":" + wal.length();
+		return DatabazeJinehoProgramu.otisk(databaze);
 	}
 
 	/** Zdroje, které se právě načítají, aby šly v Přehledu zdrojů vypnout dřív, než se načtou. */
