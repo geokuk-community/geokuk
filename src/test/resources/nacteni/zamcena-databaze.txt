@@ -27,7 +27,7 @@ Kes „GC0009“ | název=„Keš GC0009“ | vztah=NORMAL | stav=ACTIVE autor=�
 === Načtení 2: databáze zamčená, starší GPX změněný
 výsledek: nový bag
 přečtené zdroje: [geoget/novy.db3, gpx/a-stary.gpx]
-počet čtení: 4
+počet čtení: 2
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 geoget/novy.db3 3/3

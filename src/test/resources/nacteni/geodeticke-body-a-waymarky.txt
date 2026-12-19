@@ -33,7 +33,7 @@ Waymark „WM7777“ | název=„Rozhledna“ | vztah=NORMAL | stav=ACTIVE autor
 === Načtení 2: změněný soubor s waymarky
 výsledek: nový bag
 přečtené zdroje: [gpx/cgp.gpx, gpx/wm.gpx]
-počet čtení: 4
+počet čtení: 2
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 gpx/cgp.gpx 4/4

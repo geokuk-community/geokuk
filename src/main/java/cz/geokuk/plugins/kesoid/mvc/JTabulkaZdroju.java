@@ -67,6 +67,11 @@ public class JTabulkaZdroju extends JPanel {
 	private final JLabel casDat = new JLabel();
 	private StavZdroju stav = StavZdroju.PRAZDNY;
 	private final Tocitko tocitko = new Tocitko(this, () -> getTabulka().repaint());
+	/** Odpočet do načtení změněné databáze se překresluje po sekundě. */
+	private final javax.swing.Timer odpocet = new javax.swing.Timer(1000, e -> getTabulka().repaint());
+	private final JButton nactiHned = new JButton("<html><a href=\"#\">Načíst hned</a></html>");
+	/** Hodiny pro odpočet; testy je nahradí. */
+	java.util.function.LongSupplier hodiny = System::currentTimeMillis;
 	private Set<TypZdroje> povolene = EnumSet.allOf(TypZdroje.class);
 	private OvladaniZdroju ovladani;
 	/** Co udělá klik na chybný řádek; tabulka v popupu ho dostane od bloku, který popup nejdřív zavře, aby nezrušil i okno s důvodem. */
@@ -119,6 +124,14 @@ public class JTabulkaZdroju extends JPanel {
 		odkazy.add(odkaz("Vše zapnout", true));
 		odkazy.add(new JLabel("|"));
 		odkazy.add(odkaz("Vše vypnout", false));
+		stylOdkazu(nactiHned);
+		nactiHned.setToolTipText("Načíst změněné databáze hned, bez čekání na konec zápisu");
+		nactiHned.addActionListener(e -> {
+			if (ovladani != null) {
+				ovladani.nactiZmenyHned();
+			}
+		});
+		odkazy.add(nactiHned);
 		add(odkazy, BorderLayout.NORTH);
 
 		tabulka = new JTable(tm) {
@@ -222,7 +235,69 @@ public class JTabulkaZdroju extends JPanel {
 		prepocitejVelikost();
 		tocitko.nastav(radky.stream().anyMatch(r -> r.polozka != null ? r.polozka.isNacitat() && r.polozka.getStav() == StavZdroje.NACITA_SE
 				: stav.getStavTypu(r.typ) == StavZdroje.NACITA_SE));
+		final boolean zmeny = radky.stream().anyMatch(r -> r.polozka != null && stav.getZmena(r.polozka.getSoubor()) != null);
+		nactiHned.setVisible(radky.stream().anyMatch(r -> {
+			final Long z = r.polozka == null ? null : stav.getZmena(r.polozka.getSoubor());
+			return z != null && z != StavZdroju.ZMENA_KONTROLA;
+		}));
+		if (zmeny) {
+			odpocet.start();
+		} else {
+			odpocet.stop();
+		}
 	}
+
+	/** Tlačítko Načíst hned je vidět, jen když některá změna čeká na kontrolu. */
+	boolean nabiziNacistHned() {
+		return nactiHned.isVisible();
+	}
+
+	void klikNaNacistHned() {
+		nactiHned.doClick();
+	}
+
+	/** Stav databáze, jejíž změna čeká na kontrolu; null bez čekající změny. */
+	String textZmeny(final StavPolozky p) {
+		final Long kdy = zmena(p);
+		if (kdy == null) {
+			return null;
+		}
+		if (kdy == StavZdroju.ZMENA_ZAPIS) {
+			return DETEKOVANA_ZMENA;
+		}
+		if (kdy == StavZdroju.ZMENA_KONTROLA) {
+			return KONTROLA_ZMENY;
+		}
+		return KONTROLA_ZMENY + " za " + odpocet(kdy);
+	}
+
+	/** Bublina ke stavu změny; null bez čekající změny. */
+	String tooltipZmeny(final StavPolozky p) {
+		final Long kdy = zmena(p);
+		if (kdy == null) {
+			return null;
+		}
+		if (kdy == StavZdroju.ZMENA_ZAPIS) {
+			return "Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje.";
+		}
+		if (kdy == StavZdroju.ZMENA_KONTROLA) {
+			return "Čte se jen tato databáze a porovnává se s minulým načtením.";
+		}
+		return "Databáze se změnila. Za " + odpocet(kdy) + " se zkontroluje, a pokud se liší obsah, načte se znovu.";
+	}
+
+	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst. */
+	private Long zmena(final StavPolozky p) {
+		return p.isNacitat() && (p.getStav() == StavZdroje.NACTENO || p.getStav() == StavZdroje.CEKA_NA_RADU) ? stav.getZmena(p.getSoubor()) : null;
+	}
+
+	private String odpocet(final long kdy) {
+		final long zbyva = Math.max(0, (kdy - hodiny.getAsLong() + 999) / 1000);
+		return zbyva / 60 + ":" + (zbyva % 60 < 10 ? "0" : "") + zbyva % 60;
+	}
+
+	static final String DETEKOVANA_ZMENA = "Detekována změna";
+	static final String KONTROLA_ZMENY = "Kontrola změny";
 
 	boolean animuje() {
 		return tocitko.bezi();
@@ -344,12 +419,16 @@ public class JTabulkaZdroju extends JPanel {
 		revalidate();
 	}
 
-	private JButton odkaz(final String text, final boolean zapnout) {
-		final JButton b = new JButton("<html><a href=\"#\">" + text + "</a></html>");
+	private static void stylOdkazu(final JButton b) {
 		b.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
 		b.setContentAreaFilled(false);
 		b.setFocusable(false);
 		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+	}
+
+	private JButton odkaz(final String text, final boolean zapnout) {
+		final JButton b = new JButton("<html><a href=\"#\">" + text + "</a></html>");
+		stylOdkazu(b);
 		b.addActionListener(e -> {
 			if (ovladani == null) {
 				return;
@@ -478,6 +557,9 @@ public class JTabulkaZdroju extends JPanel {
 			if (p == null && stav.getProblemSlozky(radek.typ) != null) {
 				return stav.getProblemSlozky(radek.typ);
 			}
+			if (p != null && textZmeny(p) != null) {
+				return textZmeny(p);
+			}
 			return p != null ? (p.isNacitat() ? textStavu(p.getStav(), p.getPostup()) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), postupTypu(radek.typ));
 		}
 	}
@@ -503,6 +585,9 @@ public class JTabulkaZdroju extends JPanel {
 			final int dup = p != null ? (p.isNacitat() ? p.getPocetDuplicit() : 0) : duplicityTypu(radek.typ);
 			return dup > 0 ? textDuplicit(dup) : null;
 		}
+		if (sloupec == SL_STAV && p != null && tooltipZmeny(p) != null) {
+			return tooltipZmeny(p);
+		}
 		if (sloupec == SL_STAV && p != null && p.isNacitat()) {
 			if (p.getStav() == StavZdroje.CHYBA && p.getChyba() != null) {
 				return "<html>" + FString.html(p.getChyba()) + "<br><i>" + FString.html(RADA_KLIK) + "</i>";
@@ -514,7 +599,7 @@ public class JTabulkaZdroju extends JPanel {
 		return null;
 	}
 
-	static final String ZAMCENO = "Zamčeno jiným programem";
+	static final String ZAMCENO = "Zamčeno";
 	static final String RADA_KLIK = "Kliknutím zobrazíte podrobnosti.";
 	static final Color BARVA_CHYBY = new Color(0xC00000);
 
@@ -565,7 +650,7 @@ public class JTabulkaZdroju extends JPanel {
 		JOptionPane.showMessageDialog(okno, obsah, chybne.size() == 1 ? "Soubor se nenačetl celý" : "Soubory se nenačetly celé", JOptionPane.WARNING_MESSAGE);
 	}
 	static final String RADA_SLOZKA = "Zkontrolujte složku v Soubor > Umístění souborů.";
-	static final String RADA_ZAMCENO = "Zavřete program, který databázi používá; načte se sama.";
+	static final String RADA_ZAMCENO = "Databázi má zamčenou jiný program. Načte se, až ji uvolní.";
 
 	static String textStavu(final StavZdroje s, final int postup) {
 		switch (s) {

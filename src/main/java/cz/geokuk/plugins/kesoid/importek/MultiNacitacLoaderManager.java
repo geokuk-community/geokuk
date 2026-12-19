@@ -23,12 +23,15 @@ public class MultiNacitacLoaderManager {
 
 	private final KesoidModel kesoidModel;
 
+	private Genom posledniGenom;
+
 	public MultiNacitacLoaderManager(final KesoidModel kesoidModel) {
 		this.kesoidModel = kesoidModel;
 		multiNacitac = new MultiNacitac(kesoidModel);
 	}
 
 	public void startLoad(final boolean prenacti, final Genom genom) {
+		posledniGenom = genom;
 		if (iTimer != null) {
 			iTimer.stop();
 		}
@@ -61,6 +64,20 @@ public class MultiNacitacLoaderManager {
 		return vysledek;
 	}
 
+	/** Uplynulo okno po zápisu do některé změněné databáze. */
+	static boolean kontrolaVTerminu(final StavZdroju stav, final long ted) {
+		final long kontrola = stav.nejblizsiKontrola();
+		return kontrola != 0 && ted >= kontrola;
+	}
+
+	/** Načte změněné databáze hned, bez čekání na konec okna po zápisu jiného programu. */
+	public void nactiHned() {
+		multiNacitac.nactiHned();
+		if (posledniGenom != null) {
+			startLoad(false, posledniGenom);
+		}
+	}
+
 	/** Zastaví načítání i pravidelné kontroly změn. */
 	void zastav() {
 		if (iTimer != null) {
@@ -81,8 +98,17 @@ public class MultiNacitacLoaderManager {
 
 	private void startTimer(final Genom genom) {
 		final RidnutiVNecinnosti ridnuti = new RidnutiVNecinnosti(60, TimeUnit.SECONDS);
-		iTimer = new Timer(10000, e -> {
-			if (ridnuti.ted()) {
+		final int[] tiky = { 0 };
+		// Tiká po sekundě, aby se změna databáze zkontrolovala hned po konci okna; disk se prochází po 10 s.
+		iTimer = new Timer(1000, e -> {
+			if (++tiky[0] >= 10) {
+				tiky[0] = 0;
+				if (ridnuti.ted()) {
+					startLoad(false, genom);
+					return;
+				}
+			}
+			if (kontrolaVTerminu(multiNacitac.getRegistr().getSnimek(), System.currentTimeMillis())) {
 				startLoad(false, genom);
 			}
 		});

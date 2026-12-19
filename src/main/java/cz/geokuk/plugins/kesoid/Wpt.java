@@ -54,6 +54,8 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	 * Sožadnice
 	 */
 	private int elevation;
+	/** Výška se přečetla až při zobrazení, ne při načtení. */
+	private boolean vyskaDotazena;
 
 	// private String prefix;
 
@@ -106,8 +108,17 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 				return 0;
 			}
 			elevation = nactena;
+			vyskaDotazena = true;
 		}
 		return elevation;
+	}
+
+	/** Výška přečtená až při zobrazení se při příštím zobrazení přečte znovu. */
+	public void zapomenDotazenouVysku() {
+		if (vyskaDotazena) {
+			elevation = VYSKA_NENACTENA;
+			vyskaDotazena = false;
+		}
 	}
 
 	public Genotyp getGenotyp() {

@@ -24,7 +24,7 @@ Kes „GC0100“ | název=„Keš GC0100“ | vztah=NORMAL | stav=ACTIVE autor=�
 „PK0002“
 
 === Načtení 3: změněný hint v databázi, otisk se nezapíše
-výsledek: nový bag, otisk se nezapisuje
+výsledek: null, zobrazené zůstává, otisk se nezapisuje
 
 === Načtení 4: databáze zamčená, keše převzaté z minula
 výsledek: nový bag

@@ -18,7 +18,7 @@ Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=�
 === Načtení 2: změněný novější b.gpx
 výsledek: nový bag
 přečtené zdroje: [gpx/a.gpx, gpx/b.gpx]
-počet čtení: 4
+počet čtení: 2
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 gpx/a.gpx 2/1
@@ -35,7 +35,7 @@ Kes „GC0002“ | název=„Keš GC0002“ | vztah=NORMAL | stav=ACTIVE autor=�
 === Načtení 3: změněný starší a.gpx, teď nejnovější
 výsledek: nový bag
 přečtené zdroje: [gpx/a.gpx, gpx/b.gpx]
-počet čtení: 4
+počet čtení: 2
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 gpx/a.gpx 2/2
