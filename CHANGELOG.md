@@ -355,7 +355,7 @@
 - Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16.
 - Poškozený soubor vylety.txt nepřepíše uložené výlety.
 - Zip s kešemi, který má jména souborů ve starším kódování Windows, se načte.
-- OpenSAK: datum nálezu se čte jen z textového sloupce se známým zápisem.
+- OpenSAK: načte se datum nálezu. Když je v neznámém zápisu, keš zůstane nalezená bez data.
 - Obrázek ikony v neznámém formátu ve vlastní sadě ikon program ohlásí
   a nespadne.
 - Vlastní sada ikon s chybným číslem se načte s výchozí hodnotou.
