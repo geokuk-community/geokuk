@@ -247,6 +247,19 @@ public class ZamcenaDatabazeOpakovaniTest {
 		start();
 		nacti();
 		final long t = hodiny(15_000, 60_000, 75_000);
+		final List<String> stavyA = new CopyOnWriteArrayList<>();
+		nacitac.getRegistr().setPosluchac(() -> {
+			final StavZdroju s = nacitac.getRegistr().getSnimek();
+			for (final StavPolozky p : s.getPolozky()) {
+				if (p.getSoubor().equals(a)) {
+					final Long z = s.getZmena(a);
+					final String stav = z == null ? p.getStav().name() : z == StavZdroju.ZMENA_KONTROLA ? "KONTROLA" : z == StavZdroju.ZMENA_ZAPIS ? "ZAPIS" : "ODPOCET";
+					if (stavyA.isEmpty() || !stavyA.get(stavyA.size() - 1).equals(stav)) {
+						stavyA.add(stav);
+					}
+				}
+			}
+		});
 		try {
 			zapis(a, "GC000B", t);
 			Assert.assertNull("během okna se nenačítá", nactiV(t + 10_000));
@@ -257,6 +270,7 @@ public class ZamcenaDatabazeOpakovaniTest {
 			Assert.assertEquals("čte se jen změněná databáze", Collections.singleton(a), nacitac.getPosledniPrectene());
 			Assert.assertEquals("jedno načtení", 1, nacitac.getPosledniPocetCteni());
 			Assert.assertFalse(nacitac.getRegistr().getSnimek().maZmeny());
+			Assert.assertEquals("mezi kontrolou a čtením se neukáže Načteno", Arrays.asList("ODPOCET", "KONTROLA", "NACITA_SE", "NACTENO"), stavyA);
 			Assert.assertNull("bez načtení navíc", nactiV(t + 30_000));
 		} finally {
 			obnovOkna();

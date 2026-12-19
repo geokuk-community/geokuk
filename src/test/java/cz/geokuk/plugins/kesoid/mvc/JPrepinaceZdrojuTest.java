@@ -231,14 +231,14 @@ public class JPrepinaceZdrojuTest {
 		naEdt(() -> blok.obnov(data.snimek()));
 		Assert.assertSame(IkonyZdroju.pro(StavZdroje.CEKA_NA_ZAPIS), blok.getIkona(TypZdroje.GSAK).getIcon());
 		final String tip = blok.getIkona(TypZdroje.GSAK).getToolTipText();
-		Assert.assertTrue(tip, tip.contains("Zamčeno jiným programem") && tip.contains("Domov.db3") && tip.contains("Zavřete program"));
+		Assert.assertTrue(tip, tip.contains("Zamčeno") && tip.contains("Domov.db3") && tip.contains("Načte se, až ji uvolní"));
 
 		for (final cz.geokuk.plugins.kesoid.importek.StavPolozky p : data.snimek().getPolozky(TypZdroje.GEOGET)) {
 			data.registr.cekaNaZapis(data.registr.getGenerace(), p.getSoubor());
 		}
 		naEdt(() -> blok.obnov(data.snimek()));
 		final String dve = blok.getIkona(TypZdroje.GEOGET).getToolTipText();
-		Assert.assertTrue("každá databáze na vlastním řádku: " + dve, dve.contains("<br>Cesko.db3<br>Slovensko.db3<br>Zavřete program"));
+		Assert.assertTrue("každá databáze na vlastním řádku: " + dve, dve.contains("<br>Cesko.db3<br>Slovensko.db3<br>Databázi má zamčenou"));
 	}
 
 	@Test

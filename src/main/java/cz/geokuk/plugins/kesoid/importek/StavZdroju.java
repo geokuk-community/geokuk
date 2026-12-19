@@ -24,8 +24,13 @@ public final class StavZdroju {
 		this.zmeny = zmeny;
 	}
 
+	/** Hodnota {@link #getZmena}: jiný program do databáze právě zapisuje, odpočet stojí. */
+	public static final long ZMENA_ZAPIS = Long.MAX_VALUE;
+	/** Hodnota {@link #getZmena}: čte se jen tato databáze a porovnává se s minulým načtením. */
+	public static final long ZMENA_KONTROLA = Long.MIN_VALUE;
+
 	/**
-	 * Kdy se načte změna databáze, do které jiný program zapisoval (čas v ms); {@link Long#MAX_VALUE}, dokud zápis probíhá; null, když na načtení změny nečeká.
+	 * Změna databáze, do které zapisoval jiný program: kdy se zkontroluje (čas v ms), {@link #ZMENA_ZAPIS}, {@link #ZMENA_KONTROLA}; null, když žádná změna nečeká.
 	 */
 	public Long getZmena(final File soubor) {
 		return zmeny.get(soubor);

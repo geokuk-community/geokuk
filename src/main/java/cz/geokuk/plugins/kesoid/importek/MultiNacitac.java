@@ -79,6 +79,8 @@ public class MultiNacitac {
 	private final Map<File, String> sledovane = new HashMap<>();
 	/** Čas prvního zápisu série do změněné databáze, zjištěný během odkladu. */
 	private final Map<File, Long> prvniZapisSerie = new HashMap<>();
+	/** Načítání se v tomto běhu odložilo kvůli zápisu; čekající změny v přehledu zdrojů zůstanou. */
+	private boolean odlozeno;
 	/** Uživatel chce změny načíst hned, bez okna po zápisu. */
 	private volatile boolean nacistHned;
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
@@ -205,10 +207,15 @@ public class MultiNacitac {
 	/** Synchronizované: zrušené načítání může ještě doběhnout, když už začíná další. */
 	public synchronized KesBag nacti(final Future<?> future, final Genom genom) throws IOException {
 		DatabazeJinehoProgramu.setNacitani(future);
+		odlozeno = false;
 		try {
 			return nactiZmeny(future, genom);
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
+			// Kontrola změny skončila načtením, nebo se nic číst nemuselo.
+			if (!odlozeno) {
+				registr.setZmeny(Collections.<File, Long>emptyMap());
+			}
 		}
 	}
 
@@ -829,9 +836,9 @@ public class MultiNacitac {
 		}
 		if (ted < nacteSe) {
 			registr.setZmeny(zmeny);
+			odlozeno = true;
 			return true;
 		}
-		registr.setZmeny(Collections.<File, Long>emptyMap());
 		prvniZapisSerie.clear();
 		nacistHned = false;
 		return false;
@@ -863,6 +870,12 @@ public class MultiNacitac {
 	 * nic dalšího se nečte. Jinak, i při chybě nebo zámku, se načítá jako obvykle.
 	 */
 	private boolean obsahBezeZmeny(final List<KeFile> zmenene, final Genom genom, final Future<?> future) {
+		final Map<File, Long> kontrola = new HashMap<>();
+		for (final KeFile f : zmenene) {
+			kontrola.put(f.getFile(), StavZdroju.ZMENA_KONTROLA);
+		}
+		// Do skutečného čtení skupiny ukazuje změněná databáze kontrolu, ne „Načteno“.
+		registr.setZmeny(kontrola);
 		final Map<File, String> noveOtisky = new HashMap<>();
 		for (final KeFile f : zmenene) {
 			final File soubor = f.getFile();

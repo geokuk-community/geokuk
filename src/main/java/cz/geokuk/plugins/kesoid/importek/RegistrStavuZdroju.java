@@ -118,7 +118,15 @@ public class RegistrStavuZdroju {
 		}
 	}
 
+	/** Změněná databáze přestane ukazovat kontrolu změny, až se začne opravdu číst. */
 	public void zacina(final int gen, final File soubor) {
+		synchronized (this) {
+			if (zmeny.containsKey(soubor)) {
+				final Map<File, Long> zbyle = new HashMap<>(zmeny);
+				zbyle.remove(soubor);
+				zmeny = zbyle.isEmpty() ? Collections.<File, Long>emptyMap() : zbyle;
+			}
+		}
 		zmen(gen, soubor, p -> p.s(StavZdroje.NACITA_SE, 0, null));
 	}
 

@@ -13,6 +13,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import cz.geokuk.plugins.kesoid.importek.StavPolozky;
+import cz.geokuk.plugins.kesoid.importek.StavZdroju;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 
 /** Tabulka zdrojů: řádky, texty, třístavový typ a akce, které klik vyvolá. */
@@ -65,27 +66,37 @@ public class JTabulkaZdrojuTest {
 		return s.prepis();
 	}
 
-	/** Změněná databáze ukazuje odpočet do načtení, při probíhajícím zápisu jen stav zápisu; Načíst hned je vidět jen tehdy. */
+	/** Změněná databáze ukazuje stav kontroly změny s bublinou; Načíst hned je vidět, jen dokud kontrola nezačala. */
 	@Test
-	public void zmenenaDatabazeUkazujeOdpocetANacistHned() {
+	public void zmenenaDatabazeUkazujeKontroluZmenyANacistHned() {
 		final JTabulkaZdroju t = tabulka(null);
 		Assert.assertFalse(t.nabiziNacistHned());
 		final File cesko = new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3");
 		final File domov = new File("/data/" + TypZdroje.GSAK + "/Domov.db3");
+		final File os = new File("/data/" + TypZdroje.OPENSAK + "/opensak.db");
 		final Map<File, Long> zmeny = new HashMap<>();
 		zmeny.put(cesko, 100_000L + 12_000);
-		zmeny.put(domov, Long.MAX_VALUE);
+		zmeny.put(domov, StavZdroju.ZMENA_ZAPIS);
+		zmeny.put(os, StavZdroju.ZMENA_KONTROLA);
 		data.registr.setZmeny(zmeny);
 		t.hodiny = () -> 100_000L;
 		t.obnov(data.snimek());
-		Assert.assertEquals("Změněno – načte se za 0:12", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals(JTabulkaZdroju.PROBIHA_ZAPIS, text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Kontrola změny za 0:12", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Databáze se změnila. Za 0:12 se zkontroluje, a pokud se liší obsah, načte se znovu.", tooltip(t, TypZdroje.GEOGET, "Cesko.db3"));
+		Assert.assertEquals("Detekována změna", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje.", tooltip(t, TypZdroje.GSAK, "Domov.db3"));
+		Assert.assertEquals("Kontrola změny", text(t, TypZdroje.OPENSAK, "opensak.db", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Čte se jen tato databáze a porovnává se s minulým načtením.", tooltip(t, TypZdroje.OPENSAK, "opensak.db"));
 		Assert.assertEquals("Načteno", text(t, TypZdroje.GEOGET, "Slovensko.db3", JTabulkaZdroju.SL_STAV));
 		t.hodiny = () -> 100_000L + 75_500;
-		Assert.assertEquals("Změněno – načte se za 0:00", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Kontrola změny za 0:00", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertTrue(t.nabiziNacistHned());
 		t.klikNaNacistHned();
 		Assert.assertEquals(Collections.singletonList("nactiHned"), ovladani.volani);
+
+		data.registr.setZmeny(Collections.singletonMap(os, StavZdroju.ZMENA_KONTROLA));
+		t.obnov(data.snimek());
+		Assert.assertFalse("během kontroly se Načíst hned nenabízí", t.nabiziNacistHned());
 
 		data.registr.setZmeny(Collections.<File, Long>emptyMap());
 		t.obnov(data.snimek());
@@ -99,7 +110,11 @@ public class JTabulkaZdrojuTest {
 		data.registr.setZmeny(Collections.singletonMap(new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3"), 75_000L));
 		t.hodiny = () -> 0L;
 		t.obnov(data.snimek());
-		Assert.assertEquals("Změněno – načte se za 1:15", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Kontrola změny za 1:15", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+	}
+
+	private String tooltip(final JTabulkaZdroju t, final TypZdroje typ, final String nazev) {
+		return t.tooltip(t.getRadky().get(radek(t, typ, nazev)), JTabulkaZdroju.SL_STAV);
 	}
 
 	@Test
@@ -183,8 +198,8 @@ public class JTabulkaZdrojuTest {
 		data.registr.zacina(data.registr.getGenerace(), gg);
 		data.registr.postup(data.registr.getGenerace(), gg, 40);
 		final JTabulkaZdroju t = tabulka(null);
-		Assert.assertEquals("Zamčeno jiným programem", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals("Zamčeno jiným programem", text(t, TypZdroje.GSAK, null, JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Zamčeno", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Zamčeno", text(t, TypZdroje.GSAK, null, JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Načítá se 40 %", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Načítá se 70 %", text(t, TypZdroje.GEOGET, null, JTabulkaZdroju.SL_STAV));
 	}
