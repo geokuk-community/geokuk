@@ -239,29 +239,126 @@ public class ZamcenaDatabazeOpakovaniTest {
 		Assert.assertNull(nacti());
 	}
 
-	/** Import může běžet v několika transakcích; po změně zobrazené databáze se načítá, až se chvíli nemění a nemá rozepsaný žurnál. */
+	/** Po zápisu do zobrazené databáze se načítá, až od posledního zápisu uplyne okno; pak se čte jen ta databáze. */
 	@Test
-	public void zmenenaDatabazeSeCteAzPoDokonceniZapisu() throws Exception {
+	public void zmenenaDatabazeSeCteAzPoOknu() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		zalozGeoget("b.db3", "GC000C");
+		start();
+		nacti();
+		final long t = hodiny(30_000, 75_000, 600_000);
+		try {
+			zapis(a, "GC000B", t);
+			Assert.assertNull("během okna se nenačítá", nactiV(t + 10_000));
+			Assert.assertNull(nactiV(t + 29_000));
+			Assert.assertTrue("během okna se nic nehlásí jako zamčené", ohlasenaZamceni.stream().allMatch(List::isEmpty));
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C"), kody(nactiV(t + 31_000)));
+			Assert.assertEquals("čte se jen změněná databáze", Collections.singleton(a), nacitac.getPosledniPrectene());
+			Assert.assertEquals("bez opakování", 1, nacitac.getPosledniPocetCteni());
+			Assert.assertNull("bez načtení navíc", nactiV(t + 41_000));
+		} finally {
+			obnovOkna();
+		}
+	}
+
+	/** Další zápis během okna (dávkový import) okno posune a prodlouží. */
+	@Test
+	public void davkovyZapisOknoProdlouzi() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC000A");
 		start();
 		nacti();
-		final long klid = DatabazeJinehoProgramu.klidPredCtenimMs;
+		final long t = hodiny(30_000, 75_000, 600_000);
+		try {
+			zapis(a, "GC000B", t);
+			Assert.assertNull(nactiV(t + 10_000));
+			zapis(a, "GC000D", t + 20_000);
+			Assert.assertNull(nactiV(t + 25_000));
+			Assert.assertNull("po dvou zápisech platí delší okno", nactiV(t + 20_000 + 31_000));
+			Assert.assertNull(nactiV(t + 20_000 + 74_000));
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000D"), kody(nactiV(t + 20_000 + 76_000)));
+			Assert.assertEquals(1, nacitac.getPosledniPocetCteni());
+			Assert.assertNull(nactiV(t + 20_000 + 86_000));
+		} finally {
+			obnovOkna();
+		}
+	}
+
+	/** Rozepsaný žurnál je zápis; po potvrzení transakce se čte až po okně. */
+	@Test
+	public void rozepsanyZurnalJeZapis() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		start();
+		nacti();
+		final long t = hodiny(30_000, 30_000, 600_000);
 		final File journal = new File(a.getPath() + "-journal");
 		try {
-			DatabazeJinehoProgramu.klidPredCtenimMs = 60_000;
-			pridejKes(a, "GC000B");
-			Assert.assertNull("během zápisu se nenačítá", nacti());
-			Assert.assertNull(nacti());
-			DatabazeJinehoProgramu.klidPredCtenimMs = 0;
+			zapis(a, "GC000B", t);
 			Files.write(journal.toPath(), new byte[512]);
-			Assert.assertNull("rozepsaný žurnál", nacti());
+			Assert.assertTrue(journal.setLastModified(t + 40_000));
+			Assert.assertNull("rozepsaný žurnál", nactiV(t + 45_000));
 			Assert.assertTrue(journal.delete());
-			Assert.assertEquals(set("GC1111", "GC000A", "GC000B"), kody(nacti()));
-			Assert.assertEquals("jedno čtení změněné databáze", 1, nacitac.getPosledniPocetCteni());
+			Assert.assertTrue(a.setLastModified(t + 50_000));
+			Assert.assertNull(nactiV(t + 60_000));
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B"), kody(nactiV(t + 81_000)));
 		} finally {
-			DatabazeJinehoProgramu.klidPredCtenimMs = klid;
+			obnovOkna();
 			Files.deleteIfExists(journal.toPath());
 		}
+	}
+
+	/** Databáze, do které se zapisuje pořád, načítání nezastaví déle než nejdelší odklad. */
+	@Test
+	public void ustavicnyZapisNezdrziDeleNezNejdelsiOdklad() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		start();
+		nacti();
+		final long t = hodiny(30_000, 75_000, 100_000);
+		try {
+			zapis(a, "GC000B", t);
+			Assert.assertNull(nactiV(t + 1_000));
+			for (int i = 1; i <= 4; i++) {
+				zapis(a, "GC00B" + i, t + i * 20_000);
+				Assert.assertNull(nactiV(t + i * 20_000 + 1_000));
+			}
+			zapis(a, "GC00B5", t + 100_000);
+			Assert.assertNotNull("po nejdelším odkladu se načte", nactiV(t + 101_000));
+		} finally {
+			obnovOkna();
+		}
+	}
+
+	private final long[] ted = { 0 };
+	private long[] puvodniOkna;
+
+	/** Nahradí hodiny načítání a nastaví okna; vrátí čas, od kterého test počítá. */
+	private long hodiny(final long zakladni, final long davka, final long nejdele) {
+		puvodniOkna = new long[] { DatabazeJinehoProgramu.OknoZapisu.zakladniMs, DatabazeJinehoProgramu.OknoZapisu.davkaMs, DatabazeJinehoProgramu.OknoZapisu.nejdeleMs };
+		DatabazeJinehoProgramu.OknoZapisu.zakladniMs = zakladni;
+		DatabazeJinehoProgramu.OknoZapisu.davkaMs = davka;
+		DatabazeJinehoProgramu.OknoZapisu.nejdeleMs = nejdele;
+		// Čas zápisu nastavuje test sám, celé sekundy kvůli souborovým systémům s hrubším časem.
+		ted[0] = (System.currentTimeMillis() / 1000 - 3600) * 1000;
+		nacitac.hodiny = () -> ted[0];
+		return ted[0];
+	}
+
+	private void obnovOkna() {
+		DatabazeJinehoProgramu.OknoZapisu.zakladniMs = puvodniOkna[0];
+		DatabazeJinehoProgramu.OknoZapisu.davkaMs = puvodniOkna[1];
+		DatabazeJinehoProgramu.OknoZapisu.nejdeleMs = puvodniOkna[2];
+	}
+
+	private KesBag nactiV(final long cas) throws Exception {
+		ted[0] = cas;
+		return nacti();
+	}
+
+	/** Zápis jiného programu v daném čase. */
+	private static void zapis(final File db, final String kod, final long cas) throws Exception {
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+			s.execute(insertKese(kod));
+		}
+		Assert.assertTrue(db.setLastModified(cas));
 	}
 
 	/** Sledovaná databáze, která na chvíli zmizí (odpojený disk), se po návratu načte. */

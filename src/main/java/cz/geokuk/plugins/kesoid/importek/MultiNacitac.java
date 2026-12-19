@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -78,6 +79,10 @@ public class MultiNacitac {
 	private final Map<File, String> sledovane = new HashMap<>();
 	/** Od kdy se načítání odkládá kvůli zápisu do zobrazené databáze; 0 = neodkládá se. */
 	private long odlozenoOd;
+	/** Různé časy posledního zápisu databází zjištěné během odkladu. */
+	private final Map<File, Set<Long>> zapisyBehemOdkladu = new HashMap<>();
+	/** Hodiny pro okno po zápisu; testy je nahradí. */
+	LongSupplier hodiny = System::currentTimeMillis;
 	/** Otisky zapnutých zdrojů z posledního dokončeného načtení. */
 	private Map<File, String> posledniOtisky = Collections.emptyMap();
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
@@ -784,36 +789,43 @@ public class MultiNacitac {
 	}
 
 	/**
-	 * Od posledního načtení se změnily jen zobrazené databáze, do kterých jiný program právě zapisuje (import může běžet v několika transakcích); načítání počká, až zápis
-	 * skončí. Databáze, do které se zapisuje pořád, načítání nezdrží déle než čekání na zámek.
+	 * Od posledního načtení se změnily jen zobrazené databáze a od posledního zápisu do některé z nich ještě neuplynulo okno ({@link DatabazeJinehoProgramu.OknoZapisu});
+	 * načítání počká. Když se během odkladu objeví víc zápisů do téže databáze, platí delší okno pro dávkový zápis.
 	 */
 	private boolean odlozitKvuliZapisu(final List<KeFile> list, final Object kontext) {
-		final long ted = System.currentTimeMillis();
+		final long ted = hodiny.getAsLong();
 		final Set<File> zapnuteTed = zapnute(list);
-		boolean zapis = false;
+		boolean odlozit = false;
 		if (zapnuteTed.equals(posledniOtisky.keySet()) && kontext.equals(posledniKontext)) {
 			for (final KeFile f : list) {
 				final File soubor = f.getFile();
-				if (zapnuteTed.contains(soubor) && !otisk(soubor).equals(posledniOtisky.get(soubor))) {
-					if (!(zobrazene.contains(soubor) && typ(f) != TypZdroje.GPX && DatabazeJinehoProgramu.seZapisuje(soubor, ted))) {
-						zapis = false;
-						break;
-					}
-					zapis = true;
+				if (!zapnuteTed.contains(soubor) || otisk(soubor).equals(posledniOtisky.get(soubor))) {
+					continue;
+				}
+				if (!zobrazene.contains(soubor) || typ(f) == TypZdroje.GPX) {
+					odlozit = false;
+					break;
+				}
+				final long zapis = DatabazeJinehoProgramu.posledniZapis(soubor);
+				final Set<Long> zapisy = zapisyBehemOdkladu.computeIfAbsent(soubor, k -> new HashSet<>());
+				zapisy.add(zapis);
+				final long okno = zapisy.size() > 1 ? DatabazeJinehoProgramu.OknoZapisu.davkaMs : DatabazeJinehoProgramu.OknoZapisu.zakladniMs;
+				// Čas v budoucnosti (jiné hodiny síťového disku) načítání nezdrží.
+				if (zapis <= ted && ted - zapis < okno) {
+					odlozit = true;
 				}
 			}
 		}
-		if (!zapis) {
-			odlozenoOd = 0;
-			return false;
-		}
-		if (odlozenoOd == 0) {
-			odlozenoOd = ted;
-		}
-		if (ted - odlozenoOd < DatabazeJinehoProgramu.CEKANI_NA_ZAMEK_MS) {
-			return true;
+		if (odlozit) {
+			if (odlozenoOd == 0) {
+				odlozenoOd = ted;
+			}
+			if (ted - odlozenoOd < DatabazeJinehoProgramu.OknoZapisu.nejdeleMs) {
+				return true;
+			}
 		}
 		odlozenoOd = 0;
+		zapisyBehemOdkladu.clear();
 		return false;
 	}
 

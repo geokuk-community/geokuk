@@ -160,8 +160,20 @@ final class DatabazeJinehoProgramu {
 		return vysledek;
 	}
 
-	/** Jak dlouho se databáze nesmí měnit, než se po změně čte; import může běžet v několika transakcích po sobě. Testy čtou hned. */
-	static volatile long klidPredCtenimMs = Long.getLong("geokuk.klidPredCtenimMs", 2_500);
+	/**
+	 * Okno po zápisu jiného programu do databáze: načítání počká, až od posledního zápisu uplyne, každý další zápis ho posune. Hodnoty jdou přepsat systémovou
+	 * vlastností.
+	 */
+	static final class OknoZapisu {
+		/** Okno po jednom zápisu. */
+		static volatile long zakladniMs = Long.getLong("geokuk.oknoZapisuMs", 30_000);
+		/** Okno, když se během odkladu objevilo víc zápisů (dávkový import, aktualizace po dávkách s prodlevou). */
+		static volatile long davkaMs = Long.getLong("geokuk.oknoDavkyMs", 75_000);
+		/** Nejdelší odklad, aby databáze, do které se zapisuje pořád, nezastavila načítání úplně. */
+		static volatile long nejdeleMs = Long.getLong("geokuk.oknoNejdeleMs", 600_000);
+
+		private OknoZapisu() {}
+	}
 
 	/**
 	 * Čas změny a velikost databáze, s WAL i čas změny a velikost {@code -wal}; potvrzený zápis změní aspoň jedno z nich. {@code -journal} je jen po dobu
@@ -172,22 +184,11 @@ final class DatabazeJinehoProgramu {
 		return databaze.lastModified() + ":" + databaze.length() + (wal.exists() ? ":" + wal.lastModified() + ":" + wal.length() : "");
 	}
 
-	/**
-	 * Jiný program do databáze právě zapisuje, nebo ji změnil před chvílí a import ještě může pokračovat. Žurnál starší než čekání na zámek zbyl po přerušeném zápisu a
-	 * čtení se nezdrží.
-	 */
-	static boolean seZapisuje(final File databaze, final long ted) {
+	/** Čas posledního zápisu do databáze: změna souboru, {@code -wal}, nebo rozepsaného {@code -journal}. */
+	static long posledniZapis(final File databaze) {
 		final File journal = new File(databaze.getPath() + "-journal");
-		if (journal.length() > 0 && cerstve(journal.lastModified(), ted, CEKANI_NA_ZAMEK_MS)) {
-			return true;
-		}
-		final File wal = new File(databaze.getPath() + "-wal");
-		return cerstve(Math.max(databaze.lastModified(), wal.lastModified()), ted, klidPredCtenimMs);
-	}
-
-	/** Čas v budoucnosti (jiné hodiny síťového disku) za čerstvý nepovažujeme, jinak by se databáze nenačetla vůbec. */
-	private static boolean cerstve(final long zmena, final long ted, final long limitMs) {
-		return zmena != 0 && ted >= zmena && ted - zmena < limitMs;
+		final long zapisJournalu = journal.length() > 0 ? journal.lastModified() : 0;
+		return Math.max(Math.max(databaze.lastModified(), new File(databaze.getPath() + "-wal").lastModified()), zapisJournalu);
 	}
 
 	/** Zda databázi pořád drží zamčenou jiný program, bez čekání. */
