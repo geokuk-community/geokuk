@@ -70,6 +70,7 @@ public class JTabulkaZdroju extends JPanel {
 	/** Odpočet do načtení změněné databáze se překresluje po sekundě. */
 	private final javax.swing.Timer odpocet = new javax.swing.Timer(1000, e -> getTabulka().repaint());
 	private final JButton nactiHned = new JButton("<html><a href=\"#\">Načíst hned</a></html>");
+	private final JLabel oddelovacNactiHned = new JLabel("|");
 	/** Hodiny pro odpočet; testy je nahradí. */
 	java.util.function.LongSupplier hodiny = System::currentTimeMillis;
 	private Set<TypZdroje> povolene = EnumSet.allOf(TypZdroje.class);
@@ -131,6 +132,7 @@ public class JTabulkaZdroju extends JPanel {
 				ovladani.nactiZmenyHned();
 			}
 		});
+		odkazy.add(oddelovacNactiHned);
 		odkazy.add(nactiHned);
 		add(odkazy, BorderLayout.NORTH);
 
@@ -236,10 +238,12 @@ public class JTabulkaZdroju extends JPanel {
 		tocitko.nastav(radky.stream().anyMatch(r -> r.polozka != null ? r.polozka.isNacitat() && r.polozka.getStav() == StavZdroje.NACITA_SE
 				: stav.getStavTypu(r.typ) == StavZdroje.NACITA_SE));
 		final boolean zmeny = radky.stream().anyMatch(r -> r.polozka != null && stav.getZmena(r.polozka.getSoubor()) != null);
-		nactiHned.setVisible(radky.stream().anyMatch(r -> {
+		final boolean nabizet = radky.stream().anyMatch(r -> {
 			final Long z = r.polozka == null ? null : stav.getZmena(r.polozka.getSoubor());
 			return z != null && z != StavZdroju.ZMENA_KONTROLA;
-		}));
+		});
+		nactiHned.setVisible(nabizet);
+		oddelovacNactiHned.setVisible(nabizet);
 		if (zmeny) {
 			odpocet.start();
 		} else {
@@ -250,6 +254,10 @@ public class JTabulkaZdroju extends JPanel {
 	/** Tlačítko Načíst hned je vidět, jen když některá změna čeká na kontrolu. */
 	boolean nabiziNacistHned() {
 		return nactiHned.isVisible();
+	}
+
+	boolean ukazujeOddelovacNactiHned() {
+		return oddelovacNactiHned.isVisible();
 	}
 
 	void klikNaNacistHned() {

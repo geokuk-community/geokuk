@@ -71,6 +71,7 @@ public class JTabulkaZdrojuTest {
 	public void zmenenaDatabazeUkazujeKontroluZmenyANacistHned() {
 		final JTabulkaZdroju t = tabulka(null);
 		Assert.assertFalse(t.nabiziNacistHned());
+		Assert.assertFalse("oddělovač jen s odkazem", t.ukazujeOddelovacNactiHned());
 		final File cesko = new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3");
 		final File domov = new File("/data/" + TypZdroje.GSAK + "/Domov.db3");
 		final File os = new File("/data/" + TypZdroje.OPENSAK + "/opensak.db");
@@ -91,12 +92,14 @@ public class JTabulkaZdrojuTest {
 		t.hodiny = () -> 100_000L + 75_500;
 		Assert.assertEquals("Kontrola změny za 0:00", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertTrue(t.nabiziNacistHned());
+		Assert.assertTrue(t.ukazujeOddelovacNactiHned());
 		t.klikNaNacistHned();
 		Assert.assertEquals(Collections.singletonList("nactiHned"), ovladani.volani);
 
 		data.registr.setZmeny(Collections.singletonMap(os, StavZdroju.ZMENA_KONTROLA));
 		t.obnov(data.snimek());
 		Assert.assertFalse("během kontroly se Načíst hned nenabízí", t.nabiziNacistHned());
+		Assert.assertFalse(t.ukazujeOddelovacNactiHned());
 
 		data.registr.setZmeny(Collections.<File, Long>emptyMap());
 		t.obnov(data.snimek());

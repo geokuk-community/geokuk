@@ -166,7 +166,7 @@ final class DatabazeJinehoProgramu {
 	 */
 	static final class OknoZapisu {
 		/** Okno po zápisu. */
-		static volatile long zakladniMs = Long.getLong("geokuk.oknoZapisuMs", 15_000);
+		static volatile long zakladniMs = Long.getLong("geokuk.oknoZapisuMs", 30_000);
 		/** Série zápisů delší než tato doba od prvního zápisu dostane delší okno (aktualizace po dávkách s pauzou při omezení API). */
 		static volatile long dlouhaSerieMs = Long.getLong("geokuk.oknoDlouhaSerieMs", 60_000);
 		/** Okno po dlouhé sérii zápisů. */
