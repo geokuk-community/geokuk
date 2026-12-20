@@ -361,7 +361,8 @@
 - Databáze GeoGetu, GSAKu nebo OpenSAKu, kterou ten program za běhu GeoKuku
   změní, se načte znovu, jakmile do ní přestane zapisovat.
 - V Přehledu zdrojů je u změněné databáze vidět, že do ní jiný program
-  zapisuje, nebo za jak dlouho se zkontroluje, a jde ji načíst hned.
+  zapisuje, nebo za jak dlouho se zkontroluje, a jde ji načíst hned. Ve
+  stavovém řádku ukazují čekající změnu hodiny, kliknutím na ně se načte hned.
 - Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16.
 - Poškozený soubor vylety.txt nepřepíše uložené výlety.
 - Zip s kešemi, který má jména souborů ve starším kódování Windows, se načte.

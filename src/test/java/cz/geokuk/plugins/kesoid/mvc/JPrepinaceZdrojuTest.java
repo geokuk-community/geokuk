@@ -455,6 +455,27 @@ public class JPrepinaceZdrojuTest {
 		});
 	}
 
+	/** Klik na hodiny načte změny hned; odpočet běží, jen dokud jsou hodiny vidět. */
+	@Test
+	public void klikNaHodinyNactiHnedAOdpocetSeZastavi() throws Exception {
+		final File cesko = data.snimek().getPolozky(TypZdroje.GEOGET).get(0).getSoubor();
+		data.registr.setZmeny(java.util.Collections.singletonMap(cesko, System.currentTimeMillis() + 12_000));
+		naEdt(() -> blok.obnov(data.snimek()));
+		Assert.assertSame(IkonyZdroju.hodiny(), blok.getIkona(TypZdroje.GEOGET).getIcon());
+		Assert.assertTrue(blok.beziOdpocet());
+		naEdt(() -> {
+			final JLabel c = blok.getIkona(TypZdroje.GEOGET);
+			final java.awt.event.MouseEvent e = new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 3, 3, 1, false, java.awt.event.MouseEvent.BUTTON1);
+			for (final java.awt.event.MouseListener l : c.getMouseListeners()) {
+				l.mouseClicked(e);
+			}
+		});
+		Assert.assertEquals(java.util.Collections.singletonList("nactiHned"), ovladani.volani);
+		data.registr.setZmeny(java.util.Collections.<File, Long>emptyMap());
+		naEdt(() -> blok.obnov(data.snimek()));
+		Assert.assertFalse("bez hodin se odpočet zastaví", blok.beziOdpocet());
+	}
+
 	@Test
 	public void bublinaZamkuMaKazdouDatabaziNaRadku() {
 		final StavyZdrojuProTesty s = new StavyZdrojuProTesty();
