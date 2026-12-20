@@ -21,7 +21,7 @@ public class HodinyZdrojuTest {
 
 	private void zmeny(final Object... souborAKdy) {
 		final Map<File, Long> zmeny = new HashMap<>();
-		for (int i = 0; i < souborAKdy.length; i += 2) {
+		for (int i = 0; i + 1 < souborAKdy.length; i += 2) {
 			zmeny.put((File) souborAKdy[i], (Long) souborAKdy[i + 1]);
 		}
 		data.registr.setZmeny(zmeny);
