@@ -54,7 +54,18 @@ final class IkonyZdroju {
 		g.drawLine(7, 10, 7, 10);
 	});
 
+	/** Změna databáze čeká na kontrolu. */
+	private static final Icon HODINY = ikona(g -> {
+		g.setColor(ORANZOVA);
+		g.draw(new Ellipse2D.Double(1.5, 1.5, 11, 11));
+		g.drawPolyline(new int[] { 7, 7, 10 }, new int[] { 4, 7, 7 }, 3);
+	});
+
 	private IkonyZdroju() {}
+
+	static Icon hodiny() {
+		return HODINY;
+	}
 
 	private static Icon ikona(final Kresleni kresleni) {
 		return new Icon() {

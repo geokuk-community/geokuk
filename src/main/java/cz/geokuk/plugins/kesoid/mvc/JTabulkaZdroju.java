@@ -296,11 +296,21 @@ public class JTabulkaZdroju extends JPanel {
 
 	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst. */
 	private Long zmena(final StavPolozky p) {
+		return zmena(stav, p);
+	}
+
+	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst; null bez čekající změny. */
+	static Long zmena(final StavZdroju stav, final StavPolozky p) {
 		return p.isNacitat() && (p.getStav() == StavZdroje.NACTENO || p.getStav() == StavZdroje.CEKA_NA_RADU) ? stav.getZmena(p.getSoubor()) : null;
 	}
 
 	private String odpocet(final long kdy) {
-		final long zbyva = Math.max(0, (kdy - hodiny.getAsLong() + 999) / 1000);
+		return odpocet(kdy, hodiny.getAsLong());
+	}
+
+	/** Zbývající čas do kontroly změny, třeba „0:12“. */
+	static String odpocet(final long kdy, final long ted) {
+		final long zbyva = Math.max(0, (kdy - ted + 999) / 1000);
 		return zbyva / 60 + ":" + (zbyva % 60 < 10 ? "0" : "") + zbyva % 60;
 	}
 
