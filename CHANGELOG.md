@@ -144,8 +144,8 @@
 - Dokud se dlaždice načítá, ukáže se její náhled z jiného měřítka.
 - Načítání dlaždic ukazuje malé točící se kolečko vpravo nahoře v mapě.
 - Verze s přibalenou Javou (zip pro Windows, dmg pro macOS) si při prvním
-  ukončení připraví soubor pro další starty; první ukončení po instalaci proto
-  trvá o několik sekund déle.
+  ukončení po instalaci i po každé aktualizaci připraví soubor pro další
+  starty; toto ukončení proto trvá déle.
 - GeoKuk načte databáze OpenSAKu se schématem do verze 28.
 - Okno Najdi keš najde kešoid podle odkazu (coord.info, geocaching.com,
   Opencaching, Waymarking) nebo kódu (GC, WM, OC, OP, OZ…, také zastávku

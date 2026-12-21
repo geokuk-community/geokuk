@@ -262,16 +262,16 @@ Data map jsou z OpenStreetMap, © přispěvatelé OpenStreetMap, licence
 [ODbL](https://www.openstreetmap.org/copyright); atribuci program kreslí
 v rohu mapy.
 
-Zip s programem obsahuje v `data/offline-mapy` přehledovou mapu světa
-`prehled-svet-ne.map` (pevnina, moře, státní hranice a české názvy států),
-takže offline mapa ukáže celý svět i bez stažených map. Je vytvořená
-z dat Natural Earth, která jsou volným dílem (public domain); Made with
-Natural Earth, [naturalearthdata.com](https://www.naturalearthdata.com/).
-Soubor můžete smazat, program funguje i bez něj a znovu ho nepřidá;
-jinak ho aktualizace programu udržuje v aktuální verzi. Přehledová mapa je
-jen ve výchozí složce `data/offline-mapy` a jen v zipu s programem; ve
-vlastní složce offline map nebo u samotného `geokuk.jar` ji nemáte,
-soubor `prehled-svet-ne.map` lze zkopírovat ze zipu.
+Program má v sobě přehledovou mapu světa `prehled-svet-ne.map` (pevnina,
+moře, státní hranice a české názvy států), takže offline mapa ukáže celý
+svět i bez stažených map. Je vytvořená z dat Natural Earth, která jsou
+volným dílem (public domain); Made with Natural Earth,
+[naturalearthdata.com](https://www.naturalearthdata.com/). Ve Windows (zip)
+a v `GeoKuk.app` pro macOS ji program při startu sám přidá do výchozí
+složky `data/offline-mapy` a s novou verzí programu ji aktualizuje. Při
+spuštění samotného `geokuk.jar` a ve vlastní složce offline map ji nemáte;
+soubor `prehled-svet-ne.map` lze zkopírovat ze zipu. Smazat ji můžete,
+program funguje i bez ní a znovu ji nepřidá.
 
 Vzhled mapy se volí v Mapy > Téma offline mapy. Vestavěná témata jsou
 součástí programu. Jiné téma (soubor `.zip` nebo `.xml`, například paws
