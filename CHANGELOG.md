@@ -8,10 +8,10 @@
   Kešoidy > Plánovač challenge > Zapnout plánovač. Má výběr challenge
   („360° ▾“), odznak s počtem chybějících sektorů nebo políček D/T, tlačítka
   ◀ ▶, která posouvají výběr na předchozí a další chybějící sektor nebo
-  políčko (Shift+← a Shift+→), přepínače Jen kandidáti (F4), Štítky (štítky
-  keší a středu) a u 360° Sektory (prstenec a klín sektoru). Nastavení
-  plánovače se otevře z menu výběru challenge a z menu Kešoidy > Plánovač
-  challenge.
+  políčko s kandidáty (Shift+← a Shift+→; sektory a políčka bez kandidátů
+  přeskakují), přepínače Jen kandidáti (F4), Štítky (štítky keší a středu) a u
+  360° Sektory (prstenec a klín sektoru). Nastavení plánovače se otevře z menu
+  výběru challenge a z menu Kešoidy > Plánovač challenge.
 - Plánovač challenge: Ctrl+Shift+šipka skočí na nejbližšího kandidáta ve směru
   šipky, vystředí na něj mapu a u 360° vybere i jeho sektor. Když tam žádný
   není, ukáže se o tom krátká zpráva.
@@ -69,7 +69,7 @@
   GeoGet, GSAK, OpenSAK) jsou na jedné záložce, každý se svou klávesovou
   zkratkou.
 - Zdroje keší GeoGet, GSAK a OpenSAK mají volbu Nové databáze načíst až po
-  vybrání; u GSAK a OpenSAK zmizelo pole Čas nenálezu.
+  vybrání; u GSAK zmizelo pole Čas nenálezu.
 - Zdroj keší bez načtených souborů má v menu Kešoidy > Zdroje keší vypnutou
   položku; bublina u ní a krátká zpráva po Ctrl+1 až Ctrl+4 řeknou, že zdroj
   nemá načtené soubory a že jeho složku jde zkontrolovat v Soubor > Umístění
@@ -79,6 +79,8 @@
 - Když jsou kešoidy skryté (F5), je to vidět: tlačítko v liště to ukazuje,
   počty ve stavovém řádku jsou jantarové (klikem se kešoidy zobrazí) a ve
   Filtru je nad ikonami upozornění, že se filtr na mapě teď neuplatní.
+- Při překročení limitu kreslení ukáže stavový řádek červeně „Max. 300 000
+  teček“ nebo „Max. 90 000 bodů“, s nastaveným limitem.
 - Stavový řádek se vejde do jednoho řádku i při zvětšení obrazovky na 125 % a
   150 %: bez počtů ve výřezu a při 150 % i bez celkových počtů.
 - Legenda Obsazenosti má popisky osy jen na krajích.
@@ -141,8 +143,9 @@
 - Paměťová cache dlaždic se přizpůsobí paměti programu.
 - Dokud se dlaždice načítá, ukáže se její náhled z jiného měřítka.
 - Načítání dlaždic ukazuje malé točící se kolečko vpravo nahoře v mapě.
-- Přenosná verze pro Windows si při prvním ukončení připraví soubor pro další
-  starty; první ukončení po instalaci proto trvá o několik sekund déle.
+- Verze s přibalenou Javou (zip pro Windows, dmg pro macOS) si při prvním
+  ukončení po instalaci i po každé aktualizaci připraví soubor pro další
+  starty; toto ukončení proto trvá déle.
 - GeoKuk načte databáze OpenSAKu se schématem do verze 28.
 - Okno Najdi keš najde kešoid podle odkazu (coord.info, geocaching.com,
   Opencaching, Waymarking) nebo kódu (GC, WM, OC, OP, OZ…, také zastávku
@@ -220,7 +223,8 @@
   neobsahují z adres v logu parametry ani přihlašovací údaje.
 - Informace pro hlášení chyby uvádějí údaje o offline mapách a počet
   zobrazených dlaždic od spuštění; okno jde měnit.
-- Nápověda > Co je nového ukáže, co přinesly jednotlivé verze programu.
+- Nápověda > Co je nového ukáže, co přinesly jednotlivé verze programu. Okno
+  Nová verze programu má odkaz „Co je nového ve verzi …“.
 - Když se s programem chvíli nepracuje, předkreslí offline mapy pro oddálená
   měřítka a okolí zobrazeného místa do cache; při práci s programem počká.
 - V Soubor > Zobrazení programu jde zvětšit ikony keší na mapě (1× až 5×)
@@ -259,7 +263,8 @@
   skript GeoGetu, který je zapisoval, odpadl. Keše načtěte z GPX nebo z databáze.
 - Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT) ve
   složce s kešemi zobrazí na mapě všechny známky s vyznačením koupených
-  a navštívených (#1029).
+  a navštívených (#1029). Známky, které už máte, jsou Nalezené, a výchozí
+  filtr je proto skryje.
 - Turistické známky: prodejní místa na mapě s webem a souhrnem prodávaných
   známek; které to jsou a jaký mají stav ve sbírce, ukazuje oddíl „Souvisí“
   v detailu. Na začátku jsou zhasnutá, zapnou se přepínačem na liště nebo
