@@ -104,4 +104,20 @@ public class JKesTableRazeniTest {
 		tabulka.getTable().getRowSorter().toggleSortOrder(JMENO);
 		assertNull(tabulka.getCurrent());
 	}
+
+	/** Řazení běží na EDT i při každém dalším hledání, desetitisíce výsledků ho nesmí zdržet. */
+	@Test
+	public void desetitisiceVysledkuSeSeradiRychle() {
+		final Random nahoda = new Random(1);
+		final List<Nalezenec> data = IntStream.range(0, 50_000)
+				.mapToObj(i -> nalezenec("GC" + i, "Příliš žluťoučký kůň " + nahoda.nextInt(1_000_000), i, EKesStatus.ACTIVE)).collect(Collectors.toList());
+		final JKesTable tabulka = new JKesTable();
+		tabulka.setKeslist(data);
+		final long od = System.nanoTime();
+		tabulka.getTable().getRowSorter().toggleSortOrder(JMENO);
+		tabulka.setKeslist(new ArrayList<>(data));
+		final long ms = (System.nanoTime() - od) / 1_000_000;
+		System.out.println("Seřazení 50 000 výsledků a další hledání: " + ms + " ms");
+		assertTrue("řazení a další hledání trvalo " + ms + " ms", ms < 4000);
+	}
 }

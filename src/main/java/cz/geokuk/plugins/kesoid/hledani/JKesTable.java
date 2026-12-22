@@ -39,11 +39,11 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GridLayout;
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 
 import javax.swing.*;
 import javax.swing.event.ListSelectionListener;
@@ -66,7 +66,9 @@ public class JKesTable extends JPanel {
 	class MyTableModel extends AbstractTableModel {
 		private static final long serialVersionUID = -1777521413836209700L;
 
-		private List<Nalezenec> keslist = new ArrayList<>();
+		private transient List<Nalezenec> keslist = new ArrayList<>();
+		/** Pořadí řádků podle textu sloupce; počítá se až při řazení, platí do výměny dat. */
+		private final transient Map<Integer, int[]> poradiTextu = new HashMap<>();
 
 		private final String[] columnNames = { "Typ", "Vzdálenost", "Azimut", "Id", "Jméno", "Autor", "Stav" };
 		// private Object[][] data = {
@@ -152,17 +154,23 @@ public class JKesTable extends JPanel {
 			return s;
 		}
 
-		/** Podle čeho se sloupec řadí; ikona ani zvýrazněný text se porovnat nedají. */
+		/** Podle čeho se sloupec řadí: číslo, u textu jeho pořadí podle české abecedy. */
 		Comparable<?> klicRazeni(final int row, final int col) {
-			final Nalezenec nalezenec = keslist.get(row);
+			switch (col) {
+			case 1:
+				return keslist.get(row).getVzdalenost();
+			case 2:
+				return keslist.get(row).getAzimut();
+			default:
+				return poradiTextu.computeIfAbsent(col, c -> CeskePoradi.poradi(keslist.stream().map(n -> textRazeni(n, c)).toList()))[row];
+			}
+		}
+
+		private String textRazeni(final Nalezenec nalezenec, final int col) {
 			final Kesoid kesoid = nalezenec.getKes();
 			switch (col) {
 			case 0:
 				return kesoid.getMainWpt().getSym();
-			case 1:
-				return nalezenec.getVzdalenost();
-			case 2:
-				return nalezenec.getAzimut();
 			case 3:
 				return kesoid.getIdentifier();
 			case 4:
@@ -188,6 +196,7 @@ public class JKesTable extends JPanel {
 		 */
 		public void setKeslist(final List<Nalezenec> aKeslist) {
 			keslist = aKeslist;
+			poradiTextu.clear();
 			fireTableStructureChanged();
 		}
 
@@ -217,8 +226,6 @@ public class JKesTable extends JPanel {
 
 	/** Řazení klikem na záhlaví; třetí klik na stejný sloupec vrátí původní pořadí podle hledání. */
 	private static final class Radic extends TableRowSorter<MyTableModel> {
-		private final Collator cesky = Collator.getInstance(Locale.of("cs"));
-
 		Radic(final MyTableModel model) {
 			super(model);
 			setModelWrapper(new ModelWrapper<MyTableModel, Integer>() {
@@ -252,7 +259,7 @@ public class JKesTable extends JPanel {
 		/** Komparátory nastavené přes setComparator by výměna dat zahodila. */
 		@Override
 		public Comparator<?> getComparator(final int column) {
-			return column == 1 || column == 2 ? Comparator.<Double> naturalOrder() : cesky;
+			return Comparator.naturalOrder();
 		}
 
 		@Override
