@@ -365,6 +365,7 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 
 	public void inject(final Factory factory) {
 		factory.init(popisekVyletu);
+		blokMap.odlozDoZobrazeni();
 		factory.init(blokMap);
 	}
 

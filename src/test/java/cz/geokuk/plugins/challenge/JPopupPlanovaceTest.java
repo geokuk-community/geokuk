@@ -94,13 +94,34 @@ public class JPopupPlanovaceTest {
 		Assert.assertEquals("měřítko dole popup nezkrátí", pozadovana.height, JPopupPlanovace.poloha(new Dimension(800, 500), pozadovana, java.util.Collections.<Rectangle> emptyList()).height);
 	}
 
+	/** Obsah zavřeného popupu by se skládal při každém startu programu. */
+	@Test
+	public void obsahVznikneAzPriOtevreni() throws Exception {
+		priprav();
+		final JPopupPlanovace zavreny = new JPopupPlanovace();
+		zavreny.inject(model);
+		final int[] prvku = new int[2];
+		SwingUtilities.invokeAndWait(() -> {
+			zavreny.setSize(1000, 700);
+			zavreny.doLayout();
+			prvku[0] = zavreny.getComponentCount();
+			zavreny.otevri();
+			zavreny.doLayout();
+			prvku[1] = zavreny.getComponentCount();
+			zavreny.zavri();
+		});
+		Assert.assertEquals("zavřený popup je prázdný", 0, prvku[0]);
+		Assert.assertEquals("otevřený má obsah", 1, prvku[1]);
+		Assert.assertFalse("a obsah je rozmístěný", zavreny.obsah().getBounds().isEmpty());
+	}
+
 	@Test
 	public void mysZachytavaJenOtevrenyAJenVeSvemObdelniku() throws Exception {
 		priprav();
 		Assert.assertFalse(popup.contains(100, 100));
 		popup.prepni();
 		popup.doLayout();
-		final Rectangle o = popup.obsah.getBounds();
+		final Rectangle o = popup.obsah().getBounds();
 		Assert.assertTrue(popup.jeOtevreno());
 		Assert.assertTrue(popup.contains(o.x + 1, o.y + 1));
 		Assert.assertTrue(popup.contains(o.x + o.width - 1, o.y + o.height - 1));
@@ -127,8 +148,8 @@ public class JPopupPlanovaceTest {
 		priprav();
 		popup.prepni();
 		popup.doLayout();
-		final Rectangle o = popup.obsah.getBounds();
-		popup.mysKdekoli(stisk(popup.obsah.souhrn, 2, 2));
+		final Rectangle o = popup.obsah().getBounds();
+		popup.mysKdekoli(stisk(popup.obsah().souhrn, 2, 2));
 		Assert.assertTrue("klik do popupu", popup.jeOtevreno());
 		final Rectangle odznak = JPruhPlanovace.oblastOdznaku(1280);
 		popup.mysKdekoli(stisk(mapa, odznak.x + 2, odznak.y + 2));
@@ -168,7 +189,7 @@ public class JPopupPlanovaceTest {
 	public void kruzniceMaVysvetleniJenSKandidaty() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertFalse("bez výsledku není co vysvětlovat", o.kruznice.isVisible());
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213, 305 }, new int[] { 213 }, new double[][] { { 213, 2800, 3000 }, { 47, 6200 } }));
 		Assert.assertTrue(o.kruznice.isVisible());
@@ -181,7 +202,7 @@ public class JPopupPlanovaceTest {
 	public void obsahPodleVysledku() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertTrue(o.souhrn.getText(), o.souhrn.getText().startsWith("Počítá se"));
 		Assert.assertEquals(0, o.radky.size());
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213, 305 }, new int[] { 213 }, new double[][] { { 213, 2800, 3000 }, { 47, 6200 } }));
@@ -209,7 +230,7 @@ public class JPopupPlanovaceTest {
 	public void popupPiseOStropuStitkuNaMapeJenKdyzSeUplatni() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertEquals(" ", o.omezeniStitku.getText());
 		model.nahlasStitkyNaMape(200, 1234);
 		SwingUtilities.invokeAndWait(() -> {});
@@ -223,7 +244,7 @@ public class JPopupPlanovaceTest {
 	public void popupPiseODosahuKandidatuJenKdyzHoVyrezPresahuje() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertFalse(o.dosahKandidatu.isVisible());
 		model.nahlasDosahPresazeny(3200);
 		SwingUtilities.invokeAndWait(() -> {});
@@ -244,7 +265,7 @@ public class JPopupPlanovaceTest {
 	public void seznamPousteSipkySShiftemACtrlemKZkratkamPlanovace() throws Exception {
 		priprav();
 		popup.prepni();
-		final JList<String> seznam = popup.obsah.seznam;
+		final JList<String> seznam = popup.obsah().seznam;
 		final int shift = java.awt.event.InputEvent.SHIFT_DOWN_MASK;
 		for (final int kod : SIPKY) {
 			Assert.assertFalse("Shift+šipka " + kod + " seznam nebere", SwingUtilities.processKeyBindings(klavesa(seznam, kod, shift)));
@@ -260,7 +281,7 @@ public class JPopupPlanovaceTest {
 		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
 		priprav();
 		popup.prepni();
-		final JList<String> seznam = popup.obsah.seznam;
+		final JList<String> seznam = popup.obsah().seznam;
 		final int[] spusteno = new int[1];
 		final JFrame okno = new JFrame();
 		try {
@@ -313,7 +334,7 @@ public class JPopupPlanovaceTest {
 		model.nastavVysledekPolicek(c, new VysledekPolicek(81, java.util.Arrays.asList("D1/T1", "D3/T3"),
 				java.util.Collections.singletonList(new KandidatPolicka("GC5", 50, 14, "D3/T3", "D3/T3", null)), 50));
 		SwingUtilities.invokeAndWait(() -> {});
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		final Dimension pref = o.getPreferredSize();
 		final int y = RozmisteniPrekryvu.OKRAJ + RozmisteniPrekryvu.VYSKA_PRUHU + RozmisteniPrekryvu.POD_PRUHEM;
 		final Rectangle detail = new Rectangle(0, y + pref.height - 80, 1280, 200);
@@ -335,7 +356,7 @@ public class JPopupPlanovaceTest {
 		model.nastavVysledekPolicek(c, new VysledekPolicek(81, java.util.Arrays.asList("D1/T1", "D3/T3"),
 				java.util.Collections.singletonList(new KandidatPolicka("GC5", 50, 14, "D3/T3", "D3/T3", null)), 50));
 		SwingUtilities.invokeAndWait(() -> {});
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		popup.setBounds(0, 0, 1280, 330);
 		popup.doLayout();
 		rozloz(o);
@@ -375,7 +396,7 @@ public class JPopupPlanovaceTest {
 		Assert.assertEquals("bez výjimky by byl překážkou", 2, RozmisteniPrekryvu.prekazky(srohama, podklad, false).size());
 		popup.setPrekazky(() -> java.util.Collections.singletonList(detail.getBounds()));
 		rozloz(srohama);
-		final Rectangle o = popup.obsah.getBounds();
+		final Rectangle o = popup.obsah().getBounds();
 		final Rectangle d = detail.getBounds();
 		Assert.assertTrue("popup se s Detailem překrývá: " + o + " " + d, o.intersects(d));
 		final Rectangle spolecne = o.intersection(d);
@@ -398,20 +419,20 @@ public class JPopupPlanovaceTest {
 		final String duvod = "Keš GC4PCQB (střed challenge) není v načtených datech.";
 		model.nastavStavPredpoctu(aktivni(), new StavPredpoctu(StavPredpoctu.Faze.CHYBA, 0, 0, duvod));
 		SwingUtilities.invokeAndWait(() -> {});
-		final String text = popup.obsah.souhrn.getText();
+		final String text = popup.obsah().souhrn.getText();
 		Assert.assertTrue(text, text.contains(duvod));
 		Assert.assertFalse(text, text.contains("Počítá se"));
-		Assert.assertFalse("bez výsledku se ukáže jen chyba", popup.obsah.matice.isVisible());
+		Assert.assertFalse("bez výsledku se ukáže jen chyba", popup.obsah().matice.isVisible());
 		Assert.assertTrue(text, text.contains("vytvořte kopii se středem Domov či Souřadnice"));
-		Assert.assertFalse("bez výsledku se ukáže jen chyba", popup.obsah.postup.isVisible());
-		Assert.assertFalse(popup.obsah.nadpisSeznamu.isVisible());
-		Assert.assertFalse(popup.obsah.posuvnik.isVisible());
+		Assert.assertFalse("bez výsledku se ukáže jen chyba", popup.obsah().postup.isVisible());
+		Assert.assertFalse(popup.obsah().nadpisSeznamu.isVisible());
+		Assert.assertFalse(popup.obsah().posuvnik.isVisible());
 		model.nastavStavPredpoctu(aktivni(), new StavPredpoctu(StavPredpoctu.Faze.HOTOVO, 1, 1, null));
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213 }, new int[0], new double[][] { { 213, 2800 }, { 47, 6200 } }));
-		Assert.assertTrue("po chybě se postup vrátí", popup.obsah.postup.isVisible());
-		Assert.assertTrue("po chybě se vrátí nadpis seznamu", popup.obsah.nadpisSeznamu.isVisible());
-		Assert.assertTrue("po chybě se vrátí seznam", popup.obsah.posuvnik.isVisible());
-		Assert.assertTrue(popup.obsah.souhrn.getText(), popup.obsah.souhrn.getText().startsWith("Splněno"));
+		Assert.assertTrue("po chybě se postup vrátí", popup.obsah().postup.isVisible());
+		Assert.assertTrue("po chybě se vrátí nadpis seznamu", popup.obsah().nadpisSeznamu.isVisible());
+		Assert.assertTrue("po chybě se vrátí seznam", popup.obsah().posuvnik.isVisible());
+		Assert.assertTrue(popup.obsah().souhrn.getText(), popup.obsah().souhrn.getText().startsWith("Splněno"));
 	}
 
 	@Test
@@ -419,9 +440,9 @@ public class JPopupPlanovaceTest {
 		priprav();
 		popup.prepni();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[0], new int[0], new double[0][]));
-		Assert.assertEquals("Splněno 360 z 360 (100 %), chybí 0", popup.obsah.souhrn.getText());
-		Assert.assertEquals(0, popup.obsah.radky.size());
-		Assert.assertEquals("100 %", popup.obsah.postup.getString());
+		Assert.assertEquals("Splněno 360 z 360 (100 %), chybí 0", popup.obsah().souhrn.getText());
+		Assert.assertEquals(0, popup.obsah().radky.size());
+		Assert.assertEquals("100 %", popup.obsah().postup.getString());
 	}
 
 	private static int posluchacuMysi() {
@@ -469,10 +490,10 @@ public class JPopupPlanovaceTest {
 		model.aktivuj(Sablony.praha360());
 		SwingUtilities.invokeAndWait(() -> {});
 		popup.prepni();
-		Assert.assertEquals(TextyPopupuPlanovace.nadpis(Sablony.praha360()), popup.obsah.nadpis.getText());
+		Assert.assertEquals(TextyPopupuPlanovace.nadpis(Sablony.praha360()), popup.obsah().nadpis.getText());
 		model.aktivuj(Sablony.cesko360());
 		SwingUtilities.invokeAndWait(() -> {});
-		Assert.assertEquals("po zapnutí jiné", TextyPopupuPlanovace.nadpis(Sablony.cesko360()), popup.obsah.nadpis.getText());
+		Assert.assertEquals("po zapnutí jiné", TextyPopupuPlanovace.nadpis(Sablony.cesko360()), popup.obsah().nadpis.getText());
 	}
 
 	private Challenge aktivujPolicka(final Challenge.Typ typ) throws Exception {
@@ -488,7 +509,7 @@ public class JPopupPlanovaceTest {
 		priprav();
 		final Challenge c = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertFalse("u D/T je jen název", o.typ.isVisible());
 		Assert.assertTrue("bez výsledku průběh", o.souhrn.getText().startsWith("Počítá se"));
 		Assert.assertFalse("bez výsledku matice není (ukázala by vše splněné)", o.matice.isVisible());
@@ -551,7 +572,7 @@ public class JPopupPlanovaceTest {
 		model.setZobrazena(c);
 		SwingUtilities.invokeAndWait(() -> {});
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		model.nastavVysledekPolicek(c, nasobny());
 		SwingUtilities.invokeAndWait(() -> {});
 		Assert.assertEquals("Splněno 4 z 243 nálezů (2 %), chybí 239 nálezů v 80 políčkách", o.souhrn.getText());
@@ -582,7 +603,7 @@ public class JPopupPlanovaceTest {
 		priprav();
 		final Challenge c = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		final java.util.List<KandidatPolicka> k = new java.util.ArrayList<>();
 		k.add(new KandidatPolicka("GC1", 50, 14, "D3/T4", "D3/T4", null));
 		model.nastavVysledekPolicek(c, new VysledekPolicek(81, java.util.Arrays.asList("D3/T4"), k, 50));
@@ -624,7 +645,7 @@ public class JPopupPlanovaceTest {
 		priprav();
 		final Challenge c = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		final java.util.List<KandidatPolicka> k = new java.util.ArrayList<>();
 		for (int i = 0; i < 50; i++) {
 			k.add(new KandidatPolicka("GC" + i, 50, 14, "D3/T4", "D3/T4", null));
@@ -652,7 +673,7 @@ public class JPopupPlanovaceTest {
 	public void vyberMimoVyrezMaDovetekVPopupu() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213 }, new int[0], new double[][] { { 213, 2800 }, { 47, 6200 } }));
 		model.setVybranySektor(aktivni(), 213);
 		SwingUtilities.invokeAndWait(() -> {});
@@ -705,7 +726,7 @@ public class JPopupPlanovaceTest {
 	public void napovedaJeZalomenaAPopupNerozsirujeADtMaStejnaTlacitka() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213, 305 }, new int[] { 213 }, new double[][] { { 213, 2800, 3000 }, { 47, 6200 } }));
 		assertNapovedaNerozsiruje("360°", o);
 		final Challenge dt = aktivujPolicka(Challenge.Typ.DT_MATICE);
@@ -723,7 +744,7 @@ public class JPopupPlanovaceTest {
 		priprav();
 		popup.prepni();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213 }, new int[0], new double[][] { { 213, 2800 }, { 47, 6200 } }));
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		o.seznam.setSize(420, 200);
 		final java.awt.Rectangle radek = o.seznam.getCellBounds(0, 0);
 		final javax.swing.JLabel bez = (javax.swing.JLabel) o.seznam.getCellRenderer().getListCellRendererComponent(o.seznam, o.radky.get(0), 0, false, false);
@@ -752,7 +773,7 @@ public class JPopupPlanovaceTest {
 		final double lon = 14.0 + 3000 * Math.sin(a) / 71_300.0;
 		SwingUtilities.invokeAndWait(() -> model.setVybranaKes(new VybranaKes("GC1", lat, lon, -1, -1)));
 		SwingUtilities.invokeAndWait(() -> {});
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertEquals("sektor keše je zvýrazněný, ne vybraný v seznamu", 100, model.zvyraznenySektor(c));
 		Assert.assertEquals(PosunVyberu.ZADNY_SEKTOR, model.vybranySektor(c));
 		Assert.assertEquals("řádek zvýrazněného sektoru je označený", 1, o.seznam.getSelectedIndex());
@@ -766,7 +787,7 @@ public class JPopupPlanovaceTest {
 	public void maticeZvyraznujePolickoVybraneKese() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		final Challenge dt = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		final java.util.List<KandidatPolicka> k = new java.util.ArrayList<>();
 		k.add(new KandidatPolicka("GC1", 50, 14, "D3/T4", "D3/T4", null));
@@ -794,7 +815,7 @@ public class JPopupPlanovaceTest {
 		model.nastavVysledekPolicek(c, new VysledekPolicek(366, java.util.Arrays.asList("14. 3.", "29. 2."), java.util.Collections.emptyList()));
 		SwingUtilities.invokeAndWait(() -> {});
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertFalse("u kalendáře je jen název", o.typ.isVisible());
 		Assert.assertEquals("Chybějící dny:", o.nadpisSeznamu.getText());
 		Assert.assertEquals(366, o.postup.getMaximum());
@@ -835,7 +856,7 @@ public class JPopupPlanovaceTest {
 	public void klikNaRadekVyberSektorATlacitkoDalsiPoKruznici() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213, 305 }, new int[0], new double[][] { { 213, 2800, 3000 }, { 47, 6200 } }));
 		final Challenge c = aktivni360();
 		Assert.assertEquals(-1, o.seznam.getSelectedIndex());
@@ -865,7 +886,7 @@ public class JPopupPlanovaceTest {
 	public void vyberVSeznamuJenPodleModelu() throws Exception {
 		priprav();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213 }, new int[0], new double[][] { { 213, 2800 }, { 47, 6200 } }));
 		o.seznam.setSelectedIndex(1);
 		Assert.assertEquals(-1, o.seznam.getSelectedIndex());
@@ -919,7 +940,7 @@ public class JPopupPlanovaceTest {
 		popup.inject(d.refbody);
 		aktivujDomov();
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertEquals("Střed: domov není nastavený", o.stred.getText());
 		Assert.assertFalse("odkaz Změnit domov… v popupu není", maTlacitko(o, "Změnit domov…"));
 		Assert.assertFalse("Nastavení plánovače… v popupu není", maTlacitko(o, "Nastavení plánovače…"));
@@ -955,12 +976,12 @@ public class JPopupPlanovaceTest {
 		priprav();
 		popup.prepni();
 		vysledek(TextyPopupuPlanovaceTest.vysledek(new int[] { 47, 213, 305 }, new int[] { 213 }, new double[][] { { 213, 2800, 3000 }, { 47, 6200 } }));
-		final int vyska360 = popup.obsah.getPreferredSize().height;
+		final int vyska360 = popup.obsah().getPreferredSize().height;
 		final Challenge c = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		model.nastavVysledekPolicek(c, new VysledekPolicek(81, java.util.Arrays.asList("D1/T1", "D3/T3"),
 				java.util.Collections.singletonList(new KandidatPolicka("GC5", 50, 14, "D3/T3", "D3/T3", null)), 50));
 		SwingUtilities.invokeAndWait(() -> {});
-		final int vyskaDT = popup.obsah.getPreferredSize().height;
+		final int vyskaDT = popup.obsah().getPreferredSize().height;
 		Assert.assertTrue("360° " + vyska360 + " px, D/T " + vyskaDT + " px", vyska360 + REZERVA_VYSKY_POPUPU >= vyskaDT);
 	}
 
@@ -1022,7 +1043,7 @@ public class JPopupPlanovaceTest {
 		priprav();
 		final Challenge c = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		popup.prepni();
-		final JPopupPlanovace.Obsah o = popup.obsah;
+		final JPopupPlanovace.Obsah o = popup.obsah();
 		Assert.assertTrue(o.nasobnostMin.isShowing() || o.nasobnostMin.getParent().isVisible());
 		Assert.assertEquals("1×", o.nasobnostHodnota.getText());
 		Assert.assertFalse("pod 1 to nejde", o.nasobnostMin.isEnabled());
@@ -1073,7 +1094,7 @@ public class JPopupPlanovaceTest {
 		final Challenge prvni = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		final Challenge druha = model.ulozVlastni(new Challenge("Druhá D/T", Challenge.Typ.DT_MATICE, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
 		popup.prepni();
-		popup.obsah.nasobnostPlus.doClick();
+		popup.obsah().nasobnostPlus.doClick();
 		model.aktivuj(druha);
 		model.setZobrazena(druha);
 		SwingUtilities.invokeAndWait(() -> {});
@@ -1088,11 +1109,11 @@ public class JPopupPlanovaceTest {
 		final Challenge prvni = aktivujPolicka(Challenge.Typ.DT_MATICE);
 		final Challenge druha = model.ulozVlastni(new Challenge("Druhá D/T", Challenge.Typ.DT_MATICE, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC).sOpakovanim(4));
 		popup.prepni();
-		popup.obsah.nasobnostPlus.doClick();
+		popup.obsah().nasobnostPlus.doClick();
 		model.aktivuj(druha);
 		model.setZobrazena(druha);
 		SwingUtilities.invokeAndWait(() -> {});
-		popup.obsah.nasobnostMin.doClick();
+		popup.obsah().nasobnostMin.doClick();
 		Assert.assertEquals("změna první uložena hned", 2, model.vsechny().stream().filter(c -> c.nazev().equals(prvni.nazev())).findFirst().get().opakovani());
 		cekej(() -> model.vsechny().stream().anyMatch(c -> c.nazev().equals(druha.nazev()) && c.opakovani() == 3), "druhá 4 → 3");
 	}
@@ -1101,6 +1122,6 @@ public class JPopupPlanovaceTest {
 	public void nasobnostSeUSektoruNeukazuje() throws Exception {
 		priprav();
 		popup.prepni();
-		Assert.assertFalse(popup.obsah.nasobnostMin.getParent().isVisible());
+		Assert.assertFalse(popup.obsah().nasobnostMin.getParent().isVisible());
 	}
 }

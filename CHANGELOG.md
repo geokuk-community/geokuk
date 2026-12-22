@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Start: obsah popupu plánovače challenge a stav map v popupu Mapy se
+  připraví až po zobrazení okna nebo při prvním otevření.
+
 ## 6.5.0
 
 ### Změny

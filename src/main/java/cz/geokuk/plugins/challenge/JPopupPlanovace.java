@@ -32,7 +32,10 @@ public class JPopupPlanovace extends JSlide0 {
 	/** Aspoň tolik, aby popup u 360° nebyl nižší než u D/T; výška řádku závisí na písmu, proto řádek rezervy (na macOS chyběl 1 px). */
 	static final int RADKU_SEZNAMU = 12;
 
-	final transient Obsah obsah = new Obsah();
+	/** Vznikne až při prvním otevření, ať nezdržuje start. */
+	private transient Obsah obsah;
+	private transient Supplier<Wgs> stredMapy = () -> null;
+	private transient Supplier<Wgs> domov = () -> null;
 	private transient ChallengeModel model;
 	private boolean otevreno;
 	private transient AWTEventListener mimo;
@@ -41,7 +44,6 @@ public class JPopupPlanovace extends JSlide0 {
 	public JPopupPlanovace() {
 		setOpaque(false);
 		setLayout(null);
-		add(obsah);
 		setVisible(false);
 		getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "zavriPopupPlanovace");
 		getActionMap().put("zavriPopupPlanovace", new AbstractAction() {
@@ -57,10 +59,20 @@ public class JPopupPlanovace extends JSlide0 {
 				zavri();
 			}
 		});
-		obsah.setNaKlikRadku(this::klikNaRadek);
-		obsah.matice.setNaVyber(this::vyberPolicko);
-		obsah.nasobnostMin.addActionListener(e -> zmenNasobnost(-1));
-		obsah.nasobnostPlus.addActionListener(e -> zmenNasobnost(1));
+	}
+
+	Obsah obsah() {
+		if (obsah == null) {
+			obsah = new Obsah();
+			obsah.stredMapy = () -> stredMapy.get();
+			obsah.domov = () -> domov.get();
+			obsah.setNaKlikRadku(this::klikNaRadek);
+			obsah.matice.setNaVyber(this::vyberPolicko);
+			obsah.nasobnostMin.addActionListener(e -> zmenNasobnost(-1));
+			obsah.nasobnostPlus.addActionListener(e -> zmenNasobnost(1));
+			add(obsah);
+		}
+		return obsah;
 	}
 
 	public void inject(final ChallengeModel model) {
@@ -77,12 +89,12 @@ public class JPopupPlanovace extends JSlide0 {
 
 	/** Střed mapy pro dovětek „mimo výřez“. */
 	void setStredMapy(final Supplier<Wgs> stredMapy) {
-		obsah.stredMapy = stredMapy;
+		this.stredMapy = stredMapy;
 	}
 
 	/** Domovské souřadnice pro řádek „Střed: domov …“. */
 	void setDomov(final Supplier<Wgs> domov) {
-		obsah.domov = domov;
+		this.domov = domov;
 	}
 
 	/** Dovětek „mimo výřez“ s šipkou a vzdáleností se po posunu mapy přepočítá. */
@@ -198,6 +210,9 @@ public class JPopupPlanovace extends JSlide0 {
 
 	@Override
 	public void doLayout() {
+		if (obsah == null) {
+			return;
+		}
 		final Dimension pref = obsah.getPreferredSize();
 		Rectangle r = poloha(getSize(), pref, prekazky.get());
 		if (r.height < pref.height) {
@@ -239,7 +254,7 @@ public class JPopupPlanovace extends JSlide0 {
 		final int zaklad = casovacNasobnosti.isRunning() ? cekajiciNasobnost : c.opakovani();
 		cekajiciChallenge = c;
 		cekajiciNasobnost = Math.max(1, Math.min(Challenge.NEJVETSI_OPAKOVANI, zaklad + delta));
-		obsah.nastavNasobnost(cekajiciNasobnost);
+		obsah().nastavNasobnost(cekajiciNasobnost);
 		casovacNasobnosti.restart();
 	}
 
@@ -261,6 +276,7 @@ public class JPopupPlanovace extends JSlide0 {
 	}
 
 	void obnov() {
+		final Obsah obsah = obsah();
 		final Challenge c = challenge();
 		obsah.omezeniStitku.setText(model == null ? " " : TextyPopupuPlanovace.omezeniStitku(model.kandidatuVeVyrezu()));
 		// Prázdný řádek by v popupu nechal mezeru nad tlačítky.
