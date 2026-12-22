@@ -176,6 +176,29 @@ public class PrehraniZaznamuTest {
 		Assert.assertThrows("bez záznamů už není co uvolnit", OutOfMemoryError.class, this::nacti);
 	}
 
+	/** Záznamy, které JVM uvolnila kvůli nedostatku paměti, se přečtou ze souboru a dál se zase pamatují. */
+	@Test
+	public void uvolneneZaznamySeCtouZeSouboru() throws Exception {
+		nacti();
+		nacitac.zaznamyZdroju.zdroje.get(gsak).zaznamy.clear();
+		kesGeogetu("GC0010", 0);
+		dotkniSe(geoget);
+		nacti();
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak)), nacitac.getPosledniPrectene());
+		over("po uvolnění záznamů");
+		kesGeogetu("GC0011", 0);
+		zmenenaSeCteSama(geoget);
+	}
+
+	/** Pravidelná kontrola beze změny souborů vrátí do limitu místo po uvolněných záznamech. */
+	@Test
+	public void kontrolaBezeZmenyOdebereUvolneneZaznamy() throws Exception {
+		nacti();
+		nacitac.zaznamyZdroju.zdroje.get(gsak).zaznamy.clear();
+		Assert.assertNull(nacitac.nacti(null, genom));
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, opensak, gpx)), nacitac.zaznamyZdroju.soubory());
+	}
+
 	/** Zamčená databáze se nepřehraje, zámek se musí ohlásit. */
 	@Test
 	public void zamcenaDatabazeSeNeprehraje() throws Exception {
