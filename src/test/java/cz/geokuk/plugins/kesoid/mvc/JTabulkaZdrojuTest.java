@@ -48,10 +48,14 @@ public class JTabulkaZdrojuTest {
 	}
 
 	private void klikNaNacist(final JTabulkaZdroju t, final int r, final int modifikatory) {
+		klik(t, r, 0, modifikatory);
+	}
+
+	private void klik(final JTabulkaZdroju t, final int r, final int sloupec, final int modifikatory) {
 		final JTable tab = t.getTabulka();
 		tab.setSize(700, 400);
 		tab.doLayout();
-		final java.awt.Rectangle bunka = tab.getCellRect(r, 0, true);
+		final java.awt.Rectangle bunka = tab.getCellRect(r, sloupec, true);
 		final MouseEvent e = new MouseEvent(tab, MouseEvent.MOUSE_CLICKED, 0, modifikatory, bunka.x + 5, bunka.y + 5, 1, false);
 		for (final java.awt.event.MouseListener l : tab.getMouseListeners()) {
 			l.mouseClicked(e);
@@ -77,20 +81,26 @@ public class JTabulkaZdrojuTest {
 		final File os = new File("/data/" + TypZdroje.OPENSAK + "/opensak.db");
 		final Map<File, Long> zmeny = new HashMap<>();
 		zmeny.put(cesko, 100_000L + 12_000);
-		zmeny.put(domov, StavZdroju.ZMENA_ZAPIS);
 		zmeny.put(os, StavZdroju.ZMENA_KONTROLA);
 		data.registr.setZmeny(zmeny);
 		t.hodiny = () -> 100_000L;
 		t.obnov(data.snimek());
 		Assert.assertEquals("Kontrola změny za 0:12", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals("Databáze se změnila. Za 0:12 se zkontroluje, a pokud se liší obsah, načte se znovu.", tooltip(t, TypZdroje.GEOGET, "Cesko.db3"));
-		Assert.assertEquals("Detekována změna", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals("Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje.", tooltip(t, TypZdroje.GSAK, "Domov.db3"));
+		Assert.assertEquals("Databáze se změnila. Za 0:12 se zkontroluje, a pokud se liší obsah, načte se znovu. Kliknutím načíst hned.", tooltip(t, TypZdroje.GEOGET, "Cesko.db3"));
 		Assert.assertEquals("Kontrola změny", text(t, TypZdroje.OPENSAK, "opensak.db", JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Čte se jen tato databáze a porovnává se s minulým načtením.", tooltip(t, TypZdroje.OPENSAK, "opensak.db"));
 		Assert.assertEquals("Načteno", text(t, TypZdroje.GEOGET, "Slovensko.db3", JTabulkaZdroju.SL_STAV));
 		t.hodiny = () -> 100_000L + 75_500;
 		Assert.assertEquals("Kontrola změny za 0:00", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+
+		zmeny.put(domov, StavZdroju.ZMENA_ZAPIS);
+		data.registr.setZmeny(zmeny);
+		t.hodiny = () -> 100_000L;
+		t.obnov(data.snimek());
+		Assert.assertEquals("Detekována změna", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje. Kliknutím načíst hned.", tooltip(t, TypZdroje.GSAK, "Domov.db3"));
+		Assert.assertEquals("Čeká na další databázi ve skupině", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Databáze se změnila. Zkontroluje se spolu s ostatními změněnými databázemi. Kliknutím načíst hned.", tooltip(t, TypZdroje.GEOGET, "Cesko.db3"));
 		Assert.assertTrue(t.nabiziNacistHned());
 		Assert.assertTrue(t.ukazujeOddelovacNactiHned());
 		t.klikNaNacistHned();
@@ -105,6 +115,21 @@ public class JTabulkaZdrojuTest {
 		t.obnov(data.snimek());
 		Assert.assertEquals("Načteno", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertFalse(t.nabiziNacistHned());
+	}
+
+	/** Klik na stav s hodinami načte změny hned, u databáze i u jejího typu; stav bez čekající změny na klik nereaguje. */
+	@Test
+	public void klikNaStavSHodinamiNacteHned() {
+		final JTabulkaZdroju t = tabulka(null);
+		data.registr.setZmeny(Collections.singletonMap(new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3"), System.currentTimeMillis() + 75_000L));
+		t.obnov(data.snimek());
+		klik(t, radek(t, TypZdroje.GEOGET, "Slovensko.db3"), JTabulkaZdroju.SL_STAV, 0);
+		klik(t, radek(t, TypZdroje.GEOGET, "Cesko.db3"), JTabulkaZdroju.SL_ZDROJ, 0);
+		Assert.assertEquals(Collections.emptyList(), ovladani.volani);
+		klik(t, radek(t, TypZdroje.GEOGET, "Cesko.db3"), JTabulkaZdroju.SL_STAV, 0);
+		Assert.assertEquals(Collections.singletonList("nactiHned"), ovladani.volani);
+		klik(t, radek(t, TypZdroje.GEOGET, null), JTabulkaZdroju.SL_STAV, 0);
+		Assert.assertEquals(Arrays.asList("nactiHned", "nactiHned"), ovladani.volani);
 	}
 
 	@Test
