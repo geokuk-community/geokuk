@@ -52,6 +52,12 @@ public class SlozkaFotekTest {
 		nacitac.setRootDirs(true, kese, null, null, null, null, slozkaFotek, pripony.length == 0 ? PriponyFotek.VYCHOZI : Set.of(pripony), Collections.<File>emptySet());
 	}
 
+	/** Pravidelná kontrola změn ve stejné složce se stejnými příponami. */
+	private KesBag zkontroluj() throws Exception {
+		nacitac.setRootDirs(false, kese, null, null, null, null, fotky, new LinkedHashSet<>(PriponyFotek.VYCHOZI), Collections.<File>emptySet());
+		return nacti();
+	}
+
 	private KesBag nacti() throws Exception {
 		return nacitac.nacti(new CompletableFuture<Void>(), genom);
 	}
@@ -124,17 +130,17 @@ public class SlozkaFotekTest {
 		nastav(fotky);
 		nacti();
 		final File b = fotka(fotky, "b.nef");
-		assertThat(nacti()).isNull();
+		assertThat(zkontroluj()).isNull();
 		ted += MultiNacitac.KLID_FOTEK_MS;
 		assertThat(nacti().getWpts()).hasSize(2);
 
 		zapis(fotky, "b.nef", new byte[50]);
-		assertThat(nacti()).isNull();
+		assertThat(zkontroluj()).isNull();
 		ted += MultiNacitac.KLID_FOTEK_MS;
 		assertThat(nacti().getWpts()).hasSize(1);
 
 		assertThat(b.delete()).isTrue();
-		assertThat(nacti()).isNull();
+		assertThat(zkontroluj()).isNull();
 		ted += MultiNacitac.KLID_FOTEK_MS;
 		assertThat(nacti().getWpts()).hasSize(1);
 	}
