@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy hledání databází GeoGetu, GSAKu a OpenSAKu, cest ke složkám, katalogu vrstev
+  a hledání adres.
+
 ## 6.5.0
 
 ### Změny

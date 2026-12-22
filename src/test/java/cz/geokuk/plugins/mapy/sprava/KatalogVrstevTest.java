@@ -267,4 +267,32 @@ public class KatalogVrstevTest {
 		assertEquals(Format.HGT_ZIP, dem.getFormat());
 		assertEquals("europe/luxembourg.dem.zip", dem.getSoubory().get(0).getCesta());
 	}
+
+	/** Vadná hodnota v katalogu ze serveru je srozumitelná chyba, ne pád. */
+	@Test
+	public void vadneTypyHodnot() throws IOException {
+		final String soubor = soubor("x.map", "x.map", 1, SHA);
+		vada("[]", "není objekt");
+		vada("{\"version\": 1.5, \"sources\": [\"https://a.example.org/\"], \"layers\": []}", "version");
+		vada("{\"version\": 1, \"sources\": \"https://a.example.org/\", \"layers\": []}", "sources");
+		vada("{\"version\": 1, \"sources\": [5], \"layers\": []}", "zdroj");
+		vada("{\"version\": 1, \"sources\": [\"https://a.example.org/\"], \"layers\": {}}", "nemá vrstvy");
+		vada(katalog("5"), "vrstva není objekt");
+		vada(katalog(vrstva("tourist/europe/x", "tourist", "Europe/X", "map", soubor, "")), "region");
+		vada(katalog(vrstva("tourist/europe/x", "tourist", "europe/x", "map", "5", "")), "není objekt");
+		final String cesko = "europe/czech-republic";
+		vada(katalog(vrstva("tourist/" + cesko, "tourist", cesko, "map", soubor, ", \"dataDate\": 2026")), "datum");
+		vada(katalog(vrstva("tourist/" + cesko, "tourist", cesko, "map", soubor, ", \"produced\": \"včera\"")), "čas");
+		vada(katalog(vrstva("tourist/" + cesko, "tourist", cesko, "map", soubor, ", \"produced\": 5")), "čas");
+		vada(katalog(vrstva("tourist/" + cesko, "tourist", cesko, "map", soubor, ", \"zoom\": 5")), "zoom");
+		vada(katalog(vrstva("tourist/" + cesko, "tourist", cesko, "map", soubor, ", \"zoom\": {\"min\": -1, \"max\": 5}")), "zoom");
+		vada(katalog(vrstva("tourist/" + cesko, "tourist", cesko, "map", soubor, ", \"contourInterval\": \"10\"")), "krok");
+	}
+
+	@Test
+	public void vadnyObdelnikPokryti() throws IOException {
+		for (final String bbox : new String[] { "[45, 5, 48]", "[45, 5, 48, \"16\"]", "[48, 5, 45, 16]", "5" }) {
+			vada(katalog(vrstva("dem/europe/alpy", "dem", "europe/alpy", "hgt-zip", soubor("a.zip", "a.zip", 5, SHA), ", \"coverage\": {\"bbox\": " + bbox + "}")), "obdélník");
+		}
+	}
 }
