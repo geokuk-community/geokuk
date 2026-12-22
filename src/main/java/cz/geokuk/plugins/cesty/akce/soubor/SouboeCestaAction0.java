@@ -46,14 +46,19 @@ public abstract class SouboeCestaAction0 extends Action0 {
 
 	}
 
+	JFileChooser dialogUlozit() {
+		final JFileChooser fc = new JFileChooser();
+		DialogCest.vyberFiltr(fc, new GpxFilter());
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		fc.setSelectedFile(cestyModel.getImplicitniVyletNovyFile());
+		return fc;
+	}
+
 	protected boolean ulozit() {
 		final Doc xdoc = cestyModel.getDoc();
 		File kam = xdoc.getFile();
 		if (kam == null) { // ještě nebyl určen soubor, musíme se zeptat
-			final JFileChooser fc = new JFileChooser();
-			fc.addChoosableFileFilter(new GpxFilter());
-			fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-			fc.setSelectedFile(cestyModel.getImplicitniVyletNovyFile());
+			final JFileChooser fc = dialogUlozit();
 			final int result = fc.showDialog(Dlg.parentFrame(), "Uložit");
 			if (result == JFileChooser.APPROVE_OPTION) {
 				final File selectedFile = doplnGpxPriponuProUkladani(fc.getSelectedFile());

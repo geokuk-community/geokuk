@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.Future;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -15,8 +16,9 @@ import com.google.common.io.Files;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.framework.Progressor;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import cz.geokuk.util.lang.StringUtils;
-import cz.geokuk.plugins.kesoid.kind.kes.DotahovacZDatabaze;
 import lombok.extern.slf4j.Slf4j;
 
 /** Načítá keše z databáze OpenSAKu (soubor .db v jeho datové složce). */
@@ -67,7 +69,7 @@ public class OpensakDbLoader extends Nacitac0 {
 	protected void nacti(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) throws IOException {
 		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement()) {
 			if (!jeDatabazeOpensaku(statement)) {
-				throw new IllegalArgumentException("Cannot load from file " + file);
+				throw new IllegalArgumentException("Soubor není databáze OpenSAKu");
 			}
 			DatabazeJinehoProgramu.zkontrolujSloupce(statement, file, "OpenSAKu", POVINNE_SLOUPCE, Collections.emptySet());
 			final int verze = verzeSchematu(statement);
@@ -76,11 +78,11 @@ public class OpensakDbLoader extends Nacitac0 {
 			}
 			final int pocet = count(statement, "SELECT count(*) FROM caches") * PROGRESS_VAHA_CACHES + count(statement, "SELECT count(*) FROM waypoints") * PROGRESS_VAHA_WAYPOINTS;
 			final Progressor progressor = zahajPrubeh(aProgressModel, pocet, file.toString());
-			loadCaches(file, statement, builder, future, progressor);
+			loadCaches(file, statement, builder, future, progressor, datumNalezuPouzitelny(statement, file));
 			loadWaypoints(statement, builder, future, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
-			throw new IOException("Unable to load from " + file, e);
+			throw new IOException("Databázi OpenSAKu nejde přečíst", e);
 		}
 	}
 
@@ -123,7 +125,40 @@ public class OpensakDbLoader extends Nacitac0 {
 		}
 	}
 
-	private void loadCaches(final File file, final Statement statement, final IImportBuilder builder, final Future<?> future, final Progressor progressor) throws SQLException {
+	/** Zápis data nálezu, který umíme číst: RRRR-MM-DD, případně s časem a zlomkem sekundy. */
+	private static final Pattern ZAPIS_DATA = Pattern.compile("\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?");
+
+	/** Kolik hodnot data nálezu se při ověření zápisu přečte. */
+	private static final int VZORKU_DATA = 20;
+
+	/**
+	 * Datum nálezu se čte jen z textových hodnot {@code caches.found_date} se zápisem {@link #ZAPIS_DATA}; deklarovaný typ sloupce nerozhoduje (OpenSAK ho zakládá jako
+	 * DATETIME). Jiný typ hodnot nebo zápis (změna formátu v novější verzi OpenSAKu) by se četl špatně, proto se pak datum nálezu nepoužije a ohlásí se to.
+	 */
+	private static boolean datumNalezuPouzitelny(final Statement statement, final File file) throws SQLException {
+		final Set<String> sloupce = DatabazeJinehoProgramu.sloupce(statement, "caches");
+		if (!sloupce.contains("found_date") || !sloupce.contains("found")) {
+			return true;
+		}
+		try (ResultSet rs = statement.executeQuery("SELECT typeof(found_date), found_date FROM caches WHERE found = 1 AND found_date IS NOT NULL LIMIT " + VZORKU_DATA)) {
+			while (rs.next()) {
+				final String typ = rs.getString(1);
+				if (!"text".equals(typ)) {
+					log.warn("Databáze OpenSAKu {}: datum nálezu má typ „{}“, datum nálezu se nepoužije.", file, typ);
+					return false;
+				}
+				final String hodnota = rs.getString(2).trim();
+				if (!hodnota.isEmpty() && !ZAPIS_DATA.matcher(hodnota).matches()) {
+					log.warn("Databáze OpenSAKu {}: datum nálezu „{}“ má neznámý tvar, datum nálezu se nepoužije.", file, hodnota);
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	private void loadCaches(final File file, final Statement statement, final IImportBuilder builder, final Future<?> future, final Progressor progressor, final boolean datumNalezu)
+			throws SQLException {
 		final DotahovacZDatabaze hint = HintZDatabaze.dotahovac(file, HintZDatabaze.OPENSAK);
 		final Preskocene preskocene = new Preskocene("keš");
 		final boolean hinty = DatabazeJinehoProgramu.sloupce(statement, "caches").contains("encoded_hints");
@@ -144,53 +179,43 @@ public class OpensakDbLoader extends Nacitac0 {
 				texty.nacti(rs);
 				final String kod = texty.get("gc_code");
 				try {
-					final GpxWpt cache = new GpxWpt();
-					cache.name = kod;
-					cache.sym = rs.getBoolean("found") ? "Geocache Found" : "Geocache";
-					cache.wgs = new Wgs(rs.getDouble("latitude"), rs.getDouble("longitude"));
-					cache.time = datum(texty.get("hidden_date"));
-
-					final Groundspeak groundspeak = new Groundspeak();
-					groundspeak.name = texty.get("name");
-					groundspeak.type = intern(typKese(texty.get("cache_type")));
-					groundspeak.container = intern(StringUtils.isBlank(texty.get("container")) ? "Unknown" : texty.get("container"));
-					groundspeak.difficulty = intern(hodnoceni(rs, "difficulty"));
-					groundspeak.terrain = intern(hodnoceni(rs, "terrain"));
-					groundspeak.placedBy = intern(texty.get("placed_by"));
-					groundspeak.owner = intern(texty.get("owner_name"));
-					groundspeak.ownerid = cislo(texty.get("owner_id"));
-					groundspeak.country = intern(texty.get("country"));
-					groundspeak.state = intern(texty.get("state"));
-					groundspeak.archived = rs.getBoolean("archived");
-					groundspeak.availaible = rs.getObject("available") == null || rs.getBoolean("available");
-					if (hinty) {
-						groundspeak.hintZDatabaze = hint;
-					}
-					cache.groundspeak = groundspeak;
-					cache.desc = String.format("%s by %s (%s / %s)", groundspeak.name, groundspeak.placedBy, groundspeak.difficulty, groundspeak.terrain);
-					cache.link.href = "http://coord.info/" + kod;
-					cache.link.text = String.format("%s by %s", groundspeak.name, groundspeak.placedBy);
-
-					if (rs.getBoolean("found")) {
-						cache.gpxg.found = datum(texty.get("found_date"));
-					}
-					if (rs.getObject("favorite_points") != null) {
-						cache.gpxg.favorites = rs.getInt("favorite_points");
-					}
-					cache.gpxg.elevation = (int) Math.round(rs.getDouble("elevation"));
-					cache.gpxg.czkraj = groundspeak.state;
-					builder.addGpxWpt(cache);
+					final Wgs wgs = new Wgs(rs.getDouble("latitude"), rs.getDouble("longitude"));
+					final String nazev = texty.get("name");
+					final String zalozil = intern(texty.get("placed_by"));
+					final String obtiznost = intern(hodnoceni(rs, "difficulty"));
+					final String teren = intern(hodnoceni(rs, "terrain"));
+					final boolean nalezena = rs.getBoolean("found");
+					final String nalezeno = nalezena && datumNalezu ? datum(texty.get("found_date")) : null;
+					final int vyska = (int) Math.round(rs.getDouble("elevation"));
+					builder.pridej(OpensakKes.builder()
+							.bod(bod(builder, kod, wgs, String.format("%s by %s (%s / %s)", nazev, zalozil, obtiznost, teren), vyska == 0 ? Vyska.NEUVEDENA : new Vyska.Znama(vyska),
+									nalezena ? new Nalez(nalezeno == null ? "" : nalezeno) : null))
+							.nazev(nazev)
+							.zalozil(zalozil)
+							.vlastnik(intern(texty.get("owner_name")))
+							.idVlastnika(cislo(texty.get("owner_id")))
+							.typ(intern(typKese(texty.get("cache_type"))))
+							.velikost(intern(StringUtils.isBlank(texty.get("container")) ? "Unknown" : texty.get("container")))
+							.obtiznost(obtiznost)
+							.teren(teren)
+							.zeme(intern(texty.get("country")))
+							.kraj(intern(texty.get("state")))
+							.zalozeno(datum(texty.get("hidden_date")))
+							.nalezena(nalezena)
+							.nalezeno(nalezeno)
+							.archivovana(rs.getBoolean("archived"))
+							.dostupna(rs.getObject("available") == null || rs.getBoolean("available"))
+							.vyska(vyska)
+							.favority(rs.getObject("favorite_points") != null ? rs.getInt("favorite_points") : Gpxg.NEUVEDENO)
+							.dotahovac(hinty ? hint : null)
+							.build());
 
 					// Opravené souřadnice jako Final, keš zůstane na místě z listingu (stejně jako u GSAKu).
 					if (rs.getBoolean("is_corrected") && rs.getObject("corrected_lat") != null && rs.getObject("corrected_lon") != null) {
 						final Wgs opravene = new Wgs(rs.getDouble("corrected_lat"), rs.getDouble("corrected_lon"));
-						if (!opravene.equals(cache.wgs)) {
-							final GpxWpt fin = new GpxWpt();
-							fin.wgs = opravene;
-							fin.name = "##" + kod.substring(2);
-							fin.sym = "Final Location";
-							fin.desc = "Final (" + groundspeak.name + ")";
-							builder.addGpxWpt(fin);
+						if (!opravene.equals(wgs)) {
+							final String jmeno = kod != null && kod.length() > 1 ? "##" + kod.substring(2) : null;
+							builder.pridej(new OpensakWpt(bod(builder, jmeno, opravene, "Final (" + nazev + ")", Vyska.NEUVEDENA, null), kod, "Final Location", null));
 						}
 					}
 					citac++;
@@ -237,12 +262,9 @@ public class OpensakDbLoader extends Nacitac0 {
 					predchoziParent = parent;
 				}
 				try {
-					final GpxWpt wpt = new GpxWpt();
-					wpt.wgs = new Wgs(rs.getDouble("latitude"), rs.getDouble("longitude"));
-					wpt.name = kodWaypointu(parent, texty.get("prefix"), texty.get("wp_code"), kodyVKesi);
-					wpt.sym = texty.get("wp_type");
-					wpt.desc = StringUtils.isBlank(texty.get("name")) ? texty.get("description") : texty.get("name");
-					builder.addGpxWpt(wpt);
+					final String nazev = StringUtils.isBlank(texty.get("name")) ? texty.get("description") : texty.get("name");
+					builder.pridej(new OpensakWpt(bod(builder, kodWaypointu(parent, texty.get("prefix"), texty.get("wp_code"), kodyVKesi), new Wgs(rs.getDouble("latitude"),
+							rs.getDouble("longitude")), nazev == null ? "?" : nazev, Vyska.NEUVEDENA, null), parent, texty.get("wp_type"), nazev));
 					citac++;
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(parent, e);

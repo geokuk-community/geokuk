@@ -58,7 +58,13 @@ public class JPrepinaceZdroju extends JPanel {
 	private int dostupnaSirka = Integer.MAX_VALUE;
 	private int dostupnaVyska = Integer.MAX_VALUE;
 	private final Tocitko tocitko = new Tocitko(this, this::prekresliTocitka);
+	/** Odpočet v bublině hodin se obnovuje po sekundě, jen když jsou hodiny vidět. */
+	private final javax.swing.Timer odpocet = new javax.swing.Timer(1000, e -> obnovHodiny());
+	/** Hodiny pro odpočet; testy je nahradí. */
+	java.util.function.LongSupplier hodiny = System::currentTimeMillis;
 	private OvladaniZdroju ovladani;
+	private Map<TypZdroje, java.io.File> slozky = Collections.emptyMap();
+	private Runnable umisteniSouboru;
 
 	public JPrepinaceZdroju() {
 		setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
@@ -106,8 +112,8 @@ public class JPrepinaceZdroju extends JPanel {
 				}
 				if (JTabulkaZdroju.jenTato(e)) {
 					ovladani.setNacitatJenTyp(typ);
-				} else {
-					JTabulkaZdroju.klikTyp(stav, typ, ovladani);
+				} else if (!JTabulkaZdroju.klikTyp(stav, typ, ovladani)) {
+					zaskrtavatko.setSelected(false);
 				}
 			});
 			final JLabel ikona = new JLabel(IkonyZdroju.prazdna()) {
@@ -137,6 +143,16 @@ public class JPrepinaceZdroju extends JPanel {
 				}
 			});
 			ikona.addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(final MouseEvent e) {
+					final List<StavPolozky> chybne = JTabulkaZdroju.chybne(stav.getPolozky(typ));
+					if (SwingUtilities.isLeftMouseButton(e) && !chybne.isEmpty()) {
+						ukazChyby(chybne);
+					} else if (SwingUtilities.isLeftMouseButton(e) && ikona.getIcon() == IkonyZdroju.hodiny() && ovladani != null) {
+						ovladani.nactiZmenyHned();
+					}
+				}
+
 				@Override
 				public void mouseEntered(final MouseEvent e) {
 					if (!nazev.isVisible()) {
@@ -209,8 +225,30 @@ public class JPrepinaceZdroju extends JPanel {
 		return popup;
 	}
 
+	/**
+	 * Okno s důvody chyb: popup se nejdřív zavře (i ten, který se teprve chystá otevřít), jinak by ho jeho hlídání myši zavřelo i s oknem, které z něj
+	 * vzešlo.
+	 */
+	private void ukazChyby(final List<StavPolozky> chybne) {
+		zavriPopupy();
+		JTabulkaZdroju.ukazChyby(this, chybne);
+	}
+
+	/** Zavře popup i ten, který se teprve chystá otevřít. */
+	private void zavriPopupy() {
+		opustenCil(popup.viditelny());
+		for (final JComponent p : popupyTypu.values()) {
+			opustenCil(p);
+		}
+		opustenCil(souhrn);
+		popup.zavri();
+	}
+
 	/** Předá nové tabulce to, co blok dosud nastavil ostatním. */
 	private void nastav(final JTabulkaZdroju t) {
+		t.setUkazovacChyb(this::ukazChyby);
+		t.setSlozky(slozky);
+		t.setUmisteniSouboru(umisteniSouboruZPopupu());
 		t.setOvladani(ovladani);
 		if (povolene != null && t == uplna) {
 			t.setPovoleneTypy(povolene);
@@ -242,6 +280,58 @@ public class JPrepinaceZdroju extends JPanel {
 			zavriSeznam();
 			revalidate();
 			repaint();
+		}
+	}
+
+	/** Datové složky typů; ukazují se v řádcích typů tabulek a v bublině ikony. */
+	public void setSlozky(final Map<TypZdroje, java.io.File> nove) {
+		slozky = nove;
+		if (uplna != null) {
+			uplna.setSlozky(nove);
+		}
+		for (final JTabulkaZdroju t : detaily.values()) {
+			t.setSlozky(nove);
+		}
+		obnov(stav);
+	}
+
+	/** Akce, která otevře Umístění souborů, pro nabídku řádku typu. */
+	public void setUmisteniSouboru(final Runnable akce) {
+		umisteniSouboru = akce;
+		if (uplna != null) {
+			uplna.setUmisteniSouboru(umisteniSouboruZPopupu());
+		}
+		for (final JTabulkaZdroju t : detaily.values()) {
+			t.setUmisteniSouboru(umisteniSouboruZPopupu());
+		}
+	}
+
+	/** Akce z tabulky v popupu nejdřív popup zavře, jako okno s chybami, aby nezůstal nad otevřeným dialogem. */
+	private Runnable umisteniSouboruZPopupu() {
+		if (umisteniSouboru == null) {
+			return null;
+		}
+		return () -> {
+			zavriPopupy();
+			umisteniSouboru.run();
+		};
+	}
+
+	/** Aktivní datové složky typů podle Nastavení. */
+	public static Map<TypZdroje, java.io.File> slozky(final KesoidUmisteniSouboru u) {
+		final Map<TypZdroje, java.io.File> vysledek = new EnumMap<>(TypZdroje.class);
+		if (u != null) {
+			pridejSlozku(vysledek, TypZdroje.GPX, u.getKesDir());
+			pridejSlozku(vysledek, TypZdroje.GEOGET, u.getGeogetDataDir());
+			pridejSlozku(vysledek, TypZdroje.GSAK, u.getGsakDataDir());
+			pridejSlozku(vysledek, TypZdroje.OPENSAK, u.getOpensakDataDir());
+		}
+		return vysledek;
+	}
+
+	private static void pridejSlozku(final Map<TypZdroje, java.io.File> slozky, final TypZdroje typ, final Filex slozka) {
+		if (slozka != null && slozka.isActive()) {
+			slozky.put(typ, slozka.getEffectiveFile());
 		}
 	}
 
@@ -410,11 +500,16 @@ public class JPrepinaceZdroju extends JPanel {
 			z.setIcon(IkonyZdroju.zaskrtavatko(volba));
 			z.setToolTipText(tooltipZaskrtavatka(typ, volba));
 			final JLabel ikona = ikony.get(typ);
-			ikona.setIcon(stav.getProblemSlozky(typ) != null ? IkonyZdroju.pro(StavZdroje.CHYBA) : zapnuto ? IkonyZdroju.pro(stavTypu) : IkonyZdroju.prazdna());
-			ikona.setToolTipText(tooltipIkony(stav, typ));
+			ikona.setIcon(ikonaTypu(stav, typ));
+			ikona.setToolTipText(tooltipIkony(stav, typ, slozky.get(typ), hodiny.getAsLong()));
 			nazvy.get(typ).setForeground(zapnuto ? UIManager.getColor("Label.foreground") : sedaNazvu());
 		}
 		tocitko.nastav(ikony.values().stream().anyMatch(i -> i.getIcon() == IkonyZdroju.pro(StavZdroje.NACITA_SE)));
+		if (ikony.values().stream().anyMatch(i -> i.getIcon() == IkonyZdroju.hodiny())) {
+			odpocet.start();
+		} else {
+			odpocet.stop();
+		}
 		if (uplna != null) {
 			uplna.obnov(stav);
 		}
@@ -432,6 +527,51 @@ public class JPrepinaceZdroju extends JPanel {
 		return seda != null ? seda : Color.GRAY;
 	}
 
+	private void obnovHodiny() {
+		for (final Map.Entry<TypZdroje, JLabel> e : ikony.entrySet()) {
+			if (e.getValue().getIcon() == IkonyZdroju.hodiny()) {
+				e.getValue().setToolTipText(tooltipIkony(stav, e.getKey(), slozky.get(e.getKey()), hodiny.getAsLong()));
+			}
+		}
+	}
+
+	boolean beziOdpocet() {
+		return odpocet.isRunning();
+	}
+
+	/** Ikona typu: chyba, pak čekající změna databáze, pak kontrola změny a stav typu. */
+	static Icon ikonaTypu(final StavZdroju stav, final TypZdroje typ) {
+		final StavZdroje stavTypu = stav.getStavTypu(typ);
+		if (stav.getProblemSlozky(typ) != null || stavTypu == StavZdroje.CHYBA) {
+			return IkonyZdroju.pro(StavZdroje.CHYBA);
+		}
+		if (stavTypu == StavZdroje.VYPNUTO) {
+			return IkonyZdroju.prazdna();
+		}
+		if (!cekajiciZmeny(stav, typ).isEmpty()) {
+			return IkonyZdroju.hodiny();
+		}
+		if (stav.getPolozky(typ).stream().anyMatch(p -> {
+			final Long z = JTabulkaZdroju.zmena(stav, p);
+			return z != null && z == StavZdroju.ZMENA_KONTROLA;
+		})) {
+			return IkonyZdroju.pro(StavZdroje.NACITA_SE);
+		}
+		return IkonyZdroju.pro(stavTypu);
+	}
+
+	/** Databáze typu, jejichž změna čeká na kontrolu (ne ty, které se právě kontrolují). */
+	static List<StavPolozky> cekajiciZmeny(final StavZdroju stav, final TypZdroje typ) {
+		final List<StavPolozky> vysledek = new ArrayList<>();
+		for (final StavPolozky p : stav.getPolozky(typ)) {
+			final Long z = JTabulkaZdroju.zmena(stav, p);
+			if (z != null && z != StavZdroju.ZMENA_KONTROLA) {
+				vysledek.add(p);
+			}
+		}
+		return vysledek;
+	}
+
 	private void prekresliTocitka() {
 		for (final JLabel ikona : ikony.values()) {
 			if (ikona.getIcon() == IkonyZdroju.pro(StavZdroje.NACITA_SE)) {
@@ -445,13 +585,15 @@ public class JPrepinaceZdroju extends JPanel {
 	}
 
 	static String tooltipZaskrtavatka(final TypZdroje typ, final StavVyberu volba) {
+		final String zkratka = ZkratkyZdroju.text(typ);
+		final String ve = zkratka == null ? "" : " (" + zkratka + ")";
 		switch (volba) {
 		case VYPNUTO:
-			return typ.getNazev() + " zapnout" + jenTypem(typ);
+			return typ.getNazev() + " zapnout" + ve + jenTypem(typ);
 		case CASTECNE:
-			return typ.getNazev() + " vypnout (načítá se jen část položek)" + jenTypem(typ);
+			return typ.getNazev() + " vypnout" + ve + " (načítá se jen část položek)" + jenTypem(typ);
 		default:
-			return typ.getNazev() + " vypnout" + jenTypem(typ);
+			return typ.getNazev() + " vypnout" + ve + jenTypem(typ);
 		}
 	}
 
@@ -461,15 +603,24 @@ public class JPrepinaceZdroju extends JPanel {
 
 	/** Stav typu; u zámku a chyby i dotčené položky. */
 	static String tooltipIkony(final StavZdroju stav, final TypZdroje typ) {
+		return tooltipIkony(stav, typ, null, System.currentTimeMillis());
+	}
+
+	/** Bublina ikony typu; se složkou ji ukáže na druhém řádku, šedě. */
+	static String tooltipIkony(final StavZdroju stav, final TypZdroje typ, final java.io.File slozka, final long ted) {
+		final String radekSlozky = slozka == null ? "" : "<br><font color=gray>" + JTabulkaZdroju.htmlCesty(slozka) + "</font>";
 		final String problem = stav.getProblemSlozky(typ);
 		if (problem != null) {
-			return "<html>" + FString.html(typ.getNazev() + ": " + problem) + "<br>" + FString.html(JTabulkaZdroju.RADA_SLOZKA);
+			return "<html>" + FString.html(typ.getNazev() + ": " + problem) + radekSlozky + "<br>" + FString.html(JTabulkaZdroju.RADA_SLOZKA);
+		}
+		if (ikonaTypu(stav, typ) == IkonyZdroju.hodiny()) {
+			return "<html>" + FString.html(textZmen(stav, typ, ted)) + radekSlozky;
 		}
 		final StavZdroje s = stav.getStavTypu(typ);
 		if (s == StavZdroje.VYPNUTO) {
 			return null;
 		}
-		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, postup(stav, typ))));
+		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, postup(stav, typ)))).append(radekSlozky);
 		if (s == StavZdroje.CEKA_NA_ZAPIS || s == StavZdroje.CHYBA) {
 			for (final StavPolozky p : stav.getPolozky(typ)) {
 				if (p.isNacitat() && p.getStav() == s) {
@@ -478,9 +629,27 @@ public class JPrepinaceZdroju extends JPanel {
 			}
 			if (s == StavZdroje.CEKA_NA_ZAPIS) {
 				sb.append("<br>").append(FString.html(JTabulkaZdroju.RADA_ZAMCENO));
+			} else {
+				sb.append("<br><i>").append(FString.html(JTabulkaZdroju.RADA_KLIK)).append("</i>");
 			}
 		}
 		return sb.toString();
+	}
+
+	/** Čekající změny typu jednou větou, třeba „Detekována změna: Cesko.db3, kontrola změny za 0:12. Kliknutím načíst hned.“ */
+	static String textZmen(final StavZdroju stav, final TypZdroje typ, final long ted) {
+		final StringBuilder sb = new StringBuilder(JTabulkaZdroju.DETEKOVANA_ZMENA).append(": ");
+		boolean prvni = true;
+		for (final StavPolozky p : cekajiciZmeny(stav, typ)) {
+			final long kdy = JTabulkaZdroju.zmena(stav, p);
+			if (!prvni) {
+				sb.append("; ");
+			}
+			prvni = false;
+			sb.append(p.getNazev()).append(", ").append(kdy == StavZdroju.ZMENA_ZAPIS ? "zapisuje jiný program"
+					: JTabulkaZdroju.KONTROLA_ZMENY.toLowerCase(Locale.ROOT) + " za " + JTabulkaZdroju.odpocet(kdy, ted));
+		}
+		return sb.append(". Kliknutím načíst hned.").toString();
 	}
 
 	private static int postup(final StavZdroju stav, final TypZdroje typ) {

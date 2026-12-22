@@ -3,8 +3,6 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.io.IOException;
 
-import cz.geokuk.util.exception.EExceptionSeverity;
-import cz.geokuk.util.exception.FExceptionDumper;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -46,9 +44,9 @@ class Preskocene {
 	/** Když nejde přečíst většina keší, má databáze nejspíš jinou strukturu, než GeoKuk zná; načtené keše zůstanou. */
 	void ohlasVetsinuKesi(final int nacteno, final File soubor, final String program) {
 		if (pocet >= MIN_KESI_PRO_HLASKU && pocet > nacteno) {
-			FExceptionDumper.dump(new IOException("Z databáze " + program + " \"" + soubor + "\" nejde přečíst " + pocet + " z " + (pocet + nacteno)
-					+ " keší, databáze má nejspíš jinou strukturu, než GeoKuk zná. Načetlo se jen " + nacteno + " keší.", prvniChyba), EExceptionSeverity.DISPLAY,
-					"Databáze " + program + " se načetla jen zčásti");
+			final String popis = "Nejde přečíst " + pocet + " z " + (pocet + nacteno) + " keší, databáze " + program
+					+ " má nejspíš jinou strukturu, než GeoKuk zná. Načetlo se jen " + nacteno + " keší.";
+			Nacitac0.ohlasChybuCasti(popis, soubor, new IOException(popis, prvniChyba));
 		}
 	}
 }

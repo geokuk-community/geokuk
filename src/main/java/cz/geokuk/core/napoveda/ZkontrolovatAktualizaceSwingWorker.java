@@ -14,6 +14,8 @@ import javax.swing.*;
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.framework.Dlg;
 import cz.geokuk.framework.MySwingWorker0;
+import cz.geokuk.framework.NabidkyPoStartu;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 import lombok.extern.slf4j.Slf4j;
 
@@ -91,6 +93,14 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 		return !betaKanal && pouzivana.contains("-") && !posledni.contains("-") && !jeNovejsi(posledni, pouzivana);
 	}
 
+	/** Hláška ruční kontroly, když se nic nenabízí: používaná verze je poslední vydaná, nebo je novější (testovací či vlastní sestavení). */
+	static String zpravaBezNabidky(final String posledni, final String pouzivana) {
+		if (jeNovejsi(pouzivana, posledni)) {
+			return "Používaná verze programu GeoKuk " + pouzivana + " je novější než poslední vydaná verze " + posledni + ".\nPoužíváte testovací verzi.";
+		}
+		return "Používaná verze programu GeoKuk " + pouzivana + " je poslední distribuovanou verzí.";
+	}
+
 	static String nejnovejsiVerze(final String json) {
 		String nejnovejsi = null;
 		final Matcher matcher = TAG_NAME.matcher(json);
@@ -109,7 +119,7 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 	@Override
 	protected String doInBackground() throws Exception {
 		try {
-			final URLConnection connection = new URL(betaKanal ? FConst.RELEASES_API_URL : FConst.LATEST_RELEASE_API_URL).openConnection();
+			final URLConnection connection = Urls.of(betaKanal ? FConst.RELEASES_API_URL : FConst.LATEST_RELEASE_API_URL).openConnection();
 			connection.setRequestProperty("User-Agent", "Geokuk/" + FConst.VERSION + " (" + FConst.WEB_PAGE_URL + ")");
 			connection.setRequestProperty("Accept", "application/vnd.github+json");
 			connection.setConnectTimeout(60000);
@@ -131,15 +141,35 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 
 	@Override
 	protected void donex() throws Exception {
+		final String lastVersion;
 		try {
-			ukazVysledek();
+			lastVersion = get();
 		} finally {
 			napovedaModel.kontrolaSkoncila(this);
 		}
+		if (lastVersion != null) {
+			napovedaModel.kontrolaProvedena();
+		}
+		napovedaModel.nabidkaZacina();
+		predej(() -> {
+			try {
+				ukazVysledek(lastVersion);
+			} finally {
+				napovedaModel.nabidkaSkoncila();
+			}
+		});
 	}
 
-	private void ukazVysledek() throws Exception {
-		final String lastVersion = get();
+	/** Ruční kontrola ukáže výsledek hned; automatická nepřekryje otevřené okno ani rozběhnutou optimalizaci. */
+	void predej(final Runnable ukazani) {
+		if (zobrazitDialogPriPosledniVerzi) {
+			ukazani.run();
+		} else {
+			NabidkyPoStartu.ukaz(ukazani);
+		}
+	}
+
+	private void ukazVysledek(final String lastVersion) {
 		if (jeZastarala()) {
 			log.info("Kontrola aktualizací pro jiný beta kanál, výsledek se neukáže: " + lastVersion);
 		} else if (FConst.I_AM_IN_DEVELOPMENT_ENVIRONMENT) {
@@ -152,7 +182,7 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 			log.info("Nabídka verze " + lastVersion + " je odložená");
 		} else if (!nabidnout(lastVersion, FConst.VERSION, betaKanal, zobrazitDialogPriPosledniVerzi)) {
 			if (zobrazitDialogPriPosledniVerzi) {
-				Dlg.info("Používaná verze programu GeoKuk " + FConst.VERSION + " je poslední distribuovanou verzí.", "Oznámení");
+				Dlg.info(zpravaBezNabidky(lastVersion, FConst.VERSION), "Oznámení");
 			}
 		} else {
 			final boolean prechod = jePrechodNaStabilni(lastVersion, FConst.VERSION, betaKanal);
@@ -215,7 +245,7 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 	private void stahnoutJar(final String verze) {
 		try {
 			// Beta kanál nabízí i testovací verze, které na stránce „latest“ nejsou.
-			BrowserOpener.displayURL(new URL(FConst.RELEASE_TAG_URL + verze));
+			BrowserOpener.displayURL(Urls.of(FConst.RELEASE_TAG_URL + verze));
 		} catch (final MalformedURLException e) {
 			throw new RuntimeException(e);
 		}
@@ -223,7 +253,7 @@ public class ZkontrolovatAktualizaceSwingWorker extends MySwingWorker0<String, V
 
 	private void zobrazitWeb() {
 		try {
-			BrowserOpener.displayURL(new URL(FConst.WEB_PAGE_URL));
+			BrowserOpener.displayURL(Urls.of(FConst.WEB_PAGE_URL));
 		} catch (final MalformedURLException e) {
 			throw new RuntimeException(e);
 		}

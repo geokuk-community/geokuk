@@ -52,7 +52,7 @@ public abstract class MenuStrujce {
 
 			@Override
 			protected boolean processKeyBinding(final KeyStroke ks, final KeyEvent e, final int condition, final boolean pressed) {
-				if (condition == WHEN_IN_FOCUSED_WINDOW && (ks.getModifiers() & ~(InputEvent.SHIFT_MASK | InputEvent.SHIFT_DOWN_MASK)) == 0 && pisePismeno()) {
+				if (condition == WHEN_IN_FOCUSED_WINDOW && (ks.getModifiers() & (InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK | InputEvent.META_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK)) == 0 && pisePismeno()) {
 					return false;
 				}
 				return super.processKeyBinding(ks, e, condition, pressed);

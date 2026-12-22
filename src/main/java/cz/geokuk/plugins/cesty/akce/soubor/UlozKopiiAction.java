@@ -26,10 +26,7 @@ public class UlozKopiiAction extends SouboeCestaAction0 {
 	@Override
 	public void actionPerformed(final ActionEvent e) {
 
-		final JFileChooser fc = new JFileChooser();
-		fc.addChoosableFileFilter(new GpxFilter());
-		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		fc.setSelectedFile(cestyModel.getImplicitniVyletSaveCopyNovyFile());
+		final JFileChooser fc = dialog();
 		final int result = fc.showDialog(Dlg.parentFrame(), "Uložit kopii");
 		if (result == JFileChooser.APPROVE_OPTION) {
 			final File selectedFile = doplnGpxPriponuProUkladani(fc.getSelectedFile());
@@ -44,6 +41,14 @@ public class UlozKopiiAction extends SouboeCestaAction0 {
 				oznamNeulozeno(selectedFile, ex);
 			}
 		}
+	}
+
+	JFileChooser dialog() {
+		final JFileChooser fc = new JFileChooser();
+		DialogCest.vyberFiltr(fc, new GpxFilter());
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		fc.setSelectedFile(cestyModel.getImplicitniVyletSaveCopyNovyFile());
+		return fc;
 	}
 
 	public void onEvent(final CestyChangedEvent event) {

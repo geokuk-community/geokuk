@@ -13,6 +13,7 @@ import javax.swing.text.html.StyleSheet;
 
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.framework.Dlg;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 import lombok.extern.slf4j.Slf4j;
 
@@ -141,7 +142,7 @@ public class JCoJeNoveho extends JPanel {
 	}
 
 	private static String stahni(final String url) throws IOException {
-		final java.net.URLConnection c = new java.net.URL(url).openConnection();
+		final java.net.URLConnection c = Urls.of(url).openConnection();
 		c.setRequestProperty("User-Agent", "Geokuk/" + FConst.VERSION + " (" + FConst.WEB_PAGE_URL + ")");
 		c.setRequestProperty("Accept", "application/vnd.github+json");
 		c.setConnectTimeout(30000);

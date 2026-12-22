@@ -1,4 +1,6 @@
 name: Build
+# Prázdný název = výchozí název běhu podle události.
+run-name: ${{ inputs.verze && format('Vydání {0} (spustil {1})', inputs.verze, github.triggering_actor) || '' }}
 
 on:
   push:
@@ -6,6 +8,8 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main, "release/**"]
+  # Fronta slučování: build nad main + PR těsně před sloučením.
+  merge_group:
   workflow_dispatch:
     inputs:
       verze:
@@ -36,7 +40,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             VERZE="${GITHUB_REF_NAME#v}"
           elif [ -n "$VSTUP" ]; then
-            echo "$VSTUP" | grep -qxE '[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?' || { echo "Neplatná verze: $VSTUP"; exit 1; }
+            [[ $VSTUP =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::Neplatná verze, platný tvar je X.Y.Z nebo X.Y.Z-beta.N."; exit 1; }
             case "$GITHUB_REF" in
               refs/heads/release/*)
                 PREDPONA="${GITHUB_REF_NAME#release/}"; PREDPONA="${PREDPONA%x}"
@@ -57,7 +61,9 @@ jobs:
           R=src/main/resources/cz/geokuk/plugins/mapy/kachle/podklady
           diff -r "$R/geokuk" target/tema/geokuk
           diff "$R/trasy.xml" target/tema/trasy.xml
-          mv target/tema/GeoKuk-tema.zip target/GeoKuk-tema.zip
+          mv target/tema/GeoKuk-tema.zip target/tema/GeoKuk-tema-PAWS.zip target/
+          # Zipy se načtou tak, jak je čtou aplikace (ZipXmlThemeResourceProvider).
+          ./mvnw -B -o surefire:test -Dtest=TemaZipTest -Dgeokuk.tema.zip=target -Dsurefire.failIfNoSpecifiedTests=false
 
       - name: Pokrytí testy
         if: always()
@@ -86,6 +92,7 @@ jobs:
             target/geokuk.jar
             target/start.jar
             target/GeoKuk-tema.zip
+            target/GeoKuk-tema-PAWS.zip
 
   testy-windows:
     runs-on: windows-latest
@@ -169,22 +176,122 @@ jobs:
           name: geokuk-windows
           path: GeoKuk-windows.zip
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v') || (inputs.verze != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
-    needs: [build, testy-windows, windows]
+  # Kontroly před schválením vydání; když selže, job release se ke schválení nedostane.
+  kontrola-vydani:
+    if: github.event_name == 'workflow_dispatch' && inputs.verze != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Kontrola vydání
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ inputs.verze }}
+          SPUSTIL: ${{ github.triggering_actor }}
+        run: .github/skripty/kontrola-vydani.sh
+
+  # Balík pro macOS: jedna aplikace pro Apple Silicon i Intel se dvěma přibalenými Javami z Temurinu, spouštěč vybere tu pro procesor.
+  macos:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            distribuce/macos
+            .github/skripty
+            licence
+            src/main/resources
+
+      # jlink a zkouška Javy pro Intel běží na Apple Silicon pod Rosettou.
+      - name: Rosetta
+        run: arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+
+      # Přibalená Java: vždy poslední vydaná Temurin 21, ne starší z cache runneru.
+      - name: JDK 21 pro Intel (Temurin)
+        id: jdk-x64
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          architecture: x64
+          check-latest: true
+
+      - name: JDK 21 pro Apple Silicon (Temurin)
+        id: jdk-arm64
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          architecture: aarch64
+          check-latest: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: geokuk-jar
+
+      # dmgbuild 2 vytváří obraz přes diskutil image, který je až v macOS 26.
+      - name: dmgbuild
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmgbuild"
+          "$RUNNER_TEMP/dmgbuild/bin/pip" install -q dmgbuild==1.6.7
+
+      - name: Dmg s přibalenou Javou
+        env:
+          JDK_ARM64: ${{ steps.jdk-arm64.outputs.path }}
+          JDK_X64: ${{ steps.jdk-x64.outputs.path }}
+        run: DMGBUILD="$RUNNER_TEMP/dmgbuild/bin/dmgbuild" .github/skripty/sestav-dmg.sh . "$JDK_ARM64" "$JDK_X64" GeoKuk-macos.dmg
+
+      - name: Zkouška dmg
+        run: .github/skripty/test-dmg.sh GeoKuk-macos.dmg
+
+      - name: Logy zkoušky dmg
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zkouska-dmg
+          path: |
+            ${{ runner.temp }}/zkouska-dmg.*/prenosna/GeoKuk/data/log/
+            ~/GeoKuk/data/log/
+          if-no-files-found: ignore
+
+      - name: Dmg jako artefakt
+        uses: actions/upload-artifact@v7
+        with:
+          name: geokuk-macos
+          path: GeoKuk-macos.dmg
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.verze != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    needs: [kontrola-vydani, build, testy-windows, windows, macos]
+    runs-on: ubuntu-latest
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ inputs.verze }}
     permissions:
       contents: write
       id-token: write
       attestations: write
     env:
-      TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', inputs.verze) }}
+      TAG: v${{ inputs.verze }}
     steps:
+      - name: Verze do souhrnu
+        env:
+          SPUSTIL: ${{ github.triggering_actor }}
+        run: echo "### Vydání ${TAG#v} (spustil $SPUSTIL)" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             CHANGELOG.md
             src/main/resources/java.properties
+            src/main/resources/cz/geokuk/core/napoveda/podpis/
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
@@ -195,11 +302,38 @@ jobs:
         with:
           name: geokuk-windows
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: geokuk-macos
+
       - name: Soubory pro stažení a aktualizaci
         run: |
           unzip -p geokuk.jar META-INF/MANIFEST.MF | tr -d "\r" | grep -qxF "Geokuk-Version: ${TAG#v}"
           cp src/main/resources/java.properties java.properties
-          for f in geokuk.jar start.jar GeoKuk-windows.zip GeoKuk-tema.zip; do sha256sum "$f" > "$f.sha256"; done
+          for f in geokuk.jar start.jar GeoKuk-windows.zip GeoKuk-macos.dmg GeoKuk-tema.zip GeoKuk-tema-PAWS.zip; do sha256sum "$f" > "$f.sha256"; done
+
+      # Updater bere součty z podepsaného SHA256SUMS; bez podpisu vydání nevznikne.
+      - name: Podpis vydání
+        env:
+          KLIC: ${{ secrets.PODPIS_VYDANI_KLIC }}
+          ID: ${{ vars.PODPIS_VYDANI_ID }}
+        run: |
+          VEREJNY="src/main/resources/cz/geokuk/core/napoveda/podpis/$ID.pem"
+          if [ -z "$KLIC" ] || ! [[ $ID =~ ^[a-z0-9-]+$ ]] || [ ! -f "$VEREJNY" ]; then
+            echo "::error::Chybí klíč pro podpis vydání: secret PODPIS_VYDANI_KLIC a proměnná PODPIS_VYDANI_ID prostředí release s veřejným klíčem v programu."
+            exit 1
+          fi
+          SOUKROMY="$RUNNER_TEMP/podpis-vydani.pem"
+          trap 'rm -f "$SOUKROMY"' EXIT
+          (umask 077; printf '%s\n' "$KLIC" > "$SOUKROMY")
+          {
+            printf '# verze: %s\n# klic: %s\n' "${TAG#v}" "$ID"
+            sha256sum geokuk.jar start.jar GeoKuk-windows.zip GeoKuk-macos.dmg GeoKuk-tema.zip GeoKuk-tema-PAWS.zip java.properties
+          } > SHA256SUMS
+          openssl dgst -sha256 -sign "$SOUKROMY" -out SHA256SUMS.sig SHA256SUMS
+          openssl dgst -sha256 -verify "$VEREJNY" -signature SHA256SUMS.sig SHA256SUMS \
+            || { echo "::error::Podpis neodpovídá veřejnému klíči $ID v programu."; exit 1; }
+          sha256sum -c SHA256SUMS
 
       - uses: actions/attest-build-provenance@v4
         with:
@@ -207,8 +341,11 @@ jobs:
             geokuk.jar
             start.jar
             GeoKuk-windows.zip
+            GeoKuk-macos.dmg
             GeoKuk-tema.zip
+            GeoKuk-tema-PAWS.zip
             java.properties
+            SHA256SUMS
 
       # Popis vydání je oddíl CHANGELOG.md pro verzi bez přípony (6.0.1-beta.3 → 6.0.1).
       - name: Popis vydání
@@ -219,7 +356,7 @@ jobs:
           cat popis.md
 
       # Release je neměnný, soubory jdou nahrát jen do konceptu před publikováním.
-      # Při ručním vydání vznikne tag na sestaveném commitu až publikováním.
+      # Tag vzniká předem na sestaveném commitu; když mezitím vznikl jinde, založení selže.
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -241,8 +378,17 @@ jobs:
               PRIZNAK="--latest=false"
             fi
           fi
-          if [ "$GITHUB_REF_TYPE" = tag ]; then CIL="--verify-tag"; else CIL="--target $GITHUB_SHA"; fi
+          if ODPOVED=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" 2>&1) || ! printf '%s' "$ODPOVED" | grep -q 'HTTP 404'; then
+            echo "::error::Tag $TAG už existuje nebo dotaz na něj selhal, vydání se nezaloží: $ODPOVED"
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" > /dev/null
+          SHA_TAGU=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)
+          if [ "$SHA_TAGU" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $TAG ukazuje na $SHA_TAGU, ne na sestavený commit $GITHUB_SHA."
+            exit 1
+          fi
           gh release create "$TAG" geokuk.jar geokuk.jar.sha256 start.jar start.jar.sha256 \
-            GeoKuk-windows.zip GeoKuk-windows.zip.sha256 GeoKuk-tema.zip GeoKuk-tema.zip.sha256 java.properties \
-            --draft $CIL --title "$TAG" --notes-file popis.md $PRIZNAK
+            GeoKuk-windows.zip GeoKuk-windows.zip.sha256 GeoKuk-macos.dmg GeoKuk-macos.dmg.sha256 GeoKuk-tema.zip GeoKuk-tema.zip.sha256 GeoKuk-tema-PAWS.zip GeoKuk-tema-PAWS.zip.sha256 java.properties SHA256SUMS SHA256SUMS.sig \
+            --draft --verify-tag --title "$TAG" --notes-file popis.md $PRIZNAK
           gh release edit "$TAG" --draft=false $PRIZNAK

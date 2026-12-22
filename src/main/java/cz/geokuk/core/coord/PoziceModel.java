@@ -43,9 +43,14 @@ public class PoziceModel extends Model0 implements AfterInjectInit {
 		poziceq = event.poziceq;
 	}
 
+	/**
+	 * Pozice se znovu uchopí na stejném místě (po změně cest). Objekt, který byl pozicí, nehnul se a pořád existuje, zůstane pozicí, když ho žádná vrstva
+	 * neuchopí (třeba zhasnutý kešoid vybraný z Najdi); jinak by se pozice změnila na pouhé souřadnice a karta by se zavřela. Odebraný bod cesty pozicí
+	 * nezůstane.
+	 */
 	public void refreshPozice() {
 		if (!poziceq.isNoPosition()) {
-			novaPozice(poziceq.getPoziceMou().getMou());
+			novaPozice(poziceq.getPoziceMou().getMou(), true);
 		}
 	}
 
@@ -62,7 +67,22 @@ public class PoziceModel extends Model0 implements AfterInjectInit {
 			poziceq = new Poziceq();
 			fire(new PoziceChangedEvent(poziceq));
 		} else { // jdeme na nějakou pozici
-			novaPozice(mouable.getMou());
+			novaPozice(mouable.getMou(), false);
+		}
+	}
+
+	/**
+	 * Přejde přímo na daný objekt, třeba kešoid vybraný podle kódu, i když ho zobrazená vrstva neuchopí (je mimo filtr nebo vypnutá). Objekt se tak stane pozicí a
+	 * jeho detail se otevře stejně jako po kliknutí na něj v mapě.
+	 */
+	public void setPoziceNaObjekt(final Uchopenec uchopenec) {
+		if (uchopenec == null) {
+			setPozice(null);
+			return;
+		}
+		if (poziceq.isNoPosition() || poziceq.getPoziceMouable() != uchopenec) {
+			poziceq = new Poziceq(uchopenec);
+			fire(new PoziceChangedEvent(poziceq));
 		}
 	}
 
@@ -85,9 +105,13 @@ public class PoziceModel extends Model0 implements AfterInjectInit {
 	 *
 	 * @param mou
 	 */
-	private void novaPozice(final Mou mou) {
+	private void novaPozice(final Mou mou, final boolean ponechatNeuchopenyObjekt) {
 		final PoziceSeMaMenitEvent event = new PoziceSeMaMenitEvent(mou);
 		fire(event); // proženeme event přes všechny
+		if (ponechatNeuchopenyObjekt && event.getUchopenec() == null && !poziceq.isNoPosition() && poziceq.getPoziceMouable() instanceof final Uchopenec uchopenec
+				&& uchopenec.existuje()) {
+			return;
+		}
 		Mouable mouable = event.mou;
 		if (event.getUchopenec() != null) {
 			mouable = event.getUchopenec();

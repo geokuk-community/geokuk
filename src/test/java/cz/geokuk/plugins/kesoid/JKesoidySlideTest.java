@@ -18,7 +18,7 @@ import cz.geokuk.util.exception.FExceptionDumper;
 
 public class JKesoidySlideTest {
 
-	/** Bez sady ikon výpočet sklivce selže; vlákno musí přežít, zpracovat další požadavky a chybu ohlásit jen jednou. */
+	/** Výpočet sklivce selže; vlákno musí přežít, zpracovat další požadavky a chybu ohlásit jen jednou. */
 	@Test(timeout = 30000)
 	public void paintovaciVlaknoPrezijeVyjimku() throws Exception {
 		JKesoidySlide.ohlaseneChyby.clear();
@@ -30,14 +30,21 @@ public class JKesoidySlideTest {
 			Thread.currentThread().setUncaughtExceptionHandler((t, e) -> naEdt.add(e));
 		});
 		try {
-			final JKesoidySlide slide = new JKesoidySlide(false);
+			final JKesoidySlide slide = new JKesoidySlide(false) {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				void computeSklivec(final Wpt wpt) {
+					throw new IllegalStateException("zkušební chyba výpočtu sklivce");
+				}
+			};
 			slide.zaplanujNaplneniSklivce(new Wpt(), new Mou(0, 0));
 			pockejNaPrazdnouFrontu(slide);
 			for (int i = 0; i < 20; i++) {
 				slide.zaplanujNaplneniSklivce(new Wpt(), new Mou(i, i));
 			}
 			pockejNaPrazdnouFrontu(slide);
-			assertTrue(JKesoidySlide.ohlaseneChyby.contains(NullPointerException.class));
+			assertTrue(JKesoidySlide.ohlaseneChyby.contains(IllegalStateException.class));
 			final Set<Path> nove = vypisy();
 			nove.removeAll(vypisyPred);
 			assertEquals("chyba se ohlásí jen jednou: " + nove, 1, nove.size());

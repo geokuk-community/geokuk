@@ -4,6 +4,8 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Locale;
 
+import cz.geokuk.util.net.Urls;
+
 /** Adresa dlaždice ze služby WMS: požadavek GetMap na obdélník dlaždice v EPSG:3857, 256 × 256 px. */
 class WmsUrlBuilder implements KachleUrlBuilder {
 
@@ -24,7 +26,7 @@ class WmsUrlBuilder implements KachleUrlBuilder {
 		final double velikost = 2 * SVET / (1L << loc.getMoumer());
 		final double minX = -SVET + loc.getFromSzUnsignedX() * velikost;
 		final double maxY = SVET - loc.getFromSzUnsignedY() * velikost;
-		return new URL(String.format(Locale.ROOT,
+		return Urls.of(String.format(Locale.ROOT,
 				"%s?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=%s&STYLES=&CRS=EPSG:3857&BBOX=%.3f,%.3f,%.3f,%.3f&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE",
 				sluzba, vrstvy, minX, maxY - velikost, minX + velikost, maxY));
 	}
