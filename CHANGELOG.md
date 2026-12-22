@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Dva spuštěné GeoKuky si navzájem nesmažou rozepsaný soubor při stahování
+  turistických známek.
+
 ## 6.5.0
 
 ### Změny
