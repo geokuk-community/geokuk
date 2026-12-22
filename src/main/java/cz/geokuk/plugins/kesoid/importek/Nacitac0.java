@@ -278,4 +278,7 @@ public abstract class Nacitac0 {
 	}
 
 	abstract boolean umiNacist(ZipEntry zipEntry);
+
+	/** Načítání skončilo, i zrušené nebo s chybou; načítač uvolní, co si během něj drží. */
+	void poNacteni() {}
 }

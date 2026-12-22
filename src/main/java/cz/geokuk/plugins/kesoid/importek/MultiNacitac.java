@@ -21,6 +21,7 @@ import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.mvc.GccomNick;
 import cz.geokuk.plugins.kesoid.mvc.GsakParametryNacitani;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
@@ -36,7 +37,7 @@ public class MultiNacitac {
 
 	// TODO: Doporučuji přejmenovat na GEOKUK_ROOTDIR_DEF resp. GEOGET_ROOTDIR_DEF. Už dávno nejde jen o jméno souboru/složky. [2016-04-09, Bohusz]
 	/** Soubory csv a txt jen jako export sbírky turistických známek: jiné (třeba výlety v datové složce) nesmí být zdroji ani spouštět načítání. */
-	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|jpg|raw|tif|csv|txt)"), null, true,
+	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|csv|txt|" + String.join("|", NacitacImageMetadata.PRIPONY) + ")"), null, true,
 			f -> !RozpoznaniSbirkyZnamek.maPriponu(f.getName()) || RozpoznaniSbirkyZnamek.jeSbirka(f));
 	/** Stažený feed turistických známek. */
 	static final Root.Def ZNAMKY_ROOTDIR_DEF = new Root.Def(1, Pattern.compile(Pattern.quote(NacitacFeeduZnamek.JMENO_SOUBORU)), null, true);
@@ -148,7 +149,7 @@ public class MultiNacitac {
 		this.kesoidModel = kesoidModel;
 		this.ds = ds;
 		nacitace.add(new NacitacGpx());
-		nacitace.add(new NacitacImageMetadata());
+		nacitace.add(new NacitacImageMetadata(new IndexFotek(KesoidUmisteniSouboru.INDEX_FOTEK)));
 		nacitace.add(new GeogetLoader());
 		nacitace.add(new GsakDbLoader(kesoidModel::getGsakParametryNacitani));
 		nacitace.add(new OpensakDbLoader());
@@ -212,6 +213,7 @@ public class MultiNacitac {
 			return nactiZmeny(future, genom);
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
+			nacitace.forEach(Nacitac0::poNacteni);
 			// Kontrola změny skončila načtením, nebo se nic číst nemuselo.
 			if (!odlozeno) {
 				registr.setZmeny(Collections.<File, Long>emptyMap());
