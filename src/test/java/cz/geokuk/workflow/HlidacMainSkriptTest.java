@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HexFormat;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
@@ -149,7 +150,7 @@ public class HlidacMainSkriptTest {
 
 	private static String odkoduj(final String text) {
 		return java.util.regex.Pattern.compile("\\\\u([0-9a-f]{4})").matcher(text)
-				.replaceAll(m -> java.util.regex.Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(m.group(1), 16))));
+				.replaceAll(m -> java.util.regex.Matcher.quoteReplacement(String.valueOf((char) HexFormat.fromHexDigits(m.group(1)))));
 	}
 
 	private static boolean jePython() {
