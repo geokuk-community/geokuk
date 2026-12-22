@@ -148,6 +148,52 @@ public class RegistrStavuZdrojuTest {
 		Assert.assertEquals("a.db3", polozka(a).getCesta());
 	}
 
+	/** Soubor, který počítá čtení cesty; u stejných názvů podle ní řadí porovnání položek. */
+	private static final class PocitanaCesta extends File {
+		private static final long serialVersionUID = 1L;
+		private final AtomicInteger cteni;
+
+		PocitanaCesta(final String cesta, final AtomicInteger cteni) {
+			super(cesta);
+			this.cteni = cteni;
+		}
+
+		@Override
+		public String getPath() {
+			if (cteni != null) {
+				cteni.incrementAndGet();
+			}
+			return super.getPath();
+		}
+
+		@Override
+		public int hashCode() {
+			return System.identityHashCode(this);
+		}
+
+		@Override
+		public boolean equals(final Object o) {
+			return this == o;
+		}
+	}
+
+	/** Postup se hlásí po procentech u každého souboru, řazení by u stovek souborů zabralo sekundy. */
+	@Test
+	public void postupNacitaniPolozkyNeradi() {
+		final AtomicInteger cteni = new AtomicInteger();
+		final File x = new PocitanaCesta("x/a.gpx", cteni);
+		final File y = new PocitanaCesta("y/a.gpx", cteni);
+		final int beh = registr.prepis(Arrays.asList(y, x), f -> TypZdroje.GPX, File::getName, f -> true, t -> false, f -> 7);
+		Assert.assertEquals(Arrays.asList(x, y), registr.getSoubory(TypZdroje.GPX));
+		cteni.set(0);
+		registr.zacina(beh, y);
+		registr.postup(beh, y, 50);
+		registr.hotovo(beh, y, 10, 10);
+		Assert.assertEquals("položky se znovu porovnávaly", 0, cteni.get());
+		Assert.assertEquals(Arrays.asList(x, y), registr.getSoubory(TypZdroje.GPX));
+		Assert.assertEquals(StavZdroje.NACTENO, polozka(y).getStav());
+	}
+
 	@Test
 	public void vypnutiTypuNemeniVolbuPolozek() {
 		vypnute.add(b);

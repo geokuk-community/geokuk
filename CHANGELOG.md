@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Složka se stovkami a tisíci souborů GPX nebo fotek se načte rychleji
+  (1000 fotek za 4 s místo 7 s).
+
 ## 6.5.0
 
 ### Změny
