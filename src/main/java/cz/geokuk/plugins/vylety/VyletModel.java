@@ -21,10 +21,13 @@ import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * @author Martin Veverka
  *
  */
+@Slf4j
 public class VyletModel extends Model0 {
 
 	private class Worker extends SwingWorker<Void, Void> {
@@ -312,7 +315,9 @@ public class VyletModel extends Model0 {
 	private void dopisNaDisk() {
 		zapisovac.shutdown();
 		try {
-			zapisovac.awaitTermination(10, TimeUnit.SECONDS);
+			if (!zapisovac.awaitTermination(10, TimeUnit.SECONDS)) {
+				log.warn("Zápis výletu se do ukončení programu nestihl.");
+			}
 		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}

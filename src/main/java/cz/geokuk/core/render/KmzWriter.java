@@ -20,7 +20,7 @@ import org.w3c.dom.*;
  * @author Martin Veverka
  *
  */
-public class KmzWriter {
+public class KmzWriter implements Closeable {
 
 	private final ZipOutputStream zos;
 	private final Document xmldoc;
@@ -90,6 +90,12 @@ public class KmzWriter {
 		// serializer.setOutputProperty(OutputKeys.DOCTYPE_SYSTEM,"users.dtd");
 		serializer.setOutputProperty(OutputKeys.INDENT, "yes");
 		serializer.transform(domSource, streamResult);
+		zos.close();
+	}
+
+	/** Uvolní soubor i po chybě, kdy se k {@link #finish()} nedojde. */
+	@Override
+	public void close() throws IOException {
 		zos.close();
 	}
 

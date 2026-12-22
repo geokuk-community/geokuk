@@ -2,6 +2,7 @@ package cz.geokuk.core.render;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
 import java.util.zip.ZipEntry;
@@ -83,6 +84,30 @@ public class KmzDlazdiceTest {
 
 	private static double cislo(final Element prvek, final String jmeno) {
 		return Double.parseDouble(prvek.getElementsByTagName(jmeno).item(0).getTextContent());
+	}
+
+	@Test
+	public void priChybeSeNeuplneKmzZavreASmaze() throws Exception {
+		final File kmz = new File(tmp.getRoot(), "neuplne.kmz");
+		final KmzWriter[] zapisovac = new KmzWriter[1];
+		final InterruptedException chyba = Assert.assertThrows(InterruptedException.class, () -> GoogleEarthRenderSwingWorker.zapisKmz(kmz, "Výlet", null, w -> {
+			zapisovac[0] = w;
+			w.appendDlazdici(new BufferedImage(8, 6, BufferedImage.TYPE_INT_RGB), params(50.1, 50.0, 14.0, 14.2, 0, 0, 0));
+			throw new InterruptedException("zrušeno");
+		}));
+		Assert.assertEquals("zrušeno", chyba.getMessage());
+		Assert.assertFalse("neúplný soubor nezůstane", kmz.exists());
+		Assert.assertThrows("soubor je zavřený", IOException.class, () -> zapisovac[0].finish());
+	}
+
+	@Test
+	public void bezChybyKmzZustane() throws Exception {
+		final File kmz = new File(tmp.getRoot(), "cele.kmz");
+		GoogleEarthRenderSwingWorker.zapisKmz(kmz, "Výlet", null,
+				w -> w.appendDlazdici(new BufferedImage(8, 6, BufferedImage.TYPE_INT_RGB), params(50.1, 50.0, 14.0, 14.2, 0, 0, 0)));
+		try (ZipFile zip = new ZipFile(kmz)) {
+			Assert.assertEquals(2, zip.size());
+		}
 	}
 
 	@Test

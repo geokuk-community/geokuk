@@ -29,41 +29,45 @@ public class GoogleEarthRenderSwingWorker extends RendererSwingWorker0 {
 		if (!Dlg.prepsatSoubor(file)) {
 			return null;
 		}
-		try {
-			final KmzWriter kmzwrt = new KmzWriter(file, renderModel.getRenderSettings().getKmzFolder().getText(), renderModel.getRenderSettings().getKmzFolderDescription());
-			final RenderParams pp = new RenderParams();
-			pp.roord = renderModel.createRenderedCoord();
-			final EImageType imageType = renderModel.getRenderSettings().getImageType();
-			pp.pruhledne = imageType.isUmoznujePruhlednost();
-			final Coord coordCely = pp.roord;
-			int citac = 0;
-			// int xDlazdice = 0, yDlazdice = 0;
-			final DlazdicovaMetrikaXY dlas = renderModel.spoctiDlazdicovouMetriku();
-			progressor.setMax(dlas.getPcoetDlazdic() * Rendrovadlo.KOLIK_PROGRESUJEME_NA_KACHLICH);
-			// System.out.println("DLADLADLA: " + xDlaSize + " " + yDlaSize);
-			for (final DlazdicovaMetrikaXY.Dlazdice dla : dlas) {
-				// System.out.println("DLA: " + dla.xn + " " + dla.yn + " " + dla.xs + " " + dla.ys);
-				final RenderParams p = new RenderParams();
-				p.natacetDoSeveru = renderModel.getRenderSettings().isSrovnatDoSeveru();
-				p.roord = pp.roord.derive(coordCely.transform(new Point(dla.xs, dla.ys)), new Dimension(dla.dim.width, dla.dim.height));
-				p.pruhledne = imageType.isUmoznujePruhlednost();
-				p.drawOrder = renderModel.getRenderSettings().getKmzDrawOrder();
-				progressor.setText(String.format("Rendruji %d/%d", ++citac, dlas.getPcoetDlazdic()));
-				renderDlazdice(kmzwrt, p, dla.xn, dla.yn, progressor);
-			}
+		zapisKmz(file, renderModel.getRenderSettings().getKmzFolder().getText(), renderModel.getRenderSettings().getKmzFolderDescription(), this::renderDlazdice);
+		log.debug("Konec rendrování");
+		final RenderResult result = new RenderResult();
+		result.file = file;
+		return result;
+	}
 
+	interface ZapisDlazdic {
+		void zapis(KmzWriter kmzwrt) throws Exception;
+	}
+
+	/** Při chybě nebo zrušení smaže neúplný soubor; ve Windows jde smazat až po zavření. */
+	static void zapisKmz(final File file, final String nazev, final String popis, final ZapisDlazdic dlazdice) throws Exception {
+		try (KmzWriter kmzwrt = new KmzWriter(file, nazev, popis)) {
+			dlazdice.zapis(kmzwrt);
 			kmzwrt.finish();
-			log.debug("Konec rendrování");
-			final RenderResult result = new RenderResult();
-			result.file = file;
-			return result;
 		} catch (final Exception e) {
-			try {
-				file.delete();
-			} catch (final Exception e1) {
-				e.fillInStackTrace();
-			}
+			Soubory.smaz(file);
 			throw e;
+		}
+	}
+
+	private void renderDlazdice(final KmzWriter kmzwrt) throws Exception {
+		final RenderParams pp = new RenderParams();
+		pp.roord = renderModel.createRenderedCoord();
+		final EImageType imageType = renderModel.getRenderSettings().getImageType();
+		pp.pruhledne = imageType.isUmoznujePruhlednost();
+		final Coord coordCely = pp.roord;
+		int citac = 0;
+		final DlazdicovaMetrikaXY dlas = renderModel.spoctiDlazdicovouMetriku();
+		progressor.setMax(dlas.getPcoetDlazdic() * Rendrovadlo.KOLIK_PROGRESUJEME_NA_KACHLICH);
+		for (final DlazdicovaMetrikaXY.Dlazdice dla : dlas) {
+			final RenderParams p = new RenderParams();
+			p.natacetDoSeveru = renderModel.getRenderSettings().isSrovnatDoSeveru();
+			p.roord = pp.roord.derive(coordCely.transform(new Point(dla.xs, dla.ys)), new Dimension(dla.dim.width, dla.dim.height));
+			p.pruhledne = imageType.isUmoznujePruhlednost();
+			p.drawOrder = renderModel.getRenderSettings().getKmzDrawOrder();
+			progressor.setText(String.format("Rendruji %d/%d", ++citac, dlas.getPcoetDlazdic()));
+			renderDlazdice(kmzwrt, p, dla.xn, dla.yn, progressor);
 		}
 	}
 

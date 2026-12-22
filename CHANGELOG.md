@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Zrušený nebo nepovedený export do KMZ po sobě ve Windows nenechá neúplný
+  soubor.
+
 ## 6.5.0
 
 ### Změny
