@@ -208,10 +208,15 @@ public class MultiNacitac {
 	public synchronized KesBag nacti(final Future<?> future, final Genom genom) throws IOException {
 		DatabazeJinehoProgramu.setNacitani(future);
 		odlozeno = false;
+		// Přání z doby před tímto během platí jen pro něj; klik během běhu zůstane pro další.
+		final boolean hnedPredBehem = nacistHned;
 		try {
 			return nactiZmeny(future, genom);
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
+			if (hnedPredBehem) {
+				nacistHned = false;
+			}
 			// Kontrola změny skončila načtením, nebo se nic číst nemuselo.
 			if (!odlozeno) {
 				registr.setZmeny(Collections.<File, Long>emptyMap());
@@ -227,12 +232,21 @@ public class MultiNacitac {
 
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom) throws IOException {
 		List<KeFile> list = ds.coMamNacist();
+		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(DatabazeJinehoProgramu::jeZamcena)) {
 				ds.nulujLastScaned();
 				list = ds.coMamNacist();
 			} else if (list != null && bezZamcenych(list).equals(bezZamcenych(posledniSeznam)) && zapnute(list).equals(posledniZapnute) && kontext(genom).equals(posledniKontext)) {
-				return null; // změnila se jen zamčená databáze, jiný program do ní pořád zapisuje
+				final List<KeFile> zmenene = zmeneneNezamcene(list);
+				if (zmenene.isEmpty()) {
+					return null; // změnila se jen zamčená databáze, jiný program do ní pořád zapisuje
+				}
+				if (zmenene.stream().allMatch(f -> typ(f) != TypZdroje.GPX) && odlozitKvuliZapisu(zmenene)) {
+					ds.nulujLastScaned();
+					return null;
+				}
+				oknoUplynulo = true;
 			}
 		}
 		if (list == null && zmenilaSeSledovana()) {
@@ -243,7 +257,7 @@ public class MultiNacitac {
 			return null;
 		}
 		final List<KeFile> zmeneneDatabaze = jenZmeneneDatabaze(list, kontext(genom));
-		if (odlozitKvuliZapisu(zmeneneDatabaze)) {
+		if (!oknoUplynulo && odlozitKvuliZapisu(zmeneneDatabaze)) {
 			// Sken změnu ohlásí znovu, načte se v klidu najednou.
 			ds.nulujLastScaned();
 			return null;
@@ -1036,6 +1050,18 @@ public class MultiNacitac {
 		for (final KeFile f : seznam) {
 			if (kesoidModel.maSeNacist(f.getFile())) {
 				vysledek.add(f.getFile());
+			}
+		}
+		return vysledek;
+	}
+
+	/** Zapnuté zdroje, které jiný program nedrží a které se od posledního načtení změnily. */
+	private List<KeFile> zmeneneNezamcene(final List<KeFile> list) {
+		final List<KeFile> vysledek = new ArrayList<>();
+		for (final KeFile f : bezZamcenych(list)) {
+			final String minule = posledniOtisky.get(f.getFile());
+			if (minule != null && !otisk(f.getFile()).equals(minule)) {
+				vysledek.add(f);
 			}
 		}
 		return vysledek;

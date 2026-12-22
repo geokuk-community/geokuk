@@ -363,6 +363,92 @@ public class ZamcenaDatabazeOpakovaniTest {
 		}
 	}
 
+	/** Načíst hned bez čekající změny neplatí pro pozdější zápis. */
+	@Test
+	public void nacistHnedBezZmenyNezrusiPristiOkno() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		start();
+		nacti();
+		final long t = hodiny(15_000, 60_000, 75_000);
+		try {
+			nacitac.nactiHned();
+			Assert.assertNull(nactiV(t));
+			zapis(a, "GC000B", t + 100_000);
+			Assert.assertNull("okno po zápisu platí", nactiV(t + 101_000));
+			Assert.assertNotNull(nactiV(t + 116_000));
+		} finally {
+			obnovOkna();
+		}
+	}
+
+	/** Dvě změněné databáze: dokud jedné běží okno, termín kontroly je v budoucnosti, i když druhé už uplynulo. */
+	@Test
+	public void uplynuleOknoJedneDatabazeNespoustiKontroluPorad() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		final File b = zalozGeoget("b.db3", "GC000C");
+		start();
+		nacti();
+		final long t = hodiny(15_000, 60_000, 75_000);
+		final File journal = new File(b.getPath() + "-journal");
+		try {
+			zapis(a, "GC000B", t);
+			zapis(b, "GC000D", t + 10_000);
+			for (long cas = t + 16_000; cas < t + 25_000; cas += 1_000) {
+				Assert.assertNull(nactiV(cas));
+				Assert.assertFalse(MultiNacitacLoaderManager.kontrolaVTerminu(nacitac.getRegistr().getSnimek(), cas));
+			}
+			Assert.assertTrue(MultiNacitacLoaderManager.kontrolaVTerminu(nacitac.getRegistr().getSnimek(), t + 25_000));
+			Files.write(journal.toPath(), new byte[512]);
+			Assert.assertTrue(journal.setLastModified(t + 24_000));
+			Assert.assertNull(nactiV(t + 200_000));
+			Assert.assertFalse("do druhé se zapisuje", MultiNacitacLoaderManager.kontrolaVTerminu(nacitac.getRegistr().getSnimek(), t + 200_000));
+			Assert.assertTrue(journal.delete());
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C", "GC000D"), kody(nactiV(t + 201_000)));
+		} finally {
+			obnovOkna();
+			Files.deleteIfExists(journal.toPath());
+		}
+	}
+
+	/** Přepsaný soubor se načte, i když je jiná databáze pořád zamčená. */
+	@Test
+	public void prepsanyGpxNecekaNaZamcenouDatabazi() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		zamkni(a);
+		start();
+		Assert.assertEquals(set("GC1111"), kody(nacti()));
+		zapisGpx("a.gpx", "GC2222");
+		final File prepsany = new File(gpx, "a.gpx");
+		Assert.assertTrue(prepsany.setLastModified(prepsany.lastModified() - 10_000));
+		Assert.assertEquals(set("GC2222"), kody(nacti()));
+		Assert.assertTrue(nacitac.jeZamcena(a));
+		Assert.assertNull("beze změny se znovu nenačítá", nacti());
+	}
+
+	/** Změněná databáze při zamčené jiné: počká na své okno a pak se načte. */
+	@Test
+	public void zmenenaDatabazeNecekaNaZamcenouJinou() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		final File b = zalozGeoget("b.db3", "GC000C");
+		zamkni(a);
+		start();
+		Assert.assertEquals(set("GC1111", "GC000C"), kody(nacti()));
+		final long t = hodiny(15_000, 60_000, 75_000);
+		try {
+			zapis(b, "GC000D", t);
+			Assert.assertNull("během okna se nenačítá", nactiV(t + 10_000));
+			Assert.assertEquals(Long.valueOf(t + 15_000), nacitac.getRegistr().getSnimek().getZmena(b));
+			Assert.assertEquals(set("GC1111", "GC000C", "GC000D"), kody(nactiV(t + 16_000)));
+			Assert.assertNull(nactiV(t + 30_000));
+			zapis(b, "GC000E", t + 40_000);
+			nacitac.nactiHned();
+			Assert.assertEquals("Načíst hned", set("GC1111", "GC000C", "GC000D", "GC000E"), kody(nactiV(t + 41_000)));
+			Assert.assertTrue(nacitac.jeZamcena(a));
+		} finally {
+			obnovOkna();
+		}
+	}
+
 	private final long[] ted = { 0 };
 	private long[] puvodniOkna;
 

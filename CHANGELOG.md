@@ -13,6 +13,11 @@
 - Přehled zdrojů ukazuje u databáze i jejího typu stejnou ikonu jako stavový
   řádek, tedy i hodiny a točítko při kontrole změny.
 
+### Opravy
+- Změněný soubor nebo databáze se načte, i když je jiná databáze zamčená.
+- Načíst hned platí jen pro změny, které právě čekají. Pozdější zápis do
+  databáze má zase odpočet.
+
 ## 6.5.0
 
 ### Změny
