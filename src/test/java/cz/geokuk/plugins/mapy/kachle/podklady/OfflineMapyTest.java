@@ -385,7 +385,7 @@ public class OfflineMapyTest {
 		Assert.assertTrue(String.join("\n", chyby), chyby.isEmpty());
 	}
 
-	/** Useknutý zip nebo prázdné XML tématu: mapa se kreslí výchozím tématem a chyba tématu je známá. */
+	/** Useknutý zip, prázdné nebo useknuté XML tématu: mapa se kreslí výchozím tématem a chyba tématu je známá. */
 	@Test
 	public void vadneTemaKresliVychozim() throws Exception {
 		zkopirujMapu(slozka, "kukov.map");
@@ -402,7 +402,9 @@ public class OfflineMapyTest {
 		Files.write(zip.toPath(), Arrays.copyOf(celyZip, celyZip.length / 2));
 		final File prazdne = new File(tmp.getRoot(), "prazdne.xml");
 		Files.write(prazdne.toPath(), new byte[0]);
-		for (final File tema : new File[] { zip, prazdne }) {
+		final File useknute = new File(tmp.getRoot(), "useknute.xml");
+		Files.write(useknute.toPath(), "<?xml version=\"1.0\"?><rendertheme xmlns=\"http://mapsforge.org/renderTheme\" version=\"5\"><rule e=\"way\" k=\"high".getBytes(StandardCharsets.UTF_8));
+		for (final File tema : new File[] { zip, prazdne, useknute }) {
 			mapy.nastav(slozka, TemaOfflineMapy.zeSouboru(tema, null));
 			Assert.assertEquals(tema.getName(), vychozi, klic());
 			Assert.assertNotNull(tema.getName(), mapy.getChybaTematu());

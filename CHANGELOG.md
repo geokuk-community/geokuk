@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
+  téma offline map a databáze GeoGetu, GSAKu a OpenSAKu.
+
 ## 6.5.0
 
 ### Změny

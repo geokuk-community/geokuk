@@ -4,12 +4,14 @@ import java.io.File;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.List;
+import java.util.*;
 
 import org.junit.Assert;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+
+import cz.geokuk.core.coordinates.Wgs;
 
 /** Referenční body z geohome.ini GeoGetu. */
 public class RefbodyModelTest {
@@ -77,5 +79,52 @@ public class RefbodyModelTest {
 	@Test
 	public void chybejiciSouborDaPrazdnySeznam() {
 		Assert.assertTrue(RefbodyModel.precti(new File(tmp.getRoot(), "neni/geohome.ini")).isEmpty());
+	}
+
+	private static byte[] seZnackou(final int[] znacka, final byte[] text) {
+		final byte[] vysledek = new byte[znacka.length + text.length];
+		for (int i = 0; i < znacka.length; i++) {
+			vysledek[i] = (byte) znacka[i];
+		}
+		System.arraycopy(text, 0, vysledek, znacka.length, text.length);
+		return vysledek;
+	}
+
+	/** Soubor useknutý kdekoli, i uprostřed čísla nebo znaku: body, které se načtou, leží tam, kde v celém souboru. */
+	@Test
+	public void useknutySouborNedaBodSeSpatnouPolohou() throws Exception {
+		final String text = "50.08123 14.42456 Domů v Praze\r\n49.19 16.6 Žďár\r\n-33.8571 151.2152 Šídník\r\n";
+		final List<Wgs> polohy = Arrays.asList(new Wgs(50.08123, 14.42456), new Wgs(49.19, 16.6), new Wgs(-33.8571, 151.2152));
+		final Map<String, byte[]> soubory = new LinkedHashMap<>();
+		soubory.put("cp1250", text.getBytes(Charset.forName("CP1250")));
+		soubory.put("UTF-8 s BOM", seZnackou(new int[] { 0xEF, 0xBB, 0xBF }, text.getBytes(StandardCharsets.UTF_8)));
+		soubory.put("UTF-16LE", seZnackou(new int[] { 0xFF, 0xFE }, text.getBytes(StandardCharsets.UTF_16LE)));
+		final File ini = tmp.newFile("geohome.ini");
+		for (final Map.Entry<String, byte[]> s : soubory.entrySet()) {
+			for (int delka = 0; delka <= s.getValue().length; delka++) {
+				Files.write(ini.toPath(), Arrays.copyOf(s.getValue(), delka));
+				final List<RefbodyModel.RefBod> body = RefbodyModel.precti(ini);
+				final String kde = s.getKey() + ", " + delka + " bajtů";
+				for (final RefbodyModel.RefBod bod : body) {
+					Assert.assertTrue(kde + ": " + bod.wgs, polohy.contains(bod.wgs));
+				}
+			}
+			Assert.assertEquals(s.getKey() + ": celý soubor má všechny body", polohy.size(), RefbodyModel.precti(ini).size());
+		}
+	}
+
+	@Test
+	public void prazdnySouborDaPrazdnySeznam() throws Exception {
+		Assert.assertTrue(RefbodyModel.precti(tmp.newFile("geohome.ini")).isEmpty());
+	}
+
+	/** Řádek s nesmyslným číslem se přeskočí, ostatní body zůstanou. */
+	@Test
+	public void nesmyslnaCislaSePreskoci() throws Exception {
+		final File ini = tmp.newFile("geohome.ini");
+		Files.write(ini.toPath(), "50,08 14,42 Čárky\nNaN 14.42 Není číslo\n50.08 1e999 Nekonečno\n49.19 16.6 Brno\n".getBytes(Charset.forName("CP1250")));
+		final List<RefbodyModel.RefBod> body = RefbodyModel.precti(ini);
+		Assert.assertEquals(1, body.size());
+		Assert.assertEquals("Brno", body.get(0).nazev);
 	}
 }
