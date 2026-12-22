@@ -34,6 +34,10 @@ public class ExportCsvGeogetuTest {
 		return new VypocetSektoruTest.Kes(id, lat, lon, false);
 	}
 
+	private static Oblast ctverec(final double lat0, final double lon0, final double lat1, final double lon1) {
+		return new OblastPolygony("o", "v1", Collections.singletonList(new Cast(OblastPolygonyTest.ctverec(lat0, lon0, lat1, lon1), Collections.<Okraj> emptyList())));
+	}
+
 	private static Challenge definice(final Stred stred, final OblastDef oblast, final ZdrojPravidel zdroj) {
 		return new Challenge("T", Typ.SEKTORY_360, stred, oblast, zdroj);
 	}
@@ -63,7 +67,7 @@ public class ExportCsvGeogetuTest {
 
 	@Test
 	public void kesMimoOblastAVeStreduSeNevypise() {
-		final Oblast oblast = new OblastPolygony("o", "v1", Collections.singletonList(new Cast(OblastPolygonyTest.ctverec(49, 14, 51, 16), Collections.<Okraj> emptyList())));
+		final Oblast oblast = ctverec(49, 14, 51, 16);
 		Assert.assertEquals("GC1;\"300\"\r\n", csv(oblast, kes("GC1", 50.0755, 14.4378), kes("GC2", 49.5938, 17.2509), kes("GC3", LAT, LON)));
 	}
 
@@ -81,16 +85,16 @@ public class ExportCsvGeogetuTest {
 		Assert.assertEquals(new File("a.CSV"), JChallengeDialog.sPriponouCsv(new File("a.CSV")));
 	}
 
-	/** Export přes plánovač: vypnutá challenge, střed z keše v datech; i u pravidel Stator je azimut sférický. */
+	/** Export přes plánovač: vypnutá challenge, střed z keše v datech, jen keše z oblasti; i u pravidel Stator je azimut sférický. */
 	@Test
 	public void planovacExportujeIVypnutouChallengeSferickymAzimutem() throws Exception {
 		final PlanovacChallenge planovac = planovac();
 		try {
 			final double[] bod = bodSRozdilnymSektorem();
-			final List<VypocetSektoruTest.Kes> kese = Arrays.asList(kes("GC4PCQB", LAT, LON), kes("GC2", bod[0], bod[1]));
+			final List<VypocetSektoruTest.Kes> kese = Arrays.asList(kes("GC4PCQB", LAT, LON), kes("GC2", bod[0], bod[1]), kes("GC3", LAT, LON + 20));
 			planovac.keseNacteny(kese);
 			final Path soubor = tmp.getRoot().toPath().resolve("360CZ.csv");
-			Assert.assertEquals(1, planovac.exportujCsv(definice(Stred.listing("GC4PCQB"), OblastDef.zadna(), ZdrojPravidel.STATOR), soubor));
+			Assert.assertEquals(1, planovac.exportujCsv(definice(Stred.listing("GC4PCQB"), OblastDef.stat("cz"), ZdrojPravidel.STATOR), soubor));
 			final int sektor = Geodezie.sektor(Geodezie.azimutKoule(LAT, LON, bod[0], bod[1]));
 			Assert.assertEquals(String.format("GC2;\"%03d\"\r\n", sektor), new String(Files.readAllBytes(soubor), StandardCharsets.UTF_8));
 		} finally {
@@ -136,6 +140,6 @@ public class ExportCsvGeogetuTest {
 
 	private PlanovacChallenge planovac() {
 		final ChallengeModel model = new ChallengeModel();
-		return new PlanovacChallenge(model, id -> Optional.empty(), () -> new Wgs(50, 14), () -> tmp.getRoot().toPath(), () -> null, k -> {}, 60_000);
+		return new PlanovacChallenge(model, id -> Optional.of(ctverec(48, 14, 52, 18)), () -> new Wgs(50, 14), () -> tmp.getRoot().toPath(), () -> null, k -> {}, 60_000);
 	}
 }
