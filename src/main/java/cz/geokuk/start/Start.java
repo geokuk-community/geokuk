@@ -329,9 +329,20 @@ public final class Start {
 			vymenJarBezZamku(adresar);
 			return;
 		}
-		try (FileChannel kanal = new RandomAccessFile(new File(data, ZAMEK_VYMENY), "rw").getChannel()) {
-			pockejNaZamek(kanal, cekaniMs);
+		try (FileChannel kanal = otevriZamekVymeny(data)) {
+			if (kanal != null) {
+				pockejNaZamek(kanal, cekaniMs);
+			}
 			vymenJarBezZamku(adresar);
+		}
+	}
+
+	/** Null, když zámek nejde otevřít (třeba patří jinému uživateli); nová verze se pak nainstaluje bez něj. */
+	private static FileChannel otevriZamekVymeny(final File data) {
+		try {
+			return new RandomAccessFile(new File(data, ZAMEK_VYMENY), "rw").getChannel();
+		} catch (final IOException e) {
+			return null;
 		}
 	}
 
@@ -351,11 +362,14 @@ public final class Start {
 		}
 	}
 
-	private static boolean zkusZamknout(final FileChannel kanal) throws IOException {
+	/** Když souborový systém zamykat neumí, nikdo jiný zámek nedrží. */
+	static boolean zkusZamknout(final FileChannel kanal) {
 		try {
 			return kanal.tryLock() != null;
 		} catch (final OverlappingFileLockException e) {
 			return false;
+		} catch (final IOException e) {
+			return true;
 		}
 	}
 

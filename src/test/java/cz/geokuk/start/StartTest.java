@@ -49,6 +49,24 @@ public class StartTest {
 	}
 
 	@Test
+	public void kdyzZamekNejdeOtevritVymeniJarBezNej() throws Exception {
+		final File d = tmp.getRoot();
+		zapis(new File(d, "geokuk.jar"), "stary");
+		zapis(new File(d, "geokuk.jar.new"), "novy");
+		Assert.assertTrue(new File(d, "data/" + Start.ZAMEK_VYMENY).mkdirs());
+		Start.vymenJar(d, 100);
+		Assert.assertEquals("novy", cti(new File(d, "geokuk.jar")));
+		Assert.assertFalse(new File(d, "geokuk.jar.new").exists());
+	}
+
+	@Test
+	public void kdyzZamykaniSelzeNaZamekSeNeceka() throws Exception {
+		final java.nio.channels.FileChannel kanal = java.nio.channels.FileChannel.open(tmp.newFile("zamek").toPath(), java.nio.file.StandardOpenOption.WRITE);
+		kanal.close();
+		Assert.assertTrue("zavřený kanál hlásí chybu", Start.zkusZamknout(kanal));
+	}
+
+	@Test
 	public void druhySpoustecPockaNaVymenu() throws Exception {
 		final File d = tmp.getRoot();
 		spustitelnyJar(new File(d, "geokuk.jar"));
