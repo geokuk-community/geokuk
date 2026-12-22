@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Při současném načítání keší a výpočtu jejich ikon na mapě už nevznikne chyba
+  „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
+
 ## 6.5.0
 
 ### Změny

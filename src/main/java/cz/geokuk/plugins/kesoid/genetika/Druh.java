@@ -43,7 +43,7 @@ public class Druh implements Indexable {
 	 *
 	 * @param alely
 	 */
-	Genotyp genotyp(final Set<Alela> alely) {
+	synchronized Genotyp genotyp(final Set<Alela> alely) {
 		return genotypy.computeIfAbsent(alely, a -> new Genotyp(this, alely, genotypy.size()));
 	}
 
