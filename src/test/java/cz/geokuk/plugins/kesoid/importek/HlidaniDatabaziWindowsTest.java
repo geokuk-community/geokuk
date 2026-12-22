@@ -161,6 +161,28 @@ public class HlidaniDatabaziWindowsTest {
 		bezChyb();
 	}
 
+	/** Soubor po zápisu na chvíli drží antivir nebo zálohování, GeoKuk ho nemůže otevřít. Po uvolnění se změna načte. */
+	@Test
+	public void souborBezSdileni() throws Exception {
+		DatabazeJinehoProgramu.OknoZapisu.zakladniMs = 10_000;
+		zalozDatabazi("DELETE", "GC0001").close();
+		spustGeokuk();
+		pockejNaKese("GC0001");
+		try (JinyProgram geoget = new JinyProgram(databaze)) {
+			geoget.proved(insertKese("GC0002"));
+		}
+		try (JinyProgram antivir = JinyProgram.drziSouborBezSdileni(databaze)) {
+			Assert.assertEquals("okno po zápisu ještě běží", kody("GC0001"), zobrazeneKody());
+			pockej("soubor držený jiným programem se bere jako zamčený", () -> manager.jeZamcena(databaze) && stav() == StavZdroje.CEKA_NA_ZAPIS);
+			// Další průchod složek nesmí keše schovat ani ohlásit chybu.
+			Thread.sleep(TimeUnit.SECONDS.toMillis(11));
+			Assert.assertTrue(manager.jeZamcena(databaze));
+			Assert.assertEquals("keše zůstanou zobrazené", kody("GC0001"), zobrazeneKody());
+		}
+		pockejNaKese("GC0001", "GC0002");
+		bezChyb();
+	}
+
 	private JinyProgram zalozDatabazi(final String zurnal, final String... kody) throws Exception {
 		final JinyProgram geoget = new JinyProgram(databaze);
 		geoget.proved("PRAGMA journal_mode=" + zurnal,

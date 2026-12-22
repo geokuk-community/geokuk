@@ -160,4 +160,11 @@ public class DatabazeJinehoProgramuTest {
 		Assert.assertTrue(new DatabazeJinehoProgramu.Zamcena(new File("/data/gsak/data/Default/sqlite.db3"), null).getMessage().startsWith("Databáze \"Default\" je zamčená"));
 		Assert.assertTrue(new DatabazeJinehoProgramu.Zamcena(new File("/data/geoget/Germany.db3"), null).getMessage().startsWith("Databáze \"Germany.db3\" je zamčená"));
 	}
+
+	/** Jen sdílení souboru se řeší čekáním; chybějící soubor a běžně čitelná databáze ne. */
+	@Test
+	public void citelnyAniChybejiciSouborNedrziJinyProces() throws Exception {
+		Assert.assertFalse(DatabazeJinehoProgramu.drziJinyProces(tmp.newFile("geoget.db3")));
+		Assert.assertFalse(DatabazeJinehoProgramu.drziJinyProces(new File(tmp.getRoot(), "neni.db3")));
+	}
 }

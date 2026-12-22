@@ -1177,11 +1177,24 @@ public class MultiNacitac {
 		}
 	}
 
+	/** Databáze, kterou drží jiný program bez sdílení, se načte, až ji pustí, stejně jako zamčená. */
+	private boolean jeZip(final KeFile kefile) {
+		final File file = kefile.getFile();
+		try {
+			return isZipFile(file);
+		} catch (final UncheckedIOException e) {
+			if (typ(kefile) != TypZdroje.GPX && kesoidModel.maSeNacist(kefile) && DatabazeJinehoProgramu.drziJinyProces(file)) {
+				throw new DatabazeJinehoProgramu.Zamcena(file, e);
+			}
+			throw e;
+		}
+	}
+
 	/** @return popisy chyb ze souborů a položek zipu, které se nepřečetly celé; prázdný, když se přečetlo vše */
 	private List<String> zpracujJedenFile(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) throws IOException {
 		final List<String> chyby = new ArrayList<>();
 		final File file = kefile.getFile();
-		if (isZipFile(file)) {
+		if (jeZip(kefile)) {
 			try (ZipFile zipFile = otevriZip(file)) {
 				Nacitac0.prectenCely(file);
 				final boolean nacitat = kesoidModel.maSeNacist(kefile);
