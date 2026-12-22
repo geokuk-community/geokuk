@@ -531,7 +531,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		dal.setEnabled(bezChyby && ChallengeAkce.jeKamPosunout(model, true));
 		kandidati.setEnabled(bezChyby);
 		sektory.setEnabled(maChallenge && maSektory(stav.typ()));
-		obnovPolicko(maChallenge ? stav.challenge() : null, maChallenge && stav.jenKandidati());
+		obnovPolicko(maChallenge ? stav.challenge() : null);
 		if (!isVisible()) {
 			setVisible(true);
 		}
@@ -541,7 +541,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 	}
 
 	/** Tlačítko „D3/T4 ✕“ nebo „11° ✕“: jen s vybraným políčkem D/T, dnem kalendáře nebo sektorem 360°. */
-	private void obnovPolicko(final Challenge c, final boolean jenKandidati) {
+	private void obnovPolicko(final Challenge c) {
 		vybranyStitek = null;
 		if (c != null && model != null) {
 			if (c.typ().maPolicka()) {
@@ -557,7 +557,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		if (c.typ().maPolicka()) {
 			final VysledekPolicek v = model.vysledekPolicek(c);
 			final int n = v == null ? 0 : v.pocetKandidatu(vybranyStitek);
-			tip = tipPolicka(c.typ(), vybranyStitek, n, v != null && v.jePlne(vybranyStitek), jenKandidati);
+			tip = tipPolicka(c.typ(), vybranyStitek, n, v != null && v.jePlne(vybranyStitek));
 		} else {
 			tip = tipSektoru(model.zvyraznenySektor(c), model.vysledek(c));
 		}
@@ -569,7 +569,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 	}
 
 	/** Tooltip tlačítka vybraného políčka. */
-	static String tipPolicka(final Challenge.Typ typ, final String stitek, final int kandidatu, final boolean plne, final boolean jenKandidati) {
+	static String tipPolicka(final Challenge.Typ typ, final String stitek, final int kandidatu, final boolean plne) {
 		final String pocet = plne ? TextyPopupuPlanovace.plnyPocet(kandidatu) : TextyPopupuPlanovace.kandidatu(kandidatu);
 		return "<html>Zrušit výběr " + (typ == Challenge.Typ.KALENDAR ? "dne " : "políčka ") + stitek + " (Esc)<br>na mapě jsou zvýrazněné jeho keše (" + pocet + ")</html>";
 	}
