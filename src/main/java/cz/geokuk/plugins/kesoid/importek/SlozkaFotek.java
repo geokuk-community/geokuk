@@ -25,9 +25,10 @@ final class SlozkaFotek {
 			this.pripony = pripony;
 		}
 
+		/** Definice vzniká při každé kontrole změn znovu a {@link Pattern} se podle obsahu neporovnává. */
 		@Override
 		public boolean equals(final Object obj) {
-			return super.equals(obj) && pripony.equals(((Def) obj).pripony);
+			return obj instanceof final Def d && pripony.equals(d.pripony);
 		}
 
 		@Override
