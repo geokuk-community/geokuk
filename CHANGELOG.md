@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy výřezu mapy, převodu souřadnic a úprav cest.
+
 ## 6.5.0
 
 ### Změny
