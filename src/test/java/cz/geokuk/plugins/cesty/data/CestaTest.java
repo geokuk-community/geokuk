@@ -57,6 +57,25 @@ public class CestaTest {
 	}
 
 	@Test
+	public void odebranyBodNeexistuje() {
+		final Cesta dlouha = cesta(A, B, C);
+		final Bod prostredni = bod(dlouha, 1);
+		final Bod krajni = bod(dlouha, 2);
+		Assert.assertTrue(prostredni.existuje());
+		updator.removeBod(prostredni);
+		Assert.assertFalse("odebraný ze středu cesty", prostredni.existuje());
+		updator.removeBod(krajni);
+		Assert.assertFalse("odebraný z kraje cesty", krajni.existuje());
+		Assert.assertTrue("zbylý bod", bod(dlouha, 0).existuje());
+
+		final Cesta kratka = cesta(C, D);
+		final Bod zbyly = bod(kratka, 1);
+		updator.removeBod(bod(kratka, 0));
+		updator.removeBod(zbyly);
+		Assert.assertFalse("bod zrušené cesty", zbyly.existuje());
+	}
+
+	@Test
 	public void prazdnaAJednobodova() {
 		final Cesta prazdna = cesta();
 		Assert.assertTrue(prazdna.isEmpty());

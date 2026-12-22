@@ -33,27 +33,19 @@ public class MerDb {
 			public void done() {}
 
 			@Override
-			public void addGpxWpt(final GpxWpt w) {
+			public void pridej(final Zaznam z) {
 				n[0]++;
 			}
 
 			@Override
-			public void addTrackWpt(final GpxWpt w) {}
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return null;
+			}
 
 			@Override
-			public void begTrack() {}
-
-			@Override
-			public void begTrackSegment() {}
-
-			@Override
-			public void endTrack() {}
-
-			@Override
-			public void endTrackSegment() {}
-
-			@Override
-			public void setTrackName(final String s) {}
+			public String vygenerujJmeno() {
+				return "Geokuk";
+			}
 		};
 		final ProgressModel progress = new ProgressModel();
 		progress.inject(u -> {});

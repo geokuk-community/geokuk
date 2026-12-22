@@ -1,0 +1,109 @@
+package cz.geokuk.plugins.kesoid.kind.znamka;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import javax.swing.Icon;
+
+import cz.geokuk.img.ImageLoader;
+import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.plugins.kesoid.data.EKesoidKind;
+import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.genetika.Genotyp;
+import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu;
+import cz.geokuk.util.lang.FString;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Turistická známka z feedu turisticke-znamky.cz se stavem sbírky uživatele. Identifikátor je {@code TZ} a id známky ve feedu. Vztah (nastaví procák) je
+ * „nalezená“, když ji uživatel má; „byl jsem zde“ bez známky nese jen genotyp.
+ */
+@Getter
+@Setter
+public class Znamka extends Kesoid {
+
+	private long id;
+	private String kodZeme;
+	private String nazevZeme;
+	private int cislo;
+	private String popis;
+	private String odkazWeb;
+	private String odkazWikipedie;
+	private String odkazFacebook;
+	private String obrazek;
+	private List<ZnamkaZFeedu.MistoZFeedu> prodejniMista = List.of();
+	/** Kolik podob známky je ve sbírce; 0 = nemám. */
+	private int pocetPodob;
+	private boolean bylJsemZde;
+	/**
+	 * Id prodejních míst známky, která vznikla jako kešoid (jsou na mapě a v oddílu Souvisí). Místo se slučuje ze všech výskytů ve feedu, souřadnice mu stačí
+	 * z jednoho, proto se nerozhoduje podle výskytu u této známky.
+	 */
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
+	private Set<Long> idMistNaMape = Set.of();
+
+	/** Místo s tímto id vzniklo jako kešoid a známku prodává; volá procák po vytvoření míst. */
+	void oznacMistoNaMape(final long idMista) {
+		if (idMistNaMape.isEmpty()) {
+			idMistNaMape = new HashSet<>();
+		}
+		idMistNaMape.add(idMista);
+	}
+
+	/** Zda je místo s tímto id na mapě jako kešoid. */
+	public boolean jeMistoNaMape(final long idMista) {
+		return idMistNaMape.contains(idMista);
+	}
+
+	@Override
+	public Genotyp buildGenotyp(final Genotyp genotyp) {
+		final Genom genom = genotyp.getGenom();
+		final Genotyp g = genotyp.with(genom.ALELA_tz);
+		if (pocetPodob > 0) {
+			return g.with(genom.ALELA_fnd);
+		}
+		return bylJsemZde ? g.with(genom.ALELA_byl) : g.with(genom.ALELA_hnf);
+	}
+
+	@Override
+	public EKesoidKind getKesoidKind() {
+		return EKesoidKind.ZNAMKA;
+	}
+
+	@Override
+	public Icon getUrlIcon() {
+		return ImageLoader.seekResIcon("turisticke-znamky.png");
+	}
+
+	/** Stav sbírky slovy: „Mám 2 podoby“, „Mám“, „Byl jsem zde“, „Nemám“. */
+	public String stavSbirky() {
+		if (pocetPodob > 1) {
+			return "Mám " + pocetPodob + (pocetPodob < 5 ? " podoby" : " podob");
+		}
+		if (pocetPodob == 1) {
+			return "Mám";
+		}
+		return bylJsemZde ? "Byl jsem zde" : "Nemám";
+	}
+
+	/** Název země česky podle kódu feedu; u kódu, který Geokuk nezná, anglický název z feedu. */
+	public String ceskyNazevZeme() {
+		final String cesky = ZemeZnamek.nazev(kodZeme);
+		return cesky != null ? cesky : nazevZeme;
+	}
+
+	@Override
+	public void prispejDoTooltipu(final StringBuilder sb, final Wpt wpt) {
+		sb.append("<b>").append(FString.html(wpt.getNazev())).append("</b>");
+		final String zeme = ceskyNazevZeme();
+		if (zeme != null) {
+			sb.append(" (").append(FString.html(zeme)).append(')');
+		}
+		sb.append("<br>").append(FString.html(stavSbirky()));
+	}
+}

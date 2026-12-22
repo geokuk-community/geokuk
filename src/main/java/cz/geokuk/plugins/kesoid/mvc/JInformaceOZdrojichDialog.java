@@ -23,10 +23,16 @@ public class JInformaceOZdrojichDialog extends JMyDialog0 implements AfterEventR
 		tabulka.setOvladani(kesoidModel);
 		tabulka.obnov(kesoidModel.getStavZdroju());
 		tabulka.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+		tabulka.setSlozky(JPrepinaceZdroju.slozky(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+	}
+
+	public void inject(final cz.geokuk.core.program.Akce akce) {
+		tabulka.setUmisteniSouboru(() -> akce.umisteniSouboruAction.actionPerformed(null));
 	}
 
 	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
 		tabulka.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(event.getUmisteniSouboru()));
+		tabulka.setSlozky(JPrepinaceZdroju.slozky(event.getUmisteniSouboru()));
 	}
 
 	public void onEvent(final StavZdrojuEvent event) {

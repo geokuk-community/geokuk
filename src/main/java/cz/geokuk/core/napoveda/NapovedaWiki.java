@@ -37,6 +37,7 @@ public final class NapovedaWiki {
 		stranka("LimityKresleni", "Filtry-a-zobrazení-keší", "ikony-nebo-tečky");
 		stranka("ZvyrazneniKesi", "Filtry-a-zobrazení-keší", null);
 		stranka("PametProgramu", "Časté-potíže", "načtení-keší-je-pomalé-nebo-programu-dochází-paměť");
+		stranka("PlanovacChallenge", "Plánovač-challenge", "nastavení-plánovače");
 		stranka("ZobrazeniProgramu", "Časté-potíže", "program-je-pomalý-nebo-mapa-a-menu-sekají-windows");
 	}
 
@@ -62,7 +63,7 @@ public final class NapovedaWiki {
 			if (stranka == null) {
 				return zaklad.toURL();
 			}
-			return new URL(new URI(zaklad.getScheme(), zaklad.getHost(), zaklad.getPath() + "/" + stranka[0], stranka[1]).toASCIIString());
+			return new URI(new URI(zaklad.getScheme(), zaklad.getHost(), zaklad.getPath() + "/" + stranka[0], stranka[1]).toASCIIString()).toURL();
 		} catch (final URISyntaxException | MalformedURLException e) {
 			throw new IllegalStateException(e);
 		}

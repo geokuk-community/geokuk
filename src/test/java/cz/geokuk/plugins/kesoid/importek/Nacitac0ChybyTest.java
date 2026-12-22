@@ -88,6 +88,22 @@ public class Nacitac0ChybyTest {
 	}
 
 	@Test
+	public void chybaSeVratiJakoPopis() throws Exception {
+		Assert.assertEquals(Nacitac0.POSKOZENY, new PadajiciNacitac(new StackOverflowError()).nactiBezVyjimky(tmp.newFile("b.jpg"), null, null, null));
+		try (ZipFile zf = new ZipFile(zip())) {
+			Assert.assertEquals("a.jpg: " + Nacitac0.POSKOZENY, new PadajiciNacitac(new StackOverflowError()).nactiBezVyjimky(zf, zf.getEntry("a.jpg"), null, null, null));
+		}
+	}
+
+	@Test
+	public void popisChybySPricinou() {
+		Assert.assertEquals("Chyba při čtení souboru: Neočekávaný konec souboru",
+				Nacitac0.popisChyby(new RuntimeException("Chyba při čtení souboru", new IOException("Neočekávaný konec souboru\nřádek 12"))));
+		Assert.assertEquals("Soubor se nepodařilo přečíst (NullPointerException).", Nacitac0.popisChyby(new NullPointerException()));
+		Assert.assertEquals(Nacitac0.MAX_POPIS, Nacitac0.popisChyby(new IOException("x".repeat(1000))).length());
+	}
+
+	@Test
 	public void plnaHaldaVSouboruUkonciImport() throws Exception {
 		Nacitac0.volnaPamet = () -> 0;
 		final OutOfMemoryError oom = new OutOfMemoryError("Java heap space");

@@ -82,6 +82,8 @@ final class KliceZdroje {
 
 	private static final long ZACATEK = 0xcbf29ce484222325L;
 	private static final long NASOBEK = 0x100000001b3L;
+	/** Místo vygenerovaného jména v otisku obsahu. */
+	private static final long ZNACKA_BEZ_JMENA = 0x62657a6a6d656e61L;
 
 	private static long hash(final long h, final String s) {
 		return hash(h, s, 0);
@@ -119,10 +121,171 @@ final class KliceZdroje {
 			bezejmenne = true;
 		}
 
-		/** Do otisku jde vše, co z waypointu může ovlivnit výsledek; hint načítaný až při zobrazení ne. */
-		void obsah(final GpxWpt w) {
+		/** Do otisku jde vše, co ze záznamu může ovlivnit výsledek. */
+		void obsah(final Zaznam zaznam) {
+			switch (zaznam) {
+			case GpxWpt w -> obsah(w);
+			case GeogetKes k -> obsah(k);
+			case GeogetWpt w -> obsah(w);
+			case GsakKes k -> obsah(k);
+			case GsakWpt w -> obsah(w);
+			case OpensakKes k -> obsah(k);
+			case OpensakWpt w -> obsah(w);
+			case Fotka f -> obsah(f);
+			case ZnamkaZFeedu z -> obsah(z);
+			case SouborSbirkyZnamek s -> obsah = hash(bod(obsah, s.bod()), s.pocetRadku());
+			case ZnamkaZeSbirky z -> obsah(z);
+			}
+		}
+
+		private void obsah(final ZnamkaZFeedu z) {
+			long h = bod(obsah, z.bod());
+			h = hash(h, z.bod().nazev());
+			h = hash(h, z.id());
+			h = hash(h, z.kodZeme());
+			h = hash(h, z.nazevZeme());
+			h = hash(h, z.cislo());
+			h = hash(h, z.popis());
+			h = hash(h, z.odkazDetail());
+			h = hash(h, z.odkazWeb());
+			h = hash(h, z.odkazWikipedie());
+			h = hash(h, z.odkazFacebook());
+			h = hash(h, z.obrazek());
+			h = hash(h, z.prodejniMista().size());
+			for (final ZnamkaZFeedu.MistoZFeedu m : z.prodejniMista()) {
+				h = hash(h, m.id());
+				h = hash(h, m.systemove() ? 1 : 0);
+				h = hash(h, m.nazev());
+				h = hash(h, m.wgs() == null ? 0 : Double.doubleToLongBits(m.wgs().lat));
+				h = hash(h, m.wgs() == null ? 0 : Double.doubleToLongBits(m.wgs().lon));
+				h = hash(h, m.web());
+			}
+			obsah = h;
+		}
+
+		private void obsah(final ZnamkaZeSbirky z) {
+			long h = bod(obsah, z.bod());
+			h = hash(h, z.zeme());
+			h = hash(h, z.typ());
+			h = hash(h, z.cislo());
+			h = hash(h, z.nazev());
+			h = hash(h, z.pocetPodob());
+			obsah = hash(h, z.bylJsemZde() ? 1 : 0);
+		}
+
+		private void obsah(final OpensakKes k) {
+			long h = bod(obsah, k.bod());
+			h = hash(h, k.nazev());
+			h = hash(h, k.zalozil());
+			h = hash(h, k.vlastnik());
+			h = hash(h, k.idVlastnika());
+			h = hash(h, k.typ());
+			h = hash(h, k.velikost());
+			h = hash(h, k.obtiznost());
+			h = hash(h, k.teren());
+			h = hash(h, k.zeme());
+			h = hash(h, k.kraj());
+			h = hash(h, k.zalozeno());
+			h = hash(h, k.nalezeno());
+			h = hash(h, (k.nalezena() ? 1 : 0) + (k.archivovana() ? 2 : 0) + (k.dostupna() ? 4 : 0));
+			h = hash(h, k.vyska());
+			obsah = hash(h, k.favority());
+		}
+
+		private void obsah(final OpensakWpt w) {
+			long h = bod(obsah, w.bod());
+			h = hash(h, w.kodKese());
+			h = hash(h, w.typ());
+			obsah = hash(h, w.nazev());
+		}
+
+		private void obsah(final GsakKes k) {
+			long h = bod(obsah, k.bod());
+			h = hash(h, k.nazev());
+			h = hash(h, k.zalozil());
+			h = hash(h, k.vlastnik());
+			h = hash(h, k.idVlastnika());
+			h = hash(h, k.typUveden() ? 1 : 0);
+			h = hash(h, k.typ());
+			h = hash(h, k.velikost());
+			h = hash(h, k.obtiznost());
+			h = hash(h, k.teren());
+			h = hash(h, k.zeme());
+			h = hash(h, k.kraj());
+			h = hash(h, k.okres());
+			h = hash(h, k.zalozeno());
+			h = hash(h, k.nalezeno());
+			h = hash(h, (k.archivovana() ? 1 : 0) + (k.dostupna() ? 2 : 0));
+			h = hash(h, k.vyska());
+			h = hash(h, k.favority());
+			obsah = hash(h, tagy(k.uzivatelskeTagy()));
+		}
+
+		private void obsah(final GsakWpt w) {
+			long h = bod(obsah, w.bod());
+			h = hash(h, w.kodKese());
+			h = hash(h, w.typ());
+			obsah = hash(h, w.nazev());
+		}
+
+		/** Jméno a souřadnice bodu; vygenerované jméno jen jako značka. */
+		private static long bod(long h, final cz.geokuk.plugins.kesoid.sestaveni.BodZdroje bod) {
+			h = bod.jmenoVygenerovane() ? hash(h, ZNACKA_BEZ_JMENA) : hash(h, bod.jmeno());
+			h = hash(h, bod.wgs() == null ? 0 : Double.doubleToLongBits(bod.wgs().lat));
+			return hash(h, bod.wgs() == null ? 0 : Double.doubleToLongBits(bod.wgs().lon));
+		}
+
+		/** Název a výška fotky jsou pevné. */
+		private void obsah(final Fotka f) {
+			obsah = hash(bod(obsah, f.bod()), f.cesta());
+		}
+
+		/** Odvozené údaje bodu (název, výška, nález) a dotahovač do otisku nejdou, jdou údaje, ze kterých vznikly. */
+		private void obsah(final GeogetKes k) {
+			long h = bod(obsah, k.bod());
+			h = hash(h, k.nazev());
+			h = hash(h, k.autor());
+			h = hash(h, k.typ());
+			h = hash(h, k.velikost());
+			h = hash(h, k.obtiznost());
+			h = hash(h, k.teren());
+			h = hash(h, k.stav());
+			h = hash(h, k.idVlastnika());
+			h = hash(h, k.zalozeno());
+			h = hash(h, k.zeme());
+			h = hash(h, k.kraj());
+			h = hash(h, k.nalezeno());
+			h = hash(h, k.hodnoceni());
+			h = hash(h, k.hodnoceniPocet());
+			h = hash(h, k.bestOf());
+			h = hash(h, k.favority());
+			h = hash(h, k.znamka());
+			obsah = hash(h, tagy(k.uzivatelskeTagy()));
+		}
+
+		private void obsah(final GeogetWpt w) {
+			long h = bod(obsah, w.bod());
+			h = hash(h, w.kodKese());
+			h = hash(h, w.prefix());
+			h = hash(h, w.typ());
+			obsah = hash(h, w.nazev());
+		}
+
+		/** Součet nezávisí na pořadí v mapě. */
+		private static long tagy(final Map<String, String> tagy) {
+			long soucet = 0;
+			for (final Map.Entry<String, String> e : tagy.entrySet()) {
+				soucet += hash(hash(ZACATEK, e.getKey()), e.getValue());
+			}
+			return soucet;
+		}
+
+		/**
+		 * Hint načítaný až při zobrazení do otisku nejde. Vygenerované jméno jde jen jako značka: jeho číslo závisí na tom, které zdroje se četly dřív.
+		 */
+		private void obsah(final GpxWpt w) {
 			long h = obsah;
-			h = hash(h, w.name);
+			h = w.jmenoVygenerovane ? hash(h, ZNACKA_BEZ_JMENA) : hash(h, w.name);
 			h = hash(h, w.wgs == null ? 0 : Double.doubleToLongBits(w.wgs.lat));
 			h = hash(h, w.wgs == null ? 0 : Double.doubleToLongBits(w.wgs.lon));
 			h = hash(h, Double.doubleToLongBits(w.ele));
@@ -131,7 +294,6 @@ final class KliceZdroje {
 			h = hash(h, w.sym);
 			h = hash(h, w.time);
 			h = hash(h, w.type);
-			h = hash(h, w.explicitneUrcenoVlastnictvi ? 1 : 0);
 			h = hash(h, w.link.href);
 			h = hash(h, w.link.text);
 			h = hash(h, w.link.type);
@@ -146,11 +308,7 @@ final class KliceZdroje {
 			h = hash(h, g.znamka);
 			h = hash(h, g.czkraj);
 			h = hash(h, g.czokres);
-			long tagy = 0; // součet nezávisí na pořadí v mapě
-			for (final Map.Entry<String, String> e : g.userTags.entrySet()) {
-				tagy += hash(hash(ZACATEK, e.getKey()), e.getValue());
-			}
-			h = hash(h, tagy);
+			h = hash(h, tagy(g.userTags));
 			final Groundspeak s = w.groundspeak;
 			if (s != null) {
 				h = hash(h, s.name);

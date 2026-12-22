@@ -4,3 +4,9 @@ mvnw text eol=lf
 
 # Windows batch soubory zůstávají CRLF
 *.cmd text eol=crlf
+
+# Podepsaný vzorek se musí ověřit bajt po bajtu
+testData/podpis-vydani/** -text
+
+# Vzory srovnávacího testu načtení se porovnávají jako text s LF
+src/test/resources/nacteni/*.txt text eol=lf
