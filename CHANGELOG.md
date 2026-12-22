@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Dvojí spuštění programu při instalaci nové verze: jar mění jen jeden
+  spouštěč, druhý na něj počká.
+
 ## 6.5.0
 
 ### Změny

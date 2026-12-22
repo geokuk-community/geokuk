@@ -34,6 +34,45 @@ public class StartTest {
 	}
 
 	@Test
+	public void kdyzMeniJarJinySpoustecNicNemeni() throws Exception {
+		final File d = tmp.getRoot();
+		zapis(new File(d, "geokuk.jar"), "stary");
+		zapis(new File(d, "geokuk.jar.new"), "novy");
+		final java.nio.channels.FileLock zamek = Start.zamkni(new File(d, "data/" + Start.ZAMEK_VYMENY));
+		try {
+			Assert.assertThrows(IOException.class, () -> Start.vymenJar(d, 100));
+		} finally {
+			zamek.channel().close();
+		}
+		Assert.assertEquals("stary", cti(new File(d, "geokuk.jar")));
+		Assert.assertEquals("novy", cti(new File(d, "geokuk.jar.new")));
+	}
+
+	@Test
+	public void druhySpoustecPockaNaVymenu() throws Exception {
+		final File d = tmp.getRoot();
+		spustitelnyJar(new File(d, "geokuk.jar"));
+		final byte[] stary = Files.readAllBytes(new File(d, "geokuk.jar").toPath());
+		zapis(new File(d, "geokuk.jar.new"), "novy");
+		final java.nio.channels.FileLock zamek = Start.zamkni(new File(d, "data/" + Start.ZAMEK_VYMENY));
+		final java.util.concurrent.FutureTask<Void> druhy = new java.util.concurrent.FutureTask<>(() -> {
+			Start.vymenJar(d, 60_000);
+			return null;
+		});
+		new Thread(druhy).start();
+		try {
+			Assert.assertThrows(java.util.concurrent.TimeoutException.class, () -> druhy.get(300, java.util.concurrent.TimeUnit.MILLISECONDS));
+			Files.move(new File(d, "geokuk.jar").toPath(), new File(d, "geokuk.jar.bak").toPath());
+			Files.move(new File(d, "geokuk.jar.new").toPath(), new File(d, "geokuk.jar").toPath());
+		} finally {
+			zamek.channel().close();
+		}
+		druhy.get(60, java.util.concurrent.TimeUnit.SECONDS);
+		Assert.assertEquals("novy", cti(new File(d, "geokuk.jar")));
+		Assert.assertArrayEquals(stary, Files.readAllBytes(new File(d, "geokuk.jar.bak").toPath()));
+	}
+
+	@Test
 	public void bezNovehoJaruNicNemeni() throws Exception {
 		final File d = tmp.getRoot();
 		zapis(new File(d, "geokuk.jar"), "stary");

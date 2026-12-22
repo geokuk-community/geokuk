@@ -49,6 +49,9 @@ public final class Start {
 	/** Zámek, který běžící GeoKuk drží ve složce data. */
 	public static final String ZAMEK = "bezi.lock";
 	static final long CEKANI_NA_UKONCENI_MS = 60_000;
+	/** Zámek ve složce data, který drží spouštěč při výměně jaru. */
+	static final String ZAMEK_VYMENY = "vymena.lock";
+	static final long CEKANI_NA_VYMENU_MS = 10_000;
 	/** Klíč nastavení v uzlu {@code geokuk/current/vseobecne}, 0 = zvolí spouštěč. */
 	public static final String PAMET_KLIC = "pametMb";
 	/** Klíč nastavení, false = bez zvětšení podle systému (Java zobrazí v 100 %). */
@@ -311,8 +314,53 @@ public final class Start {
 		}
 	}
 
-	/** Stažená nová verze nahradí starou, ta zůstane jako .bak, když jde spustit. */
+	/** Stažená nová verze nahradí starou. Při dvojím spuštění mění jar jen jeden spouštěč, druhý na něj počká. */
 	static void vymenJar(final File adresar) throws IOException {
+		vymenJar(adresar, CEKANI_NA_VYMENU_MS);
+	}
+
+	static void vymenJar(final File adresar, final long cekaniMs) throws IOException {
+		if (!new File(adresar, JAR + ".new").isFile()) {
+			return;
+		}
+		final File data = new File(koren(adresar), "data");
+		if (!lzeZapsat(data)) {
+			// Bez zapisovatelné složky data není kam dát zámek.
+			vymenJarBezZamku(adresar);
+			return;
+		}
+		try (FileChannel kanal = new RandomAccessFile(new File(data, ZAMEK_VYMENY), "rw").getChannel()) {
+			pockejNaZamek(kanal, cekaniMs);
+			vymenJarBezZamku(adresar);
+		}
+	}
+
+	/** Zámek drží až do zavření kanálu. */
+	private static void pockejNaZamek(final FileChannel kanal, final long maxMs) throws IOException {
+		final long konec = System.nanoTime() + maxMs * 1_000_000;
+		while (!zkusZamknout(kanal)) {
+			if (System.nanoTime() > konec) {
+				throw new IOException("novou verzi instaluje jiný spouštěč");
+			}
+			try {
+				Thread.sleep(50);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new InterruptedIOException("čekání na jiný spouštěč bylo přerušeno");
+			}
+		}
+	}
+
+	private static boolean zkusZamknout(final FileChannel kanal) throws IOException {
+		try {
+			return kanal.tryLock() != null;
+		} catch (final OverlappingFileLockException e) {
+			return false;
+		}
+	}
+
+	/** Stará verze zůstane jako .bak, když jde spustit. */
+	private static void vymenJarBezZamku(final File adresar) throws IOException {
 		final Path nova = new File(adresar, JAR + ".new").toPath();
 		if (!Files.isRegularFile(nova)) {
 			return;
