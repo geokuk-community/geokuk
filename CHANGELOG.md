@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy míst, která mutační testy našly bez kontroly: geodetické body
+  a waymarky ze všech zdrojů, starší datum nálezu, párování sbírky známek,
+  převzetí složek GeoGetu a GSAKu.
+
 ## 6.5.0
 
 ### Změny
