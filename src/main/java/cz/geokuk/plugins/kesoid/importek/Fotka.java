@@ -11,8 +11,12 @@ import cz.geokuk.plugins.kesoid.sestaveni.BodZdroje;
  *            údaje bodu; jméno bodu je cesta k fotce, aby se fotky se stejným jménem souboru v různých složkách a zipech nebraly jako duplicity
  * @param cesta
  *            cesta k fotce: u souboru jeho cesta, u fotky v zipu cesta k zipu, „/“ a cesta uvnitř zipu
+ * @param porizeno
+ *            čas pořízení tak, jak je v EXIF ({@code 2026:06:01 10:20:30}, místní čas), nebo null
+ * @param orientace
+ *            otočení podle EXIF (1 až 8), 0 = neuvedené
  */
-public record Fotka(BodZdroje bod, String cesta) implements Zaznam {
+public record Fotka(BodZdroje bod, String cesta, String porizeno, int orientace) implements Zaznam {
 
 	/** Název waypointu fotky. */
 	public static final String NAZEV = "EXIF coordinates";

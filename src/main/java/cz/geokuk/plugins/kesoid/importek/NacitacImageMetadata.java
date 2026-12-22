@@ -79,7 +79,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			log.info("Image {} has no GPS position.", name);
 			return;
 		}
-		builder.pridej(new Fotka(bod(builder, name, udaje.poloha(), Fotka.NAZEV, Vyska.NEUVEDENA, null), name));
+		builder.pridej(new Fotka(bod(builder, name, udaje.poloha(), Fotka.NAZEV, Vyska.NEUVEDENA, null), name, udaje.porizeno(), udaje.orientace()));
 	}
 
 	/**
