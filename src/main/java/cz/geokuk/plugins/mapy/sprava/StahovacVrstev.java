@@ -277,7 +277,7 @@ final class StahovacVrstev {
 					StahovacMapy.smaz(info(slozka, so));
 				}
 			}
-			return "Starou vrstvu " + vrstva.getNazev() + " nejde nahradit, asi ji používá jiný program. Stažení dokončíte znovu tlačítkem Stáhnout.";
+			return "Starou verzi vrstvy nejde nahradit, asi ji používá jiný program. Stažení dokončíte znovu tlačítkem Stáhnout.";
 		}
 		// Všechny nové soubory jsou na místě; úklid po pádu už jen dokončí výměnu dopředu (obnovPoPreruseneVymene).
 		String chyba = null;

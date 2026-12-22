@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /** Atribuce v mapě: jeden zkrácený řádek vpravo dole s ikonou ⓘ, plné znění se ukáže po kliku na ikonu. Bez závislosti na modelech. */
 final class AtribuceMapy {
@@ -51,8 +52,42 @@ final class AtribuceMapy {
 		return v;
 	}
 
+	/**
+	 * Zkrácená podoba atribuce vrstvy z katalogu geokuk-maps („Contours: Zdroj: ČÚZK, CC BY 4.0; Copernicus DEM GLO-30 © DLR/Airbus, ESA“): bez anglického označení
+	 * vrstvy, takže vrstevnice a stínování ze stejných dat dají stejný zdroj. Zdroje odděluje středník, znění Copernicu se nedělí.
+	 */
+	static List<String> zkratVrstvu(final String atribuce) {
+		if (atribuce == null) {
+			return Collections.emptyList();
+		}
+		List<String> v = ZKRACENE_VRSTVY.get(atribuce);
+		if (v == null) {
+			v = Collections.unmodifiableList(zkratVrstvuNove(atribuce));
+			if (ZKRACENE_VRSTVY.size() < NEJVIC_ZKRACENYCH) {
+				ZKRACENE_VRSTVY.put(atribuce, v);
+			}
+		}
+		return v;
+	}
+
+	private static List<String> zkratVrstvuNove(final String atribuce) {
+		final List<String> v = new ArrayList<>();
+		for (final String zdroj : OZNACENI_VRSTVY.matcher(atribuce.trim()).replaceFirst("").split(";\\s*")) {
+			if (zdroj.contains("Copernicus")) {
+				v.add(zdroj.trim());
+			} else {
+				v.addAll(zkrat(zdroj));
+			}
+		}
+		return v;
+	}
+
+	/** Označení vrstvy, kterým v katalogu geokuk-maps začíná atribuce vrstevnic a výškového modelu. */
+	private static final Pattern OZNACENI_VRSTVY = Pattern.compile("^(Contours|Elevation):\\s*");
+
 	/** Zkrácené atribuce podle znění; atribucí je málo a zkracuje se při každém překreslení, ne při změně textu. */
 	private static final Map<String, List<String>> ZKRACENE = new ConcurrentHashMap<>();
+	private static final Map<String, List<String>> ZKRACENE_VRSTVY = new ConcurrentHashMap<>();
 	private static final int NEJVIC_ZKRACENYCH = 256;
 
 	private static List<String> zkratNove(final String atribuce) {

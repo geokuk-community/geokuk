@@ -33,6 +33,19 @@ public class AtribuceMapyTest {
 		assertTrue(AtribuceMapy.zkrat("").isEmpty());
 	}
 
+	/** Znění z katalogu geokuk-maps: vrstevnice a výškový model ze stejných dat uvedou zdroj jednou, bez anglického označení a celý. */
+	@Test
+	public void zkratkyVrstevZKatalogu() {
+		final String copernicus = "Copernicus DEM GLO-30 © DLR/Airbus, ESA";
+		assertEquals(Arrays.asList(copernicus), AtribuceMapy.zkratVrstvu("Contours: " + copernicus));
+		assertEquals(Arrays.asList(copernicus), AtribuceMapy.zkratVrstvu("Elevation: " + copernicus));
+		assertEquals(Arrays.asList("Zdroj: ČÚZK, CC BY 4.0", copernicus), AtribuceMapy.zkratVrstvu("Contours: Zdroj: ČÚZK, CC BY 4.0; " + copernicus));
+		assertEquals(Arrays.asList("© OpenStreetMap"), AtribuceMapy.zkratVrstvu("© OpenStreetMap contributors"));
+		assertSame("počítá se jednou", AtribuceMapy.zkratVrstvu("Contours: " + copernicus), AtribuceMapy.zkratVrstvu("Contours: " + copernicus));
+		assertTrue(AtribuceMapy.zkratVrstvu("").isEmpty());
+		assertTrue(AtribuceMapy.zkratVrstvu(null).isEmpty());
+	}
+
 	@Test
 	public void openStreetMapJeVzdyPrvni() {
 		assertEquals(Arrays.asList("© OpenStreetMap", "Copernicus"), AtribuceMapy.slouc(Arrays.asList("Copernicus", "© OpenStreetMap", "© OpenStreetMap")));

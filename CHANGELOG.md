@@ -1,5 +1,13 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Atribuce offline mapy uvádí zdroj dat vrstevnic a stínování jednou, celý
+  a bez anglického označení vrstvy (například „Zdroj: ČÚZK, CC BY 4.0“).
+- Hláška, že starou verzi vrstvy nejde nahradit, neobsahuje anglický název
+  vrstvy.
+
 ## 6.5.0
 
 ### Změny

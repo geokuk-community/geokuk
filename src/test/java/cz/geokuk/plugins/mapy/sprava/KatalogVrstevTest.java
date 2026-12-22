@@ -267,4 +267,18 @@ public class KatalogVrstevTest {
 		assertEquals(Format.HGT_ZIP, dem.getFormat());
 		assertEquals("europe/luxembourg.dem.zip", dem.getSoubory().get(0).getCesta());
 	}
+
+	/** Výběr ze zveřejněného katalogu layers-2026-11: starší typ routes se přeskočí, téma program nečte, vrstva Norska má čtyři soubory. */
+	@Test
+	public void katalogZVydaniVrstev() {
+		final KatalogVrstev k = AtribuceVrstevProGui.katalogGeokukMaps();
+		final List<String> id = idcka(k.getVrstvy());
+		assertEquals(id.toString(), 6, id.size());
+		assertFalse(id.toString(), id.contains("routes/europe/czech-republic"));
+		for (final Typ typ : Typ.values()) {
+			assertTrue(typ.toString(), k.vrstva("europe/czech-republic", typ).isPresent());
+		}
+		assertEquals(Arrays.asList("europe/norway.contours.1.map", "europe/norway.contours.2.map", "europe/norway.contours.3.map", "europe/norway.contours.4.map"),
+				k.vrstva("europe/norway", Typ.VRSTEVNICE).get().getSoubory().stream().map(Soubor::getCesta).collect(Collectors.toList()));
+	}
 }

@@ -164,6 +164,34 @@ public class JKachlovnikPresCeleRadaTest {
 		Assert.assertTrue(k.plnaAtribuce().contains(veta));
 	}
 
+	/** Řádek atribuce se staženými vrstvami Česka, Slovenska a Norska uvede každý zdroj jednou a celý. */
+	@Test
+	public void radekAtribuceVrstevZKatalogu() {
+		final cz.geokuk.plugins.mapy.sprava.KatalogVrstev katalog = cz.geokuk.plugins.mapy.sprava.AtribuceVrstevProGui.katalogGeokukMaps();
+		final JKachlovnikPresCele k = new JKachlovnikPresCele() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected EKaType getKachloType() {
+				return EKaType.OFFLINE_MF;
+			}
+		};
+		k.inject(new SpravaMapModel() {
+			@Override
+			public cz.geokuk.plugins.mapy.sprava.KatalogVrstev getKatalogVrstev() {
+				return katalog;
+			}
+
+			@Override
+			public cz.geokuk.plugins.mapy.sprava.StavVrstvy getStav(final cz.geokuk.plugins.mapy.sprava.KatalogovaVrstva v) {
+				return cz.geokuk.plugins.mapy.sprava.AtribuceVrstevProGui.mame(v);
+			}
+		});
+		final java.util.List<String> zdroje = new java.util.ArrayList<>(k.zkratkyAtribuce());
+		zdroje.sort(null);
+		Assert.assertEquals(java.util.Arrays.asList("Copernicus DEM GLO-30 © DLR/Airbus, ESA", "Zdroj: ČÚZK, CC BY 4.0", AtribuceMapy.OSM), zdroje);
+	}
+
 	private static JKachlovnikPresCele sReliefem(final EKaType podklad) {
 		final JKachlovnikPresCele k = new JKachlovnikPresCele() {
 			private static final long serialVersionUID = 1L;
