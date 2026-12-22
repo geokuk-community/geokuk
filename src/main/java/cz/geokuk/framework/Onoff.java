@@ -39,7 +39,7 @@ public class Onoff<T extends Model0> {
 			this.onoff = onoff;
 			onSetOnOff(onoff); // nastavit do modelu, pokud model toto požaduje, například za čelem zperzostentnění
 			if (clazz != null) {
-				final OnoffEvent0<T> event = clazz.newInstance();
+				final OnoffEvent0<T> event = clazz.getDeclaredConstructor().newInstance();
 				event.setModel(model);
 				event.onoff = onoff;
 				model.fire(event);

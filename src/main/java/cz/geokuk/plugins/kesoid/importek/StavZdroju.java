@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.importek;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,14 +12,44 @@ public final class StavZdroju {
 
 	private final List<StavPolozky> polozky;
 	private final Map<TypZdroje, String> problemySlozek;
+	private final Map<File, Long> zmeny;
 
 	StavZdroju(final List<StavPolozky> polozky) {
-		this(polozky, Collections.<TypZdroje, String>emptyMap());
+		this(polozky, Collections.<TypZdroje, String>emptyMap(), Collections.<File, Long>emptyMap());
 	}
 
-	StavZdroju(final List<StavPolozky> polozky, final Map<TypZdroje, String> problemySlozek) {
+	StavZdroju(final List<StavPolozky> polozky, final Map<TypZdroje, String> problemySlozek, final Map<File, Long> zmeny) {
 		this.polozky = Collections.unmodifiableList(new ArrayList<>(polozky));
 		this.problemySlozek = problemySlozek;
+		this.zmeny = zmeny;
+	}
+
+	/** Hodnota {@link #getZmena}: jiný program do databáze právě zapisuje, odpočet stojí. */
+	public static final long ZMENA_ZAPIS = Long.MAX_VALUE;
+	/** Hodnota {@link #getZmena}: čte se jen tato databáze a porovnává se s minulým načtením. */
+	public static final long ZMENA_KONTROLA = Long.MIN_VALUE;
+
+	/**
+	 * Změna databáze, do které zapisoval jiný program: kdy se zkontroluje (čas v ms), {@link #ZMENA_ZAPIS}, {@link #ZMENA_KONTROLA}; null, když žádná změna nečeká.
+	 */
+	public Long getZmena(final File soubor) {
+		return zmeny.get(soubor);
+	}
+
+	/** Nejbližší čas kontroly změny s odpočtem; 0, když žádná nečeká. */
+	public long nejblizsiKontrola() {
+		long nejblizsi = 0;
+		for (final long kdy : zmeny.values()) {
+			if (kdy != ZMENA_ZAPIS && kdy != ZMENA_KONTROLA && (nejblizsi == 0 || kdy < nejblizsi)) {
+				nejblizsi = kdy;
+			}
+		}
+		return nejblizsi;
+	}
+
+	/** Některá změna čeká na načtení. */
+	public boolean maZmeny() {
+		return !zmeny.isEmpty();
 	}
 
 	/** Proč aktivní datová složka typu nedává žádné položky (neexistuje, není čitelná, je prázdná); null, když je v pořádku. */
@@ -52,12 +83,14 @@ public final class StavZdroju {
 	}
 
 	/**
-	 * Stav přepínače typu podle zapnutých položek: chyba, pak čekání na zápis, pak načítání (i čekání na řadu), jinak načteno; bez zapnuté položky vypnuto.
+	 * Stav přepínače typu podle zapnutých položek: načítání (i čekání na řadu), pak chyba, pak čekání na zápis, jinak načteno; bez zapnuté položky vypnuto.
+	 * Načítání má přednost, aby trvale vadný soubor nezakryl, že se ostatní soubory typu právě načítají.
 	 */
 	public StavZdroje getStavTypu(final TypZdroje typ) {
 		boolean zapnuto = false;
 		boolean cekaNaZapis = false;
 		boolean nacita = false;
+		boolean chyba = false;
 		for (final StavPolozky p : polozky) {
 			if (p.getTyp() != typ || !p.isNacitat()) {
 				continue;
@@ -65,7 +98,8 @@ public final class StavZdroju {
 			zapnuto = true;
 			switch (p.getStav()) {
 			case CHYBA:
-				return StavZdroje.CHYBA;
+				chyba = true;
+				break;
 			case CEKA_NA_ZAPIS:
 				cekaNaZapis = true;
 				break;
@@ -80,7 +114,7 @@ public final class StavZdroju {
 		if (!zapnuto) {
 			return StavZdroje.VYPNUTO;
 		}
-		return cekaNaZapis ? StavZdroje.CEKA_NA_ZAPIS : nacita ? StavZdroje.NACITA_SE : StavZdroje.NACTENO;
+		return nacita ? StavZdroje.NACITA_SE : chyba ? StavZdroje.CHYBA : cekaNaZapis ? StavZdroje.CEKA_NA_ZAPIS : StavZdroje.NACTENO;
 	}
 
 	/** Stav zaškrtávátka typu: zapnuto, vypnuto (typ vypnutý nebo žádná zapnutá položka), částečně (některé položky mají vlastní volbu vypnuto). */

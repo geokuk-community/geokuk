@@ -125,7 +125,7 @@ public final class JPresCeleMysovani extends JSingleSlide0 implements MouseInput
 
 	@Override
 	public void mouseMoved(final MouseEvent e) {
-		if ((e.getModifiers() & Event.CTRL_MASK) != 0) {
+		if (e.isControlDown()) {
 			// to je proto, abychom při stiskuném Ctrl, kdy chceme začít kreslit cestu, tak dostali fokus
 			requestFocus();
 		}

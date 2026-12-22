@@ -101,7 +101,7 @@ public final class JPruvodceMap extends JDialog {
 
 	/** Předvyplněná země podle jazykového nastavení systému, jinak Česko. */
 	private void predvyber() {
-		final String podleSystemu = new Locale("", Locale.getDefault().getCountry()).getDisplayCountry(new Locale("cs"));
+		final String podleSystemu = Locale.of("", Locale.getDefault().getCountry()).getDisplayCountry(Locale.of("cs"));
 		Zeme vychozi = zeme.stream().filter(z -> z.getNazev().equalsIgnoreCase(podleSystemu)).findFirst().orElse(null);
 		if (vychozi == null && !zeme.isEmpty()) {
 			vychozi = zeme.get(0);
@@ -558,8 +558,8 @@ public final class JPruvodceMap extends JDialog {
 
 	public static String velikost(final long bajtu) {
 		if (bajtu >= 1_000_000_000L) {
-			return String.format(new Locale("cs"), "%.1f GB", bajtu / 1e9);
+			return String.format(Locale.of("cs"), "%.1f GB", bajtu / 1e9);
 		}
-		return String.format(new Locale("cs"), "%d MB", Math.max(1, Math.round(bajtu / 1e6)));
+		return String.format(Locale.of("cs"), "%d MB", Math.max(1, Math.round(bajtu / 1e6)));
 	}
 }

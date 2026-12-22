@@ -167,6 +167,20 @@ public class Bod extends Bousek0 implements Uchopenec {
 		return mouable.getMou();
 	}
 
+	/** Bod existuje, dokud je v cestě, která je v dokumentu. Odebraný bod si cestu pamatuje dál, ale v jejích bodech už není. */
+	@Override
+	public boolean existuje() {
+		if (cesta == null || cesta.getDoc() == null) {
+			return false;
+		}
+		for (final Bod bod : cesta.getBody()) {
+			if (bod == this) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public Mouable getMouable() {
 		return mouable;
 	}

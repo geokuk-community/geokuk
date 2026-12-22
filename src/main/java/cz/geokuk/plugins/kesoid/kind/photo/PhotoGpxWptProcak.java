@@ -1,49 +1,40 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
-import cz.geokuk.plugins.kesoid.Wpt;
-import cz.geokuk.plugins.kesoid.importek.GpxWpt;
+import cz.geokuk.plugins.kesoid.importek.Fotka;
+import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
+import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.util.procak.EProcakResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequiredArgsConstructor
-public class PhotoGpxWptProcak implements GpxWptProcak {
-	private static final String PIC = "pic";
+public class PhotoGpxWptProcak implements ZaznamProcak {
+	/** Sym waypointu fotky, podle něj se kreslí ikona. */
+	static final String SYM = "Photo";
 
-	private final GpxToWptContext ctx;
-	private final GpxToWptBuilder builder;
+	private final KesoidyBuilder builder;
 
 
 	@Override
-	public EProcakResult process(final GpxWpt gpxwpt) {
-		if (isPhoto(gpxwpt)) {
-			ctx.expose(createPhoto(gpxwpt).getMainWpt());
-			return EProcakResult.DONE;
-		} else {
-			return EProcakResult.NEVER;
-		}
-
+	public EProcakResult process(final Zaznam zaznam) {
+		return switch (zaznam) {
+		case Fotka f -> zFotky(f);
+		default -> EProcakResult.NEVER;
+		};
 	}
 
-
-	private boolean isPhoto(final GpxWpt gpxWpt) {
-		return PIC.equals(gpxWpt.type);
-	}
-
-
-	private Photo createPhoto(final GpxWpt gpxwpt) {
-		final Wpt wpt = builder.createWpt(gpxwpt, PhotoPlugin.PHOTO);
-		wpt.setSym(gpxwpt.sym);
-
+	/** Identifikátor fotky je její cesta (jméno bodu), jméno waypointu je jméno souboru. */
+	private EProcakResult zFotky(final Fotka fotka) {
 		final Photo photo = new Photo();
-		photo.setIdentifier(gpxwpt.link.href);
-
-		photo.addWpt(wpt);
+		photo.setIdentifier(fotka.cesta());
+		builder.kesoid(photo, PhotoPlugin.PHOTO, fotka.bod())
+				.jmeno(fotka.jmenoSouboru())
+				.sym(SYM)
+				.hotovo();
 		log.debug("photo: " + photo.getFirstWpt());
-		photo.setUserDefinedAlelas(ctx.definujUzivatslskeAlely(gpxwpt));
-		return photo;
+		return EProcakResult.DONE;
 	}
 
 	@Override

@@ -9,7 +9,7 @@ import cz.geokuk.plugins.mapy.kachle.podklady.StavSouboruCache;
 /** Texty oken Optimalizace cache dlaždic. */
 final class OptimalizaceTexty {
 
-	private static final Locale CS = new Locale("cs");
+	private static final Locale CS = Locale.of("cs");
 
 	static final String NAZEV = "Optimalizace cache dlaždic";
 

@@ -352,6 +352,42 @@ public class RenderModel extends Model0 {
 	/**
 	 *
 	 */
+	/** Od kolika pixelů výstupu se rendrování nejdřív potvrzuje (výřez obrazovky v mnohem podrobnějším měřítku). */
+	static final long POTVRDIT_OD_PIXELU = 100_000_000L;
+
+	/** Volba u obřího výstupu. */
+	public enum Potvrzeni {
+		RENDROVAT, MERITKO_MAPY, ZRUSIT
+	}
+
+	/** Výstup má tolik pixelů, že rendrování musí potvrdit uživatel. */
+	public boolean jeObriVystup() {
+		return dim != null && (long) dim.width * dim.height >= POTVRDIT_OD_PIXELU;
+	}
+
+	/** Text potvrzení obřího výstupu. */
+	public String varovaniObrihoVystupu() {
+		return String.format("<html>Výsledek bude mít <b>%d × %d px</b> (%d Mpx) v měřítku %d, mapa je v měřítku %d.<br>"
+				+ "Rendrování může trvat velmi dlouho a zabrat hodně místa na disku.", dim.width, dim.height, (long) dim.width * dim.height / 1_000_000, getRenderedMoumer(),
+				getCurrentMoumer());
+	}
+
+	/** Spustí rendrování; obří výstup nejdřív potvrdí uživatel, nebo místo rendrování zvolí měřítko mapy. */
+	public void spustRendrovani(final java.util.function.Function<String, Potvrzeni> potvrd) {
+		if (jeObriVystup()) {
+			switch (potvrd.apply(varovaniObrihoVystupu())) {
+			case MERITKO_MAPY:
+				uschovejAktualniMeritko();
+				return;
+			case ZRUSIT:
+				return;
+			default:
+				break;
+			}
+		}
+		spustRendrovani();
+	}
+
 	public void spustRendrovani() {
 		if (koswx != null) {
 			koswx.cancel(true);

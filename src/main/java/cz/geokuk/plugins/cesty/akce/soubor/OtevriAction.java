@@ -50,14 +50,7 @@ public class OtevriAction extends SouboeCestaAction0 {
 		if (!super.ulozitSDotazem()) {
 			return; // mělo se ukládat a řeklo se, že ne
 		}
-		if (fc == null) { // dlouho to trvá, tak vytvoříme vždy nový
-			fc = new JFileChooser();
-			fc.addChoosableFileFilter(new GpxFilter());
-		}
-		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		// fc.setCurrentDirectory(new File(jtext.getText()));
-		fc.setSelectedFile(cestyModel.defaultAktualnihoVyletuFile());
-
+		dialog();
 		final int result = fc.showDialog(Dlg.parentFrame(), "Otevřít");
 		if (result == JFileChooser.APPROVE_OPTION) {
 			final File selectedFile = fc.getSelectedFile();
@@ -68,6 +61,16 @@ public class OtevriAction extends SouboeCestaAction0 {
 				log.debug("Načtena cesta z: {}", selectedFile);
 			}
 		}
+	}
+
+	JFileChooser dialog() {
+		if (fc == null) { // dlouho to trvá, tak vytvoříme vždy nový
+			fc = new JFileChooser();
+			DialogCest.vyberFiltr(fc, new GpxFilter());
+		}
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		DialogCest.prazdnyNazevVeSlozce(fc, cestyModel.slozkaDialoguCest());
+		return fc;
 	}
 
 }
