@@ -80,9 +80,17 @@ public class ResolverDefiniceTest {
 
 	@Test
 	public void listingKterySeNenacetlJeNeuplny() {
-		final Vyreseno v = vyres(definice(Stred.listing("GC56R49"), OblastDef.zadna()));
+		final Vyreseno v = vyres(definice(Stred.listing("GC4455Y"), OblastDef.zadna()));
 		Assert.assertFalse(v.jeUplne());
-		Assert.assertTrue(v.duvod, v.duvod.contains("GC56R49"));
+		Assert.assertTrue(v.duvod, v.duvod.contains("GC4455Y"));
+	}
+
+	@Test
+	public void listingZKataloguMaStredIBezKeseVDatech() {
+		final Vyreseno v = vyres(definice(Stred.listing("GC56R49"), OblastDef.zadna()));
+		Assert.assertTrue(v.duvod, v.jeUplne());
+		Assert.assertEquals(50.079767, v.lat, 0);
+		Assert.assertEquals(14.429733, v.lon, 0);
 	}
 
 	@Test

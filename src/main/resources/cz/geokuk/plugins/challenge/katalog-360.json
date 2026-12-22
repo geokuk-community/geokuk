@@ -1,0 +1,18 @@
+{
+  "challenge": [
+    {
+      "kod": "GC4PCQB",
+      "nazev": "Challenge - 360 degrees of the Czech Republic",
+      "lat": 49.743750,
+      "lon": 15.338633,
+      "oblast": { "druh": "STAT", "id": ["stat-cz"] }
+    },
+    {
+      "kod": "GC56R49",
+      "nazev": "Challenge - 360 Degrees of Prague",
+      "lat": 50.079767,
+      "lon": 14.429733,
+      "oblast": { "druh": "SADA", "id": ["praha"] }
+    }
+  ]
+}

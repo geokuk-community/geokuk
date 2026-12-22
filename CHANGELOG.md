@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Plánovač challenge: šablony 360° GC4PCQB a GC56R49 fungují, i když keš se
+  středem challenge není v načtených datech.
+
 ## 6.5.0
 
 ### Změny
