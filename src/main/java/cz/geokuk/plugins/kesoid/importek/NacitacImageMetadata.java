@@ -109,7 +109,12 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	@Override
 	boolean umiNacist(final File file) {
-		return PRIPONY.contains(pripona(file.getName()));
+		return jeFotka(file);
+	}
+
+	/** Podle přípony; fotka v zipu je součást zdroje zip. */
+	static boolean jeFotka(final File soubor) {
+		return PRIPONY.contains(pripona(soubor.getName()));
 	}
 
 	@Override

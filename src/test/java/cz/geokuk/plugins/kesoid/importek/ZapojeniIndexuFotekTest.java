@@ -49,7 +49,7 @@ public class ZapojeniIndexuFotekTest {
 		return nacitac.nacti(new CompletableFuture<Void>(), genom);
 	}
 
-	private static KesoidModel model() {
+	static KesoidModel model() {
 		final ProgressModel progress = new ProgressModel();
 		progress.inject(udalost -> {});
 		final KesoidModel model = new KesoidModel() {

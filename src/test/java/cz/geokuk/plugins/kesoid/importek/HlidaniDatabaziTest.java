@@ -141,6 +141,25 @@ public class HlidaniDatabaziTest {
 		Assert.assertEquals("další zápis už průchod disku nespustí", Collections.emptyList(), HlidaniDatabazi.hlidane(manager.getRegistr().getSnimek(), manager::jeZamcena));
 	}
 
+	/** Nová fotka začne odpočet, aniž by na ni přišel průchod disku, a načte se. */
+	@Test
+	public void novaFotkaZacneOdpocet() throws Exception {
+		final KesoidUmisteniSouboru u = umisteni();
+		final File slozka = new File(u.getKesDir().getEffectiveFile(), "leto");
+		Assert.assertTrue(slozka.mkdir());
+		Files.write(new File(slozka, "a.nef").toPath(), VzorkyFotek.tiff(10));
+		final Genom genom = new Genom();
+		manager = new MultiNacitacLoaderManager(model(u));
+		SwingUtilities.invokeAndWait(() -> manager.startLoad(true, genom));
+		pockej("načteno", 20, () -> manager.getRegistr().getSnimek().getPolozky().stream().anyMatch(p -> p.getStav() == StavZdroje.NACTENO), () -> {});
+		// První kontrola si zapamatuje čas složky, průchod disku přijde nejdřív za 10 s.
+		final long konecKontrol = System.nanoTime() + 1_000_000_000L;
+		pockej("první kontrola", 5, () -> System.nanoTime() > konecKontrol, () -> manager.zkontrolujDatabaze(genom));
+		Files.write(new File(slozka, "b.nef").toPath(), VzorkyFotek.tiff(10));
+		pockej("odpočet", 6, () -> manager.getRegistr().getSnimek().getZmena(slozka) != null, () -> manager.zkontrolujDatabaze(genom));
+		pockej("nová fotka", 20, () -> manager.getRegistr().getSnimek().getPolozky().stream().filter(p -> p.getStav() == StavZdroje.NACTENO).count() == 2, () -> {});
+	}
+
 	/** Časovač kontroluje databáze sám a dřív, než začne průchod disku. */
 	@Test
 	public void casovacKontrolujeDatabazePredPruchodemDisku() throws Exception {
