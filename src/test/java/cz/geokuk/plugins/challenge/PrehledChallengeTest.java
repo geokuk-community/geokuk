@@ -391,11 +391,14 @@ public class PrehledChallengeTest {
 	}
 
 	@Test
-	public void kalendarMaPrehled() throws Exception {
+	public void skrytyKalendarNemaPrehled() throws Exception {
 		final Challenge kal = model.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.aktivuj(kal);
 		model.nastavVysledekPolicek(kal, new VysledekPolicek(365, Collections.<String> emptyList(), Collections.<KandidatPolicka> emptyList()), 50, 14);
 		naEdt();
+		Assert.assertNull(model.prehled());
+		model.setKalendarVUi(true);
+		Assert.assertNotNull(model.prehled());
 		Assert.assertEquals(365, model.prehled().celkem());
 	}
 

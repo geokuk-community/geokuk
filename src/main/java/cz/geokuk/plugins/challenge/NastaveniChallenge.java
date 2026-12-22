@@ -132,12 +132,20 @@ public final class NastaveniChallenge {
 		}
 	}
 
+	/** Jako {@link #nacti(ChallengeUloziste, boolean)} s kalendářem v rozhraní. */
+	public static Nacteno nacti(final ChallengeUloziste uloziste) {
+		return nacti(uloziste, true);
+	}
+
 	/**
 	 * Načte uložený stav. Z uložených aktivních se zapne prvních {@link ChallengeSeznam#strop()}; ostatní zůstanou vypnuté, definice se nemění. Vlastní definice s názvem, který
 	 * má i šablona, se načte pod názvem „název (vlastní)“.
+	 *
+	 * @param kalendar
+	 *            nabízí se v rozhraní kalendář? Když ne, chybí jeho šablona a uložený aktivní kalendář se nezapne
 	 */
-	public static Nacteno nacti(final ChallengeUloziste uloziste) {
-		final ChallengeSeznam seznam = new ChallengeSeznam();
+	public static Nacteno nacti(final ChallengeUloziste uloziste, final boolean kalendar) {
+		final ChallengeSeznam seznam = new ChallengeSeznam(Sablony.vse(kalendar), ChallengeSeznam.NEJVIC_AKTIVNICH);
 		int preskoceno = 0;
 		final String format = uloziste.get("format");
 		if (format != null && !FORMAT.equals(format)) {
@@ -210,6 +218,10 @@ public final class NastaveniChallenge {
 				try {
 					final String soucasny = prejmenovane.getOrDefault(nazev, Sablony.soucasnyNazev(nazev));
 					if (seznam.jeAktivni(soucasny)) {
+						continue;
+					}
+					final Challenge c = seznam.najdi(soucasny);
+					if (c != null && c.typ() == Challenge.Typ.KALENDAR && !kalendar) {
 						continue;
 					}
 					if (seznam.aktivni().size() >= seznam.strop()) {

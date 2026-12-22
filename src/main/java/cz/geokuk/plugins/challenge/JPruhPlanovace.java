@@ -216,7 +216,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		return typ == Challenge.Typ.SEKTORY_360;
 	}
 
-	static final String TIP_UCHYTU_ZAPNOUT = "<html><b>Plánovač challenge</b> – zapnout<br>Ukáže, které sektory, políčka nebo dny challenge vám chybí,<br>a na mapě keše, které je doplní. Menu Kešoidy › Plánovač challenge.</html>";
+	static final String TIP_UCHYTU_ZAPNOUT = "<html><b>Plánovač challenge</b> – zapnout<br>Ukáže, které sektory nebo políčka challenge vám chybí,<br>a na mapě keše, které je doplní. Menu Kešoidy › Plánovač challenge.</html>";
 	static final String TIP_UCHYTU_VYPNOUT = "<html><b>Plánovač challenge</b> – vypnout</html>";
 
 	/** Kolik políček challenge má: 360 sektorů, u políček podle výsledku. */
@@ -667,6 +667,9 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		final ButtonGroup skupina = new ButtonGroup();
 		final Challenge zobrazena = model.zobrazena();
 		for (final Challenge c : model.vsechny()) {
+			if (!model.jeVUi(c)) {
+				continue;
+			}
 			final JRadioButtonMenuItem polozka = new JRadioButtonMenuItem(c.nazev() + (model.jeSablona(c) ? "  (šablona)" : ""));
 			polozka.setSelected(c.equals(zobrazena));
 			polozka.addActionListener(e -> vyber(c));

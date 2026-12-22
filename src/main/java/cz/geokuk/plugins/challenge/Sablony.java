@@ -63,6 +63,16 @@ public final class Sablony {
 	}
 
 	public static List<Challenge> vse() {
-		return Collections.unmodifiableList(Arrays.asList(od360Domova(), cesko360(), praha360(), maticeDT(), kalendar()));
+		return Collections.unmodifiableList(Arrays.asList(od360Domova(), cesko360(), praha360(), maticeDT()));
+	}
+
+	/** Šablony včetně kalendáře, jen když se v rozhraní nabízí ({@link ChallengeModel#setKalendarVUi}). */
+	static List<Challenge> vse(final boolean kalendar) {
+		if (!kalendar) {
+			return vse();
+		}
+		final List<Challenge> v = new java.util.ArrayList<>(vse());
+		v.add(kalendar());
+		return Collections.unmodifiableList(v);
 	}
 }

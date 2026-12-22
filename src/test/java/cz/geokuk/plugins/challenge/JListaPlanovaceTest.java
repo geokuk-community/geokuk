@@ -79,7 +79,11 @@ public class JListaPlanovaceTest {
 		model.aktivuj(Sablony.cesko360());
 		final JPopupMenu m = pruh.sestavVyber();
 		final List<JRadioButtonMenuItem> c = challenge(m);
-		Assert.assertEquals("všechny challenge", model.vsechny().size(), c.size());
+		int vUi = 0;
+		for (final Challenge x : model.vsechny()) {
+			vUi += model.jeVUi(x) ? 1 : 0;
+		}
+		Assert.assertEquals("všechny nabízené challenge", vUi, c.size());
 		int vybranych = 0;
 		JRadioButtonMenuItem prahaPolozka = null;
 		for (final JRadioButtonMenuItem p : c) {
@@ -96,8 +100,18 @@ public class JListaPlanovaceTest {
 	}
 
 	@Test
+	public void kalendarSeVeVyberuNenabizi() {
+		priprav(1280);
+		model.ulozVlastni(new Challenge("Kal", Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
+		for (final JRadioButtonMenuItem p : challenge(pruh.sestavVyber())) {
+			Assert.assertFalse(p.getText(), p.getText().contains("Kal"));
+		}
+	}
+
+	@Test
 	public void kalendarSeVeVyberuNabizi() {
 		priprav(1280);
+		model.setKalendarVUi(true);
 		Assert.assertNotNull(polozka(pruh.sestavVyber(), Sablony.kalendar().nazev() + "  (šablona)"));
 	}
 

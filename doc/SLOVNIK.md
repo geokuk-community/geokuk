@@ -362,8 +362,8 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | Pojem | Význam | V kódu |
 |---|---|---|
 | **Challenge** | Definice úlohy jako data: název, typ, střed, oblast a pravidla. Zapnutá (aktivní) může být jen jedna. | `Challenge`, `ChallengeModel`, `ChallengeSeznam` |
-| **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), **kalendář** (nález v každém z 365 dnů roku; kandidáty jsou budoucí eventy). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
-| **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T, Kalendář). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
+| **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), **kalendář** (nález v každém z 365 dnů roku; kandidáty jsou budoucí eventy; v UI jen se zapnutým `ChallengeModel.setKalendarVUi`). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
+| **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T, se zapnutým kalendářem i Kalendář). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
 | **Střed** | Bod, od kterého se u 360° měří azimut: domov, zadané souřadnice, nebo souřadnice keše podle kódu (listing). Není to střed výřezu. | `Challenge.Stred`, `Challenge.DruhStredu` |
 | **Oblast** | Území, ve kterém se počítají nálezy a kandidáti (stát, sjednocení okresů). Hranice jsou ve zdrojích programu. | `Oblast`, `OblastPolygony`, `PoskytovatelOblasti`, `FormatOblasti`, `FormatRuian` |
 | **Pravidla** | Podle čeho se počítá: Project-GC (koule, bez Lab keší), nebo Stator (elipsoid WGS84, včetně Lab keší). | `Challenge.ZdrojPravidel`, `PravidlaTypu`, `Geodezie` |
@@ -587,7 +587,7 @@ Na tento kód nenavazujte, nebo ho při úpravách dokončete či odstraňte.
 - **Profily nastavení**: `PreferencesProfileChangedEvent` se nikdy nevysílá.
 - **Mrtvé třídy a pole**: `Imagant.computeInsets`, `KesoidModel.jmenaAlelNaToolbaru` (ukládá se, nikdo nečte). `Gpxg.czkraj`/`czokres` se načítají, ale používají se jen do otisku zdroje (`KliceZdroje`).
 - **Duplicity**: čtení formátu GGT je dvakrát (`Ggt` a `VyletPul`), předání kešoidů do GeoGetu přes schránku také dvakrát (`VyletPresClipboardDoGeogetuAction`, `CestyPresClipboardDoGeogetuAction`).
-- **Zdroj nálezů challenge**: volba `ZdrojeNalezu.VSECHNY` je zatím bez účinku.
+- **Challenge kalendář**: v UI je vypnutý. Pro vyzkoušení ho zapne vlastnost Javy `-Dgeokuk.kalendar=true` (`ChallengeModel.setKalendarVUi`). Volba `ZdrojeNalezu.VSECHNY` je zatím bez účinku.
 - **Porušení vrstev**: `framework/PodkladMapSpecificModel0` a `JPresCelePrekryvnik` závisí na doméně, `api/mapicon/Imagant` na `plugins.kesoid`, a `KeFile`, `DirScanner`, `Root` leží v `util/file`, ačkoli je používá jen import kešoidů. Ve forku přibylo: `framework` → `core.napoveda` (`NapovedaAction`, `JPresCelePrekryvnik`) a `core.profile` (`MyPreferences`), `util/file/Filex` → `core.program.FConst`, `util/exception` → `core.napoveda.Diagnostika`, `core.program.UmisteniProgramu` a `PametProgramuAction`, `core/ovladani` a `core/napoveda` → `plugins`, `plugins/mapy` → `plugins/challenge` a `plugins.kesoid.mvc.KesoidModel`. Odkladiště `plugins/kesoid/mvc` narostlo z 36 na 54 souborů.
 
 ---

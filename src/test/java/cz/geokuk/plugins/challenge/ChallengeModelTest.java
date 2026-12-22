@@ -75,8 +75,8 @@ public class ChallengeModelTest {
 	@Test
 	public void pocatecniStav() {
 		Assert.assertFalse(model.jeZapnuto());
-		Assert.assertEquals(5, model.sablony().size());
-		Assert.assertEquals(5, model.vsechny().size());
+		Assert.assertEquals(4, model.sablony().size());
+		Assert.assertEquals(4, model.vsechny().size());
 		Assert.assertTrue(model.vlastni().isEmpty());
 		Assert.assertTrue(model.aktivni().isEmpty());
 		Assert.assertEquals(1, model.strop());
@@ -256,6 +256,7 @@ public class ChallengeModelTest {
 
 	@Test
 	public void kalendarVybereJenDenSKandidatya360PolickaNema() throws Exception {
+		model.setKalendarVUi(true);
 		final Challenge kalendar = model.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.aktivuj(kalendar);
 		model.nastavVysledekPolicek(kalendar, new VysledekPolicek(365, java.util.Arrays.asList("14. 3.", "15. 3."),
@@ -646,6 +647,7 @@ public class ChallengeModelTest {
 		final Challenge dt = model.ulozVlastni(new Challenge("DT", Typ.DT_MATICE, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		final Challenge s1 = model.ulozVlastni(vlastni("S1"));
 		final Challenge s2 = model.ulozVlastni(vlastni("S2"));
+		model.setKalendarVUi(true);
 		final Challenge kal = model.ulozVlastni(new Challenge("K", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.setZapnuto(true);
 		model.aktivuj(dt);
@@ -721,7 +723,7 @@ public class ChallengeModelTest {
 		});
 		m.initAfterInject();
 		Assert.assertFalse(m.jeZapnuto());
-		Assert.assertEquals(5, m.vsechny().size());
+		Assert.assertEquals(4, m.vsechny().size());
 		m.setZapnuto(true);
 		Assert.assertTrue("změna se v paměti projeví i bez uložení", m.jeZapnuto());
 	}

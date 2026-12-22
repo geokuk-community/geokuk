@@ -543,6 +543,7 @@ public class PlanovacChallengeTest {
 		napojNaModel();
 		final java.time.LocalDate dnes = java.time.LocalDate.of(2026, 11, 5);
 		planovac.dnes = () -> dnes;
+		model.setKalendarVUi(true);
 		final Challenge c = kalendarChallenge("Kal");
 		final List<PolicekKes> data = new ArrayList<>();
 		for (int i = 0; i < 100; i++) {
@@ -900,26 +901,21 @@ public class PlanovacChallengeTest {
 	}
 
 	@Test
-	public void kalendarSePoZmeneDataPrepocita() throws Exception {
+	public void skrytyAktivniKalendarSeNaPozadiNepocita() throws Exception {
 		napojNaModel();
-		final java.util.concurrent.atomic.AtomicReference<java.time.LocalDate> dnes = new java.util.concurrent.atomic.AtomicReference<>(java.time.LocalDate.of(2026, 12, 24));
-		planovac.dnes = dnes::get;
-		final Challenge c = kalendarChallenge("Kal");
-		planovac.keseNacteny(java.util.Arrays.asList(new PolicekKes("EV", 50.05, 14.05, false, 0, 0, null, java.time.LocalDate.of(2026, 12, 24), true),
-				new PolicekKes("EV2", 50.05, 14.05, false, 0, 0, null, java.time.LocalDate.of(2026, 12, 25), true)));
-		zapni(c);
-		pockej(() -> model.vysledekPolicek(c) != null, "výsledek kalendáře");
-		final VysledekPolicek pred = model.vysledekPolicek(c);
-		Assert.assertEquals("24. 12. (dnes)", pred.stitkyChybejicich().get(0));
-		planovac.zkontrolujDatum();
-		Thread.sleep(300);
-		Assert.assertSame("týž den se nepřepočítává", pred, model.vysledekPolicek(c));
-		dnes.set(java.time.LocalDate.of(2026, 12, 25));
-		planovac.zkontrolujDatum();
-		pockej(() -> model.vysledekPolicek(c) != pred, "přepočet po půlnoci");
-		final VysledekPolicek po = model.vysledekPolicek(c);
-		Assert.assertEquals("25. 12. (dnes)", po.stitkyChybejicich().get(0));
-		Assert.assertEquals("včerejší event už není kandidát", 1, po.kandidati().size());
+		final Challenge kal = model.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
+		planovac.keseNacteny(dtData());
+		zapni(kal);
+		Thread.sleep(600);
+		Assert.assertNull("kalendář mimo rozhraní se po plném přepočtu nepočítá", model.vysledekPolicek(kal));
+		Assert.assertEquals(StavPredpoctu.Faze.NEBEZI, model.stavPredpoctu(kal).faze());
+		posunStredu(LAT + 0.05, LON);
+		Thread.sleep(600);
+		Assert.assertNull("ani po posunu středu", model.vysledekPolicek(kal));
+		Assert.assertEquals(StavPredpoctu.Faze.NEBEZI, model.stavPredpoctu(kal).faze());
+		model.setKalendarVUi(true);
+		planovac.naplanujPrepocet();
+		pockej(() -> model.vysledekPolicek(kal) != null, "kalendář po zapnutí v rozhraní");
 	}
 
 	@Test
@@ -1140,5 +1136,29 @@ public class PlanovacChallengeTest {
 		javax.swing.SwingUtilities.invokeAndWait(planovac::vyrezZmenen);
 		pockej(() -> Integer.valueOf(0).equals(model.poctyVOkne(dt).get(d3t5)), "okno bez kandidátů");
 		Assert.assertEquals("kandidáti mimo okno zůstávají", 2, vysledek.pocetKandidatu(d3t5));
+	}
+
+	@Test
+	public void kalendarSePoZmeneDataPrepocita() throws Exception {
+		model.setKalendarVUi(true);
+		napojNaModel();
+		final java.util.concurrent.atomic.AtomicReference<java.time.LocalDate> dnes = new java.util.concurrent.atomic.AtomicReference<>(java.time.LocalDate.of(2026, 12, 24));
+		planovac.dnes = dnes::get;
+		final Challenge c = kalendarChallenge("Kal");
+		planovac.keseNacteny(java.util.Arrays.asList(new PolicekKes("EV", 50.05, 14.05, false, 0, 0, null, java.time.LocalDate.of(2026, 12, 24), true),
+				new PolicekKes("EV2", 50.05, 14.05, false, 0, 0, null, java.time.LocalDate.of(2026, 12, 25), true)));
+		zapni(c);
+		pockej(() -> model.vysledekPolicek(c) != null, "výsledek kalendáře");
+		final VysledekPolicek pred = model.vysledekPolicek(c);
+		Assert.assertEquals("24. 12. (dnes)", pred.stitkyChybejicich().get(0));
+		planovac.zkontrolujDatum();
+		Thread.sleep(300);
+		Assert.assertSame("týž den se nepřepočítává", pred, model.vysledekPolicek(c));
+		dnes.set(java.time.LocalDate.of(2026, 12, 25));
+		planovac.zkontrolujDatum();
+		pockej(() -> model.vysledekPolicek(c) != pred, "přepočet po půlnoci");
+		final VysledekPolicek po = model.vysledekPolicek(c);
+		Assert.assertEquals("25. 12. (dnes)", po.stitkyChybejicich().get(0));
+		Assert.assertEquals("včerejší event už není kandidát", 1, po.kandidati().size());
 	}
 }

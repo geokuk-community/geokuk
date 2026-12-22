@@ -108,6 +108,7 @@ public class VyberZvyrazneniTest {
 
 	@Test
 	public void kalendarZvyrazniVybranyDenADenVybranehoEventu() throws Exception {
+		model.setKalendarVUi(true);
 		final Challenge k = model.ulozVlastni(new Challenge("K", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.aktivuj(k);
 		model.nastavVysledekPolicek(k, new VysledekPolicek(365, java.util.Arrays.asList("24. 12.", "25. 12."), java.util.Arrays.asList(

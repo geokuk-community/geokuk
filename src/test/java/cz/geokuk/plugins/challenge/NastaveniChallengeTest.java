@@ -502,6 +502,24 @@ public class NastaveniChallengeTest {
 	}
 
 	@Test
+	public void nenabizenaChallengeSeUUlozenychAktivnichPreskociBezChybyAZapneSeDalsi() {
+		final MapoveUloziste u = new MapoveUloziste();
+		final ChallengeSeznam s = new ChallengeSeznam(Sablony.vse(), 5);
+		s.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
+		s.ulozVlastni(vlastni("B", ZdrojPravidel.PGC, ZdrojeNalezu.ZAPNUTE));
+		s.aktivuj("Kal");
+		s.aktivuj("B");
+		NastaveniChallenge.uloz(s, true, u);
+		final NastaveniChallenge.Nacteno vse = NastaveniChallenge.nacti(u);
+		Assert.assertEquals("bez omezení první uložená", "Kal", vse.seznam.aktivni().get(0).nazev());
+		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u, false);
+		Assert.assertEquals(Arrays.asList("B"), Arrays.asList(n.seznam.aktivni().get(0).nazev()));
+		Assert.assertEquals(1, n.seznam.aktivni().size());
+		Assert.assertEquals("nenabízená není chyba", 0, n.preskoceno);
+		Assert.assertNotNull("definice zůstala", n.seznam.najdi("Kal"));
+	}
+
+	@Test
 	public void opakovaniMaticeSeUlozAVratiAJednaNechaUlozeniBezKlice() {
 		final MapoveUloziste u = new MapoveUloziste();
 		final ChallengeSeznam s = new ChallengeSeznam();

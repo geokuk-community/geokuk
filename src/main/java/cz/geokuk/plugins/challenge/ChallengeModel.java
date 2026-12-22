@@ -69,7 +69,7 @@ public class ChallengeModel extends Model0 {
 
 	private void nactiNastaveni() {
 		try {
-			final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(uloziste.get());
+			final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(uloziste.get(), kalendarVUi);
 			seznam = n.seznam;
 			zapnuto = n.zapnuto;
 			ukladaniZakazano = n.neznamyFormat;
@@ -79,6 +79,7 @@ public class ChallengeModel extends Model0 {
 		} catch (final RuntimeException e) {
 			log.warn("Nastavení challenge nejde načíst, použijí se výchozí hodnoty a ukládání se vypne: {}", e.toString());
 			seznam = new ChallengeSeznam();
+			seznam.setSablony(Sablony.vse(kalendarVUi));
 			zapnuto = false;
 			ukladaniZakazano = true;
 			kresliSektory = true;
@@ -918,15 +919,47 @@ public class ChallengeModel extends Model0 {
 	public Challenge zobrazena() {
 		final String k = zobrazena;
 		if (k != null && seznam.jeAktivni(k)) {
-			return seznam.najdi(k);
+			final Challenge c = seznam.najdi(k);
+			if (jeVUi(c)) {
+				return c;
+			}
 		}
-		final java.util.List<Challenge> aktivni = seznam.aktivni();
-		return aktivni.isEmpty() ? null : aktivni.get(0);
+		for (final Challenge c : seznam.aktivni()) {
+			if (jeVUi(c)) {
+				return c;
+			}
+		}
+		return null;
+	}
+
+	/** Vypnutý kalendář se v rozhraní neukazuje (pruh, popup, šablona a nabídka v dialogu), i když je uložený a aktivní z dřívějška. */
+	private volatile boolean kalendarVUi;
+
+	/** Nabídne kalendář v rozhraní. Volat před načtením nastavení, aby se zapnul i uložený aktivní kalendář. */
+	public void setKalendarVUi(final boolean kalendarVUi) {
+		this.kalendarVUi = kalendarVUi;
+		seznam.setSablony(Sablony.vse(kalendarVUi));
+	}
+
+	/** Typy, které se v rozhraní nabízejí a ukazují v pruhu a popupu. */
+	public boolean jeVUi(final Challenge c) {
+		return kalendarVUi || c.typ() != Challenge.Typ.KALENDAR;
+	}
+
+	/** Počet aktivních challenge, které se v rozhraní ukazují. */
+	private int pocetAktivnichVUi() {
+		int n = 0;
+		for (final Challenge c : seznam.aktivni()) {
+			if (jeVUi(c)) {
+				n++;
+			}
+		}
+		return n;
 	}
 
 	/** Přepne pruh na jinou aktivní challenge. */
 	public void setZobrazena(final Challenge c) {
-		if (!seznam.jeAktivni(c.nazev())) {
+		if (!seznam.jeAktivni(c.nazev()) || !jeVUi(c)) {
 			throw new ChallengeChyba("V pruhu jde zobrazit jen aktivní challenge.");
 		}
 		final Challenge pred = zobrazena();
@@ -951,7 +984,7 @@ public class ChallengeModel extends Model0 {
 		final StavPredpoctu stav = stavPredpoctu(c);
 		final String chyba = stav.faze() == StavPredpoctu.Faze.CHYBA ? stav.chyba() : null;
 		final Challenge filtr = jenKandidatiPro();
-		return new StavPruhu(true, c, seznam.aktivni().size(), pocetChybejicich(c), stitekKandidata(c, k), k, filtr != null && klic(filtr).equals(klic(c)), chyba);
+		return new StavPruhu(true, c, pocetAktivnichVUi(), pocetChybejicich(c), stitekKandidata(c, k), k, filtr != null && klic(filtr).equals(klic(c)), chyba);
 	}
 
 	private String stitekKandidata(final Challenge c, final VybranyKandidat k) {
