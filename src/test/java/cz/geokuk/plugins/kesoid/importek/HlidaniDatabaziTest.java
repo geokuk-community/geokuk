@@ -120,15 +120,16 @@ public class HlidaniDatabaziTest {
 		u.setImageMyDir(new Filex(tmp.newFolder("i2"), false, true));
 		manager = new MultiNacitacLoaderManager(model(u));
 		SwingUtilities.invokeAndWait(() -> manager.startLoad(true, genom));
-		pockej("načteno", () -> manager.getRegistr().getSnimek().getPolozky().stream().anyMatch(p -> p.getStav() == StavZdroje.NACTENO), () -> {});
+		pockej("načteno", 20, () -> manager.getRegistr().getSnimek().getPolozky().stream().anyMatch(p -> p.getStav() == StavZdroje.NACTENO), () -> {});
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + a); Statement s = c.createStatement()) {
 			s.execute(insertKese("GCNOVA"));
 		}
-		pockej("odpočet", () -> manager.getRegistr().getSnimek().getZmena(a) != null, () -> manager.zkontrolujDatabaze(genom));
+		// Průchod disku přijde na změnu nejdřív za 10 s.
+		pockej("odpočet", 8, () -> manager.getRegistr().getSnimek().getZmena(a) != null, () -> manager.zkontrolujDatabaze(genom));
 	}
 
-	private static void pockej(final String co, final java.util.function.BooleanSupplier hotovo, final Runnable naEdt) throws Exception {
-		final long konec = System.nanoTime() + 20_000_000_000L;
+	private static void pockej(final String co, final int limitS, final java.util.function.BooleanSupplier hotovo, final Runnable naEdt) throws Exception {
+		final long konec = System.nanoTime() + limitS * 1_000_000_000L;
 		while (!hotovo.getAsBoolean()) {
 			Assert.assertTrue(co, System.nanoTime() < konec);
 			SwingUtilities.invokeAndWait(naEdt);
