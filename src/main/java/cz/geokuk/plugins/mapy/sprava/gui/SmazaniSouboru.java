@@ -20,6 +20,9 @@ final class SmazaniSouboru {
 	private static final String[] PRIPONY = { "", ".sha256", ".stahuje", ".stahuje.info", ".stara" };
 	private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("d. M. yyyy", Locale.of("cs")).withZone(ZoneId.systemDefault());
 
+	private static final int POKUSY = 3;
+	private static final long PAUZA_MS = 500;
+
 	private SmazaniSouboru() {}
 
 	/** Existující soubory vrstvy ve složce vrstev včetně kontrolních součtů, rozpracovaných souborů a starší verze vrstvy. */
@@ -78,12 +81,40 @@ final class SmazaniSouboru {
 		return sb.append("Celkem ").append(RadekMapy.velikost(celkem)).toString();
 	}
 
-	/** Smaže soubory; vrátí ty, které smazat nešlo. */
-	static List<File> smaz(final List<File> soubory) {
+	interface Mazani {
+		void smaz(File soubor) throws IOException;
+	}
+
+	/**
+	 * Smaže soubory; vrátí ty, které smazat nešlo. Před každým pokusem uvolní offline mapy: kreslení nebo hledání trasy, které na mapu čekalo, ji mohlo mezitím znovu
+	 * otevřít a Windows otevřený soubor nesmaže.
+	 */
+	static List<File> smaz(final List<File> soubory, final Runnable uvolniMapy) {
+		return smaz(soubory, uvolniMapy, f -> Files.deleteIfExists(f.toPath()), PAUZA_MS);
+	}
+
+	static List<File> smaz(final List<File> soubory, final Runnable uvolniMapy, final Mazani mazani, final long pauzaMs) {
+		List<File> zbyva = soubory;
+		for (int pokus = 1;; pokus++) {
+			uvolniMapy.run();
+			zbyva = smazJednou(zbyva, mazani);
+			if (zbyva.isEmpty() || pokus == POKUSY) {
+				return zbyva;
+			}
+			try {
+				Thread.sleep(pauzaMs);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return zbyva;
+			}
+		}
+	}
+
+	private static List<File> smazJednou(final List<File> soubory, final Mazani mazani) {
 		final List<File> nesmazane = new ArrayList<>();
 		for (final File f : soubory) {
 			try {
-				Files.deleteIfExists(f.toPath());
+				mazani.smaz(f);
 			} catch (final IOException e) {
 				nesmazane.add(f);
 			}

@@ -56,9 +56,9 @@ public class SmazaniSouboruTest {
 		Assert.assertEquals(5, soubory.size());
 		Assert.assertEquals(new TreeSet<>(Arrays.asList(vytvorene[0].getName(), vytvorene[1].getName(), vytvorene[2].getName(), vytvorene[3].getName(), vytvorene[4].getName())), jmena(soubory));
 		Assert.assertTrue("bez složky nic", SmazaniSouboru.souboryVrstvy(null, trasy).isEmpty());
-		Assert.assertTrue(SmazaniSouboru.smaz(soubory).isEmpty());
+		Assert.assertTrue(SmazaniSouboru.smaz(soubory, () -> {}).isEmpty());
 		Assert.assertTrue("cizí a jiná vrstva zůstaly", new File(slozka, "cizi.map").isFile() && new File(slozka, vrstevnice).isFile());
-		Assert.assertTrue("smazat už smazané nevadí", SmazaniSouboru.smaz(soubory).isEmpty());
+		Assert.assertTrue("smazat už smazané nevadí", SmazaniSouboru.smaz(soubory, () -> {}).isEmpty());
 	}
 
 	/** Smazání vrstvy tras smaže i její starší verzi (*.routes.map). */
@@ -184,6 +184,33 @@ public class SmazaniSouboruTest {
 			Thread.sleep(20);
 		}
 		Assert.assertEquals(Collections.singletonList(true), existovala);
+	}
+
+	/** Hledání trasy, které čekalo ve frontě, mapu po uvolnění znovu otevře; Windows ji pak napoprvé nesmaže. */
+	@Test
+	public void znovuOtevrenaMapaSeSmazeDalsimPokusem() {
+		final File a = new File("a.map");
+		final File b = new File("b.map");
+		final List<String> kroky = new ArrayList<>();
+		final int[] otevreni = { 2 };
+		final List<File> nesmazane = SmazaniSouboru.smaz(Arrays.asList(a, b), () -> kroky.add("uvolnit"), f -> {
+			kroky.add(f.getName());
+			if (f == b && otevreni[0]-- > 0) {
+				throw new java.nio.file.FileSystemException("b.map");
+			}
+		}, 0);
+		Assert.assertEquals(Collections.emptyList(), nesmazane);
+		Assert.assertEquals(Arrays.asList("uvolnit", "a.map", "b.map", "uvolnit", "b.map", "uvolnit", "b.map"), kroky);
+	}
+
+	@Test
+	public void trvaleOtevrenaMapaSeOhlasi() {
+		final File a = new File("a.map");
+		final int[] pokusu = { 0 };
+		Assert.assertEquals(Collections.singletonList(a), SmazaniSouboru.smaz(Collections.singletonList(a), () -> pokusu[0]++, f -> {
+			throw new java.nio.file.FileSystemException("a.map");
+		}, 0));
+		Assert.assertEquals(3, pokusu[0]);
 	}
 
 	/** Země stažená s jedním regionem: nabídne se jen smazání regionu; celá země až když jsou stažené všechny regiony; vždy jen jedna z kopií. */

@@ -478,10 +478,7 @@ public class JBlokMap extends JLabel {
 			@Override
 			protected List<File> doInBackground() {
 				// Zavření čeká, až doběhne rozdělané otevírání map (i sekundy), proto až tady mimo EDT.
-				if (model != null) {
-					model.uvolniOfflineMapy();
-				}
-				return SmazaniSouboru.smaz(soubory);
+				return SmazaniSouboru.smaz(soubory, model == null ? () -> {} : model::uvolniOfflineMapy);
 			}
 
 			@Override
