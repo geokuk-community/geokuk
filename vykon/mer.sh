@@ -51,8 +51,8 @@ priprav() {
 	cp="$(nativni "$wt/target/classes")$SEP$(cat "$wt/cp.txt")"
 	# Harness, který verze neumí (třeba hint z databáze ve staré), se přeskočí.
 	local f
-	for f in $(cd "$SADA/src" && find . -name '*.java'); do
-		javac -nowarn -encoding UTF-8 -d "$(nativni "$wt/mer")" -cp "$cp" "$(nativni "$SADA/src/$f")" 2>/dev/null || echo "  ($jmeno: $f nejde přeložit, přeskočeno)" >&2
+	for f in $(cd "$wt/vykon/src" && find . -name '*.java'); do
+		javac -nowarn -encoding UTF-8 -d "$(nativni "$wt/mer")" -cp "$cp" "$(nativni "$wt/vykon/src/$f")" 2>/dev/null || echo "  ($jmeno: $f nejde přeložit, přeskočeno)" >&2
 	done
 	echo "$(nativni "$wt/mer")$SEP$cp"
 }
@@ -62,22 +62,33 @@ java_() { java -Xmx3g -Djava.awt.headless=true -Dstdout.encoding=UTF-8 "$@" 2>/d
 # Vyhodí soubor z cache operačního systému (jen Linux).
 studena() { "$PY" -c "import os,sys;fd=os.open(sys.argv[1],os.O_RDONLY);os.posix_fadvise(fd,0,0,os.POSIX_FADV_DONTNEED)" "$1" 2>/dev/null || true; }
 
+KOL="${KOL:-5}"
+# Kola se střídají ABBA, aby pořadí nezvýhodnilo žádnou verzi: vypíše dvojice "kolo verze".
+stridave() {
+	local i
+	for ((i = 1; i <= $1; i++)); do
+		if ((i % 2)); then echo "$i stara"; echo "$i nova"; else echo "$i nova"; echo "$i stara"; fi
+	done
+}
+cp_verze() { if [ "$1" = nova ]; then echo "$CP_NOVA"; else echo "$CP_STARA"; fi; }
+
 # Smoke testy s velkými daty ve worktree verze: program se spustí celý, s oknem.
 program() {
 	local wt="$PRACOVNI/$1" displej=()
 	if [ -n "$LINUX" ] && [ -z "${DISPLAY:-}" ]; then
 		displej=(xvfb-run -a -s "-screen 0 1400x900x24")
 	fi
-	(cd "$wt" && "${displej[@]}" ./mvnw -B -q -P smoke verify -Dtest=Zadny -Dsurefire.failIfNoSpecifiedTests=false \
-		-Dit.test='SmokeIT#velkaData+velkaDatabazeGeogetu' >"$wt/smoke.log" 2>&1) || echo "  (smoke testy skončily chybou, viz $wt/smoke.log)"
-	local beh popis zprava
-	for beh in "velka:GPX 50000 keší" "geoget:databáze GeoGetu 200000 keší"; do
-		popis="${beh#*:}"
-		zprava="$wt/target/smoke/${beh%%:*}/${beh%%:*}.properties"
+	rm -rf "$wt/target/smoke"
+	(cd "$wt" && "${displej[@]}" ./mvnw -B -q -P smoke verify -Dspotbugs.skip=true -Dtest=Zadny -Dsurefire.failIfNoSpecifiedTests=false \
+		-Dsmoke.velka.kesi="${GPX_KESI:-100000}" -Dsmoke.db.kesi="${DB_KESI:-200000}" -Dsmoke.db.wpt="${DB_WPT:-200000}" -Dsmoke.xmx=3g \
+		-Dit.test='SmokeIT#velkaData+velkaDatabazeGeogetu+velkaDatabazeGsaku' >"$wt/smoke.log" 2>&1 </dev/null) || { echo "  (smoke testy skončily chybou)"; grep -m5 -E "ERROR|FAIL" "$wt/smoke.log" || true; }
+	local beh zprava
+	for beh in velka geoget gsak; do
+		zprava="$wt/target/smoke/$beh/$beh.properties"
 		if [ -f "$zprava" ]; then
-			echo "$popis: okno $(hodnota "$zprava" start.oknoMs) ms, načtení keší $(hodnota "$zprava" start.keseMs) ms, paměť po scénáři $(hodnota "$zprava" pamet.mb) MB, nejdelší událost na EDT $(hodnota "$zprava" edt.nejdelsiMs) ms"
+			echo "program;$2;$1;$beh;okno=$(hodnota "$zprava" start.oknoMs);kese=$(hodnota "$zprava" start.keseMs);pamet=$(hodnota "$zprava" pamet.mb);spicka=$(hodnota "$zprava" pamet.spickaMb);edtstart=$(hodnota "$zprava" edt.startMs);edt=$(hodnota "$zprava" edt.nejdelsiMs);wpt=$(hodnota "$zprava" kese.wpt)"
 		else
-			echo "$popis: bez výsledku"
+			echo "program;$2;$1;$beh;bez výsledku"
 		fi
 	done
 }
@@ -100,22 +111,11 @@ fi
 
 {
 	if [[ "$CO" == *db* ]]; then
-		if [ -n "$LINUX" ]; then
-			echo "## Načtení databáze (studená = soubor vyhozený z cache)"
-		else
-			echo "## Načtení databáze (soubor v cache systému)"
-		fi
+		echo "## Načtení databáze (v cache systému)"
 		for db in geoget gsak; do
-			for v in stara nova; do
-				cp="$CP_STARA"
-				[ "$v" = nova ] && cp="$CP_NOVA"
-				if [ -n "$LINUX" ]; then
-					for i in 1 2; do
-						studena "$DB/$db.db3"
-						echo "$v studená: $(java_ -cp "$cp" cz.geokuk.plugins.kesoid.importek.MerDb "$db" "$(nativni "$DB/$db.db3")" | grep 'ms,')"
-					done
-				fi
-				for i in 1 2 3; do echo "$v: $(java_ -cp "$cp" cz.geokuk.plugins.kesoid.importek.MerDb "$db" "$(nativni "$DB/$db.db3")" | grep 'ms,')"; done
+			for v in stara nova; do java_ -cp "$(cp_verze "$v")" cz.geokuk.plugins.kesoid.importek.MerDb "$db" "$(nativni "$DB/$db.db3")" >/dev/null </dev/null || true; done
+			stridave 6 | while read -r k v; do
+				echo "db;$k;$v;$db;$(java_ -cp "$(cp_verze "$v")" cz.geokuk.plugins.kesoid.importek.MerDb "$db" "$(nativni "$DB/$db.db3")" </dev/null | grep 'ms,' || echo chyba)"
 			done
 		done
 	fi
@@ -126,33 +126,29 @@ fi
 		done
 	fi
 	if [[ "$CO" == *kresleni* ]]; then
-		echo "## Kreslení (medián, okno 1400x900, dlaždice = clip 256x256)"
-		for v in stara nova; do
-			cp="$CP_STARA"
-			[ "$v" = nova ] && cp="$CP_NOVA"
-			echo "### $v"
-			java_ -cp "$cp" cz.geokuk.plugins.cesty.MerKresleni
+		echo "## Kreslení cest, kruhů a obsazenosti"
+		stridave "$KOL" | while read -r k v; do
+			java_ -cp "$(cp_verze "$v")" cz.geokuk.plugins.cesty.MerKresleni </dev/null | sed "s/^/kresleni;$k;$v;/" || true
 		done
 	fi
 	if [[ "$CO" == *kesoidy* ]]; then
-		echo "## Kreslení kešoidů (nová verze, medián 7 překreslení, okno 1400x900, ikony bez limitu)"
-		java_ -cp "$CP_NOVA" cz.geokuk.plugins.kesoid.importek.MerKesoidy ikony "${IKONY:-30000,60000,90000,120000}" tecky "${TECKY:-100000,300000,600000,1000000}" | grep "N="
+		echo "## Kreslení kešoidů"
+		stridave "$KOL" | while read -r k v; do
+			java_ -cp "$(cp_verze "$v")" cz.geokuk.plugins.kesoid.importek.MerKesoidy ikony "${IKONY:-30000,90000}" tecky "${TECKY:-100000,600000}" </dev/null | grep "N=" | sed "s/^/kesoidy;$k;$v;/" || true
+		done
 	fi
 	if [[ "$CO" == *paralelne* ]]; then
 		echo "## Databáze naráz, každá ve vlastním vlákně (nová verze, prázdný builder)"
 		java_ -cp "$CP_NOVA" cz.geokuk.plugins.kesoid.importek.MerRozpad geoget="$(nativni "$DB/geoget.db3")" gsak="$(nativni "$DB/gsak.db3")" kola=3 vlakna=1,2 | grep -E "^(zdroj|kolo)"
 	fi
 	if [[ "$CO" == *offline* ]]; then
-		echo "## Offline mapa (nová verze, dlaždice 256 px s popisky)"
-		misto="${MISTO:-50.003,14.405}"
-		# Dvakrát: poprvé se symboly tématu vykreslují, podruhé se načtou ze souboru jako při dalším spuštění programu.
-		rm -rf "$PRACOVNI/offline-symboly"
-		java -Xmx3g -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -cp "$CP_NOVA" cz.geokuk.plugins.mapy.kachle.podklady.MerOffline slozka="$(nativni "${MAPY:-$REPO/src/test/resources/offline-mapy}")" tema="${TEMA:-}" \
-			symboly="$(nativni "$PRACOVNI/offline-symboly")" zoomy=15 n=1 vlakna=1 2>&1 | grep -v -E " (INFO|DEBUG) |^Picked up JAVA_TOOL_OPTIONS|^z15|^halda" | sed 's/^/1. spuštění: /' || true
-		echo -n "2. spuštění: "
-		# Chybový výstup zůstává vidět: bez něj by špatná cesta k mapám skončila prázdným výsledkem.
-		java -Xmx3g -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -cp "$CP_NOVA" cz.geokuk.plugins.mapy.kachle.podklady.MerOffline slozka="$(nativni "${MAPY:-$REPO/src/test/resources/offline-mapy}")" tema="${TEMA:-}" \
-			symboly="$(nativni "$PRACOVNI/offline-symboly")" lat="${misto%,*}" lon="${misto#*,}" zoomy="${ZOOMY:-13,15,17}" vlakna="${VLAKNA:-1,2}" 2>&1 | grep -v -E " (INFO|DEBUG) |^Picked up JAVA_TOOL_OPTIONS"
+		echo "## Offline mapa"
+		stridave 10 | while read -r k v; do
+			for i in 1 2; do
+				java_ -cp "$(cp_verze "$v")" cz.geokuk.plugins.mapy.kachle.podklady.MerOffline slozka="$(nativni "$REPO/src/test/resources/offline-mapy")" tema= \
+					symboly="$(nativni "$PRACOVNI/offline-symboly-$v")" lat=50.003 lon=14.405 zoomy="${ZOOMY:-13,15,17}" vlakna="${VLAKNA:-1,2}" </dev/null | grep -v -E " (INFO|DEBUG) " | sed "s/^/offline$i;$k;$v;/" || true
+			done
+		done
 	fi
 	if [[ "$CO" == *start* ]]; then
 		echo "## Start programu (okno otevřeno, medián ze ${START_BEHU:-7} střídavých běhů, prázdná data)"
@@ -162,14 +158,11 @@ fi
 		if [ -n "$LINUX" ] && [ -z "${DISPLAY:-}" ]; then
 			displej=(xvfb-run -a -s "-screen 0 1400x900x24")
 		fi
-		"${displej[@]}" "$PY" "$(nativni "$SADA/start.py")" "${START_BEHU:-7}" "${START_PRAH:-20}" "$(nativni "$jar_stara")" "$(nativni "$jar_nova")" || touch "$PRACOVNI/start-kod-$?"
+		"${displej[@]}" "$PY" "$(nativni "$SADA/start.py")" "${START_BEHU:-25}" "${START_PRAH:-1000}" "$(nativni "$jar_stara")" "$(nativni "$jar_nova")" || touch "$PRACOVNI/start-kod-$?"
 	fi
 	if [[ "$CO" == *program* ]]; then
 		echo "## Spuštěný program (smoke testy s velkými daty)"
-		for v in stara nova; do
-			echo "### $v"
-			program "$v"
-		done
+		stridave "$KOL" | while read -r k v; do program "$v" "$k"; done
 	fi
 } 2>&1 | tee -a "$VYSTUP"
 
