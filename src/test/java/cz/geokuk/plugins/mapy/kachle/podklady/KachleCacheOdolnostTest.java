@@ -321,6 +321,43 @@ public class KachleCacheOdolnostTest {
 		ukladaACte();
 	}
 
+	/** Vlákno otevře spojení těsně před tím, než jiné vlákno poškozenou cache odloží; spojení se starým souborem nesmí odložit i novou cache. */
+	@Test(timeout = 60000)
+	public void spojeniOtevrenePredOdlozenimNeodloziNovouCache() throws Exception {
+		pripravGenerace();
+		final KachleDBManager spravce = new TichyKachleDBManager(holder);
+		try (RandomAccessFile r = new RandomAccessFile(soubor("tiles.sqlite"), "rw")) {
+			final byte[] smeti = new byte[(int) (r.length() / 2)];
+			new Random(1).nextBytes(smeti);
+			r.seek(4096);
+			r.write(smeti);
+		}
+		final ExecutorService jine = Executors.newSingleThreadExecutor();
+		try {
+			final AtomicBoolean poprve = new AtomicBoolean(true);
+			final Thread otevirajici = Thread.currentThread();
+			spravce.predRegistraciSpojeni = () -> {
+				if (Thread.currentThread() == otevirajici && poprve.getAndSet(false)) {
+					try {
+						jine.submit(() -> {
+							assertNull(spravce.load(online(1)));
+							assertTrue(spravce.save(dlazdice(1, 1, false, null)));
+							return null;
+						}).get();
+					} catch (final InterruptedException | ExecutionException e) {
+						throw new IllegalStateException(e);
+					}
+				}
+			};
+			spravce.load(online(1));
+			assertTrue("nová cache zůstala", je(spravce.load(online(1)), 1));
+			assertEquals(Collections.singletonList("tiles.sqlite.vadna"), odlozene());
+		} finally {
+			jine.shutdownNow();
+			spravce.pozastav();
+		}
+	}
+
 	private static final class ZaznamUpozorneni extends UpozorneniCache {
 		final List<String> texty = new CopyOnWriteArrayList<>();
 
