@@ -15,7 +15,7 @@ import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.mapy.kachle.data.*;
 
 /**
- * Stáhne dlaždice ze všech mapových podkladů a ověří, že vracejí obrázek. Běží jen podle rozvrhu
+ * Stáhne dlaždice ze všech mapových podkladů a stínovaného reliéfu a ověří, že vracejí obrázek. Běží jen podle rozvrhu
  * (workflow mapove-podklady), při běžném buildu ne. Výsledek zapíše do target/mapove-podklady.md.
  */
 public class MapovePodkladyIT {
@@ -27,6 +27,7 @@ public class MapovePodkladyIT {
 	static {
 		MISTA.put(EKaType.CUZK_ORTO, PRAHA);
 		MISTA.put(EKaType.CUZK_ZTM, PRAHA);
+		MISTA.put(EKaType.RELIEF_CUZK, PRAHA);
 		MISTA.put(EKaType.SK_ZBGIS_ORTO, BRATISLAVA);
 		MISTA.put(EKaType.DE_TOPPLUS, new Wgs(52.5163, 13.3777));
 		MISTA.put(EKaType.AT_BASEMAP, new Wgs(48.2082, 16.3738));
@@ -52,8 +53,11 @@ public class MapovePodkladyIT {
 		final ExecutorService executor = Executors.newCachedThreadPool();
 		final StringBuilder report = new StringBuilder("| Vrstva | Výsledek |\n|---|---|\n");
 		final List<String> nefunkcni = new ArrayList<>();
+		// Reliéf se kreslí přes podklad, mezi podklady proto není.
+		final List<EKaType> typy = new ArrayList<>(Arrays.asList(EKaType.values()));
+		typy.add(EKaType.RELIEF_CUZK);
 		try {
-			for (final EKaType typ : EKaType.values()) {
+			for (final EKaType typ : typy) {
 				if (typ.isOffline()) {
 					continue;
 				}
