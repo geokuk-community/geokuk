@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Přesně svislý nebo vodorovný úsek cesty jde myší trefit po celé délce.
+
 ## 6.5.0
 
 ### Změny
