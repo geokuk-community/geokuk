@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Krátká zpráva na mapě při prvním zobrazení překresluje jen svou oblast.
+
 ## 6.5.0
 
 ### Změny
