@@ -342,6 +342,11 @@ public final class EKaType {
 		return minX + velikost <= rozsah[0] || minX >= rozsah[2] || maxY <= rozsah[1] || maxY - velikost >= rozsah[3];
 	}
 
+	/** Otisk vzoru adresy uživatelské mapy, null u vestavěného podkladu. */
+	public String getOtiskAdresy() {
+		return urlBuilder instanceof UzivatelskyUrlBuilder ? ((UzivatelskyUrlBuilder) urlBuilder).getOtisk() : null;
+	}
+
 	public KachleUrlBuilder getUrlBuilder() {
 		return urlBuilder;
 	}

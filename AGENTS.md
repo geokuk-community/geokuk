@@ -93,7 +93,7 @@ Tyto změny tiše rozbijí data nebo nastavení uživatelů. Dělej je jen zám�
 - **Klíče nastavení** v `FPref` a názvy vlastností tříd s `@Preferenceble`: přejmenování ztratí uložené nastavení. Totéž platí pro klíče definic challenge (`NastaveniChallenge`) a pro textové podoby ukládané do nastavení (`TemaOfflineMapy`, `VolbaVrstev`, `Zvyrazneni`).
 - **Názvy konstant výčtů ukládaných do nastavení:** `MyPreferences.putEnum` ukládá `name()`, definice challenge také (`Challenge.Typ` a další).
 - **Pořadí konstant `EVylet`:** do nastavení se ukládá `ordinal()` (práh výletu ve filtru).
-- **Id podkladu** (`EKaType.name()`, u uživatelské mapy `user-` a název souboru `.mapa`): je klíčem v cache dlaždic (`data/cache/tiles.sqlite`), ukládá se jako vybraný podklad a podle něj se ukládá nastavení podle podkladu.
+- **Id podkladu** (`EKaType.name()`, u uživatelské mapy `user-` a název souboru `.mapa`): je klíčem v cache dlaždic (`data/cache/tiles.sqlite`; u uživatelské mapy s jinou adresou ještě s otiskem, viz `KliceUzivatelskychMap`), ukládá se jako vybraný podklad a podle něj se ukládá nastavení podle podkladu.
 - **Klíč dlaždic offline mapy v cache** (`OblastniKlic`, `UklidOfflineCache`): změna zneplatní vykreslené dlaždice všem uživatelům.
 - **Formát souborů ve složce `data`:** `nastaveni.xml`, výlety (`vylety/lovim.ggt`, `tedne.ggt`, `vylety.txt`, `ulozene/<id>/`), dokument cest (GPX v `cesty`), uživatelské mapy (`mapy/*.mapa`, názvy vlastností), struktura složky `offline-mapy` se staženými mapami a vrstvami.
 - **Formáty cizích programů:** `geohome.ini` a seznamy GGT GeoGetu, schémata databází GeoGetu, GSAKu a OpenSAKu. Jsou to data uživatele a jiných programů.

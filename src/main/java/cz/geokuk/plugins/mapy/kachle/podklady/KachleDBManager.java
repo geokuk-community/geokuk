@@ -76,6 +76,8 @@ class KachleDBManager implements KachleManager {
 	/** Jméno souboru cache ve složce cache. */
 	private final String nazevSouboru;
 
+	private final KliceUzivatelskychMap kliceUzivatelskychMap = new KliceUzivatelskychMap();
+
 	private final OpakovaneChyby chybyCteni = new OpakovaneChyby("Nepodařilo se přečíst dlaždici z databáze");
 
 	private final OpakovaneChyby chybyZavreni = new OpakovaneChyby("Nepodařilo se zavřít kurzor databáze dlaždic");
@@ -204,6 +206,7 @@ class KachleDBManager implements KachleManager {
 		if (database == null) {
 			return null;
 		}
+		final String typVCache = typVCache(ki, typ, database.getFile().getParentFile());
 		byte[] data = null;
 		boolean poskozena = false;
 		zamek.readLock().lock();
@@ -211,7 +214,7 @@ class KachleDBManager implements KachleManager {
 			if (odlozeniPred != odlozeni) {
 				return null; // spojení k odložené cache je zavřené
 			}
-			data = nactiData(database, ki, typ, obrazek);
+			data = nactiData(database, ki, typVCache, obrazek);
 		} catch (final RuntimeException e) {
 			if (!(e.getCause() instanceof SqlJetException) || !jePoskozena((SqlJetException) e.getCause())) {
 				throw e;
@@ -226,6 +229,11 @@ class KachleDBManager implements KachleManager {
 			return null;
 		}
 		return data;
+	}
+
+	/** Typ dlaždice v souboru cache; u uživatelské mapy závisí i na adrese. */
+	private String typVCache(final Ka ki, final String typ, final File slozka) {
+		return ki.getType().isUzivatelska() && typ.equals(ki.typToString()) ? kliceUzivatelskychMap.typ(ki.getType(), slozka) : typ;
 	}
 
 	/** Čtecí transakce blokuje zápis, proto se v ní jen přečtou bajty a obrázek se dekóduje až po ní. */
@@ -513,8 +521,9 @@ class KachleDBManager implements KachleManager {
 				final int kx = kaloc.getFromSzUnsignedX();
 				final int ky = kaloc.getFromSzUnsignedY();
 				log.debug("Adding {} {} {} {}", kx, ky, kaloc.getMoumer(), imageToSave.typ);
-				smazJineVerze(database, kx, ky, kaloc.getMoumer(), imageToSave.typ);
-				database.getTable(TABLE_NAME).insertOr(SqlJetConflictAction.REPLACE, kx, ky, kaloc.getMoumer(), imageToSave.typ, dataToSave);
+				final String typ = typVCache(ki, imageToSave.typ, database.getFile().getParentFile());
+				smazJineVerze(database, kx, ky, kaloc.getMoumer(), typ);
+				database.getTable(TABLE_NAME).insertOr(SqlJetConflictAction.REPLACE, kx, ky, kaloc.getMoumer(), typ, dataToSave);
 			}
 			database.commit();
 		} catch (final SqlJetException e) {

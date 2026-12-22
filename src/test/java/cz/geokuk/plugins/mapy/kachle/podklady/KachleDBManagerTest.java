@@ -219,7 +219,7 @@ public class KachleDBManagerTest {
 		Assert.assertEquals("stará", new String(Files.readAllBytes(vadna.toPath()), StandardCharsets.UTF_8));
 	}
 
-	/** Souvislé čtení z více vláken nesmí zablokovat zápis nových dlaždic. */
+	/** Souvislé čtení z více vláken nesmí zablokovat zápis nových dlaždic ani selhat. */
 	@Test(timeout = 120000)
 	public void zapisProjdePriSouvislemCteni() throws Exception {
 		final byte[] png = velkePng();
@@ -232,13 +232,8 @@ public class KachleDBManagerTest {
 			for (int i = 0; i < 4; i++) {
 				cteni.add(ctenari.submit(() -> {
 					while (!konec.get()) {
-						try {
-							if (manager.load(KACHLE) != null) {
-								precteno.incrementAndGet();
-							}
-						} catch (final RuntimeException e) {
-							// Souběžné čtení SqlJet občas hlásí chybu, dlaždice se pak stáhne znovu.
-						}
+						Assert.assertNotNull("uložená dlaždice se přečte", manager.load(KACHLE));
+						precteno.incrementAndGet();
 					}
 				}));
 			}
