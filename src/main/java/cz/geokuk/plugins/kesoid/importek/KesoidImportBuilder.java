@@ -19,7 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Vstup načítání kešoidů. Vede zdroje, jejich počty, otisk obsahu a klíče vazeb, pouští záznamy přes rozpoznání duplicit k procákům a skládá převzetí z minulého
- * načtení. Rozpoznání duplicit ({@link RozpoznaniDuplicit}) a sestavení kešoidů ({@link SestavovacKesoidu}) vlastní a {@link MultiNacitac} mu přes ně dává výsledky. Jen z vlákna načítání.
+ * načtení. Rozpoznání duplicit ({@link RozpoznaniDuplicit}) a sestavení kešoidů ({@link SestavovacKesoidu}) vlastní a {@link MultiNacitac} mu přes ně dává výsledky. Jen z vlákna načítání;
+ * během čtení velké databáze za něj záznamy předává pomocné vlákno ({@link ZpracovaniNaPozadi}), nikdy obě najednou.
  */
 @Slf4j
 public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {

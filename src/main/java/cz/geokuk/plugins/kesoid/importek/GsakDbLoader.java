@@ -61,7 +61,7 @@ public class GsakDbLoader extends Nacitac0 {
 
 	@Override
 	protected void nacti(final File aDbFile, final IImportBuilder aBuilder, final Future<?> aFuture, final ProgressModel aProgressModel) throws IOException {
-		try (GsakDao dao = new GsakDao(aDbFile)) {
+		try (GsakDao dao = new GsakDao(aDbFile); ZpracovaniNaPozadi vstup = new ZpracovaniNaPozadi(aBuilder)) {
 			if (!dao.schemaMatches()) {
 				throw new IllegalArgumentException("DB schema doesn't match, cannot load from file " + aDbFile);
 			}
@@ -82,8 +82,8 @@ public class GsakDbLoader extends Nacitac0 {
 				ohlasChybuCasti("Vlastní hodnoty nejde přečíst, keše se načetly bez nich. Databáze je asi poškozená, spusťte v GSAKu její údržbu.", aDbFile, e);
 				vlastniHodnoty = new HashMap<>();
 			}
-			loadCaches(aDbFile, dao, aBuilder, vlastniHodnoty, aFuture, progressor);
-			loadWaypoints(dao, aBuilder, aFuture, progressor);
+			loadCaches(aDbFile, dao, vstup, vlastniHodnoty, aFuture, progressor);
+			loadWaypoints(dao, vstup, aFuture, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
 			if (String.valueOf(e.getMessage()).contains("no such collation sequence:")) {
@@ -116,7 +116,7 @@ public class GsakDbLoader extends Nacitac0 {
 
 	//------------------------------------------------------------------------------------------------------  implementation  -----
 
-	private void loadCaches(final File aDbFile, final GsakDao aDao, final IImportBuilder aBuilder, final Map<String, Map<String, String>> aVlastniHodnoty, final Future<?> aFuture, final Progressor aProgressor)
+	private void loadCaches(final File aDbFile, final GsakDao aDao, final ZpracovaniNaPozadi aBuilder, final Map<String, Map<String, String>> aVlastniHodnoty, final Future<?> aFuture, final Progressor aProgressor)
 			throws SQLException, IOException {
 		final DotahovacZDatabaze hint = HintZDatabaze.dotahovac(aDbFile, HintZDatabaze.GSAK);
 		final ATimestamp startTime = ATimestamp.now();
@@ -181,6 +181,7 @@ public class GsakDbLoader extends Nacitac0 {
 		});
 
 		aProgressor.finish();
+		čítač.uber(aBuilder.dokonci(preskocene));
 		preskocene.ohlas();
 		logResult("Geocaches", startTime, čítač.getCount());
 		if (!isCancelled(aFuture)) {
@@ -188,7 +189,7 @@ public class GsakDbLoader extends Nacitac0 {
 		}
 	}
 
-	private void loadWaypoints(final GsakDao aDao, final IImportBuilder aBuilder, final Future<?> aFuture, final Progressor aProgressor) throws SQLException, IOException {
+	private void loadWaypoints(final GsakDao aDao, final ZpracovaniNaPozadi aBuilder, final Future<?> aFuture, final Progressor aProgressor) throws SQLException, IOException {
 		final ATimestamp startTime = ATimestamp.now();
 		final Preskocene preskocene = new Preskocene("waypoint");
 		final Counter čítač = new Counter();
@@ -209,6 +210,7 @@ public class GsakDbLoader extends Nacitac0 {
 		});
 
 		aProgressor.finish();
+		čítač.uber(aBuilder.dokonci(preskocene));
 		preskocene.ohlas();
 		logResult("Waypoints", startTime, čítač.getCount());
 	}
@@ -299,6 +301,10 @@ public class GsakDbLoader extends Nacitac0 {
 
 		public int inc() {
 			return ++iCount;
+		}
+
+		void uber(final int kolik) {
+			iCount -= kolik;
 		}
 
 		public int getCount() {

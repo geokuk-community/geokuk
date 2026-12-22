@@ -85,7 +85,7 @@ public class GeogetLoader extends Nacitac0 {
 		if (!GsakDbLoader.dbFileContains(file, EXPECTED_TABLES, DatabazeJinehoProgramu.CEKANI_NA_ZAMEK_MS)) {
 			throw new IllegalArgumentException("Soubor není databáze GeoGetu");
 		}
-		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement()) {
+		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement(); ZpracovaniNaPozadi vstup = new ZpracovaniNaPozadi(builder)) {
 			DatabazeJinehoProgramu.zkontrolujSloupce(statement, file, "GeoGetu", POVINNE_SLOUPCE, Collections.emptySet());
 			final int pocet = count(statement, GEOGET_CACHES_COUNT) * PROGRESS_VAHA_CACHES + count(statement, GEOGET_WAYPOINTS_COUNT) * PROGRESS_VAHA_WAYPOINTS;
 			final Progressor progressor = zahajPrubeh(aProgressModel, pocet, file.toString());
@@ -101,8 +101,8 @@ public class GeogetLoader extends Nacitac0 {
 				ohlasPoskozeni(file, "Tagy (hodnocení, favority)", e);
 				tagy = new HashMap<>();
 			}
-			loadCaches(file, statement, builder, tagy, future, progressor);
-			loadWaypoints(statement, builder, future, progressor);
+			loadCaches(file, statement, vstup, tagy, future, progressor);
+			loadWaypoints(statement, vstup, future, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
 			throw new IOException("Databázi GeoGetu nejde přečíst", e);
@@ -142,7 +142,7 @@ public class GeogetLoader extends Nacitac0 {
 		}
 	}
 
-	private void loadCaches(final File file, final Statement statement, final IImportBuilder builder, final Map<String, TagyKese> tagy, final Future<?> future, final Progressor progressor) throws SQLException, IOException {
+	private void loadCaches(final File file, final Statement statement, final ZpracovaniNaPozadi builder, final Map<String, TagyKese> tagy, final Future<?> future, final Progressor progressor) throws SQLException, IOException {
 		final DotahovacZDatabaze hint = HintZDatabaze.dotahovac(file, HintZDatabaze.GEOGET, HintZDatabaze.GEOGET_VYSKA);
 		final ATimestamp startTime = ATimestamp.now();
 		final Preskocene preskocene = new Preskocene("keš");
@@ -193,6 +193,7 @@ public class GeogetLoader extends Nacitac0 {
 			}
 		} finally {
 			progressor.finish();
+			citac -= builder.dokonci(preskocene);
 			preskocene.ohlas();
 			logResult("Geocaches", startTime, citac);
 		}
@@ -272,7 +273,7 @@ public class GeogetLoader extends Nacitac0 {
 		return tagy;
 	}
 
-	private void loadWaypoints(final Statement statement, final IImportBuilder builder, final Future<?> future, final Progressor progressor) throws SQLException {
+	private void loadWaypoints(final Statement statement, final ZpracovaniNaPozadi builder, final Future<?> future, final Progressor progressor) throws SQLException {
 		final ATimestamp startTime = ATimestamp.now();
 		final Preskocene preskocene = new Preskocene("waypoint");
 		int citac = 0;
@@ -300,6 +301,7 @@ public class GeogetLoader extends Nacitac0 {
 			}
 		} finally {
 			progressor.finish();
+			citac -= builder.dokonci(preskocene);
 			preskocene.ohlas();
 			logResult("Waypoints", startTime, citac);
 		}
