@@ -1,9 +1,11 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
 import cz.geokuk.core.coordinates.*;
+import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
@@ -17,6 +19,12 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	public static enum EZOrder {
 		OTHER, KESWPT, FIRST, FINAL,
 	}
+
+	/**
+	 * Pořadí kreslení ikon waypointů: vrstvy podle {@link EZOrder}, uvnitř vrstvy v pořadí proudu indexu (viz {@code JKesoidySlide.kresli}). S
+	 * {@code Indexator.locateNearestTopmost} vybírá waypoint, který je na mapě vidět nahoře.
+	 */
+	public static final Comparator<Wpt> PORADI_KRESLENI = Comparator.comparing(Wpt::getZorder);
 
 	public static final String TRADITIONAL_CACHE = "Traditional Cache";
 
@@ -46,6 +54,8 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	 * Sožadnice
 	 */
 	private int elevation;
+	/** Výška se přečetla až při zobrazení, ne při načtení. */
+	private boolean vyskaDotazena;
 
 	// private String prefix;
 
@@ -98,8 +108,17 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 				return 0;
 			}
 			elevation = nactena;
+			vyskaDotazena = true;
 		}
 		return elevation;
+	}
+
+	/** Výška přečtená až při zobrazení se při příštím zobrazení přečte znovu. */
+	public void zapomenDotazenouVysku() {
+		if (vyskaDotazena) {
+			elevation = VYSKA_NENACTENA;
+			vyskaDotazena = false;
+		}
 	}
 
 	public Genotyp getGenotyp() {
@@ -228,7 +247,8 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 			return false;
 		}
 		final EKesWptType type = getType();
-		return type == EKesWptType.FINAL_LOCATION || type == EKesWptType.STAGES_OF_A_MULTICACHE || TRADITIONAL_CACHE.equals(sym);
+		// pravidlo 161 m je pravidlo geocaching.com, tradiční keš jiného systému ve výlevce oblast neobsazuje
+		return type == EKesWptType.FINAL_LOCATION || type == EKesWptType.STAGES_OF_A_MULTICACHE || TRADITIONAL_CACHE.equals(sym) && getKesoid().getKesoidKind() == EKesoidKind.KES;
 	}
 
 	/**
@@ -317,6 +337,11 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 		}
 		// vynechat mě, když vím, že ukazuje na mě. Pokud jsme byl v kruhu sám, nestalo se nic.
 		weikoid.next = weikoid.next.next;
+	}
+
+	/** Plugin, nebo null, když ho waypoint nemá (testy, rozestavěný waypoint). */
+	public KesoidPlugin getKesoidPluginNeboNull() {
+		return kesoidPlugin;
 	}
 
 	public KesoidPlugin getKesoidPlugin() {

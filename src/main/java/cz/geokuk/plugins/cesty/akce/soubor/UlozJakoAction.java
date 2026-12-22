@@ -26,10 +26,7 @@ public class UlozJakoAction extends SouboeCestaAction0 {
 	@Override
 	public void actionPerformed(final ActionEvent e) {
 
-		final JFileChooser fc = new JFileChooser();
-		fc.addChoosableFileFilter(new GpxFilter());
-		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-		fc.setSelectedFile(cestyModel.getImplicitniVyletSaveAsNovyFile());
+		final JFileChooser fc = dialog();
 		final int result = fc.showDialog(Dlg.parentFrame(), "Uložit jako");
 		if (result == JFileChooser.APPROVE_OPTION) {
 			final File selectedFile = doplnGpxPriponuProUkladani(fc.getSelectedFile());
@@ -45,6 +42,14 @@ public class UlozJakoAction extends SouboeCestaAction0 {
 			}
 		}
 		// TODO ukládat na pozadí
+	}
+
+	JFileChooser dialog() {
+		final JFileChooser fc = new JFileChooser();
+		DialogCest.vyberFiltr(fc, new GpxFilter());
+		fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+		fc.setSelectedFile(cestyModel.getImplicitniVyletSaveAsNovyFile());
+		return fc;
 	}
 
 	public void onEvent(final CestyChangedEvent event) {

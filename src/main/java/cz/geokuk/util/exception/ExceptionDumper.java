@@ -32,8 +32,6 @@ public class ExceptionDumper {
 				} else {
 					iProvider.printAditionalInfo(pwrt);
 				}
-			} catch (final ThreadDeath td) {
-				throw td;
 			} catch (final Throwable t) {
 				pwrt.println("Exception while addint aditional context by addAditionalContext of " + getClass());
 				pwrt.println();
@@ -218,8 +216,6 @@ public class ExceptionDumper {
 			aRepository.write(id, swrt.toString());
 			logZeVyjimkaBylaVypsana(aExceptionSeverity, id, aRepository);
 			return id;
-		} catch (final ThreadDeath e) {
-			throw e;
 		} catch (final Throwable e) { // to je průšvih, došlo k chybě při dumpování chyby
 			// tak jednoduše vypsat na standardní chybový výstup a kočit, jako by se nic nestalo
 			log.error("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");

@@ -53,7 +53,7 @@ public class IndexatorCountTest {
 		final Indexator<Integer> ix = data();
 		final BoundingRect br = new BoundingRect(405_000_000, 302_000_000, 415_000_000, 308_000_000);
 		ix.count(br);
-		final long id = Thread.currentThread().getId();
+		final long id = Thread.currentThread().threadId();
 		final long pred = mx.getThreadAllocatedBytes(id);
 		int soucet = 0;
 		for (int i = 0; i < 100; i++) {

@@ -124,6 +124,29 @@ public class TemaGeoKukTest {
 		}
 	}
 
+	/** Cesty bez osmc_color (nosiče symbolů značky) se v překryvu nekreslí šedě přes barevné trasy. */
+	@Test
+	public void prekryvNekresliSedouCestuBezBarvyZnaceni() throws Exception {
+		final org.w3c.dom.NodeList bloky = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+				.parse(new org.xml.sax.InputSource(new java.io.StringReader(text("trasy.xml")))).getElementsByTagName("rule");
+		int bezPoradi = 0;
+		for (int i = 0; i < bloky.getLength(); i++) {
+			final org.w3c.dom.Element blok = (org.w3c.dom.Element) bloky.item(i);
+			if (!"osmc_order".equals(blok.getAttribute("k")) || !"~".equals(blok.getAttribute("v"))) {
+				continue;
+			}
+			bezPoradi++;
+			for (final String v : java.util.Arrays.asList("~", "none")) {
+				for (org.w3c.dom.Node d = blok.getFirstChild(); d != null; d = d.getNextSibling()) {
+					if (d instanceof org.w3c.dom.Element && "osmc_color".equals(((org.w3c.dom.Element) d).getAttribute("k"))) {
+						Assert.assertFalse(((org.w3c.dom.Element) d).getAttribute("v"), java.util.Arrays.asList(((org.w3c.dom.Element) d).getAttribute("v").split("\\|")).contains(v));
+					}
+				}
+			}
+		}
+		Assert.assertEquals(3, bezPoradi);
+	}
+
 	/** Překryv kreslí i skály a body z vrstvy tourist; jméno trasy z pole ref jen u turistických tras (ref je jinak třeba číslo silnice). */
 	@Test
 	public void prekryvKresliPrvkyVrstvyTouristAJmenaTras() throws IOException {
@@ -169,12 +192,48 @@ public class TemaGeoKukTest {
 		Assert.assertNull(TemaOfflineMapy.GEOKUK.getAtribuce());
 	}
 
-	/** Názvy vodních toků se vykreslí i při kolizi s názvy ulic. */
+	/** Názvy vodních toků se kreslí, ale při kolizi ustoupí bodům a ostatním popiskům (záporná priorita). */
 	@Test
-	public void nazvyVodnichTokuSeVzdyKresli() throws IOException {
+	public void nazvyVodnichTokuUstoupiBodum() throws IOException {
 		final String xml = text();
-		Assert.assertTrue(xml.contains("<pathText display=\"always\" fill=\"#4F7FB8\" font-size=\"11\""));
-		Assert.assertTrue(xml.contains("<pathText display=\"always\" fill=\"#4F7FB8\" font-size=\"10\""));
+		final java.util.regex.Matcher m = java.util.regex.Pattern.compile("<pathText fill=\"#4F7FB8\"[^>]*priority=\"(-?\\d+)\"").matcher(xml);
+		int pocet = 0;
+		while (m.find()) {
+			Assert.assertTrue(m.group(), Integer.parseInt(m.group(1)) < 0);
+			pocet++;
+		}
+		Assert.assertEquals("řeky a potoky", 2, pocet);
+	}
+
+	/** Nic se nekreslí přes jiné prvky: žádný prvek tématu nemá display="always", o kolizích rozhodují priority. */
+	@Test
+	public void zadnyPrvekSeNekresliPresJine() throws IOException {
+		for (final String zdroj : new String[] { "geokuk/GeoKuk.xml", "geokuk/GeoKuk_detail.xml", "trasy.xml" }) {
+			Assert.assertFalse(zdroj, text(zdroj).contains("display=\"always\""));
+		}
+	}
+
+	/** Každý druh důležitého bodu (priorita od 10) má vlastní prioritu, takže o vítězi kolize rozhoduje téma, ne pořadí v rendereru. */
+	@Test
+	public void dulezityBodyMajiJedinecnePriority() throws IOException {
+		for (final String zdroj : new String[] { "geokuk/GeoKuk.xml", "geokuk/GeoKuk_detail.xml" }) {
+			final java.util.Map<String, Integer> podleSymbolu = new java.util.HashMap<>();
+			final java.util.Map<Integer, String> podlePriority = new java.util.HashMap<>();
+			final java.util.regex.Matcher m = java.util.regex.Pattern.compile("<symbol\\b[^>]*>").matcher(text(zdroj));
+			while (m.find()) {
+				final java.util.regex.Matcher p = java.util.regex.Pattern.compile("priority=\"(-?\\d+)\"").matcher(m.group());
+				final java.util.regex.Matcher src = java.util.regex.Pattern.compile("src=\"([^\"]+)\"").matcher(m.group());
+				if (!p.find() || !src.find() || Integer.parseInt(p.group(1)) < 10) {
+					continue;
+				}
+				final int priorita = Integer.parseInt(p.group(1));
+				final Integer dosud = podleSymbolu.put(src.group(1), priorita);
+				Assert.assertTrue(zdroj + ": " + src.group(1), dosud == null || dosud == priorita);
+				final String jiny = podlePriority.put(priorita, src.group(1));
+				Assert.assertTrue(zdroj + ": priorita " + priorita + " u " + jiny + " i " + src.group(1), jiny == null || jiny.equals(src.group(1)));
+			}
+			Assert.assertTrue(zdroj, podleSymbolu.size() >= 15);
+		}
 	}
 
 	/** Státní hranici nepřekryje stínování terénu; pás leží pod turistickými trasami a tenká čára hranice je i nad nimi. */

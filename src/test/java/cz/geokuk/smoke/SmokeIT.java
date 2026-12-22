@@ -24,8 +24,8 @@ public class SmokeIT {
 
 	private static final File KOREN = new File("target/smoke");
 	private static final long EDT_LIMIT_MS = 3000;
-	private static final long EDT_LIMIT_START_MS = 10_000;
-	private static final long EDT_LIMIT_VZHLED_MS = 10_000;
+	private static final long EDT_LIMIT_START_MS = 4000;
+	private static final long EDT_LIMIT_VZHLED_MS = 3000;
 
 	private FalesnyDlazdicovyServer server;
 	private int pocetWpt;
@@ -122,7 +122,7 @@ public class SmokeIT {
 		final byte[] smeti = new byte[20_000];
 		new Random(2).nextBytes(smeti);
 		final File cache = new File(adresar, "data/cache/tiles.sqlite");
-		cache.getParentFile().mkdirs();
+		Files.createDirectories(cache.getParentFile().toPath());
 		Files.write(cache.toPath(), smeti);
 		new File(adresar, "data/vylety").mkdirs();
 		Files.write(new File(adresar, "data/vylety/lovim.ggt").toPath(), Arrays.copyOf(smeti, 3000));
@@ -248,7 +248,7 @@ public class SmokeIT {
 		final File nastaveni = new File(adresar, "data/nastaveni.xml");
 		Files.delete(nastaveni.toPath());
 		final File prefs = new File(adresar, "prefs/.java/.userPrefs/geokuk/current/vseobecne/prefs.xml");
-		prefs.getParentFile().mkdirs();
+		Files.createDirectories(prefs.getParentFile().toPath());
 		Files.write(prefs.toPath(), ("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<!DOCTYPE map SYSTEM \"http://java.sun.com/dtd/preferences.dtd\">\n"
 				+ "<map MAP_XML_VERSION=\"1.0\">\n  <entry key=\"smokePrevzato\" value=\"ano\"/>\n</map>\n").getBytes(StandardCharsets.UTF_8));
 		final Properties zprava = spust(adresar, "prevzeti", "meritka");
@@ -514,7 +514,7 @@ public class SmokeIT {
 		final File adresar = pripravAdresar(beh, 0);
 		final File slozka = new File(adresar, "home/" + beh);
 		final File db = new File(slozka, soubor);
-		db.getParentFile().mkdirs();
+		Files.createDirectories(db.getParentFile().toPath());
 		final long zacatek = System.currentTimeMillis();
 		final int wpt = databaze.zapis(db, Integer.getInteger("smoke.db.kesi", 200_000), Integer.getInteger("smoke.db.wpt", 200_000));
 		final long vyroba = System.currentTimeMillis() - zacatek;
@@ -593,8 +593,8 @@ public class SmokeIT {
 		final File pracovni = new File(adresar, "pracovni");
 		new File(adresar, "data/gpx").mkdirs();
 		pocetWpt = SyntetickeKese.zapis(new File(adresar, "data/gpx/kese.gpx"), kesi, 50.08, 14.42, kesi > 3000 ? 1.0 : 0.05);
-		new File(adresar, "tmp").mkdirs();
-		pracovni.mkdirs();
+		Files.createDirectories(new File(adresar, "tmp").toPath());
+		Files.createDirectories(pracovni.toPath());
 		final String mapy = "nazev=" + SmokeScenar.MAPA + "\n" //
 				+ "url=" + server.getUrl() + "\n" //
 				+ "max=18\n" //
@@ -620,6 +620,8 @@ public class SmokeIT {
 		prikaz.add("-Djava.io.tmpdir=" + new File(adresar, "tmp"));
 		prikaz.add("-Djava.util.prefs.userRoot=" + new File(adresar, "prefs"));
 		prikaz.add("-Dgeokuk.data=" + new File(adresar, "data"));
+		// Scénáře nesmí načíst GeoGet, GSAK ani OpenSAK testera.
+		prikaz.add("-D" + cz.geokuk.plugins.kesoid.mvc.KesoidModel.VLASTNOST_DETEKCE_ZDROJU + "=false");
 		// Vestavěné mapy (Mapy.cz po http) jdou přes falešný server jako proxy.
 		prikaz.add("-Dhttp.proxyHost=127.0.0.1");
 		prikaz.add("-Dhttp.proxyPort=" + proxyPort);
@@ -671,9 +673,9 @@ public class SmokeIT {
 			problemy.add("Hlídač EDT po startu neviděl žádnou událost, odezvu EDT neměří");
 		}
 		zkontrolujEdt(zprava, "edt.nejdelsiMs", EDT_LIMIT_MS, "", problemy);
-		// Start programu (okno, načtení keší, první vykreslení) běží na EDT naráz a na pomalém stroji trvá déle.
+		// Start programu (okno, načtení keší, první vykreslení) běží na EDT naráz, proto má vyšší limit.
 		zkontrolujEdt(zprava, "edt.startMs", EDT_LIMIT_START_MS, "při startu: ", problemy);
-		// Přepnutí vzhledu přestaví všechny komponenty okna a na Windows runneru trvá jednotky sekund.
+		// Přepnutí vzhledu přestaví všechny komponenty okna, proto má vyšší limit.
 		zkontrolujEdt(zprava, "edt.vzhledMs", EDT_LIMIT_VZHLED_MS, "při přepnutí vzhledu: ", problemy);
 		vypisPauzyJvm(adresar, zprava);
 		final long pamet = Long.parseLong(zprava.getProperty("pamet.mb", "0"));
@@ -773,6 +775,10 @@ public class SmokeIT {
 				smaz(d);
 			}
 		}
-		f.delete();
+		try {
+			Files.deleteIfExists(f.toPath());
+		} catch (final IOException e) {
+			System.err.println("Nejde smazat " + f + ": " + e);
+		}
 	}
 }

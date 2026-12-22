@@ -39,7 +39,7 @@ public class PametProgramuAction extends Action0 {
 	}
 
 	static String gb(final long mb) {
-		return mb % 1024 == 0 ? mb / 1024 + " GB" : String.format(new Locale("cs"), "%.1f GB", mb / 1024.0);
+		return mb % 1024 == 0 ? mb / 1024 + " GB" : String.format(Locale.of("cs"), "%.1f GB", mb / 1024.0);
 	}
 
 	static String popisAutomaticky(final long fyzickaMb) {
@@ -47,7 +47,7 @@ public class PametProgramuAction extends Action0 {
 	}
 
 	static String stav(final long programMb, final long fyzickaMb) {
-		return String.format(new Locale("cs"), "Teď %,d MB z %d GB. Platí po restartu.", programMb, Math.round(fyzickaMb / 1024.0));
+		return String.format(Locale.of("cs"), "Teď %,d MB z %d GB. Platí po restartu.", programMb, Math.round(fyzickaMb / 1024.0));
 	}
 
 	@Override

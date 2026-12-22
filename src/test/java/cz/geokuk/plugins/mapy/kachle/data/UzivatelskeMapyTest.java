@@ -50,7 +50,7 @@ public class UzivatelskeMapyTest {
 
 	private File slozka(final String... souboryAObsah) throws Exception {
 		final File slozka = new File(tmp.getRoot(), UzivatelskeMapy.SLOZKA);
-		slozka.mkdirs();
+		Files.createDirectories(slozka.toPath());
 		for (int i = 0; i + 1 < souboryAObsah.length; i += 2) {
 			Files.write(new File(slozka, souboryAObsah[i]).toPath(), souboryAObsah[i + 1].getBytes(StandardCharsets.UTF_8));
 		}
@@ -345,6 +345,25 @@ public class UzivatelskeMapyTest {
 			if (vestavena.getKeyStroke() != null) {
 				chyby.clear();
 				chyba(vestavena.getNazev(), "m.nazev=M", "m.url=" + URL, "m.zkratka=" + KeyEvent.getKeyText(vestavena.getKeyStroke().getKeyCode()).toLowerCase());
+			}
+		}
+	}
+
+	/** Příklady zkratek v chybové hlášce nesmí být obsazené akcí programu ani vestavěnou mapou, jinak by hláška radila zkratku, kterou program odmítne. */
+	@Test
+	public void prikladyZkratekVHlasceJsouVolne() throws Exception {
+		zpracuj("m.nazev=M", "m.url=" + URL, "m.zkratka=nesmysl nesmysl");
+		Assert.assertEquals(chyby.toString(), 1, chyby.size());
+		final String hlaska = chyby.get(0);
+		final java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\(např\\. ([^)]*)\\)").matcher(hlaska);
+		Assert.assertTrue(hlaska, m.find());
+		final java.util.Map<KeyStroke, String> obsazene = new cz.geokuk.core.program.Akce().zkratky();
+		for (final String priklad : m.group(1).split(", ")) {
+			final KeyStroke zkratka = priklad.length() == 1 ? KeyStroke.getKeyStroke(Character.toUpperCase(priklad.charAt(0)), 0) : KeyStroke.getKeyStroke(priklad);
+			Assert.assertNotNull(priklad, zkratka);
+			Assert.assertFalse(priklad + " je obsazená: " + obsazene.get(zkratka), obsazene.containsKey(zkratka));
+			for (final EKaType mapa : EKaType.vestavene()) {
+				Assert.assertNotEquals(priklad + " je obsazená mapou " + mapa.getNazev(), zkratka, mapa.getKeyStroke());
 			}
 		}
 	}

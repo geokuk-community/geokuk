@@ -7,6 +7,8 @@ import java.util.Map;
 import javax.swing.*;
 
 import cz.geokuk.core.coord.PoziceChangedEvent;
+import cz.geokuk.core.coord.PoziceModel;
+import cz.geokuk.core.coord.VyrezModel;
 import cz.geokuk.core.program.Akce;
 import cz.geokuk.framework.AfterInjectInit;
 import cz.geokuk.img.ImageLoader;
@@ -16,6 +18,8 @@ import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
 import cz.geokuk.plugins.kesoid.kind.KesoidPluginManager;
 import cz.geokuk.plugins.kesoid.mapicon.IkonBag;
 import cz.geokuk.plugins.kesoid.mvc.IkonyNactenyEvent;
+import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
+import cz.geokuk.plugins.kesoid.mvc.KeskyVyfiltrovanyEvent;
 import cz.geokuk.plugins.kesoid.mvc.ZobrazNaGcComAction;
 import cz.geokuk.plugins.refbody.DomaciSouradniceSeZmenilyEvent;
 import cz.geokuk.plugins.refbody.RefbodyModel;
@@ -75,29 +79,22 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 
 	private KesoidPluginManager kesoidPluginManager;
 
+	private DoplnekDetailuKese doplnek;
+	private final JLabel jDoplnek = new JLabel();
+
+	private PoziceModel poziceModel;
+	private VyrezModel vyrezModel;
+	/** Souvislosti plného bagu a viditelnost podle filtru, obojí z téhož {@link KeskyVyfiltrovanyEvent}. */
+	private Souvislosti souvislosti = Souvislosti.ZADNE;
+	private final ViditelnostFiltrem viditelnost = new ViditelnostFiltrem();
+	private final JSouvisi jSouvisi = new JSouvisi(this::prejdiNa);
+
+	{
+		jDoplnek.setVisible(false);
+	}
+
 	static String formatuj(final String s, final EKesStatus status) {
-		final StringBuilder sb = new StringBuilder();
-		sb.append("<html>");
-		if (status != EKesStatus.ACTIVE) {
-			sb.append("<strike>");
-		}
-		if (status == EKesStatus.DISABLED) {
-			sb.append("<font color=\"darkgray\">");
-		}
-		if (status == EKesStatus.ARCHIVED) {
-			sb.append("<font color=\"red\">");
-		}
-		sb.append(FString.html(s));
-		if (status == EKesStatus.ARCHIVED) {
-			sb.append("</font>");
-		}
-		if (status == EKesStatus.DISABLED) {
-			sb.append("</font>");
-		}
-		if (status != EKesStatus.ACTIVE) {
-			sb.append("</strike>");
-		}
-		return sb.toString();
+		return FormatKesoidu.formatuj(s, status);
 	}
 
 	private static Icon vztah(final EKesVztah vztah) {
@@ -137,9 +134,36 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		this.refbodyModel = refbodyModel;
 	}
 
+	public void inject(final PoziceModel poziceModel) {
+		this.poziceModel = poziceModel;
+	}
+
+	public void inject(final VyrezModel vyrezModel) {
+		this.vyrezModel = vyrezModel;
+	}
+
+	/**
+	 * Souvislosti z plného bagu a index filtrovaného bagu se mění najednou: z {@link KeskyNactenyEvent} by mezi novým bagem a doběhnutím filtru byly nové souvislosti
+	 * proti starému indexu a všechno by vypadalo jako skryté filtrem. Do doběhnutí filtru ukazuje oddíl stav podle starého bagu, stejně jako mapa.
+	 */
+	public void onEvent(final KeskyVyfiltrovanyEvent event) {
+		souvislosti = event.getVsechny() == null ? Souvislosti.ZADNE : event.getVsechny().getSouvislosti();
+		viditelnost.nastav(event.getFiltrovane() == null ? null : event.getFiltrovane().getIndexator());
+		if (wpt != null) {
+			naplnSouvisi();
+		}
+	}
+
 	public void onEvent(final DomaciSouradniceSeZmenilyEvent aEvent) {
 		if (isVisible() && wpt != null) {
 			napln();
+		}
+	}
+
+	public void onEvent(final DoplnekDetailuEvent event) {
+		doplnek = event.getDoplnek();
+		if (wpt != null) {
+			naplnDoplnek();
 		}
 	}
 
@@ -204,10 +228,58 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		}
 		jAzimut.setIcon(azimut(kesoid.getMainWpt()));
 		jVzdalenost.setText(vzdalenost(kesoid.getMainWpt()));
+		naplnDoplnek();
+		naplnSouvisi();
 
 		// jNoFirstWpt.setVisible(wpt != kesoid.getFirstWpt());
 		// kesoid.getKesoidKind().getDetail().setVisible(true);
 
+	}
+
+	/** Ukáže řádek doplňku k waypointu bez zbytku detailu (testy). */
+	void ukazDoplnek(final Wpt w) {
+		wpt = w;
+		naplnDoplnek();
+	}
+
+	/** Řádek doplňku (testy). */
+	JLabel radekDoplnku() {
+		return jDoplnek;
+	}
+
+	/** Ukáže oddíl Souvisí k waypointu bez zbytku detailu (testy). */
+	void ukazSouvisi(final Wpt w) {
+		wpt = w;
+		naplnSouvisi();
+	}
+
+	/** Oddíl Souvisí (testy). */
+	JSouvisi oddilSouvisi() {
+		return jSouvisi;
+	}
+
+	/**
+	 * Po přenačtení drží detail starý objekt kešoidu, index souvislostí je podle identity: oddíl proto ukáže souvislosti nástupce se stejným identifikátorem a třídou.
+	 * Ostatní řádky detailu zůstávají ze starého objektu do dalšího výběru.
+	 */
+	private void naplnSouvisi() {
+		final Kesoid stary = wpt.getKesoid();
+		jSouvisi.napln(souvislosti.nastupce(stary), souvislosti, ikonBag, viditelnost);
+	}
+
+	/** Vystředí mapu na související kešoid a ukáže jeho detail. */
+	private void prejdiNa(final Kesoid k) {
+		if (poziceModel == null || vyrezModel == null || k.getMainWpt() == null) {
+			return;
+		}
+		poziceModel.setPoziceNaObjekt(k.getMainWpt());
+		vyrezModel.vystredovatNaPozici();
+	}
+
+	private void naplnDoplnek() {
+		final String text = doplnek == null ? null : doplnek.radek(wpt);
+		jDoplnek.setText(text);
+		jDoplnek.setVisible(text != null);
 	}
 
 	private Icon azimut(final Wpt wpt) {
@@ -312,6 +384,14 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 			box8.add(box9);
 			hlav.add(box8);
 		}
+
+		{
+			final Box box10 = Box.createHorizontalBox();
+			box10.add(jDoplnek);
+			box10.add(Box.createGlue());
+			hlav.add(box10);
+		}
+		hlav.add(jSouvisi);
 
 		jDetailyKesoidu = kesoidPluginManager.createKesoidDetails();
 		jDetailyKesoidu.values().stream().forEach(detail -> {

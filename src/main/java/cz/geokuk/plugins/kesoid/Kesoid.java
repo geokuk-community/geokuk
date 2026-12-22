@@ -3,7 +3,10 @@ package cz.geokuk.plugins.kesoid;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
@@ -13,6 +16,7 @@ import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Alela;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.util.lang.FString;
+import cz.geokuk.util.net.Urls;
 
 public abstract class Kesoid extends Weikoid0 implements Cloneable {
 
@@ -60,6 +64,13 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 			}
 		}
 		return g;
+	}
+
+	/** Údaje čtené ze zdroje až při zobrazení (hint, výška) se při příštím zobrazení přečtou znovu; zdroj se mohl změnit. */
+	public void zapomenDotazeneUdaje() {
+		for (final Wpt wpt : getWpts()) {
+			wpt.zapomenDotazenouVysku();
+		}
 	}
 
 	/** Nadmořská výška načtená až při zobrazení; {@link Wpt#VYSKA_NENACTENA}, když se ji nepodařilo přečíst. */
@@ -139,10 +150,22 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 	public URL getUrlShow() {
 		try {
 			final String url = getUrl();
-			return new URL(url);
+			return Urls.of(url);
 		} catch (final MalformedURLException e) {
 			return null;
 		}
+	}
+
+	/** Adresy pro zobrazení ({@link #getUrlShow()}) v pořadí kešoidů; kešoidy bez adresy nebo s neplatnou adresou vynechá. */
+	public static List<URL> zobrazitelneAdresy(final Collection<? extends Kesoid> kesoidy) {
+		final List<URL> adresy = new ArrayList<>(kesoidy.size());
+		for (final Kesoid kesoid : kesoidy) {
+			final URL url = kesoid.getUrlShow();
+			if (url != null) {
+				adresy.add(url);
+			}
+		}
+		return adresy;
 	}
 
 	public EKesVztah getVztah() {

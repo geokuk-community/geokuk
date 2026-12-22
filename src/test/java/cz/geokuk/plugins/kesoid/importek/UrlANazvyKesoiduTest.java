@@ -152,9 +152,31 @@ public class UrlANazvyKesoiduTest {
 		builder.init();
 		final IImportBuilder zapis = new IImportBuilder() {
 			@Override
-			public void addGpxWpt(final GpxWpt w) {
-				odkazy.put(w.name, w.link.href);
-				builder.addGpxWpt(w);
+			public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+				return builder.zdroj();
+			}
+
+			@Override
+			public String vygenerujJmeno() {
+				return builder.vygenerujJmeno();
+			}
+
+			@Override
+			public void pridej(final Zaznam zaznam) {
+				odkazy.put(zaznam.bod().jmeno(), switch (zaznam) {
+				case GpxWpt w -> w.link.href;
+				case GeogetKes k -> k.url();
+				case GeogetWpt w -> null;
+				case GsakKes k -> k.url();
+				case GsakWpt w -> null;
+				case OpensakKes k -> k.url();
+				case OpensakWpt w -> null;
+				case Fotka f -> null;
+				case ZnamkaZFeedu z -> z.odkazDetail();
+				case SouborSbirkyZnamek s -> null;
+				case ZnamkaZeSbirky z -> null;
+				});
+				builder.pridej(zaznam);
 			}
 
 			@Override
@@ -162,24 +184,6 @@ public class UrlANazvyKesoiduTest {
 
 			@Override
 			public void done() {}
-
-			@Override
-			public void addTrackWpt(final GpxWpt w) {}
-
-			@Override
-			public void begTrack() {}
-
-			@Override
-			public void begTrackSegment() {}
-
-			@Override
-			public void endTrack() {}
-
-			@Override
-			public void endTrackSegment() {}
-
-			@Override
-			public void setTrackName(final String s) {}
 		};
 		zdroj(builder, geoget);
 		new GeogetLoader().nacti(geoget, zapis, null, progress);

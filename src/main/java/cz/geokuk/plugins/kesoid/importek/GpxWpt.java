@@ -4,8 +4,13 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.sestaveni.*;
 
-public class GpxWpt {
+/** Nativní záznam GPX: waypoint, jak ho přečte parser, postupně po elementech. */
+public final class GpxWpt implements Zaznam {
+	/** Symbol nalezené keše v GPX, podle něj se pozná nález. */
+	static final String GEOCACHE_FOUND = "Geocache Found";
+
 	public String desc;
 	public String cmt;
 	public String sym;
@@ -19,12 +24,14 @@ public class GpxWpt {
 	public final GpxLink link = new GpxLink();
 	public final Gpxg gpxg = new Gpxg();
 	public double ele;
-	public boolean explicitneUrcenoVlastnictvi;
-	/** Bod trasy je řídicí bod cesty GeoKuku (rozšíření {@code gk:bod}). */
-	public boolean gkBod;
 
-	// Je to potřeba kvůli zjištění počtů z každého zdroje a přebíjení
-	public InformaceOZdroji iInformaceOZdroji;
+	/** Jméno vydal vstup načítání, zdroj žádné neměl. */
+	public boolean jmenoVygenerovane;
+
+	/** Zdroj, ze kterého waypoint je; záznam se může zpracovat až po přečtení dalších zdrojů. */
+	public Zdroj zdroj;
+
+	private BodZdroje bod;
 
 	/*
 	 * (non-Javadoc)
@@ -37,7 +44,27 @@ public class GpxWpt {
 				+ "]";
 	}
 
-	public String getEffectiveNazev() {
+	/**
+	 * Údaje bodu společné všem formátům. Spočítají se jednou, poprvé se smí zavolat až po doplnění jména a zdroje.
+	 */
+	@Override
+	public BodZdroje bod() {
+		if (bod == null) {
+			final Nalez nalez = GEOCACHE_FOUND.equals(sym) ? new Nalez(gpxg.found == null ? "" : gpxg.found) : null;
+			bod = new BodZdroje(name, jmenoVygenerovane, wgs, urciNazev(), urciVysku(), nalez, zdroj);
+		}
+		return bod;
+	}
+
+	private Vyska urciVysku() {
+		if (ele != 0) {
+			return new Vyska.Znama((int) ele);
+		} else {
+			return gpxg.elevation == 0 ? Vyska.NEUVEDENA : new Vyska.Znama(gpxg.elevation);
+		}
+	}
+
+	private String urciNazev() {
 		String s;
 		if (desc == null) {
 			if (cmt == null) {
@@ -57,13 +84,5 @@ public class GpxWpt {
 			}
 		}
 		return s;
-	}
-
-	public int getEffectiveElevation() {
-		if (ele != 0) {
-			return (int) ele;
-		} else {
-			return gpxg.elevation;
-		}
 	}
 }
