@@ -72,10 +72,10 @@ public class FormatyFotekTest {
 	}
 
 	@Test
-	public void vZipuSeCtouJenJpgAHeic() {
+	public void vZipuSeNectouRawFotoaparatu() {
 		final NacitacImageMetadata nacitac = new NacitacImageMetadata();
 		assertThat(NacitacImageMetadata.PRIPONY.stream().filter(p -> nacitac.umiNacist(new ZipEntry("výlet/IMG." + p))).collect(Collectors.toList()))
-				.containsExactly("jpg", "jpeg", "heic", "heif");
+				.containsExactly("jpg", "jpeg", "heic", "heif", "tif", "raw");
 		assertThat(nacitac.umiNacist(new ZipEntry("IMG.JPG"))).isTrue();
 	}
 

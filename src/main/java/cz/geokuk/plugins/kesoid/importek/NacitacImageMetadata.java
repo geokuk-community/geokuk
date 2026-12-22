@@ -24,8 +24,8 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 	static final ImmutableSet<String> PRIPONY = ImmutableSet.of("jpg", "jpeg", "tif", "tiff", "png", "webp", "heic", "heif", "avif", "raw", "cr2", "cr3", "nef", "nrw",
 			"arw", "dng", "orf", "rw2", "raf", "pef", "srw");
 
-	/** Fotky v zipu nejsou v indexu a RAW by se z něj četl při každém načtení celý. */
-	private static final ImmutableSet<String> PRIPONY_V_ZIPU = ImmutableSet.of("jpg", "jpeg", "heic", "heif");
+	/** Fotky v zipu nejsou v indexu a velké RAW fotoaparátů by se z něj četly při každém načtení celé. */
+	private static final ImmutableSet<String> PRIPONY_V_ZIPU = ImmutableSet.of("jpg", "jpeg", "heic", "heif", "tif", "raw");
 
 	/** Délka proudu, kterou neznáme. */
 	private static final long NEZNAMA = -1;
