@@ -40,6 +40,8 @@ final class KachleGeneraceManager implements KachleManager {
 
 	private volatile Sestava sestava;
 
+	private final UpozorneniCache upozorneni;
+
 	/** Maže staré generace na pozadí, ať první dlaždice nečeká na smazání velkého souboru. */
 	private final java.util.concurrent.Executor mazaci;
 
@@ -52,11 +54,17 @@ final class KachleGeneraceManager implements KachleManager {
 	}
 
 	KachleGeneraceManager(final KachleCacheFolderHolder holder, final long limitOffline, final java.util.function.LongSupplier hodiny, final java.util.concurrent.Executor mazaci) {
+		this(holder, limitOffline, hodiny, mazaci, new UpozorneniCache());
+	}
+
+	KachleGeneraceManager(final KachleCacheFolderHolder holder, final long limitOffline, final java.util.function.LongSupplier hodiny, final java.util.concurrent.Executor mazaci,
+			final UpozorneniCache upozorneni) {
 		this.mazaci = mazaci;
 		this.holder = holder;
 		this.limitOffline = limitOffline;
 		this.hodiny = hodiny;
-		puvodni = new KachleDBManager(holder);
+		this.upozorneni = upozorneni;
+		puvodni = new KachleDBManager(holder, KachleDBManager.FILE_NAME, upozorneni);
 	}
 
 	private static void naPozadi(final Runnable uloha) {
@@ -80,8 +88,8 @@ final class KachleGeneraceManager implements KachleManager {
 				return s;
 			}
 			final int generace = slozka == null ? 1 : RotaceGeneraci.rotuj(slozka, limitOffline, hodiny.getAsLong(), mazaci, f -> java.nio.file.Files.deleteIfExists(f.toPath()));
-			s = new Sestava(slozka, new KachleDBManager(holder, RotaceGeneraci.jmeno(generace)),
-					generace > 1 ? new KachleDBManager(holder, RotaceGeneraci.jmeno(generace - 1)) : null);
+			s = new Sestava(slozka, new KachleDBManager(holder, RotaceGeneraci.jmeno(generace), upozorneni),
+					generace > 1 ? new KachleDBManager(holder, RotaceGeneraci.jmeno(generace - 1), upozorneni) : null);
 			sestava = s;
 			return s;
 		}

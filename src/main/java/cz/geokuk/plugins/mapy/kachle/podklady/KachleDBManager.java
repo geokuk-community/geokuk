@@ -1,6 +1,5 @@
 package cz.geokuk.plugins.mapy.kachle.podklady;
 
-import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -14,8 +13,6 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 
-import javax.swing.SwingUtilities;
-
 import org.tmatesoft.sqljet.core.SqlJetErrorCode;
 import org.tmatesoft.sqljet.core.SqlJetException;
 import org.tmatesoft.sqljet.core.SqlJetTransactionMode;
@@ -24,7 +21,6 @@ import org.tmatesoft.sqljet.core.table.*;
 
 import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.program.FConst;
-import cz.geokuk.framework.Dlg;
 import cz.geokuk.plugins.mapy.kachle.data.EKaType;
 import cz.geokuk.plugins.mapy.kachle.data.Ka;
 import cz.geokuk.plugins.mapy.kachle.data.KaLoc;
@@ -100,12 +96,10 @@ class KachleDBManager implements KachleManager {
 	/** Nezapisovatelnou složku (třeba odpojený disk) zkouší po chvíli znovu. */
 	private final Map<File, Long> nezapisovatelneDo = new ConcurrentHashMap<>();
 
-	private boolean uzivatelUpozornen;
+	private final UpozorneniCache upozorneni;
 
 	/** Volné místo, pod které se do cache nezapisuje; plný disk cache poškodí. */
 	static final long MIN_VOLNE_MISTO = 100L << 20;
-
-	private boolean upozornenoNaMisto;
 
 	/** Cache je zavřená, soubor upravuje optimalizace; dlaždice se čtou a ukládají jen v paměti. */
 	private volatile boolean optimalizuje;
@@ -137,9 +131,15 @@ class KachleDBManager implements KachleManager {
 
 	/** Správce cache v souboru {@code nazevSouboru} ve složce cache. */
 	KachleDBManager(final KachleCacheFolderHolder holder, final String nazevSouboru) {
+		this(holder, nazevSouboru, new UpozorneniCache());
+	}
+
+	/** Správce jednoho z více souborů cache; na potíže s cache upozorňují společně. */
+	KachleDBManager(final KachleCacheFolderHolder holder, final String nazevSouboru, final UpozorneniCache upozorneni) {
 		log.trace("Constructor " + Thread.currentThread().getName());
 		folderHolder = holder;
 		this.nazevSouboru = nazevSouboru;
+		this.upozorneni = upozorneni;
 	}
 
 	/**
@@ -560,11 +560,9 @@ class KachleDBManager implements KachleManager {
 		if (volne < 0 || volne >= potreba) {
 			return true;
 		}
-		if (upozornenoNaMisto) {
-			return false;
+		if (upozorneni.poprveMaloMista()) {
+			upozorniNaMisto(slozka, volne);
 		}
-		upozornenoNaMisto = true;
-		upozorniNaMisto(slozka, volne);
 		return false;
 	}
 
@@ -747,21 +745,17 @@ class KachleDBManager implements KachleManager {
 
 	/** Na nezapisovatelnou složku data už upozorňuje kontrola umístění programu. */
 	private synchronized void upozorniNaZapis(final File slozka) {
-		if (uzivatelUpozornen) {
-			return;
-		}
 		if (slozka.toPath().toAbsolutePath().startsWith(FConst.DATA_DIR.toPath().toAbsolutePath()) && !lzeZapsat(FConst.DATA_DIR)) {
 			return;
 		}
-		uzivatelUpozornen = true;
-		upozorni("Do složky " + slozka + " nelze zapisovat, mapy se budou pokaždé stahovat znovu.");
+		if (upozorneni.poprveNepouzitelna()) {
+			upozorni("Do složky " + slozka + " nelze zapisovat, mapy se budou pokaždé stahovat znovu.");
+		}
 	}
 
 	/** Upozornění uživateli dialogem; testy ho přepisují, aby jim při běhu s displejem nevyskakovala okna. */
 	void upozorni(final String text) {
-		if (!GraphicsEnvironment.isHeadless()) {
-			SwingUtilities.invokeLater(() -> Dlg.upozorneni(text));
-		}
+		upozorneni.ukaz(text);
 	}
 
 	boolean lzeZapsat(final File slozka) {
@@ -852,8 +846,7 @@ class KachleDBManager implements KachleManager {
 	/** Opakované selhání znamená, že cache nejde použít (odpojený disk, chybějící práva), a to se uživateli řekne jednou. */
 	private synchronized void neslaOtevrit(final File f, final SqlJetException e) {
 		chybyOtevreni.ohlas(e);
-		if (++neuspesnychOtevreniZaSebou == 3 && !uzivatelUpozornen) {
-			uzivatelUpozornen = true;
+		if (++neuspesnychOtevreniZaSebou == 3 && upozorneni.poprveNepouzitelna()) {
 			upozorni("Cache dlaždic ve složce " + f.getParent() + " nejde použít, mapy se budou pokaždé stahovat znovu.\n"
 					+ "Zkontrolujte disk a práva ke složce, cache můžete i smazat.");
 		}
