@@ -117,14 +117,15 @@ public class MultiNacitacLoaderManager {
 		}
 		final StavZdroju stav = multiNacitac.getRegistr().getSnimek();
 		final List<File> hlidane = HlidaniDatabazi.hlidane(stav, multiNacitac::jeZamcena);
-		hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, kesDir));
-		if (hlidane.isEmpty()) {
+		if (hlidane.isEmpty() && stav.getPolozky().isEmpty()) {
 			return;
 		}
 		final Timer timer = iTimer;
+		final File koren = kesDir;
 		zjistovani = new SwingWorker<Map<File, HlidaniDatabazi.Otisk>, Void>() {
 			@Override
 			protected Map<File, HlidaniDatabazi.Otisk> doInBackground() {
+				hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, koren));
 				return HlidaniDatabazi.otisky(hlidane);
 			}
 
