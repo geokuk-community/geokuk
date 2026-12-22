@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Levné hlídání změn už známých databází jiných programů: porovnává jen čas změny a velikost souboru, {@code -wal} a {@code -journal}, disk neprochází. Nové a zmizelé
@@ -21,11 +22,14 @@ final class HlidaniDatabazi {
 		this.nacteny = nacteny;
 	}
 
-	/** Načítané databáze ze snímku; soubory GPX, fotky a vypnuté databáze se takto nehlídají. */
-	static List<File> hlidane(final StavZdroju stav) {
+	/**
+	 * Načítané databáze ze snímku; soubory GPX, fotky a vypnuté databáze se takto nehlídají. Databáze, která už čeká na načtení nebo je zamčená, taky ne: každý další zápis
+	 * by spustil průchod disku, její stav obnoví pravidelný průchod.
+	 */
+	static List<File> hlidane(final StavZdroju stav, final Predicate<File> zamcena) {
 		final List<File> vysledek = new ArrayList<>();
 		for (final StavPolozky p : stav.getPolozky()) {
-			if (p.getTyp() != TypZdroje.GPX && p.isNacitat()) {
+			if (p.getTyp() != TypZdroje.GPX && p.isNacitat() && stav.getZmena(p.getSoubor()) == null && !zamcena.test(p.getSoubor())) {
 				vysledek.add(p.getSoubor());
 			}
 		}

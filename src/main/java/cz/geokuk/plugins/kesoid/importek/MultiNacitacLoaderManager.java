@@ -113,7 +113,7 @@ public class MultiNacitacLoaderManager {
 		if (zjistovani != null && !zjistovani.isDone() || klsw != null && !klsw.isDone()) {
 			return;
 		}
-		final List<File> databaze = HlidaniDatabazi.hlidane(multiNacitac.getRegistr().getSnimek());
+		final List<File> databaze = HlidaniDatabazi.hlidane(multiNacitac.getRegistr().getSnimek(), multiNacitac::jeZamcena);
 		if (databaze.isEmpty()) {
 			return;
 		}
