@@ -16,7 +16,8 @@ def cti(soubor):
                 try:
                     d[k] = float(v)
                 except ValueError:
-                    pass
+                    # Nečíselný řádek (scenar=true) není čítač.
+                    continue
     return d
 
 
