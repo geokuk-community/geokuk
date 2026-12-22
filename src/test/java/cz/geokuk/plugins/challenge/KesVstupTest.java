@@ -61,11 +61,14 @@ public class KesVstupTest {
 
 	@Test
 	public void typyMimoKandidatyAleSeNalezyPocitaji() {
-		for (final String typ : new String[] { "GPS Adventures Exhibit", "Community Celebration Event", "Lost and Found Event Caches", "Giga-Event Cache" }) {
+		for (final String typ : new String[] { "GPS Adventures Exhibit", "Community Celebration Event", "Lost and Found Event Caches", "Mega-Event Cache", "Giga-Event Cache",
+				"Groundspeak Lost and Found Celebration", "Geocaching HQ Celebration", "Groundspeak Block Party", "Geocaching HQ Block Party", "Groundspeak HQ Cache", "Groundspeak HQ",
+				"Geocaching HQ Cache", "Geocaching HQ" }) {
 			Assert.assertTrue(typ, KesVstup.z(kes("GC7", EKesVztah.NORMAL, typ, 50.1, 14.2)).mimoKandidaty());
 		}
 		Assert.assertFalse(KesVstup.z(kes("GC7", EKesVztah.NORMAL, "Traditional Cache", 50.1, 14.2)).mimoKandidaty());
-		Assert.assertFalse(KesVstup.z(kes("GC7", EKesVztah.NORMAL, "Mega-Event Cache", 50.1, 14.2)).mimoKandidaty());
+		Assert.assertFalse(KesVstup.z(kes("GC7", EKesVztah.NORMAL, "Event Cache", 50.1, 14.2)).mimoKandidaty());
+		Assert.assertFalse(KesVstup.z(kes("GC7", EKesVztah.NORMAL, "Project APE Cache", 50.1, 14.2)).mimoKandidaty());
 		Assert.assertFalse(KesVstup.z(kes("GC7", EKesVztah.NORMAL, null, 50.1, 14.2)).mimoKandidaty());
 	}
 

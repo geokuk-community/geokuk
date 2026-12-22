@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Plánovač challenge: jako kandidáti na chybějící sektor nebo políčko D/T se
+  nenabízejí ani mega eventy, oslavy a Block Party Geocaching HQ a keš v sídle
+  Geocaching HQ. Nálezy se počítají dál.
+
 ## 6.5.0
 
 ### Změny
