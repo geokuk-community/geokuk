@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy podpisu vydání, popisu nové verze, porovnání verzí Javy a upozornění na
+  synchronizovanou složku.
+
 ## 6.5.0
 
 ### Změny
