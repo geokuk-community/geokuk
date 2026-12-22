@@ -97,6 +97,17 @@ public class JKesTableRazeniTest {
 		assertEquals(0, tabulka.getTable().getSelectedRow());
 	}
 
+	/** Nové hledání se řadí podle svých textů, ne podle pořadí z minulých výsledků. */
+	@Test
+	public void dalsiHledaniSeSeradiPodleNovychTextu() {
+		final JKesTable tabulka = new JKesTable();
+		tabulka.setKeslist(data().subList(0, 2));
+		tabulka.getTable().getRowSorter().toggleSortOrder(JMENO);
+		assertEquals("GC2 GC1", poradi(tabulka));
+		tabulka.setKeslist(Arrays.asList(nalezenec("GC5", "Alej", 1, EKesStatus.ACTIVE), nalezenec("GC6", "Žába", 2, EKesStatus.ACTIVE), nalezenec("GC7", "Mlýn", 3, EKesStatus.ACTIVE)));
+		assertEquals("GC5 GC7 GC6", poradi(tabulka));
+	}
+
 	@Test
 	public void prazdnyVysledekJdeRadit() {
 		final JKesTable tabulka = new JKesTable();
