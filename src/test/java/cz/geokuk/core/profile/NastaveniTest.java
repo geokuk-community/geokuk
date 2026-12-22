@@ -317,6 +317,24 @@ public class NastaveniTest {
 		Assert.assertArrayEquals(puvodni, Files.readAllBytes(soubor.toPath()));
 	}
 
+	/** Pozůstatky dřívějšího odložení nebrání odložit nový vadný soubor. */
+	@Test
+	public void vadnySouborNahradiDriveOdlozeny() throws Exception {
+		final File soubor = tmp.newFile("nastaveni.xml");
+		final File vadne = tmp.newFile("nastaveni.xml.vadne");
+		final byte[] puvodni = "<preferences><root ".getBytes(StandardCharsets.UTF_8);
+		Files.write(soubor.toPath(), puvodni);
+		Files.write(vadne.toPath(), "starší".getBytes(StandardCharsets.UTF_8));
+		// Prázdná složka brání přejmenování na všech systémech, soubor jen ve Windows.
+		final File docasne = tmp.newFolder("nastaveni.xml.odkladani");
+		final SouborovePreferences koren = Nastaveni.otevri(soubor, null, false);
+		final String varovani = Nastaveni.prevzitVarovani();
+		Assert.assertTrue(varovani, varovani.contains("uložený jako " + vadne));
+		Assert.assertArrayEquals(puvodni, Files.readAllBytes(vadne.toPath()));
+		Assert.assertFalse(docasne.exists());
+		Assert.assertEquals("ukládá se zase do nastaveni.xml", soubor, koren.getSoubor());
+	}
+
 	/** Nastavení verze 6.0.0: cesty míří do původní složky dat, převezme se jen to ostatní. */
 	@Test
 	public void cestyStarsiVerzeSeNeprevezmou() throws Exception {
@@ -633,23 +651,5 @@ public class NastaveniTest {
 		}
 		Assert.assertTrue(Nastaveni.prevzitVarovani().contains("neuloží"));
 		Assert.assertEquals("starší", new String(Files.readAllBytes(vadne.toPath()), StandardCharsets.UTF_8));
-	}
-
-	/** Pozůstatky dřívějšího odložení nebrání odložit nový vadný soubor. */
-	@Test
-	public void vadnySouborNahradiDriveOdlozeny() throws Exception {
-		final File soubor = tmp.newFile("nastaveni.xml");
-		final File vadne = tmp.newFile("nastaveni.xml.vadne");
-		final byte[] puvodni = "<preferences><root ".getBytes(StandardCharsets.UTF_8);
-		Files.write(soubor.toPath(), puvodni);
-		Files.write(vadne.toPath(), "starší".getBytes(StandardCharsets.UTF_8));
-		// Prázdná složka brání přejmenování na všech systémech, soubor jen ve Windows.
-		final File docasne = tmp.newFolder("nastaveni.xml.odkladani");
-		final SouborovePreferences koren = Nastaveni.otevri(soubor, null, false);
-		final String varovani = Nastaveni.prevzitVarovani();
-		Assert.assertTrue(varovani, varovani.contains("uložený jako " + vadne));
-		Assert.assertArrayEquals(puvodni, Files.readAllBytes(vadne.toPath()));
-		Assert.assertFalse(docasne.exists());
-		Assert.assertEquals("ukládá se zase do nastaveni.xml", soubor, koren.getSoubor());
 	}
 }

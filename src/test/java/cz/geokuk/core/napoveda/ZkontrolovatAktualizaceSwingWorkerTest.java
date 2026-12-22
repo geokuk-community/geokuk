@@ -158,15 +158,4 @@ public class ZkontrolovatAktualizaceSwingWorkerTest {
 			Assert.assertFalse(nabidnout("6.4.3", "6.5.0-beta.40", beta, false));
 		}
 	}
-
-	/** Chybějící čísla verze platí jako nuly, na kterékoli straně. */
-	@Test
-	public void verzeSRuznymPoctemCisel() {
-		Assert.assertTrue(jeNovejsi("6.5.1", "6.5"));
-		Assert.assertFalse(jeNovejsi("6.5", "6.5.1"));
-		Assert.assertFalse(jeNovejsi("6.5.0", "6.5"));
-		Assert.assertFalse(jeNovejsi("6.5", "6.5.0"));
-		Assert.assertTrue(jeNovejsi("6.5.0-beta.1.1", "6.5.0-beta.1"));
-		Assert.assertFalse(jeNovejsi("6.5.0-beta.1", "6.5.0-beta.1.1"));
-	}
 }

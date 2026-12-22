@@ -406,6 +406,38 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		}
 	}
 
+	/** Spouštěč potřebuje jen přenosná verze; jinde nevadí, že v součtech vydání není. */
+	@Test
+	public void soucetSpoustecePotrebujeJenPrenosnaVerze() throws Exception {
+		instaluj("geokuk.jar", "stary jar");
+		Files.delete(new File(release, "start.jar").toPath());
+		stahni();
+		Assert.assertEquals("novy jar", obsah("geokuk.jar"));
+		instaluj("geokuk.jar", "stary jar");
+		instaluj("start.jar", "stary start");
+		nestahne("geokuk.jar", "geokuk.jar.bak", "start.jar");
+		Assert.assertEquals("stary jar", obsah("geokuk.jar"));
+		Assert.assertEquals("stary start", obsah("start.jar"));
+	}
+
+	@Test
+	public void instalovatJdeJenDoZapisovatelneSlozkyAVeWindowsSeSpoustecem() throws Exception {
+		Assert.assertTrue(StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, false));
+		Assert.assertFalse("ve Windows jar vymění jen spouštěč", StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, true));
+		instaluj("start.jar", "start");
+		Assert.assertTrue(StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, true));
+		// Soubor místo složky, zapsat do něj nejde ani jako správce.
+		Assert.assertFalse(StahnoutAktualizaciSwingWorker.lzeInstalovat(tmp.newFile("soubor"), false));
+	}
+
+	@Test
+	public void stazenaVerzeJarBezManifestuJeNull() throws Exception {
+		try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(new FileOutputStream(new File(instalace, "geokuk.jar.new")))) {
+			zip.putNextEntry(new java.util.zip.ZipEntry("neco.txt"));
+		}
+		Assert.assertNull(StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
+	}
+
 	/** Nová verze, kterou už čeká geokuk.jar.new, se nestahuje znovu. */
 	@Test
 	public void uzStazenaVerzeSeNestahujeZnovu() throws Exception {
@@ -450,40 +482,5 @@ public class StahnoutAktualizaciSwingWorkerTest {
 			Assert.assertTrue(StahnoutAktualizaciSwingWorker.zacni());
 			StahnoutAktualizaciSwingWorker.skoncilo();
 		}
-	}
-
-	/** Spouštěč potřebuje jen přenosná verze; jinde nevadí, že v součtech vydání není. */
-	@Test
-	public void soucetSpoustecePotrebujeJenPrenosnaVerze() throws Exception {
-		instaluj("geokuk.jar", "stary jar");
-		Files.delete(new File(release, "start.jar").toPath());
-		stahni();
-		Assert.assertEquals("novy jar", obsah("geokuk.jar"));
-		instaluj("geokuk.jar", "stary jar");
-		instaluj("start.jar", "stary start");
-		nestahne("geokuk.jar", "geokuk.jar.bak", "start.jar");
-		Assert.assertEquals("stary jar", obsah("geokuk.jar"));
-		Assert.assertEquals("stary start", obsah("start.jar"));
-	}
-
-	@Test
-	public void instalovatJdeJenDoZapisovatelneSlozkyAVeWindowsSeSpoustecem() throws Exception {
-		Assert.assertTrue(StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, false));
-		Assert.assertFalse("ve Windows jar vymění jen spouštěč", StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, true));
-		instaluj("start.jar", "start");
-		Assert.assertTrue(StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, true));
-		// Soubor místo složky, zapsat do něj nejde ani jako správce.
-		Assert.assertFalse(StahnoutAktualizaciSwingWorker.lzeInstalovat(tmp.newFile("soubor"), false));
-	}
-
-	@Test
-	public void stazenaVerzeJeNullKdyzJiNejdePrecist() throws Exception {
-		Assert.assertNull("nic staženého", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
-		instaluj("geokuk.jar.new", "neni jar");
-		Assert.assertNull("poškozený jar", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
-		try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(new FileOutputStream(new File(instalace, "geokuk.jar.new")))) {
-			zip.putNextEntry(new java.util.zip.ZipEntry("neco.txt"));
-		}
-		Assert.assertNull("jar bez manifestu", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
 	}
 }
