@@ -870,4 +870,36 @@ public class KachleDBManagerTest {
 		Assert.assertTrue("další zápis otevře nové spojení", manager.save(Collections.singleton(new ItemToSave(kachle(302), data))));
 		Assert.assertNotNull(manager.load(kachle(302)));
 	}
+
+	/** Pozastavená cache neuloží ani dávku větší než jedna transakce a úklid se má zopakovat. */
+	@Test
+	public void pozastavenaCacheNeukladaAUklidNedokonci() throws Exception {
+		final List<ItemToSave> dlazdice = new ArrayList<>();
+		for (int i = 0; i < KachleDBManager.DAVKA_ZAPISU + 1; i++) {
+			dlazdice.add(new ItemToSave(kachle(400 + i), png()));
+		}
+		Assert.assertTrue(manager.pozastav());
+		Assert.assertFalse(manager.save(dlazdice));
+		Assert.assertEquals(KachleDBManager.NEDOKONCENO, manager.smazOfflineKrome(Collections.singleton("o00000001")));
+		manager.obnov();
+		Assert.assertTrue(manager.save(dlazdice));
+		Assert.assertTrue("i dlaždice z druhé transakce", manager.exists(kachle(400 + KachleDBManager.DAVKA_ZAPISU)));
+	}
+
+	/** Úklid, jehož commit zastaví čtenář jiného programu, nic nesmaže, ohlásí nedokončení a po uvolnění zámku projde. */
+	@Test(timeout = 60000)
+	public void uklidZdrzenyCtenaremJinehoProgramuSeZopakuje() throws Exception {
+		final Ka offline = new Ka(KACHLE.getLoc(), EKaType.OFFLINE_MF);
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(offline, "o00000001", png()))));
+		final Process ctenar = spustCtenare();
+		try {
+			Assert.assertEquals(KachleDBManager.NEDOKONCENO, manager.smazOfflineKrome(Collections.singleton("o00000002")));
+			Assert.assertNotNull("dlaždice zůstala", manager.load(offline, "o00000001"));
+			uvolniCtenare(ctenar);
+		} finally {
+			ctenar.destroyForcibly();
+		}
+		Assert.assertEquals(1, manager.smazOfflineKrome(Collections.singleton("o00000002")));
+		Assert.assertFalse(manager.exists(offline, "o00000001"));
+	}
 }

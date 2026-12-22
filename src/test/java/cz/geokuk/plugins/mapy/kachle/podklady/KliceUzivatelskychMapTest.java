@@ -131,6 +131,35 @@ public class KliceUzivatelskychMapTest {
 	@Test
 	public void vestavenyPodkladMaTypBezeZmeny() {
 		assertEquals(EKaType.TURIST_M.name(), new KliceUzivatelskychMap().typ(EKaType.TURIST_M, cache));
+		assertEquals(EKaType.CUZK_ZTM.name(), new KliceUzivatelskychMap().typ(EKaType.CUZK_ZTM, cache));
 		assertFalse(new File(cache, KliceUzivatelskychMap.SOUBOR).exists());
+	}
+
+	/** Každá složka cache má vlastní záznam; po změně složky za běhu platí ten její. */
+	@Test
+	public void poZmeneSlozkyPlatiJejiZaznam() throws Exception {
+		final EKaType stara = start("https://a.example/{z}/{x}/{y}").getType();
+		new KliceUzivatelskychMap().typ(stara, cache);
+		final EKaType nova = start("https://b.example/{z}/{x}/{y}").getType();
+		final KliceUzivatelskychMap klice = new KliceUzivatelskychMap();
+		assertEquals("user-m." + nova.getOtiskAdresy(), klice.typ(nova, cache));
+		final File jina = tmp.newFolder("jina");
+		assertEquals("user-m", klice.typ(nova, jina));
+		assertTrue(new File(jina, KliceUzivatelskychMap.SOUBOR).isFile());
+		assertEquals("user-m." + nova.getOtiskAdresy(), klice.typ(nova, cache));
+	}
+
+	/** Mapa přidaná za běhu se do záznamu doplní a dosavadní mapy v něm zůstanou. */
+	@Test
+	public void mapaPridanaZaBehuSeDoplni() throws Exception {
+		final EKaType prvni = start("https://a.example/{z}/{x}/{y}").getType();
+		final KliceUzivatelskychMap klice = new KliceUzivatelskychMap();
+		assertEquals("user-m", klice.typ(prvni, cache));
+		mapa("pridana", "https://p.example/{z}/{x}/{y}");
+		assertEquals(Collections.emptyList(), UzivatelskeMapyPristup.nacti(mapy));
+		final EKaType pridana = EKaType.podleJmena("user-pridana");
+		assertEquals("user-pridana", klice.typ(pridana, cache));
+		assertEquals(java.util.Arrays.asList("user-m=" + prvni.getOtiskAdresy(), "user-pridana=" + pridana.getOtiskAdresy()),
+				Files.readAllLines(new File(cache, KliceUzivatelskychMap.SOUBOR).toPath()));
 	}
 }

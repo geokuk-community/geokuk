@@ -3,9 +3,16 @@ package cz.geokuk.plugins.mapy.kachle.podklady;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.imageio.ImageIO;
 
@@ -166,5 +173,170 @@ public class KachleGeneraceManagerTest {
 		Assert.assertNotNull("online zůstává", treti.load(ONLINE));
 		Assert.assertFalse(soubor("tiles-offline-1.sqlite").exists());
 		Assert.assertTrue(soubor("tiles.sqlite").isFile());
+	}
+
+	/** Správce jednoho souboru uvnitř {@code m}: „puvodni“, „aktualni“ nebo „predchozi“. */
+	private static KachleDBManager spravce(final KachleGeneraceManager m, final String jmeno) throws Exception {
+		Object vlastnik = m;
+		if (!"puvodni".equals(jmeno)) {
+			final Field sestava = KachleGeneraceManager.class.getDeclaredField("sestava");
+			sestava.setAccessible(true);
+			vlastnik = sestava.get(m);
+		}
+		final Field f = vlastnik.getClass().getDeclaredField(jmeno);
+		f.setAccessible(true);
+		return (KachleDBManager) f.get(vlastnik);
+	}
+
+	private static byte[] png(final int velikost) throws Exception {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ImageIO.write(new BufferedImage(velikost, velikost, BufferedImage.TYPE_INT_RGB), "png", out);
+		return out.toByteArray();
+	}
+
+	private static int sirka(final java.awt.Image obrazek) {
+		return ((BufferedImage) obrazek).getWidth();
+	}
+
+	/** Uloží dlaždici offline mapy do generace 1 a vrátí správce po dalším startu, kde je generace 1 předchozí. */
+	private KachleGeneraceManager poRotaci(final String typ, final byte[] obrazek) throws Exception {
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(OFFLINE, typ, obrazek))));
+		manager.zavri();
+		return new KachleGeneraceManager(holder, 100, POZDE, Runnable::run);
+	}
+
+	@Test
+	public void neuspechJednohoSouboruSeOhlasiADruhySeUlozi() throws Exception {
+		final List<ItemToSave> obe = Arrays.asList(new ItemToSave(ONLINE, png()), new ItemToSave(OFFLINE, TYP, png()));
+		spravce(manager, "puvodni").pozastav();
+		Assert.assertFalse("online dlaždice se neuložila", manager.save(obe));
+		Assert.assertNotNull(manager.load(OFFLINE, TYP));
+		Assert.assertNull(manager.load(ONLINE));
+
+		manager.zavri();
+		final KachleGeneraceManager druhy = new KachleGeneraceManager(holder);
+		druhy.predotevri();
+		spravce(druhy, "aktualni").pozastav();
+		Assert.assertFalse("offline dlaždice se neuložila", druhy.save(obe));
+		Assert.assertNotNull(druhy.load(ONLINE));
+	}
+
+	@Test
+	public void predotevreniOtevreVsechnySoubory() throws Exception {
+		final KachleGeneraceManager druhy = poRotaci(TYP, png());
+		druhy.predotevri();
+		for (final String jmeno : Arrays.asList("puvodni", "aktualni", "predchozi")) {
+			Assert.assertEquals(jmeno, 1, spravce(druhy, jmeno).connections.size());
+		}
+	}
+
+	/** Stejná dlaždice ve všech souborech: platí aktuální generace, pak předchozí a nakonec původní soubor. */
+	@Test
+	public void prednostMaNovejsiGenerace() throws Exception {
+		Assert.assertTrue(new KachleDBManager(holder).save(Collections.singleton(new ItemToSave(OFFLINE, TYP, png(10)))));
+		final KachleGeneraceManager druhy = poRotaci(TYP, png(20));
+		Assert.assertEquals("předchozí generace před původním souborem", 20, sirka(druhy.load(OFFLINE, TYP)));
+		Assert.assertTrue(druhy.save(Collections.singleton(new ItemToSave(OFFLINE, TYP, png(30)))));
+		Assert.assertEquals("aktuální generace před předchozí", 30, sirka(druhy.load(OFFLINE, TYP)));
+	}
+
+	@Test
+	public void zametenSeTykaVsechSouboru() throws Exception {
+		final String globalni = TYP.substring(0, 9);
+		final String platny = globalni + ".00000001";
+		Assert.assertTrue(new KachleDBManager(holder).save(Arrays.asList(new ItemToSave(ONLINE, png()), new ItemToSave(OFFLINE, globalni + ".00000002", png()))));
+		final KachleGeneraceManager druhy = poRotaci(globalni + ".00000003", png());
+		Assert.assertTrue(druhy.save(Collections.singleton(new ItemToSave(OFFLINE, platny, png()))));
+
+		Assert.assertEquals(2, druhy.smazOfflineNesedici(globalni, loc -> platny));
+		Assert.assertNotNull(druhy.load(OFFLINE, platny));
+		Assert.assertFalse(druhy.exists(OFFLINE, globalni + ".00000002"));
+		Assert.assertFalse(druhy.exists(OFFLINE, globalni + ".00000003"));
+		Assert.assertNotNull("online dlaždice zůstává", druhy.load(ONLINE));
+	}
+
+	@Test
+	public void nedokoncenyUklidJednohoSouboruSeOhlasi() throws Exception {
+		final KachleGeneraceManager druhy = poRotaci("o0000000b.0000ffff", png());
+		druhy.predotevri();
+		spravce(druhy, "puvodni").pozastav();
+		Assert.assertEquals(KachleDBManager.NEDOKONCENO, druhy.smazOfflineKrome(Collections.singleton("o0000000a")));
+		Assert.assertFalse("ostatní soubory se uklidily", druhy.exists(OFFLINE, "o0000000b.0000ffff"));
+	}
+
+	/** Po změně složky cache za běhu se čte a zapisuje v nové složce, po návratu zase v původní. */
+	@Test
+	public void poZmeneSlozkyPouzivaJejiSoubory() throws Exception {
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(OFFLINE, TYP, png(10)))));
+		final File jina = tmp.newFolder("jina");
+		holder.setKachleCacheDir(new Filex(jina, false, true));
+		Assert.assertNull(manager.load(OFFLINE, TYP));
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(OFFLINE, TYP, png(20)))));
+		Assert.assertTrue(new File(jina, KachleGeneraceManager.SOUBOR_OFFLINE).isFile());
+		holder.setKachleCacheDir(new Filex(slozka, false, true));
+		Assert.assertEquals(10, sirka(manager.load(OFFLINE, TYP)));
+	}
+
+	/** První dlaždice žádají víc vláken najednou; generace smí rotovat jen jednou. */
+	@Test(timeout = 30000)
+	public void soubeznePrvniPouzitiRotujeJednou() throws Exception {
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(OFFLINE, TYP, png()))));
+		manager.zavri();
+		final AtomicInteger rotaci = new AtomicInteger();
+		final AtomicReference<Thread> druheVlakno = new AtomicReference<>();
+		final KachleGeneraceManager druhy = new KachleGeneraceManager(holder, 100, () -> {
+			if (rotaci.incrementAndGet() == 1) {
+				// První vlákno je uvnitř rotace; počká, až druhé čeká na její konec.
+				while (druheVlakno.get() == null || druheVlakno.get().getState() != Thread.State.BLOCKED) {
+					Thread.onSpinWait();
+				}
+			}
+			return POZDE.getAsLong();
+		}, Runnable::run);
+		final ExecutorService vlakna = Executors.newFixedThreadPool(2);
+		try {
+			final Future<Boolean> prvni = vlakna.submit(() -> druhy.exists(OFFLINE, TYP));
+			while (rotaci.get() == 0) {
+				Thread.onSpinWait();
+			}
+			final Future<Boolean> druha = vlakna.submit(() -> {
+				druheVlakno.set(Thread.currentThread());
+				return druhy.exists(OFFLINE, TYP);
+			});
+			Assert.assertTrue(prvni.get());
+			Assert.assertTrue(druha.get());
+		} finally {
+			vlakna.shutdownNow();
+		}
+		Assert.assertEquals(1, rotaci.get());
+	}
+
+	/** Offline dlaždice z mnoha spuštění drží na disku nejvýš dvě generace, online dlaždice zůstávají. */
+	@Test
+	public void opakovaneStartyDrziDveGenerace() throws Exception {
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(ONLINE, png()))));
+		KachleGeneraceManager m = manager;
+		for (int start = 1; start <= 6; start++) {
+			Assert.assertTrue(m.save(Collections.singleton(new ItemToSave(OFFLINE, "o0000000" + start + ".0000ffff", png()))));
+			m.zavri();
+			m = new KachleGeneraceManager(holder, 100, POZDE, Runnable::run);
+			m.predotevri();
+			final String[] generace = slozka.list((d, jmeno) -> jmeno.startsWith("tiles-offline-"));
+			Assert.assertEquals("start " + start + ": " + Arrays.toString(generace), 2, generace.length);
+			Assert.assertTrue("dlaždice z minulého spuštění", m.exists(OFFLINE, "o0000000" + start + ".0000ffff"));
+			Assert.assertNotNull(m.load(ONLINE));
+		}
+		Assert.assertFalse("dlaždice ze staršího spuštění", m.exists(OFFLINE, "o00000005.0000ffff"));
+	}
+
+	@Test(timeout = 30000)
+	public void staraGeneraceSeMazeNaPozadi() throws Exception {
+		Files.write(soubor("tiles-offline-1.sqlite").toPath(), new byte[10]);
+		Files.write(soubor("tiles-offline-3.sqlite").toPath(), new byte[0]);
+		Files.write(soubor("generace.txt").toPath(), Collections.singletonList("offline=3"));
+		new KachleGeneraceManager(holder, RotaceGeneraci.LIMIT_OFFLINE, POZDE).predotevri();
+		while (soubor("tiles-offline-1.sqlite").exists()) {
+			Thread.sleep(10);
+		}
 	}
 }
