@@ -134,6 +134,16 @@ public class JChallengeDialogTest {
 	}
 
 	@Test
+	public void exportCsvJeJenU360() throws Exception {
+		naEdt(() -> {
+			for (int i = 0; i < dialog.polozky().size(); i++) {
+				seznam().setSelectedIndex(i);
+				Assert.assertEquals(dialog.polozky().get(i).nazev(), dialog.polozky().get(i).typ() == Challenge.Typ.SEKTORY_360, dialog.export.isVisible());
+			}
+		});
+	}
+
+	@Test
 	public void klikNaZnackuZapneAVypneChallengeABezVyberuRadku() throws Exception {
 		naEdt(() -> {
 			final Challenge b = dialog.polozky().get(1);

@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Plánovač challenge: u 360° jde v nastavení plánovače uložit směr od středu
+  ke každé keši v oblasti do CSV (Export CSV pro GeoGet…). GeoGet soubor
+  importuje jako kategorii tagů.
+
 ## 6.5.0
 
 ### Změny
