@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Když GeoKuk skončí uprostřed stahování mapy, do logu se nezapisují chyby
+  ukládání dlaždic.
+
 ## 6.5.0
 
 ### Změny

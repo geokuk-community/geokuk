@@ -605,7 +605,9 @@ public class KachleZiskavac {
 
 	private final EnumMap<Priority, DvojiceExekucnichSluzeb> exekucniSluzby = new EnumMap<>(Priority.class);
 
-	private final ThreadPoolExecutor execDiskWrite = (ThreadPoolExecutor) Executors.newFixedThreadPool(1);
+	/** Při ukončení programu ještě dobíhá stahování; co přijde po uzavření fronty, se už nezapíše. */
+	private final ThreadPoolExecutor execDiskWrite = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(),
+			(uloha, fronta) -> log.debug("Zápis dlaždic do cache už je ukončený, další se nezapíšou"));
 
 	private final ScheduledExecutorService tikacVelikostiFront = Executors.newSingleThreadScheduledExecutor();
 	private final KachloDownloader downloader = new KachloDownloader();
