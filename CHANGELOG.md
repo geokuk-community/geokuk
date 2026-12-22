@@ -1,5 +1,10 @@
 # Změny
 
+## 6.5.1
+
+### Vývoj
+- Akce ve workflow jsou připnuté na plné SHA.
+
 ## 6.5.0
 
 ### Změny
