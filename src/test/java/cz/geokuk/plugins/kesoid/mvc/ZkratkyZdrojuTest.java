@@ -22,6 +22,7 @@ public class ZkratkyZdrojuTest {
 		assertEquals(2, ZkratkyZdroju.cislo(TypZdroje.GEOGET));
 		assertEquals(3, ZkratkyZdroju.cislo(TypZdroje.GSAK));
 		assertEquals(4, ZkratkyZdroju.cislo(TypZdroje.OPENSAK));
+		assertEquals(5, ZkratkyZdroju.cislo(TypZdroje.FOTKY));
 		assertEquals("Ctrl+3", ZkratkyZdroju.text(TypZdroje.GSAK));
 	}
 
@@ -104,12 +105,14 @@ public class ZkratkyZdrojuTest {
 		assertEquals("zapnutý typ se vypne, ostatní typy se nemění", java.util.Arrays.asList("typ GSAK false"), volani);
 	}
 
-	/** Všechny čtyři zkratky z číselné klávesnice vyvolané událostí klávesy přepnou jen svůj typ. */
+	/** Všechny zkratky z číselné klávesnice vyvolané událostí klávesy přepnou jen svůj typ. */
 	@Test
 	public void kazdaNumerickaZkratkaPrepneJenSvujTypPresUdalostKlavesy() {
 		final java.util.List<String> volani = new java.util.ArrayList<>();
 		final KesoidModel model = zaznamenavajiciModel(volani);
-		final StavZdroju stav = StavyZdrojuProTesty.vzorek().snimek();
+		final StavyZdrojuProTesty zdroje = StavyZdrojuProTesty.vzorek();
+		zdroje.pridej(TypZdroje.FOTKY, "fotky");
+		final StavZdroju stav = zdroje.prepis().snimek();
 		final PrepniZdrojAction[] akce = new PrepniZdrojAction[TypZdroje.values().length];
 		for (int i = 0; i < akce.length; i++) {
 			akce[i] = new PrepniZdrojAction(TypZdroje.values()[i]);

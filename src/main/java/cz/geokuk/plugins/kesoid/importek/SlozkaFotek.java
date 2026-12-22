@@ -1,0 +1,85 @@
+package cz.geokuk.plugins.kesoid.importek;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.regex.Pattern;
+
+import com.google.common.hash.Hasher;
+import com.google.common.hash.Hashing;
+
+import cz.geokuk.util.file.*;
+
+/**
+ * Složka zdroje Fotky z posledního skenu. V přehledu zdrojů i v nastavení je jedna položka, ať je v ní fotek kolik chce; jako soubor zdroje vystupuje sama složka.
+ */
+final class SlozkaFotek {
+
+	/** Kořen složky fotek; podle přípon se liší i definice. */
+	static final class Def extends Root.Def {
+		final Set<String> pripony;
+
+		Def(final Set<String> pripony) {
+			super(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(" + String.join("|", pripony) + ")"), null, true);
+			this.pripony = pripony;
+		}
+
+		@Override
+		public boolean equals(final Object obj) {
+			return super.equals(obj) && pripony.equals(((Def) obj).pripony);
+		}
+
+		@Override
+		public int hashCode() {
+			return pripony.hashCode();
+		}
+	}
+
+	final KeFile zdroj;
+	/** Fotky seřazené podle cesty. */
+	final List<File> fotky;
+	/** Změní se s každou přidanou, smazanou, přejmenovanou i přepsanou fotkou. */
+	final String otisk;
+	final long velikost;
+
+	private SlozkaFotek(final Root root, final Collection<KeFile> soubory) {
+		final List<File> seznam = new ArrayList<>();
+		final Hasher hasher = Hashing.murmur3_128().newHasher();
+		long nejnovejsi = 0;
+		long celkem = 0;
+		for (final KeFile f : soubory) {
+			seznam.add(f.getFile());
+			hasher.putString(f.getFile().getPath(), StandardCharsets.UTF_8).putLong(f.getLastModified()).putLong(f.getVelikost());
+			nejnovejsi = Math.max(nejnovejsi, f.getLastModified());
+			celkem += f.getVelikost();
+		}
+		zdroj = new KeFile(new FileAndTime(root.dir, nejnovejsi), root);
+		fotky = Collections.unmodifiableList(seznam);
+		otisk = hasher.hash().toString();
+		velikost = celkem;
+	}
+
+	/**
+	 * Přesune ze skenu do složky fotek všechny fotky, které v ní leží, i když je našla složka GPX; ta může být stejná, uvnitř nebo nad ní.
+	 *
+	 * @param sken
+	 *            seznam, ze kterého se fotky odeberou
+	 * @return null, když ve složce žádná fotka s vybranou příponou není
+	 */
+	static SlozkaFotek oddel(final List<KeFile> sken, final Root root) {
+		final Path koren = root.dir.toPath().toAbsolutePath().normalize();
+		final Set<String> pripony = ((Def) root.def).pripony;
+		final Map<String, KeFile> fotky = new TreeMap<>();
+		sken.removeIf(f -> {
+			if (!NacitacImageMetadata.jeFotka(f.getFile()) || !f.getFile().toPath().toAbsolutePath().normalize().startsWith(koren)) {
+				return false;
+			}
+			if (pripony.contains(NacitacImageMetadata.pripona(f.getFile().getName()))) {
+				fotky.put(f.getFile().toPath().toAbsolutePath().normalize().toString(), f);
+			}
+			return true;
+		});
+		return fotky.isEmpty() ? null : new SlozkaFotek(root, fotky.values());
+	}
+}

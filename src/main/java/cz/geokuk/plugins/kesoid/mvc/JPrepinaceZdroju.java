@@ -341,6 +341,7 @@ public class JPrepinaceZdroju extends JPanel {
 			pridejSlozku(vysledek, TypZdroje.GEOGET, u.getGeogetDataDir());
 			pridejSlozku(vysledek, TypZdroje.GSAK, u.getGsakDataDir());
 			pridejSlozku(vysledek, TypZdroje.OPENSAK, u.getOpensakDataDir());
+			pridejSlozku(vysledek, TypZdroje.FOTKY, u.getFotkyDir());
 		}
 		return vysledek;
 	}
@@ -361,6 +362,7 @@ public class JPrepinaceZdroju extends JPanel {
 		pridejKdyzAktivni(povolene, TypZdroje.GEOGET, u.getGeogetDataDir());
 		pridejKdyzAktivni(povolene, TypZdroje.GSAK, u.getGsakDataDir());
 		pridejKdyzAktivni(povolene, TypZdroje.OPENSAK, u.getOpensakDataDir());
+		pridejKdyzAktivni(povolene, TypZdroje.FOTKY, u.getFotkyDir());
 		return povolene;
 	}
 

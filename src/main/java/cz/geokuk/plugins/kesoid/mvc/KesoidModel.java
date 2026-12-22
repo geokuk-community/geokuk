@@ -20,6 +20,7 @@ import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.genetika.QualAlelaNames;
 import cz.geokuk.plugins.kesoid.importek.DetekceZdroju;
 import cz.geokuk.plugins.kesoid.importek.InformaceOZdrojich;
+import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.RegistrStavuZdroju;
 import cz.geokuk.plugins.kesoid.importek.StavPolozky;
 import cz.geokuk.plugins.kesoid.importek.StavZdroju;
@@ -727,6 +728,12 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		pref.putFilex(FPref.GEOGET_DATA_DIR_value, aUmisteniSouboru.getGeogetDataDir());
 		pref.putFilex(FPref.GSAK_DATA_DIR_value, aUmisteniSouboru.getGsakDataDir());
 		pref.putFilex(FPref.OPENSAK_DATA_DIR_value, aUmisteniSouboru.getOpensakDataDir());
+		pref.putFilex(FPref.FOTKY_DIR_value, aUmisteniSouboru.getFotkyDir());
+		if (aUmisteniSouboru.getPriponyFotek().equals(PriponyFotek.VYCHOZI)) {
+			pref.remove(FPref.PRIPONY_FOTEK_value);
+		} else {
+			pref.put(FPref.PRIPONY_FOTEK_value, PriponyFotek.text(aUmisteniSouboru.getPriponyFotek()));
+		}
 		pref.remove("vyjimkyDir"); // mazat ze starých verzí
 		nactiVyberZdroju();
 		fire(new KesoidUmisteniSouboruChangedEvent(aUmisteniSouboru));
@@ -868,6 +875,10 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		u.setGeogetDataDir(pref.getFilex("geogetDataDir", KesoidUmisteniSouboru.GEOGET_DATA_DIR));
 		u.setGsakDataDir(pref.getFilex("gsakDataDir", KesoidUmisteniSouboru.GSAK_DATA_DIR));
 		u.setOpensakDataDir(pref.getFilex(FPref.OPENSAK_DATA_DIR_value, KesoidUmisteniSouboru.OPENSAK_DATA_DIR));
+		u.setFotkyDir(pref.getFilex(FPref.FOTKY_DIR_value, KesoidUmisteniSouboru.FOTKY_DIR));
+		final Set<String> pripony = PriponyFotek.rozeber(pref.get(FPref.PRIPONY_FOTEK_value, ""));
+		pripony.retainAll(PriponyFotek.VYCHOZI);
+		u.setPriponyFotek(pripony.isEmpty() ? PriponyFotek.VYCHOZI : pripony);
 		u.setImage3rdPartyDir(KesoidUmisteniSouboru.IMAGE_3RDPARTY_DIR);
 		u.setImageMyDir(KesoidUmisteniSouboru.IMAGE_MY_DIR);
 		u.setAnoGgtFile(KesoidUmisteniSouboru.ANO_GGT);

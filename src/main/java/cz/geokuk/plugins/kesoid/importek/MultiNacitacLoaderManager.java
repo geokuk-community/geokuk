@@ -53,7 +53,8 @@ public class MultiNacitacLoaderManager {
 		final Set<File> vynechane = vynechane(u.getCestyDir(), u.getImageMyDir(), u.getImage3rdPartyDir());
 		kesDir = u.getKesDir().getEffectiveFileIfActive();
 		multiNacitac.setRootDirs(prenacti, kesDir, u.getGeogetDataDir().getEffectiveFileIfActive(), u.getGsakDataDir().getEffectiveFileIfActive(),
-				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR, vynechane);
+				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR,
+				u.getFotkyDir().getEffectiveFileIfActive(), u.getPriponyFotek(), vynechane);
 		if (prenacti && klsw != null && !klsw.isDone()) {
 			// Rozběhnuté načítání by doběhlo se starým nastavením; začne se znovu s novým.
 			klsw.cancel(false);
@@ -125,7 +126,7 @@ public class MultiNacitacLoaderManager {
 		zjistovani = new SwingWorker<Map<File, HlidaniDatabazi.Otisk>, Void>() {
 			@Override
 			protected Map<File, HlidaniDatabazi.Otisk> doInBackground() {
-				hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, koren));
+				hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, koren, multiNacitac.getSlozkaFotek()));
 				return HlidaniDatabazi.otisky(hlidane);
 			}
 

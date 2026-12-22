@@ -1,0 +1,85 @@
+package cz.geokuk.plugins.kesoid.mvc;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import java.io.File;
+import java.util.Set;
+
+import org.junit.*;
+
+import cz.geokuk.core.program.FPref;
+import cz.geokuk.framework.MyPreferences;
+import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
+import cz.geokuk.plugins.kesoid.importek.TypZdroje;
+import cz.geokuk.util.file.Filex;
+
+/** Uložení složky a přípon zdroje Fotky. */
+public class FotkyNastaveniTest {
+
+	private final MyPreferences koren = MyPreferences.current().node("test-fotky-nastaveni");
+	private final KesoidModel model = new KesoidModel() {
+		@Override
+		protected MyPreferences currPrefe() {
+			return koren;
+		}
+
+		@Override
+		public void fire(final cz.geokuk.framework.Event0<?> event) {}
+
+		@Override
+		public void startIkonLoad(final boolean prenacti) {}
+
+		/** Časovač ikon v modelu by po nastavení umístění začal načítat ikony. */
+		@Override
+		public KesoidUmisteniSouboru getUmisteniSouboru() {
+			return null;
+		}
+	};
+
+	@After
+	public void uklid() throws Exception {
+		koren.removeNode();
+	}
+
+	private String ulozenePripony() {
+		return koren.node(FPref.UMISTENI_SOUBORU_node).get(FPref.PRIPONY_FOTEK_value, null);
+	}
+
+	@Test
+	public void bezNastaveniJeZdrojVypnutySeVsemiPriponami() {
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		assertThat(u.getFotkyDir().isActive()).isFalse();
+		assertThat((Iterable<String>) u.getPriponyFotek()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(u)).doesNotContain(TypZdroje.FOTKY);
+	}
+
+	@Test
+	public void slozkaAPriponySeUloziANactou() {
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		final File slozka = new File("fotky-z-vyletu").getAbsoluteFile();
+		u.setFotkyDir(new Filex(slozka, false, true));
+		u.setPriponyFotek(Set.of("jpg"));
+		model.setUmisteniSouboru(u);
+
+		final KesoidUmisteniSouboru nactene = model.loadUmisteniSouboru();
+		assertThat(nactene.getFotkyDir().getEffectiveFileIfActive()).isEqualTo(slozka);
+		assertThat((Iterable<String>) nactene.getPriponyFotek()).containsExactly("jpg");
+		assertThat(JPrepinaceZdroju.slozky(nactene).get(TypZdroje.FOTKY)).isEqualTo(slozka);
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(nactene)).contains(TypZdroje.FOTKY);
+		assertThat(nactene.equalsDataLocations(u)).isTrue();
+
+		nactene.setPriponyFotek(PriponyFotek.VYCHOZI);
+		assertThat(nactene.equalsDataLocations(u)).isFalse();
+		assertThat(ulozenePripony()).isEqualTo("jpg");
+		model.setUmisteniSouboru(nactene);
+		assertThat(ulozenePripony()).isNull();
+	}
+
+	@Test
+	public void priponaKterouProgramNeznaSeZNastaveniVynecha() {
+		koren.node(FPref.UMISTENI_SOUBORU_node).put(FPref.PRIPONY_FOTEK_value, "jpg xyz");
+		assertThat((Iterable<String>) model.loadUmisteniSouboru().getPriponyFotek()).containsExactly("jpg");
+		koren.node(FPref.UMISTENI_SOUBORU_node).put(FPref.PRIPONY_FOTEK_value, "xyz");
+		assertThat((Iterable<String>) model.loadUmisteniSouboru().getPriponyFotek()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
+	}
+}

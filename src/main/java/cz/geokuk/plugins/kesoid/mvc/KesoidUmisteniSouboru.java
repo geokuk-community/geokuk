@@ -5,9 +5,11 @@ package cz.geokuk.plugins.kesoid.mvc;
 
 import java.io.File;
 import java.util.Objects;
+import java.util.Set;
 
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.core.program.UmisteniSouboru0;
+import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.util.file.Filex;
 
 /**
@@ -22,6 +24,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	public static final Filex GEOGET_DATA_DIR = new Filex(vychoziSlozkaGeogetu(System.getProperty("os.name", ""), FConst.HOME_DIR), false, false);
 	public static final Filex GSAK_DATA_DIR = new Filex(new File(FConst.HOME_DIR, "AppData/Roaming/gsak/data"), false, false);
 	public static final Filex OPENSAK_DATA_DIR = new Filex(vychoziSlozkaOpensaku(System.getProperty("os.name", ""), FConst.HOME_DIR, System.getenv("APPDATA")), false, false);
+	public static final Filex FOTKY_DIR = new Filex(new File(FConst.HOME_DIR, "Pictures"), false, false);
 
 	public static final File IKONY_DIR = new File(FConst.DATA_DIR, "ikony");
 	public static final Filex IMAGE_3RDPARTY_DIR = new Filex(new File(IKONY_DIR, "ostatni"), false, true);
@@ -43,6 +46,8 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	private Filex geogetDataDir;
 	private Filex gsakDataDir;
 	private Filex opensakDataDir;
+	private Filex fotkyDir = FOTKY_DIR;
+	private Set<String> priponyFotek = PriponyFotek.VYCHOZI;
 	private Filex image3rdPartyDir;
 	private Filex imageMyDir;
 
@@ -73,6 +78,12 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 			return false;
 		}
 		if (!Objects.equals(opensakDataDir, that == null ? null : that.opensakDataDir)) {
+			return false;
+		}
+		if (!Objects.equals(fotkyDir, that == null ? null : that.fotkyDir)) {
+			return false;
+		}
+		if (!priponyFotek.equals(that == null ? null : that.priponyFotek)) {
 			return false;
 		}
 		return true;
@@ -131,6 +142,16 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 
 	public Filex getOpensakDataDir() {
 		return opensakDataDir;
+	}
+
+	/** Složka zdroje Fotky. */
+	public Filex getFotkyDir() {
+		return fotkyDir;
+	}
+
+	/** Přípony, které se načítají ze složky zdroje Fotky. */
+	public Set<String> getPriponyFotek() {
+		return priponyFotek;
 	}
 
 	public Filex getImage3rdPartyDir() {
@@ -198,6 +219,14 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 
 	public void setOpensakDataDir(final Filex opensakDir) {
 		opensakDataDir = opensakDir;
+	}
+
+	public void setFotkyDir(final Filex fotkyDir) {
+		this.fotkyDir = fotkyDir;
+	}
+
+	public void setPriponyFotek(final Set<String> priponyFotek) {
+		this.priponyFotek = priponyFotek;
 	}
 
 	public void setImage3rdPartyDir(final Filex image3rdPartyDir) {

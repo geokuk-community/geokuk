@@ -114,10 +114,11 @@ public class Menu extends MenuStrujce {
 	private void sestavSubmenuZdroju() {
 		final JMenu hlavni = menu;
 		final JMenu zdroje = new JMenu("Zdroje keší");
-		zdroje.setToolTipText("Zapne nebo vypne načítání typu zdroje; zkratky Ctrl+1 až Ctrl+4.");
+		zdroje.setToolTipText("Zapne nebo vypne načítání typu zdroje; zkratky Ctrl+1 až Ctrl+5.");
 		hlavni.add(zdroje);
 		menu = zdroje;
-		final PrepniZdrojAction[] vsechny = { akce.prepniZdrojGpxAction, akce.prepniZdrojGeogetAction, akce.prepniZdrojGsakAction, akce.prepniZdrojOpensakAction };
+		final PrepniZdrojAction[] vsechny = { akce.prepniZdrojGpxAction, akce.prepniZdrojGeogetAction, akce.prepniZdrojGsakAction, akce.prepniZdrojOpensakAction,
+				akce.prepniZdrojFotkyAction };
 		for (final PrepniZdrojAction zdroj : vsechny) {
 			item(zdroj);
 		}

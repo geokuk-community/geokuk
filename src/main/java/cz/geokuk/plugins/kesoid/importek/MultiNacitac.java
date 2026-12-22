@@ -16,6 +16,7 @@ import java.util.zip.ZipFile;
 
 import cz.geokuk.core.napoveda.Diagnostika;
 import cz.geokuk.framework.ProgressModel;
+import cz.geokuk.framework.Progressor;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
@@ -67,6 +68,10 @@ public class MultiNacitac {
 	private volatile File geogetDir;
 	private volatile File gsakDir;
 	private volatile File opensakDir;
+	/** Kořen zdroje Fotky, null bez něj. */
+	private volatile Root korenFotek;
+	/** Fotky z posledního skenu, null když žádné nejsou. */
+	private volatile SlozkaFotek slozkaFotek;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
 	/** Kam jde zpráva o špatně zadaných datových složkách; okno se neukazuje, stav složky patří do přehledu zdrojů. */
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
@@ -173,6 +178,9 @@ public class MultiNacitac {
 
 	static TypZdroje typ(final KeFile f) {
 		final Root.Def def = f.root.def;
+		if (def instanceof SlozkaFotek.Def) {
+			return TypZdroje.FOTKY;
+		}
 		if (GSAK_ROOTDIR_DEF.equals(def)) {
 			return TypZdroje.GSAK;
 		}
@@ -198,8 +206,32 @@ public class MultiNacitac {
 		return sb.toString();
 	}
 
-	/** Velikost souboru i jeho WAL, kde se databáze zapisuje. */
-	private static long velikostNaDisku(final File soubor) {
+	/** Soubory zdrojů, když se od minula něco změnilo, jinak null; složka zdroje Fotky je v nich jedna položka. */
+	private List<KeFile> sken() {
+		final List<KeFile> list = ds.coMamNacist();
+		if (list == null) {
+			return null;
+		}
+		final Root koren = korenFotek;
+		final SlozkaFotek slozka = koren == null ? null : SlozkaFotek.oddel(list, koren);
+		if (slozka != null) {
+			list.add(slozka.zdroj);
+		}
+		slozkaFotek = slozka;
+		return list;
+	}
+
+	/** Fotky zdroje Fotky z posledního skenu, null když žádné nejsou. */
+	SlozkaFotek getSlozkaFotek() {
+		return slozkaFotek;
+	}
+
+	/** Velikost souboru i jeho WAL, kde se databáze zapisuje; u složky fotek všech fotek. */
+	private long velikostNaDisku(final File soubor) {
+		final SlozkaFotek s = slozkaFotek;
+		if (s != null && s.zdroj.getFile().equals(soubor)) {
+			return s.velikost;
+		}
 		return soubor.length() + new File(soubor.getPath() + "-wal").length();
 	}
 
@@ -208,7 +240,12 @@ public class MultiNacitac {
 		for (final KeFile f : list) {
 			poSouboru.put(f.getFile(), f);
 		}
-		return registr.prepis(new ArrayList<>(poSouboru.keySet()), f -> typ(poSouboru.get(f)), f -> poSouboru.get(f).getRelativePath().toString(), kesoidModel::jeZdrojZapnut, kesoidModel::isTypVypnut, MultiNacitac::velikostNaDisku);
+		return registr.prepis(new ArrayList<>(poSouboru.keySet()), f -> typ(poSouboru.get(f)), f -> nazevPolozky(poSouboru.get(f)), kesoidModel::jeZdrojZapnut, kesoidModel::isTypVypnut, this::velikostNaDisku);
+	}
+
+	private static String nazevPolozky(final KeFile f) {
+		final String relativni = f.getRelativePath().toString();
+		return relativni.isEmpty() ? f.getFile().toString() : relativni;
 	}
 
 	public boolean jeZamcena(final File databaze) {
@@ -240,18 +277,18 @@ public class MultiNacitac {
 	}
 
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom, final boolean hned) throws IOException {
-		List<KeFile> list = ds.coMamNacist();
+		List<KeFile> list = sken();
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(DatabazeJinehoProgramu::jeZamcena)) {
 				ds.nulujLastScaned();
-				list = ds.coMamNacist();
+				list = sken();
 			} else if (list != null && bezZamcenych(list).equals(bezZamcenych(posledniSeznam)) && zapnute(list).equals(posledniZapnute) && kontext(genom).equals(posledniKontext)) {
 				final List<KeFile> zmenene = zmeneneNezamcene(list);
 				if (zmenene.isEmpty()) {
 					return null; // změnila se jen zamčená databáze, jiný program do ní pořád zapisuje
 				}
-				if (zmenene.stream().allMatch(f -> typ(f) != TypZdroje.GPX) && odlozitKvuliZapisu(zmenene, hned)) {
+				if (zmenene.stream().allMatch(f -> typ(f).jeDatabaze()) && odlozitKvuliZapisu(zmenene, hned)) {
 					ds.nulujLastScaned();
 					return null;
 				}
@@ -261,7 +298,7 @@ public class MultiNacitac {
 		}
 		if (list == null && zmenilaSeSledovana()) {
 			ds.nulujLastScaned();
-			list = ds.coMamNacist();
+			list = sken();
 		}
 		if (list == null) {
 			return null;
@@ -736,7 +773,7 @@ public class MultiNacitac {
 			for (final Map.Entry<File, String> e : skupina.otisky.entrySet()) {
 				final File clen = e.getKey();
 				// Databázi, kterou jiný program právě zamkl, je třeba zkusit číst, aby se zamčení ohlásilo a převzalo se z minula.
-				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || typ(soubory.get(clen)) != TypZdroje.GPX && DatabazeJinehoProgramu.jeZamcena(clen)) {
+				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && DatabazeJinehoProgramu.jeZamcena(clen)) {
 					beze = false;
 					break;
 				}
@@ -845,7 +882,7 @@ public class MultiNacitac {
 		final long nacteSe = Math.min(posledniZmenaFotek + KLID_FOTEK_MS, prvniZmenaFotek + NEJDELSI_ODKLAD_FOTEK_MS);
 		if (ted < nacteSe) {
 			// Podle složek: přehled zdrojů by u řádku fotky psal o změně databáze.
-			registr.setZmeny(zmenene.keySet().stream().map(File::getParentFile).distinct().collect(Collectors.toMap(f -> f, f -> nacteSe)));
+			registr.setZmeny(zmenene.keySet().stream().map(f -> Objects.requireNonNullElse(f.getParentFile(), f)).distinct().collect(Collectors.toMap(f -> f, f -> nacteSe)));
 			odlozeno = true;
 			return true;
 		}
@@ -864,13 +901,17 @@ public class MultiNacitac {
 		final Set<File> zapnuteTed = zapnute(list);
 		for (final KeFile f : list) {
 			final File soubor = f.getFile();
-			final boolean fotka = NacitacImageMetadata.jeFotka(soubor);
+			final boolean slozka = typ(f) == TypZdroje.FOTKY;
+			if (slozka && posledniSeznam.stream().noneMatch(m -> m.equals(f) && m.root.def.equals(f.root.def))) {
+				return Collections.emptyMap(); // uživatel právě zadal složku nebo přípony
+			}
+			final boolean fotka = slozka || NacitacImageMetadata.jeFotka(soubor);
 			final boolean znamy = chybejici.remove(soubor);
 			final String minule = posledniOtisky.get(soubor);
 			if (znamy && zapnuteTed.contains(soubor) != (minule != null)) {
 				return Collections.emptyMap();
 			}
-			final String otisk = fotka ? f.getLastModified() + ":" + f.getVelikost() : otisk(soubor);
+			final String otisk = fotka && !slozka ? f.getLastModified() + ":" + f.getVelikost() : otisk(soubor);
 			if (znamy && (minule == null || minule.equals(otisk))) {
 				continue;
 			}
@@ -900,7 +941,7 @@ public class MultiNacitac {
 			if (!zapnuteTed.contains(soubor) || otisk(soubor).equals(posledniOtisky.get(soubor))) {
 				continue;
 			}
-			if (!zobrazene.contains(soubor) || typ(f) == TypZdroje.GPX || zamcene.contains(soubor)) {
+			if (!zobrazene.contains(soubor) || !typ(f).jeDatabaze() || zamcene.contains(soubor)) {
 				return null;
 			}
 			zmenene.add(f);
@@ -948,9 +989,10 @@ public class MultiNacitac {
 		return zapis + okno;
 	}
 
-	/** Otisk zapnutého zdroje z posledního dokončeného načtení; null, když se ještě nenačetl. */
+	/** Otisk zapnutého zdroje z posledního dokončeného načtení; null, když se ještě nenačetl, a u složky fotek, která má otisk obsahu, ne souboru. */
 	String getPosledniOtisk(final File soubor) {
-		return posledniOtisky.get(soubor);
+		final SlozkaFotek s = slozkaFotek;
+		return s != null && s.zdroj.getFile().equals(soubor) ? null : posledniOtisky.get(soubor);
 	}
 
 	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */
@@ -1037,8 +1079,9 @@ public class MultiNacitac {
 		return false;
 	}
 
-	private static String otisk(final File databaze) {
-		return DatabazeJinehoProgramu.otisk(databaze);
+	private String otisk(final File zdroj) {
+		final SlozkaFotek s = slozkaFotek;
+		return s != null && s.zdroj.getFile().equals(zdroj) ? s.otisk : DatabazeJinehoProgramu.otisk(zdroj);
 	}
 
 	/** Zdroje, které se právě načítají, aby šly v Přehledu zdrojů vypnout dřív, než se načtou. */
@@ -1069,6 +1112,7 @@ public class MultiNacitac {
 		if (opensakDir != null) {
 			slozky.put(opensakDir, new Object[] { "OpenSAKu", ".db", TypZdroje.OPENSAK });
 		}
+		final Root koren = korenFotek;
 		for (final KeFile f : list) {
 			slozky.remove(f.root.dir);
 		}
@@ -1080,6 +1124,9 @@ public class MultiNacitac {
 			if (ohlasenePrazdne.add(e.getKey())) {
 				zprava.append(popisPrazdneSlozky(e.getKey(), (String) e.getValue()[0], pripona)).append('\n');
 			}
+		}
+		if (koren != null && slozkaFotek == null) {
+			problemy.put(TypZdroje.FOTKY, jeCitelnaSlozka(koren.dir) ? "Ve složce nejsou žádné fotky s vybranou příponou." : duvodPrazdneSlozky(koren.dir, ""));
 		}
 		if (zprava.length() > 0) {
 			zprava.append("Zkontrolujte složky v Soubor > Umístění souborů.");
@@ -1172,6 +1219,10 @@ public class MultiNacitac {
 	private static String popisSouboru(final List<KeFile> soubory) {
 		final Map<String, Integer> podlePripony = new TreeMap<>();
 		for (final KeFile f : soubory) {
+			if (typ(f) == TypZdroje.FOTKY) {
+				podlePripony.merge("složka fotek", 1, Integer::sum);
+				continue;
+			}
 			final String jmeno = f.getFile().getName().toLowerCase(Locale.ROOT);
 			podlePripony.merge(jmeno.contains(".") ? jmeno.substring(jmeno.lastIndexOf('.') + 1) : "bez přípony", 1, Integer::sum);
 		}
@@ -1187,12 +1238,19 @@ public class MultiNacitac {
 		setRootDirs(prenacti, kesDir, geogetDir, gsakDir, opensakDir, null, vynechane);
 	}
 
+	public void setRootDirs(final boolean prenacti, final File kesDir, final File geogetDir, final File gsakDir, final File opensakDir, final File znamkyDir,
+			final Set<File> vynechane) {
+		setRootDirs(prenacti, kesDir, geogetDir, gsakDir, opensakDir, znamkyDir, null, PriponyFotek.VYCHOZI, vynechane);
+	}
+
 	/**
 	 * @param znamkyDir
 	 *            složka staženého feedu turistických známek, null bez známek
+	 * @param fotkyDir
+	 *            složka zdroje Fotky, null bez něj
 	 */
 	public void setRootDirs(final boolean prenacti, final File kesDir, final File geogetDir, final File gsakDir, final File opensakDir, final File znamkyDir,
-			final Set<File> vynechane) {
+			final File fotkyDir, final Set<String> priponyFotek, final Set<File> vynechane) {
 		this.geogetDir = geogetDir;
 		this.gsakDir = gsakDir;
 		this.opensakDir = opensakDir;
@@ -1212,6 +1270,11 @@ public class MultiNacitac {
 		if (znamkyDir != null) {
 			roots.add(new Root(znamkyDir, ZNAMKY_ROOTDIR_DEF));
 		}
+		final Root fotky = fotkyDir == null ? null : new Root(fotkyDir, new SlozkaFotek.Def(priponyFotek));
+		if (fotky != null) {
+			roots.add(fotky);
+		}
+		korenFotek = fotky;
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
 	}
 
@@ -1255,6 +1318,9 @@ public class MultiNacitac {
 
 	/** @return popisy chyb ze souborů a položek zipu, které se nepřečetly celé; prázdný, když se přečetlo vše */
 	private List<String> zpracujJedenFile(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) throws IOException {
+		if (typ(kefile) == TypZdroje.FOTKY) {
+			return zpracujSlozkuFotek(kefile, builder, future);
+		}
 		final List<String> chyby = new ArrayList<>();
 		final File file = kefile.getFile();
 		if (isZipFile(file)) {
@@ -1291,6 +1357,50 @@ public class MultiNacitac {
 			}
 		}
 		return chyby;
+	}
+
+	/** Kolik jmen fotek, které nejde přečíst, se vypíše do stavu zdroje. */
+	private static final int VYPSAT_FOTEK = 5;
+
+	private List<String> zpracujSlozkuFotek(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) {
+		final boolean nacitat = kesoidModel.maSeNacist(kefile);
+		builder.setCurrentlyLoading(kefile, nacitat);
+		final SlozkaFotek slozka = slozkaFotek;
+		if (!nacitat || slozka == null) {
+			return Collections.emptyList();
+		}
+		final Nacitac0 nacitac = nacitace.stream().filter(NacitacImageMetadata.class::isInstance).findFirst().orElseThrow();
+		final List<String> neprectene = new ArrayList<>();
+		final String popis = popisPrubehu(kefile, null);
+		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, kefile.getFile().getPath());
+		// Postup zdroje je počet fotek, čtení jedné velké fotky ho nesmí přepsat.
+		ProgressModel.setSledovacPostupu(null);
+		Nacitac0.setPopisPrubehu(popis);
+		try {
+			for (final File fotka : slozka.fotky) {
+				if (future != null && future.isCancelled()) {
+					break;
+				}
+				try {
+					if (nacitac.nactiBezVyjimky(fotka, builder, future, kesoidModel.getProgressModel()) != null) {
+						neprectene.add(fotka.getName());
+					}
+				} catch (final DatabazeJinehoProgramu.Zamcena e) {
+					// Dopsaná fotka změní otisk složky a složka se načte znovu; ostatní fotky na ni nečekají.
+					log.info(e.getMessage());
+					neprectene.add(fotka.getName());
+				}
+				prubeh.incProgress();
+			}
+		} finally {
+			Nacitac0.setPopisPrubehu(null);
+			prubeh.finish();
+		}
+		return neprectene.isEmpty() ? Collections.emptyList() : Collections.singletonList(popisNeprectenych(neprectene));
+	}
+
+	static String popisNeprectenych(final List<String> fotky) {
+		return "Nepřečtené fotky (" + fotky.size() + "): " + fotky.stream().limit(VYPSAT_FOTEK).collect(Collectors.joining(", ")) + (fotky.size() > VYPSAT_FOTEK ? "…" : "");
 	}
 
 	private static void pridej(final List<String> chyby, final String chyba) {
