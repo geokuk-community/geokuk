@@ -137,6 +137,36 @@ public class CestyModelDataTest {
 		otevreny.kontrolaKonzistence();
 	}
 
+	/** Po otevření výletu není žádná cesta vybraná, bod se přidá do nejbližší. */
+	@Test
+	public void bodPridanyPoOtevreniVyletuCestuNezdvoji() throws Exception {
+		final Doc doc = new Doc();
+		cesta(doc, "Daleká", new Wgs(49.0, 16.0), new Wgs(49.01, 16.0));
+		final Cesta blizka = cesta(doc, "Blízká", A, B);
+		model.prevezmiNoveOtevrenyDokument(doc);
+		Assert.assertNull(model.getCurta());
+
+		model.addToVylet(C.toMou());
+		Assert.assertSame(blizka, model.getCurta());
+		Assert.assertEquals(2, model.getDoc().getPocetCest());
+		Assert.assertEquals(3, body(blizka).size());
+
+		final File soubor = tmp.newFile("vylet.gpx");
+		model.uloz(soubor, model.getDoc(), true);
+		Assert.assertEquals(2, nacti(soubor).size());
+
+		model.removeCestu(blizka);
+		Assert.assertEquals(1, model.getDoc().getPocetCest());
+		model.getDoc().kontrolaKonzistence();
+	}
+
+	@Test
+	public void bodPridanyDoPrazdnehoVyletuZaloziCestu() {
+		model.addToVylet(A.toMou());
+		Assert.assertEquals(1, model.getDoc().getPocetCest());
+		shoda(Collections.singletonList(A), body(model.getDoc().getPrvniCesta()));
+	}
+
 	@Test
 	public void uzavrenaCestaZustaneUzavrena() throws Exception {
 		final Doc doc = new Doc();
