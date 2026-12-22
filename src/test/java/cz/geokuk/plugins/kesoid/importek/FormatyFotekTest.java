@@ -3,10 +3,15 @@ package cz.geokuk.plugins.kesoid.importek;
 import static com.google.common.truth.Truth.assertThat;
 
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
+
+import com.drew.metadata.Metadata;
+import com.drew.metadata.exif.GpsDirectory;
 
 import cz.geokuk.util.file.*;
 
@@ -38,14 +43,31 @@ public class FormatyFotekTest {
 		}
 	}
 
+	/** Část před metadaty smí mít délku zapsanou 64 bity. */
+	@Test
+	public void cr3SDlouhouHlavickou() throws Exception {
+		final byte[] cely = VzorkyFotek.cr3();
+		final ByteBuffer b = ByteBuffer.allocate(cely.length + 20);
+		b.putInt(1).putInt(0x66726565).putLong(20).putInt(0).put(cely); // box free
+		final Metadata metadata = MetadataCr3.precti(new ByteArrayInputStream(b.array()));
+		Assert.assertEquals(VzorkyFotek.LAT, metadata.getFirstDirectoryOfType(GpsDirectory.class).getGeoLocation().getLatitude(), PRESNOST);
+	}
+
 	/** Poškozený soubor CR3 skončí chybou čtení, ne zacyklením nebo obří alokací. */
 	@Test
 	public void useknutyAVadnyCr3HlasiChybu() {
 		final byte[] cely = VzorkyFotek.cr3();
-		Assert.assertThrows(IOException.class, () -> precti(java.util.Arrays.copyOf(cely, 60)));
-		final byte[] vadny = cely.clone();
-		vadny[24] = 0x7f; // délka boxu moov
-		Assert.assertThrows(IOException.class, () -> precti(vadny));
+		Assert.assertThrows(IOException.class, () -> precti(Arrays.copyOf(cely, 60)));
+		assertThat(chybaPriDelce(cely, 24, 0x7fffffff)).contains("délka metadat"); // moov
+		assertThat(chybaPriDelce(cely, 32, 0x7fffffff)).contains("délka metadat"); // uuid uvnitř moov
+		assertThat(chybaPriDelce(cely, 32, 4)).contains("délka metadat");
+		assertThat(chybaPriDelce(cely, 24, 4)).contains("délka části");
+	}
+
+	private static String chybaPriDelce(final byte[] cr3, final int kde, final int delka) {
+		final byte[] vadny = cr3.clone();
+		ByteBuffer.wrap(vadny).putInt(kde, delka);
+		return Assert.assertThrows(IOException.class, () -> precti(vadny)).getMessage();
 	}
 
 	/** Z velkého RAW se přečte jen část s metadaty. */

@@ -100,6 +100,20 @@ public class IndexFotekTest {
 		assertThat(nacti()).hasSize(1);
 	}
 
+	/** Po konci načítání se index zkusí znovu. */
+	@Test
+	public void indexSePouzijeAzJdeZalozit() throws Exception {
+		final IndexFotek.Klic klic = new IndexFotek.Klic("a", 1, 2);
+		final IndexFotek index = new IndexFotek(soubor);
+		assertThat(soubor.getParentFile().createNewFile()).isTrue();
+		index.uloz(klic, UdajeFotky.ZADNE);
+		index.zavri();
+		Files.delete(soubor.getParentFile().toPath());
+		index.uloz(klic, UdajeFotky.ZADNE);
+		assertThat(index.najdi(klic)).isEqualTo(UdajeFotky.ZADNE);
+		index.zavri();
+	}
+
 	/** Obsah bez polohy, podle času a velikosti ale stejný soubor: pozná se, jestli se četl. */
 	private void prepisBezeZmenyCasuAVelikosti() throws Exception {
 		final long zmena = fotka.lastModified();

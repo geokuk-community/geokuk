@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Fotky s GPS se načtou i z HEIC, PNG, WebP a RAW formátů fotoaparátů (CR2,
+  CR3, NEF, ARW, DNG a další). Nezměněné fotky se po dalším spuštění
+  znovu nečtou.
+
 ## 6.5.0
 
 ### Změny
