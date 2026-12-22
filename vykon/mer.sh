@@ -10,10 +10,13 @@
 #             kesoidy (kreslení ikon a teček pro počty v IKONY a TECKY, jen nová verze; ve výchozích není),
 #             paralelne (obě databáze naráz v 1 a 2 vláknech, jen nová verze; ve výchozích není),
 #             offline (vykreslování offline mapy .map, jen nová verze; ve výchozích není),
+#             cache (růst a rychlost cache dlaždic v sérii spuštění programu; ve výchozích není),
 #             výchozí db hint kresleni program
 #   N, POPIS  keší v databázích a délka popisu (100000, 20000)
 #   MAPY, TEMA, MISTO, ZOOMY, VLAKNA  offline mapa: složka s .map (výchozí syntetická testovací mapa), téma,
 #             místo lat,lon, zoomy a počty vláken (výchozí 50.003,14.405, 13,15,17 a 1,2)
+#   CACHE_OFFLINE, CACHE_ONLINE  dlaždic ve výchozí cache (40000 a 30000, asi 2 GB)
+#   CACHE_RELACE  kolik nových offline dlaždic přidá každé spuštění (výchozí 7× 6000 a jednou 20000)
 #   PRACOVNI  složka pro worktree a databáze (výchozí target/vykon)
 #   VYSTUP    soubor s výsledkem (výchozí PRACOVNI/<stroj>-<datum>.txt)
 set -euo pipefail
@@ -61,6 +64,29 @@ java_() { java -Xmx3g -Djava.awt.headless=true -Dstdout.encoding=UTF-8 "$@" 2>/d
 
 # Vyhodí soubor z cache operačního systému (jen Linux).
 studena() { "$PY" -c "import os,sys;fd=os.open(sys.argv[1],os.O_RDONLY);os.posix_fadvise(fd,0,0,os.POSIX_FADV_DONTNEED)" "$1" 2>/dev/null || true; }
+
+# Cache dlaždic: obě verze začínají kopií téže cache a přehrají stejnou sérii spuštění.
+mer_cache() {
+	local trida="$1" vychozi="$PRACOVNI/cache-vychozi" offline="${CACHE_OFFLINE:-40000}" online="${CACHE_ONLINE:-30000}"
+	local relace="${CACHE_RELACE:-6000,6000,6000,6000,6000,20000,6000,6000}" v cp s f
+	rm -rf "$PRACOVNI"/cache-*
+	java_ -cp "$CP_STARA" "$trida" priprav slozka="$(nativni "$vychozi")" offline="$offline" online="$online"
+	for v in stara nova; do
+		cp="$CP_STARA"
+		[ "$v" = nova ] && cp="$CP_NOVA"
+		echo "### $v"
+		cp -r "$vychozi" "$PRACOVNI/cache-$v"
+		for s in $(seq "$(echo "$relace" | tr ',' '\n' | wc -l)"); do
+			if [ -n "$LINUX" ]; then
+				for f in "$PRACOVNI/cache-$v"/*.sqlite; do sync "$f"; studena "$f"; done
+			fi
+			java_ -cp "$cp" "$trida" relace slozka="$(nativni "$PRACOVNI/cache-$v")" cislo="$s" offline="$relace" puvodnichoffline="$offline" puvodnichonline="$online"
+		done
+		java_ -cp "$cp" "$trida" uzivatelska slozka="$(nativni "$PRACOVNI/cache-uzivatelska-$v")"
+		rm -rf "$PRACOVNI/cache-$v" "$PRACOVNI/cache-uzivatelska-$v"
+	done
+	rm -rf "$vychozi"
+}
 
 # Smoke testy s velkými daty ve worktree verze: program se spustí celý, s oknem.
 program() {
@@ -153,6 +179,10 @@ fi
 		# Chybový výstup zůstává vidět: bez něj by špatná cesta k mapám skončila prázdným výsledkem.
 		java -Xmx3g -Djava.awt.headless=true -Dstdout.encoding=UTF-8 -cp "$CP_NOVA" cz.geokuk.plugins.mapy.kachle.podklady.MerOffline slozka="$(nativni "${MAPY:-$REPO/src/test/resources/offline-mapy}")" tema="${TEMA:-}" \
 			symboly="$(nativni "$PRACOVNI/offline-symboly")" lat="${misto%,*}" lon="${misto#*,}" zoomy="${ZOOMY:-13,15,17}" vlakna="${VLAKNA:-1,2}" 2>&1 | grep -v -E " (INFO|DEBUG) |^Picked up JAVA_TOOL_OPTIONS"
+	fi
+	if [[ "$CO" == *cache* ]]; then
+		echo "## Cache dlaždic (výchozí společný soubor stejný pro obě verze, každé spuštění ve vlastní JVM)"
+		mer_cache cz.geokuk.plugins.mapy.kachle.podklady.MerCache | grep -v " INFO "
 	fi
 	if [[ "$CO" == *start* ]]; then
 		echo "## Start programu (okno otevřeno, medián ze ${START_BEHU:-7} střídavých běhů, prázdná data)"

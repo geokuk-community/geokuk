@@ -55,6 +55,13 @@ Linuxu i na Windows, výsledek je v souhrnu běhu a v artefaktech.
   Čas na dlaždici, stěna na dlaždici, odhad první
   obrazovky (40 dlaždic), velikost PNG a halda. Bez `MAPY` měří malou
   syntetickou mapu z testů.
+- `cache` (jen na vyžádání): `MerCache` založí společný soubor cache s 40 000
+  offline a 30 000 online dlaždicemi (asi 2 GB) a obě verze nad jeho kopií
+  přehrají stejnou sérii spuštění programu, každé ve vlastní JVM. Pro každé
+  spuštění vypíše velikost cache a souborů, čas otevření, čtení podle stáří
+  dlaždic, rychlost zápisu, čtení při souběžném zápisu a kolik dlaždic
+  z dřívějších spuštění v cache zbylo. Nakonec změří uživatelskou mapu a změnu
+  její adresy. Čtení je na Linuxu studené, ve Windows z cache systému.
 - `program`: smoke testy `velkaData` (GPX s 50 000 keší) a
   `velkaDatabazeGeogetu` (200 000 keší) spustí celý program s oknem;
   vypíše čas do zobrazení okna, načtení keší, obsazenou paměť a nejdelší
