@@ -66,6 +66,22 @@ public class StartTest {
 		Assert.assertTrue("zavřený kanál hlásí chybu", Start.zkusZamknout(kanal));
 	}
 
+	/** První spouštěč už odsunul starý jar do .bak a nový ještě není na místě. */
+	@Test
+	public void uprostredCiziVymenySeZalohaNespusti() throws Exception {
+		final File d = tmp.getRoot();
+		spustitelnyJar(new File(d, "geokuk.jar.bak"));
+		spustitelnyJar(new File(d, "geokuk.jar.new"));
+		final java.nio.channels.FileLock zamek = Start.zamkni(new File(d, "data/" + Start.ZAMEK_VYMENY));
+		try {
+			Assert.assertThrows(Start.ProbihaVymena.class, () -> Start.vyberJar(d, a -> Start.vymenJar(a, 100)));
+			spustitelnyJar(new File(d, "geokuk.jar"));
+			Assert.assertEquals("jar na místě se spustí", new File(d, "geokuk.jar"), Start.vyberJar(d, a -> Start.vymenJar(a, 100)));
+		} finally {
+			zamek.channel().close();
+		}
+	}
+
 	@Test
 	public void druhySpoustecPockaNaVymenu() throws Exception {
 		final File d = tmp.getRoot();
