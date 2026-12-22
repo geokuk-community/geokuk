@@ -212,6 +212,10 @@ public class JBlokMapTest {
 			blok.inject(sprava);
 			blok.setStred(new cz.geokuk.core.coordinates.Wgs(50.08, 14.42));
 			Assert.assertTrue("před zobrazením bez řádků", blok.getRadky().isEmpty());
+			// Tyto události chodí při startu a řádky by sestavily.
+			blok.onEvent(new cz.geokuk.plugins.mapy.sprava.StavyMapEvent());
+			blok.onEvent(new cz.geokuk.plugins.mapy.sprava.KatalogVrstevEvent(sprava.getKatalogVrstev(), null));
+			Assert.assertTrue("události řádky nesestaví", blok.getRadky().isEmpty());
 			Assert.assertTrue(blok.getObsah().getRadky().stream().anyMatch(r -> "europe/czech-republic".equals(r.id) && r.proZobrazeneMisto));
 		});
 	}
