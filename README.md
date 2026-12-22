@@ -125,6 +125,7 @@ GeoKuk
     ├── cesty
     ├── ikony                    vlastní ikony (moje) a od jiných (ostatni)
     ├── vylety                   lovim.ggt a tedne.ggt
+    ├── znamky                   seznam turistických známek, jen se sbírkou
     ├── render
     └── log                      log a chybová hlášení
 ```
@@ -373,8 +374,9 @@ menu a otevřené dialogy) potřebuje displej, na Linuxu třeba přes xvfb:
 xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B -P smoke verify
 ```
 
-Na GitHubu běží workflow Smoke každou noc na Linuxu, ručně ho jde
-spustit pro Linux i Windows.
+Na GitHubu běží workflow Smoke na Linuxu každou noc, po sloučení do
+`main` a u pull requestů, které mění závislosti nebo smoke testy. Ruční
+běh zkouší Linux, Windows i macOS.
 
 ### Vydání
 
