@@ -27,6 +27,7 @@ public class JPrehledSouboruTest {
 			if ("Nové databáze načíst až po vybrání".equals(c.getText())) {
 				pocet++;
 				Assert.assertTrue(c.getToolTipText(), c.getToolTipText().contains("„Zdroje:“ ve stavovém řádku") && c.getToolTipText().contains("Soubor &gt; Přehled zdrojů"));
+				Assert.assertTrue(c.getToolTipText(), c.getToolTipText().contains("Po změně datové složky"));
 			}
 		}
 		Assert.assertEquals(3, pocet);

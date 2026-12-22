@@ -1,5 +1,13 @@
 # Změny
 
+## 6.5.1
+
+### Změny
+- Nastavení plánovače challenge nemá volbu Nálezy. Počítají se vždy nálezy
+  ze zapnutých zdrojů.
+- Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu
+  říká, že po změně datové složky jsou blokované všechny databáze.
+
 ## 6.5.0
 
 ### Změny

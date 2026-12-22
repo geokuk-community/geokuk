@@ -9,7 +9,6 @@ import cz.geokuk.framework.JMyDialog0;
 import cz.geokuk.util.gui.JPoleSNapovedou;
 import cz.geokuk.plugins.challenge.Challenge.DruhStredu;
 import cz.geokuk.plugins.challenge.Challenge.ZdrojPravidel;
-import cz.geokuk.plugins.challenge.Challenge.ZdrojeNalezu;
 
 /** Dialog plánovače challenge: seznam definic se zapnutím a formulář pro úpravu vlastní definice; šablony se jen prohlíží a kopírují. */
 public class JChallengeDialog extends JMyDialog0 {
@@ -71,7 +70,6 @@ public class JChallengeDialog extends JMyDialog0 {
 	private final JPoleSNapovedou souradnice = new JPoleSNapovedou(FormularDefinice.UKAZKA_SOURADNIC, 22);
 	private final JTextField kod = new JTextField(9);
 	private final JComboBox<FormularDefinice.Oblast> oblast = new JComboBox<>(FormularDefinice.oblasti().toArray(new FormularDefinice.Oblast[0]));
-	private final JComboBox<String> nalezy = new JComboBox<>(new String[] { "Ze zapnutých zdrojů", "Ze všech zdrojů" });
 	/** Kolikrát splnit každé políčko matice D/T. */
 	final JSpinner opakovani = new JSpinner(new SpinnerNumberModel(1, 1, Challenge.NEJVETSI_OPAKOVANI, 1));
 	/** Odklad uložení násobnosti po poslední změně číselníku, stejný jako u ◀ N× ▶ v popupu. */
@@ -167,7 +165,6 @@ public class JChallengeDialog extends JMyDialog0 {
 		radek(f, r++, null, stredListingPanel);
 		radek(f, r++, popisekOblasti, oblast);
 		poleSektoru.addAll(java.util.Arrays.asList(popisekPravidel, pravidla, popisekStredu, stredDomov, stredSouradnicePanel, stredListingPanel, popisekOblasti, oblast));
-		radek(f, r++, new JLabel("Nálezy"), nalezy);
 		chyba.setForeground(new Color(180, 30, 30));
 		radek(f, r++, null, chyba);
 		radek(f, r++, null, uloz);
@@ -338,7 +335,7 @@ public class JChallengeDialog extends JMyDialog0 {
 		plnim = true;
 		try {
 			final boolean uprava = c != null && !jeSablona(c) && !jeNedostupny(c);
-			for (final JComponent k : new JComponent[] { nazev, pravidla, stredDomov, stredSouradnice, stredListing, oblast, nalezy, opakovani, uloz }) {
+			for (final JComponent k : new JComponent[] { nazev, pravidla, stredDomov, stredSouradnice, stredListing, oblast, opakovani, uloz }) {
 				k.setEnabled(uprava);
 			}
 			opakovani.setEnabled(uprava || c != null && jeSablona(c) && c.typ() == Challenge.Typ.DT_MATICE);
@@ -371,7 +368,6 @@ public class JChallengeDialog extends JMyDialog0 {
 			souradnice.setText(c.stred().druh() == DruhStredu.SOURADNICE ? FormularDefinice.formatSouradnic(c.stred().lat(), c.stred().lon()) : "");
 			kod.setText(c.stred().druh() == DruhStredu.LISTING ? c.stred().kodListingu() : "");
 			oblast.setSelectedItem(FormularDefinice.oblastDefinice(c));
-			nalezy.setSelectedIndex(c.nalezy() == ZdrojeNalezu.ZAPNUTE ? 0 : 1);
 			povolStred();
 		} finally {
 			plnim = false;
@@ -450,7 +446,7 @@ public class JChallengeDialog extends JMyDialog0 {
 		try {
 			final DruhStredu druh = stredSouradnice.isSelected() ? DruhStredu.SOURADNICE : stredListing.isSelected() ? DruhStredu.LISTING : DruhStredu.DOMOV;
 			final Challenge nova = FormularDefinice.sestav(c, nazev.getText(), pravidla.getSelectedIndex() == 0 ? ZdrojPravidel.PGC : ZdrojPravidel.STATOR, druh, souradnice.getText(), kod.getText(),
-					(FormularDefinice.Oblast) oblast.getSelectedItem(), nalezy.getSelectedIndex() == 0 ? ZdrojeNalezu.ZAPNUTE : ZdrojeNalezu.VSECHNY,
+					(FormularDefinice.Oblast) oblast.getSelectedItem(), c.nalezy(),
 					c.typ() == Challenge.Typ.DT_MATICE ? (Integer) opakovani.getValue() : 1);
 			Challenge ulozena = c;
 			if (!nova.nazev().trim().equals(c.nazev())) {

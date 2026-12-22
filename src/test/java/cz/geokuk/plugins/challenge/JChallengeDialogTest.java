@@ -205,6 +205,22 @@ public class JChallengeDialogTest {
 		});
 	}
 
+	/** Volba Nálezy v dialogu není (vypnuté zdroje se nenačítají); hodnota uložená v definici se úpravou nezmění. */
+	@Test
+	public void volbaNalezuNeniAUlozenaHodnotaZustane() throws Exception {
+		naEdt(() -> {
+			model.ulozVlastni(new Challenge("Moje", Challenge.Typ.SEKTORY_360, Challenge.Stred.souradnice(50, 14), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC,
+					Challenge.ZdrojeNalezu.VSECHNY));
+			Assert.assertTrue(najdi(dialog.getContentPane(), JLabel.class, new ArrayList<JLabel>()).stream().noneMatch(l -> "Nálezy".equals(l.getText())));
+			seznam().setSelectedIndex(4);
+			pole(0).setText("Přejmenovaná");
+			tlacitko("Uložit změny").doClick();
+			Assert.assertEquals("", chyba());
+			Assert.assertEquals("Přejmenovaná", model.vlastni().get(0).nazev());
+			Assert.assertEquals(Challenge.ZdrojeNalezu.VSECHNY, model.vlastni().get(0).nalezy());
+		});
+	}
+
 	@Test
 	public void kopieSablonyJeVybranaAJdeUpravit() throws Exception {
 		naEdt(() -> {
