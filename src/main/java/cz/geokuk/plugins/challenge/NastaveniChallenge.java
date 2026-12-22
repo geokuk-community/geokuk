@@ -18,6 +18,8 @@ public final class NastaveniChallenge {
 
 	private static final String FORMAT = "1";
 	private static final String PREDPONA = "definice.";
+	/** Uživatelova násobnost šablony: {@code opakovani.<název šablony malými písmeny>} = 2 až 9; bez klíče platí násobnost šablony. */
+	private static final String PREDPONA_NASOBNOSTI = "opakovani.";
 
 	/** Načtený stav. */
 	public static final class Nacteno {
@@ -25,7 +27,7 @@ public final class NastaveniChallenge {
 		public final boolean zapnuto;
 		/** Kolik uložených definic se nepodařilo použít. */
 		public final int preskoceno;
-		/** Uložené nastavení je v novějším formátu; nesmí se přepisovat. */
+		/** Uložené nastavení je v novějším formátu nebo má definici s hodnotou, kterou tento program nezná; nesmí se přepisovat. */
 		public final boolean neznamyFormat;
 
 		Nacteno(final ChallengeSeznam seznam, final boolean zapnuto, final int preskoceno) {
@@ -48,7 +50,7 @@ public final class NastaveniChallenge {
 	 */
 	public static void uloz(final ChallengeSeznam seznam, final boolean zapnuto, final ChallengeUloziste uloziste) {
 		final String staraVerze = uloziste.get("verze");
-		final String novaVerze = Integer.toString(nejvyssiVerze(uloziste, cisloVerze(staraVerze)) + 1);
+		final String novaVerze = Long.toString(nejvyssiVerze(uloziste, cisloVerze(staraVerze)) + 1);
 		final Map<String, String> zapis = new java.util.LinkedHashMap<>();
 		int i = 0;
 		for (final Challenge c : seznam.vlastni()) {
@@ -68,8 +70,24 @@ public final class NastaveniChallenge {
 			aktivni.append(c.nazev());
 		}
 		ChallengeSeznam.zkontrolujUlozitelne("aktivni", aktivni.toString());
+		final Map<String, String> nasobnosti = new java.util.LinkedHashMap<>();
+		for (final Map.Entry<String, Integer> e : seznam.nasobnostiSablon().entrySet()) {
+			nasobnosti.put(PREDPONA_NASOBNOSTI + e.getKey(), Integer.toString(e.getValue()));
+		}
+		for (final Map.Entry<String, String> e : nasobnosti.entrySet()) {
+			ChallengeSeznam.zkontrolujUlozitelne(e.getKey(), e.getValue());
+		}
 		for (final Map.Entry<String, String> e : zapis.entrySet()) {
 			uloziste.put(e.getKey(), e.getValue());
+		}
+		for (final Map.Entry<String, String> e : nasobnosti.entrySet()) {
+			uloziste.put(e.getKey(), e.getValue());
+		}
+		for (final String k : new ArrayList<>(uloziste.klice())) {
+			// Smaže se jen násobnost šablony, kterou tato verze zná; klíče neznámých šablon (třeba z novější verze) zůstanou.
+			if (k.startsWith(PREDPONA_NASOBNOSTI) && !nasobnosti.containsKey(k) && seznam.jeSablona(k.substring(PREDPONA_NASOBNOSTI.length()))) {
+				uloziste.remove(k);
+			}
 		}
 		uloziste.put("verze", novaVerze);
 		uloziste.put("format", FORMAT);
@@ -88,8 +106,8 @@ public final class NastaveniChallenge {
 	}
 
 	/** Nejvyšší verze, pod kterou už něco leží, ať dvě instance nezapisují do stejné sady. */
-	private static int nejvyssiVerze(final ChallengeUloziste uloziste, final int vychozi) {
-		int nejvyssi = vychozi;
+	private static long nejvyssiVerze(final ChallengeUloziste uloziste, final long vychozi) {
+		long nejvyssi = vychozi;
 		for (final String k : uloziste.klice()) {
 			if (!k.startsWith(PREDPONA)) {
 				continue;
@@ -102,15 +120,27 @@ public final class NastaveniChallenge {
 		return nejvyssi;
 	}
 
-	private static int cisloVerze(final String verze) {
+	/** Větší číslo než tohle bere jako neplatné, ať +1 nepřeteče. */
+	private static final long NEJVYSSI_VERZE = 1_000_000_000_000_000L;
+
+	private static long cisloVerze(final String verze) {
 		try {
-			return verze == null ? 0 : Math.max(0, Integer.parseInt(verze));
+			final long v = verze == null ? 0 : Long.parseLong(verze);
+			return v < 0 || v > NEJVYSSI_VERZE ? 0 : v;
 		} catch (final NumberFormatException e) {
 			return 0;
 		}
 	}
 
 	public static Nacteno nacti(final ChallengeUloziste uloziste) {
+		return nacti(uloziste, c -> true);
+	}
+
+	/**
+	 * Načte uložený stav. Z uložených aktivních se zapne prvních {@link ChallengeSeznam#strop()} z těch, které {@code nabizena} přijme (třeba bez těch, které se v rozhraní
+	 * nenabízejí); ostatní zůstanou vypnuté, definice se nemění.
+	 */
+	public static Nacteno nacti(final ChallengeUloziste uloziste, final java.util.function.Predicate<Challenge> nabizena) {
 		final ChallengeSeznam seznam = new ChallengeSeznam();
 		int preskoceno = 0;
 		final String format = uloziste.get("format");
@@ -118,6 +148,7 @@ public final class NastaveniChallenge {
 			log.warn("Nastavení challenge má neznámý formát {}, použijí se výchozí hodnoty", format);
 			return new Nacteno(seznam, false, 0, true);
 		}
+		boolean neznamaHodnota = false;
 		final Map<Integer, Map<String, String>> definice = new TreeMap<>();
 		final String zacatek = PREDPONA + cisloVerze(uloziste.get("verze")) + ".";
 		for (final String k : uloziste.klice()) {
@@ -151,6 +182,19 @@ public final class NastaveniChallenge {
 			} catch (final IllegalArgumentException | ChallengeChyba ex) {
 				log.warn("Uložená definice challenge č. {} se přeskočí: {}", e.getKey(), ex.getMessage());
 				preskoceno++;
+				neznamaHodnota |= ex instanceof NeznamaHodnota;
+			}
+		}
+		for (final String k : uloziste.klice()) {
+			if (!k.startsWith(PREDPONA_NASOBNOSTI)) {
+				continue;
+			}
+			final String hodnota = uloziste.get(k);
+			try {
+				final int n = hodnota == null ? 1 : Integer.parseInt(hodnota.trim());
+				seznam.nastavNasobnostSablony(k.substring(PREDPONA_NASOBNOSTI.length()), n);
+			} catch (final NumberFormatException | ChallengeChyba ex) {
+				log.warn("Uložená násobnost šablony „{}“ se ignoruje: {}", k, hodnota);
 			}
 		}
 		final String aktivni = uloziste.get("aktivni");
@@ -161,13 +205,26 @@ public final class NastaveniChallenge {
 					continue;
 				}
 				try {
-					seznam.aktivuj(nazev);
+					final String soucasny = Sablony.soucasnyNazev(nazev);
+					if (seznam.jeAktivni(soucasny)) {
+						continue;
+					}
+					final Challenge c = seznam.najdi(soucasny);
+					if (c != null && !nabizena.test(c)) {
+						continue;
+					}
+					if (seznam.aktivni().size() >= seznam.strop()) {
+						log.info("Aktivní challenge „{}“ se nezapne, najednou jich může být nejvýš {}.", nazev, seznam.strop());
+						preskoceno++;
+						continue;
+					}
+					seznam.aktivuj(soucasny);
 				} catch (final ChallengeChyba ex) {
 					log.warn("Aktivní challenge „{}“ se přeskočí: {}", nazev, ex.getMessage());
 					preskoceno++;
 				}
 			}
 		}
-		return new Nacteno(seznam, Boolean.parseBoolean(uloziste.get("zapnuto")), preskoceno);
+		return new Nacteno(seznam, Boolean.parseBoolean(uloziste.get("zapnuto")), preskoceno, neznamaHodnota);
 	}
 }

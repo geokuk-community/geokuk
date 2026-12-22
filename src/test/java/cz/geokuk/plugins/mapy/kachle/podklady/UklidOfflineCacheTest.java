@@ -23,7 +23,7 @@ public class UklidOfflineCacheTest {
 
 	private File symboly(final String crc) throws Exception {
 		final File f = new File(slozka, "symboly-" + crc + ".bin");
-		f.createNewFile();
+		Files.write(f.toPath(), new byte[0]);
 		return f;
 	}
 
@@ -32,7 +32,7 @@ public class UklidOfflineCacheTest {
 		final File a = symboly("0000000a");
 		final File stary = symboly("0000000f");
 		final File jiny = new File(slozka, "jiny.bin");
-		jiny.createNewFile();
+		Files.write(jiny.toPath(), new byte[0]);
 		Assert.assertEquals(Collections.singleton("o00000001"), UklidOfflineCache.zaznamenej(slozka, "o00000001", a, "00000000"));
 		final File b = symboly("0000000b");
 		UklidOfflineCache.zaznamenej(slozka, "o00000002", b, "00000000");
@@ -228,5 +228,36 @@ public class UklidOfflineCacheTest {
 		Files.write(new File(slozka, UklidOfflineCache.SOUBOR).toPath(), Arrays.asList("o00000004 symboly-0000000a.bin 00000000 aaaaaaaa", "o00000003 symboly-0000000a.bin 00000000 bbbbbbbb",
 				"o00000002 symboly-0000000a.bin 00000000 cccccccc", "o00000001 symboly-0000000a.bin 00000000 dddddddd"), StandardCharsets.UTF_8);
 		Assert.assertEquals(Arrays.asList("o00000004", "o00000003", "o00000002"), new ArrayList<>(UklidOfflineCache.ponechane(slozka)));
+	}
+
+	/** Dočasný soubor jiné instance (stejné jméno jako dřív) zápisu klíčů nepřekáží a zůstane nedotčený. */
+	@Test
+	public void ciziDocasnySouborZapisuNeprekazi() throws Exception {
+		final File cizi = new File(slozka, UklidOfflineCache.SOUBOR + ".tmp");
+		Assert.assertTrue(cizi.mkdir());
+		Assert.assertEquals(Collections.singleton("o00000001"), UklidOfflineCache.zaznamenej(slozka, "o00000001", symboly("0000000a"), "00000000"));
+		Assert.assertTrue(cizi.isDirectory());
+	}
+
+	private File docasny(final String jmeno, final long stari) throws Exception {
+		final File f = new File(slozka, jmeno);
+		Files.write(f.toPath(), new byte[] { 1 });
+		Assert.assertTrue(f.setLastModified(System.currentTimeMillis() - stari));
+		return f;
+	}
+
+	/** Uložení klíčů smaže osiřelé dočasné soubory symbolů z dřívějších pádů; čerstvé a cizí zůstanou. */
+	@Test
+	public void ulozeniUklidiOsireleDocasneSymboly() throws Exception {
+		final long den = 24 * 3600_000L;
+		final File osirely = docasny("symboly-0000000f.bin.123456789.tmp", den);
+		final File cerstvy = docasny("symboly-0000000e.bin.987654321.tmp", 0);
+		final File cizi = docasny("jine.bin.123456789.tmp", den);
+		final File puvodniTmp = docasny("symboly-0000000f.bin.tmp", den);
+		UklidOfflineCache.zaznamenej(slozka, "o00000001", symboly("0000000a"), "00000000");
+		Assert.assertFalse(osirely.exists());
+		Assert.assertTrue(cerstvy.exists());
+		Assert.assertTrue(cizi.exists());
+		Assert.assertTrue(puvodniTmp.exists());
 	}
 }

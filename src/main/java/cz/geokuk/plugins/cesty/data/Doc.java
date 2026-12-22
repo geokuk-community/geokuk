@@ -18,6 +18,8 @@ public class Doc implements Iterable<Cesta> {
 
 	/** Soubor ze kterého byla cesta načtena a do kterého se bude ukládat, null pokud ještě neuloženo */
 	private File file;
+	/** Soubor, ze kterého se cesty otevřely, i když do něj Uložit bez dotazu nezapíše (cizí GPX); null u nových cest. */
+	private File otevrenyZeSouboru;
 	private boolean changed;
 
 	private final List<Cesta> cesty = new ArrayList<>();
@@ -247,6 +249,14 @@ public class Doc implements Iterable<Cesta> {
 
 	public void setFile(final File file) {
 		this.file = file;
+	}
+
+	public File getOtevrenyZeSouboru() {
+		return otevrenyZeSouboru;
+	}
+
+	public void setOtevrenyZeSouboru(final File otevrenyZeSouboru) {
+		this.otevrenyZeSouboru = otevrenyZeSouboru;
 	}
 
 	public void xadd(final Cesta cesta) {

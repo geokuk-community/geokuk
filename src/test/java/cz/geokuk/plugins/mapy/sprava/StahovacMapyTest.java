@@ -19,6 +19,7 @@ import com.sun.net.httpserver.HttpServer;
 import cz.geokuk.plugins.mapy.sprava.StavMapy.Faze;
 import cz.geokuk.plugins.mapy.sprava.StavMapy.Mistni;
 import cz.geokuk.plugins.mapy.sprava.StavMapy.Server;
+import cz.geokuk.util.net.Urls;
 
 /** Stahování mapy proti lokálnímu HTTP serveru: celé, pokračování, přerušení, zrušení, vadná data a odpovědi serveru. */
 public class StahovacMapyTest {
@@ -569,11 +570,11 @@ public class StahovacMapyTest {
 
 	@Test
 	public void presmerovaniJenNaZabezpecene() throws IOException {
-		assertTrue(StahovacMapy.smiPresmerovat(new java.net.URL("http://a/x"), new java.net.URL("https://b/x")));
-		assertTrue(StahovacMapy.smiPresmerovat(new java.net.URL("http://a/x"), new java.net.URL("http://b/x")));
-		assertTrue(StahovacMapy.smiPresmerovat(new java.net.URL("https://a/x"), new java.net.URL("https://b/x")));
-		assertFalse(StahovacMapy.smiPresmerovat(new java.net.URL("https://a/x"), new java.net.URL("http://b/x")));
-		assertFalse(StahovacMapy.smiPresmerovat(new java.net.URL("http://a/x"), new java.net.URL("ftp://b/x")));
+		assertTrue(StahovacMapy.smiPresmerovat(Urls.of("http://a/x"), Urls.of("https://b/x")));
+		assertTrue(StahovacMapy.smiPresmerovat(Urls.of("http://a/x"), Urls.of("http://b/x")));
+		assertTrue(StahovacMapy.smiPresmerovat(Urls.of("https://a/x"), Urls.of("https://b/x")));
+		assertFalse(StahovacMapy.smiPresmerovat(Urls.of("https://a/x"), Urls.of("http://b/x")));
+		assertFalse(StahovacMapy.smiPresmerovat(Urls.of("http://a/x"), Urls.of("ftp://b/x")));
 	}
 
 	@Test

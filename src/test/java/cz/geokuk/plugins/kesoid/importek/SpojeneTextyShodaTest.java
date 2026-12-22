@@ -218,9 +218,9 @@ public class SpojeneTextyShodaTest {
 
 	/** Builder, který jen předá waypointy. */
 	static final class Zachytavac implements IImportBuilder {
-		private final java.util.function.Consumer<GpxWpt> kam;
+		private final java.util.function.Consumer<Zaznam> kam;
 
-		Zachytavac(final java.util.function.Consumer<GpxWpt> kam) {
+		Zachytavac(final java.util.function.Consumer<Zaznam> kam) {
 			this.kam = kam;
 		}
 
@@ -231,26 +231,18 @@ public class SpojeneTextyShodaTest {
 		public void done() {}
 
 		@Override
-		public void addGpxWpt(final GpxWpt w) {
-			kam.accept(w);
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
 		}
 
 		@Override
-		public void addTrackWpt(final GpxWpt w) {}
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
 
 		@Override
-		public void begTrack() {}
-
-		@Override
-		public void begTrackSegment() {}
-
-		@Override
-		public void endTrack() {}
-
-		@Override
-		public void endTrackSegment() {}
-
-		@Override
-		public void setTrackName(final String s) {}
+		public void pridej(final Zaznam zaznam) {
+			kam.accept(zaznam);
+		}
 	}
 }

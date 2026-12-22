@@ -21,7 +21,15 @@ public class ChallengeZmenenyEvent extends Event0<ChallengeModel> {
 		/** Změnil se stav filtru „jen kandidáti“. */
 		JEN_KANDIDATI,
 		/** Změnil se vybraný kandidát některé challenge. */
-		KANDIDAT
+		KANDIDAT,
+		/** Změnilo se vybrané políčko D/T matice některé challenge. */
+		POLICKO,
+		/** Změnila se keš, kterou program vybral (klik na mapě, detail); týká se všech challenge. */
+		VYBRANA_KES,
+		/** Změnila se challenge zobrazená v pruhu na mapě. */
+		ZOBRAZENA,
+		/** Změnilo se, co se z challenge kreslí na mapě (sektory, štítky); výsledek zůstává. */
+		ZOBRAZENI
 	}
 
 	private final Druh druh;

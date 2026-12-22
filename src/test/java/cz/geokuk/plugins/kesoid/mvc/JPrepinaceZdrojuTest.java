@@ -231,14 +231,14 @@ public class JPrepinaceZdrojuTest {
 		naEdt(() -> blok.obnov(data.snimek()));
 		Assert.assertSame(IkonyZdroju.pro(StavZdroje.CEKA_NA_ZAPIS), blok.getIkona(TypZdroje.GSAK).getIcon());
 		final String tip = blok.getIkona(TypZdroje.GSAK).getToolTipText();
-		Assert.assertTrue(tip, tip.contains("Zamčeno jiným programem") && tip.contains("Domov.db3") && tip.contains("Zavřete program"));
+		Assert.assertTrue(tip, tip.contains("Zamčeno") && tip.contains("Domov.db3") && tip.contains("Načte se, až ji uvolní"));
 
 		for (final cz.geokuk.plugins.kesoid.importek.StavPolozky p : data.snimek().getPolozky(TypZdroje.GEOGET)) {
 			data.registr.cekaNaZapis(data.registr.getGenerace(), p.getSoubor());
 		}
 		naEdt(() -> blok.obnov(data.snimek()));
 		final String dve = blok.getIkona(TypZdroje.GEOGET).getToolTipText();
-		Assert.assertTrue("každá databáze na vlastním řádku: " + dve, dve.contains("<br>Cesko.db3<br>Slovensko.db3<br>Zavřete program"));
+		Assert.assertTrue("každá databáze na vlastním řádku: " + dve, dve.contains("<br>Cesko.db3<br>Slovensko.db3<br>Databázi má zamčenou"));
 	}
 
 	@Test
@@ -453,6 +453,27 @@ public class JPrepinaceZdrojuTest {
 				Assert.assertTrue(c.getClass() + " " + vBloku, vBloku.y + tip.getPreferredSize().height < 0);
 			}
 		});
+	}
+
+	/** Klik na hodiny načte změny hned; odpočet běží, jen dokud jsou hodiny vidět. */
+	@Test
+	public void klikNaHodinyNactiHnedAOdpocetSeZastavi() throws Exception {
+		final File cesko = data.snimek().getPolozky(TypZdroje.GEOGET).get(0).getSoubor();
+		data.registr.setZmeny(java.util.Collections.singletonMap(cesko, System.currentTimeMillis() + 12_000));
+		naEdt(() -> blok.obnov(data.snimek()));
+		Assert.assertSame(IkonyZdroju.hodiny(), blok.getIkona(TypZdroje.GEOGET).getIcon());
+		Assert.assertTrue(blok.beziOdpocet());
+		naEdt(() -> {
+			final JLabel c = blok.getIkona(TypZdroje.GEOGET);
+			final java.awt.event.MouseEvent e = new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 3, 3, 1, false, java.awt.event.MouseEvent.BUTTON1);
+			for (final java.awt.event.MouseListener l : c.getMouseListeners()) {
+				l.mouseClicked(e);
+			}
+		});
+		Assert.assertEquals(java.util.Collections.singletonList("nactiHned"), ovladani.volani);
+		data.registr.setZmeny(java.util.Collections.<File, Long>emptyMap());
+		naEdt(() -> blok.obnov(data.snimek()));
+		Assert.assertFalse("bez hodin se odpočet zastaví", blok.beziOdpocet());
 	}
 
 	@Test

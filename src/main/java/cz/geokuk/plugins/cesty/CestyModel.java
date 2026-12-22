@@ -7,6 +7,7 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
 import java.io.File;
 import java.io.IOException;
+import java.net.URL;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Matcher;
@@ -82,11 +83,12 @@ public class CestyModel extends Model0 {
 		@Override
 		protected Void doInBackground() throws Exception {
 			final Clipboard scl = getSystemClipboard();
-			for (final Kesoid kes : kese) {
+			// Kešoid bez odkazu (např. prodejní místo známek) GeoGet nepřevezme, přeskočí se.
+			for (final URL url : Kesoid.zobrazitelneAdresy(kese)) {
 				if (isCancelled()) {
 					break;
 				}
-				scl.setContents(new StringSelection(kes.getUrlShow().toExternalForm()), null);
+				scl.setContents(new StringSelection(url.toExternalForm()), null);
 				Thread.sleep(100);
 			}
 			return null;
@@ -211,13 +213,32 @@ public class CestyModel extends Model0 {
 	}
 
 	public File getImplicitniVyletNovyFile() {
+		// Cizí GPX se bez dotazu nepřepíše, Uložit ale nabídne právě jeho.
+		if (doc.getOtevrenyZeSouboru() != null) {
+			return doc.getOtevrenyZeSouboru();
+		}
 		final File dir = defaultAktualnihoVyletuFile().getParentFile();
 		final File result = najdiNeexistujiciSoubor(new File(dir, MUJ_VYLET + "." + VYLET_EXTENSION));
 		return result;
 	}
 
+	/** Složka pro dialogy Otevřít a Importovat: složka naposledy otevřeného nebo uloženého souboru cest. */
+	public File slozkaDialoguCest() {
+		for (final File f : new File[] { doc.getOtevrenyZeSouboru(), doc.getFile(), currPrefe().node(FPref.VYLET_node).getFile(FPref.AKTUALNI_SOUBOR_value, null) }) {
+			if (f != null && f.getParentFile() != null && f.getParentFile().isDirectory()) {
+				return f.getParentFile();
+			}
+		}
+		return kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile();
+	}
+
+	/** Soubor, ze kterého jsou otevřené cesty: soubor dokumentu, u cizího GPX soubor, odkud se otevřelo. */
+	private File zdrojovySoubor() {
+		return doc.getFile() != null ? doc.getFile() : doc.getOtevrenyZeSouboru();
+	}
+
 	public File getImplicitniVyletSaveAsNovyFile() {
-		final File file = doc.getFile();
+		final File file = zdrojovySoubor();
 		if (file == null) {
 			return getImplicitniVyletNovyFile();
 		} else {
@@ -227,7 +248,7 @@ public class CestyModel extends Model0 {
 	}
 
 	public File getImplicitniVyletSaveCopyNovyFile() {
-		final File file = doc.getFile();
+		final File file = zdrojovySoubor();
 		if (file == null) {
 			return getImplicitniVyletNovyFile();
 		} else {

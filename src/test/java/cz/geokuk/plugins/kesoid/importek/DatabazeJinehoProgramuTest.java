@@ -15,6 +15,65 @@ public class DatabazeJinehoProgramuTest {
 	public TemporaryFolder tmp = new TemporaryFolder();
 
 	@Test
+	public void otiskPoznaZmenuCasuBezZmenyVelikosti() throws Exception {
+		final File db = zapis("geoget.db3", 4096);
+		Assert.assertTrue(db.setLastModified(1_000_000_000_000L));
+		final String pred = DatabazeJinehoProgramu.otisk(db);
+		Assert.assertTrue(db.setLastModified(1_000_000_001_000L));
+		Assert.assertNotEquals(pred, DatabazeJinehoProgramu.otisk(db));
+	}
+
+	@Test
+	public void otiskPoznaZmenuWalAleNeZurnalu() throws Exception {
+		final File db = zapis("Default.db", 4096);
+		final String bezWal = DatabazeJinehoProgramu.otisk(db);
+		final File journal = zapis("Default.db-journal", 512);
+		Assert.assertEquals("žurnál do otisku nepatří", bezWal, DatabazeJinehoProgramu.otisk(db));
+		Assert.assertTrue(journal.delete());
+		final File wal = zapis("Default.db-wal", 0);
+		Assert.assertTrue(wal.setLastModified(1_000_000_000_000L));
+		final String sWal = DatabazeJinehoProgramu.otisk(db);
+		Assert.assertNotEquals(bezWal, sWal);
+		Assert.assertTrue(wal.setLastModified(1_000_000_001_000L));
+		Assert.assertNotEquals("čas změny WAL", sWal, DatabazeJinehoProgramu.otisk(db));
+		final String casWal = DatabazeJinehoProgramu.otisk(db);
+		java.nio.file.Files.write(wal.toPath(), new byte[100]);
+		Assert.assertTrue(wal.setLastModified(1_000_000_001_000L));
+		Assert.assertNotEquals("velikost WAL", casWal, DatabazeJinehoProgramu.otisk(db));
+	}
+
+	@Test
+	public void posledniZapisZDatabazeAWal() throws Exception {
+		final long t = 1_000_000_000_000L;
+		final File db = zapis("geoget.db3", 4096);
+		Assert.assertTrue(db.setLastModified(t));
+		Assert.assertEquals(t, DatabazeJinehoProgramu.posledniZapis(db));
+		final File wal = zapis("geoget.db3-wal", 100);
+		Assert.assertTrue(wal.setLastModified(t + 1_000));
+		Assert.assertEquals(t + 1_000, DatabazeJinehoProgramu.posledniZapis(db));
+	}
+
+	@Test
+	public void zapisProbihaSRozepsanymZurnalem() throws Exception {
+		final long t = 1_000_000_000_000L;
+		final File db = zapis("geoget.db3", 4096);
+		Assert.assertFalse(DatabazeJinehoProgramu.probihaZapis(db, t));
+		final File journal = zapis("geoget.db3-journal", 512);
+		Assert.assertTrue(journal.setLastModified(t));
+		Assert.assertTrue(DatabazeJinehoProgramu.probihaZapis(db, t + 30_000));
+		Assert.assertFalse("opuštěný žurnál", DatabazeJinehoProgramu.probihaZapis(db, t + DatabazeJinehoProgramu.OknoZapisu.opustenyZurnalMs));
+		zapis("geoget.db3-journal", 0);
+		Assert.assertTrue(journal.setLastModified(t));
+		Assert.assertFalse("prázdný žurnál", DatabazeJinehoProgramu.probihaZapis(db, t + 1_000));
+	}
+
+	private File zapis(final String jmeno, final int bajtu) throws Exception {
+		final File f = new File(tmp.getRoot(), jmeno);
+		java.nio.file.Files.write(f.toPath(), new byte[bajtu]);
+		return f;
+	}
+
+	@Test
 	public void chybejiciDatabazeSeNezalozi() throws Exception {
 		final File db = new File(tmp.getRoot(), "geoget.db3");
 		try (Connection c = DatabazeJinehoProgramu.otevri(db); Statement s = c.createStatement()) {

@@ -18,6 +18,7 @@ import cz.geokuk.framework.*;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.genetika.QualAlelaNames;
+import cz.geokuk.plugins.kesoid.importek.DetekceZdroju;
 import cz.geokuk.plugins.kesoid.importek.InformaceOZdrojich;
 import cz.geokuk.plugins.kesoid.importek.RegistrStavuZdroju;
 import cz.geokuk.plugins.kesoid.importek.StavPolozky;
@@ -28,6 +29,7 @@ import cz.geokuk.plugins.kesoid.importek.MultiNacitacLoaderManager;
 import cz.geokuk.plugins.kesoid.kind.KesoidPluginManager;
 import cz.geokuk.plugins.kesoid.mapicon.*;
 import cz.geokuk.plugins.vylety.EVylet;
+import cz.geokuk.plugins.vylety.VyletChangeEvent;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
 import cz.geokuk.util.file.Filex;
@@ -44,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 public class KesoidModel extends Model0 implements OvladaniZdroju {
 
 	// FIXME tady nemohou být takovéto konstant, mohou se změnit
-	private static final QualAlelaNames VYCHOZI_NECHTENE_ALELY = new QualAlelaNames("fnd:vztah", "dsbl:stav", "arch:stav");
+	private static final QualAlelaNames VYCHOZI_NECHTENE_ALELY = new QualAlelaNames("fnd:vztah", "dsbl:stav", "arch:stav", "tzp:druh");
 
 	// Datamodelu
 	private KesoidFilterModel filter;
@@ -71,6 +73,7 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 	private final IkonNacitacManager ikonNacitacLoaderManager = new IkonNacitacManager(this);
 	private KesFilteringSwingWorker filteringSwingWorker;
 	private ProgressModel progressModel;
+	private ToastModel toast;
 	private Boolean onoff;
 	private boolean sledovatSchranku;
 	private EZobrazeniKesi zobrazeniKesi;
@@ -154,6 +157,10 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 
 	public void inject(final KesoidFilterModel filter) {
 		this.filter = filter;
+	}
+
+	public void inject(final ToastModel toast) {
+		this.toast = toast;
 	}
 
 	public void inject(final ProgressModel progressModel) {
@@ -348,6 +355,17 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		setJmenaNefenotypovanychAlel(currPrefe().node(FPref.MAPICON_FENOTYP_node).getQualAlelaNames(jmenoSady, QualAlelaNames.EMPTY));
 	}
 
+	/** Po načtení nebo přepnutí výletu se filtr podle výletu přepočítá. */
+	public void onEvent(final VyletChangeEvent event) {
+		poZmeneVyletu(event.isVelkaZmena());
+	}
+
+	void poZmeneVyletu(final boolean velkaZmena) {
+		if (velkaZmena && filter.getFilterDefinition().getPrahVyletu() != EVylet.NE) {
+			spustFiltrovani();
+		}
+	}
+
 	public void onEvent(final KeskyNactenyEvent aEvent) {
 		vycistiBlokovaneZdroje(aEvent.getVsechny().getInformaceOZdrojich().getJmenaZdroju());
 		startIkonLoad(false);
@@ -491,6 +509,36 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		zmenZapnute(nacitat ? jedna : Collections.<File>emptyList(), nacitat ? Collections.<File>emptyList() : jedna, Collections.<TypZdroje, Boolean>emptyMap());
 	}
 
+	@Override
+	public boolean isNacitatAzPoVybrani(final TypZdroje typ) {
+		final GsakParametryNacitani g = getGsakParametryNacitani();
+		if (g == null) {
+			return false;
+		}
+		switch (typ) {
+		case GEOGET:
+			return !g.isNoveDatabazeGeogetuHned();
+		case GSAK:
+			return !g.isNoveDatabazeHned();
+		case OPENSAK:
+			return !g.isNoveDatabazeOpensakuHned();
+		default:
+			return false;
+		}
+	}
+
+	@Override
+	public void zadnaVybranaDatabaze(final TypZdroje typ) {
+		if (toast != null) {
+			toast.ukaz(ZpravyZkratek.zdrojBezVybraneDatabaze(typ.getNazev()));
+		}
+	}
+
+	@Override
+	public void nactiZmenyHned() {
+		multiNacitacLoaderManager.nactiHned();
+	}
+
 	/** Zapne typ a z jeho položek nechá vybranou jen tuto. */
 	public void setNacitatJenPolozku(final TypZdroje typ, final File soubor) {
 		final List<File> ostatni = new ArrayList<>(getRegistrStavuZdroju().getSoubory(typ));
@@ -506,7 +554,16 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		}
 		final List<File> soubory = getRegistrStavuZdroju().getSoubory(typ);
 		final boolean nicVybrano = soubory.stream().noneMatch(this::jeZdrojZapnut);
+		if (nicVybrano && !soubory.isEmpty() && isNacitatAzPoVybrani(typ)) {
+			zadnaVybranaDatabaze(typ);
+			return;
+		}
 		zmenZapnute(nicVybrano ? soubory : Collections.<File>emptyList(), Collections.<File>emptyList(), typy);
+	}
+
+	/** Zobrazují se kešoidy (F5)? Dokud není nastaveno, ano. */
+	public boolean isOnoff() {
+		return onoff == null || onoff;
 	}
 
 	public void setOnoff(final boolean onoff) {
@@ -688,6 +745,15 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		fire(new KeskyNactenyEvent(vsechnyKesoidy));
 	}
 
+	/** Nastaví další podmínku, kterou musí kešoid splnit kromě filtru; null ji zruší. Při změně se spustí filtrování; stejná podmínka (podle equals) nic nedělá. */
+	public void setDoplnkovyFiltr(final java.util.function.Predicate<Kesoid> doplnkovyFiltr) {
+		if (Objects.equals(doplnkovyFiltr, filter.getDoplnkovyFiltr())) {
+			return;
+		}
+		filter.setDoplnkovyFiltr(doplnkovyFiltr);
+		spustFiltrovani();
+	}
+
 	public void spustFiltrovani() {
 		if (vsechny == null) {
 			return;
@@ -732,6 +798,9 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		nactiZvyrazneni();
 		// fire(new GccomNickChangedEvent(gccomNick));
 		// loadUmisteniSouboru();
+		if (!"false".equals(System.getProperty(VLASTNOST_DETEKCE_ZDROJU))) {
+			detekujZdroje(prostrediDetekce.get());
+		}
 		setGsakParametryNacitani(loadGsakParametryNacitani());
 		setUmisteniSouboru(loadUmisteniSouboru());
 
@@ -751,7 +820,47 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		spustFiltrovani();
 	}
 
-	private KesoidUmisteniSouboru loadUmisteniSouboru() {
+	/** Systémová vlastnost; hodnota false vypne detekci zdrojů (testy a Smoke, aby nenačetly data z počítače). */
+	public static final String VLASTNOST_DETEKCE_ZDROJU = "geokuk.detekceZdroju";
+
+	/** Prostředí, ve kterém se hledají datové složky jiných programů; testy ho nahrazují. */
+	static java.util.function.Supplier<DetekceZdroju.Prostredi> prostrediDetekce = DetekceZdroju.Prostredi::systemove;
+
+	/**
+	 * Datové složky GeoGetu, GSAKu a OpenSAKu, které v nastavení ještě nejsou (první spuštění). Nalezený zdroj se zapne jen s poslední
+	 * použitou databází, ostatní databáze čekají na výběr v tabulce zdrojů; bez poslední databáze není vybraná žádná.
+	 */
+	void detekujZdroje(final DetekceZdroju.Prostredi prostredi) {
+		final MyPreferences umisteni = currPrefe().node(FPref.UMISTENI_SOUBORU_node);
+		detekujZdroj(umisteni, FPref.GEOGET_DATA_DIR_value, FPref.GEOGET_node, FPref.ZNAME_GEOGET_DATABAZE_value, () -> DetekceZdroju.geoget(prostredi));
+		detekujZdroj(umisteni, FPref.GSAK_DATA_DIR_value, FPref.GSAK_node, FPref.ZNAME_GSAK_DATABAZE_value, () -> DetekceZdroju.gsak(prostredi));
+		detekujZdroj(umisteni, FPref.OPENSAK_DATA_DIR_value, FPref.OPENSAK_node, FPref.ZNAME_OPENSAK_DATABAZE_value, () -> DetekceZdroju.opensak(prostredi));
+	}
+
+	private void detekujZdroj(final MyPreferences umisteni, final String klicSlozky, final String uzelZdroje, final String klicZnamych,
+			final java.util.function.Supplier<DetekceZdroju.Nalez> hledani) {
+		if (umisteni.get(klicSlozky, null) != null) {
+			return;
+		}
+		final DetekceZdroju.Nalez nalez;
+		try {
+			nalez = hledani.get();
+		} catch (final RuntimeException e) {
+			// Neobvyklá cesta v nastavení jiného programu nesmí zastavit start.
+			log.warn("Hledání datové složky {} selhalo", klicSlozky, e);
+			return;
+		}
+		if (nalez == null) {
+			return;
+		}
+		final File databaze = nalez.getPosledniDatabaze();
+		currPrefe().node(uzelZdroje).putBoolean(FPref.NOVE_DATABAZE_HNED_value, false);
+		currPrefe().node(FPref.KESOID_node).putFileCollection(klicZnamych, databaze == null ? Collections.emptySet() : Collections.singleton(databaze));
+		umisteni.putFilex(klicSlozky, new Filex(nalez.getSlozka(), false, true));
+		log.info("Nalezena datová složka {} {}, poslední databáze {}", klicSlozky, nalez.getSlozka(), databaze);
+	}
+
+	KesoidUmisteniSouboru loadUmisteniSouboru() {
 		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
 		final MyPreferences pref = currPrefe().node(FPref.UMISTENI_SOUBORU_node);
 		u.setKesDir(pref.getFilex("kesDir", KesoidUmisteniSouboru.KES_DIR));

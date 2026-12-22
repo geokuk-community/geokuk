@@ -52,7 +52,7 @@ public final class StavIkona {
 		if (alela.getGen() == genom.symGen) {
 			return iDruhy ? naCtverec(ikona, velikost) : ikona;
 		}
-		final boolean vztah = alela == genom.ALELA_hnf || alela == genom.ALELA_fnd || alela == genom.ALELA_own;
+		final boolean vztah = alela == genom.ALELA_hnf || alela == genom.ALELA_fnd || alela == genom.ALELA_own || alela == genom.ALELA_byl;
 		return naCtverec(ikona, velikost, vztah ? VYPLN_VZTAHU : 1.0);
 	}
 

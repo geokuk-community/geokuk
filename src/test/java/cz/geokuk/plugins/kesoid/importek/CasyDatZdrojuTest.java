@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.RecordComponent;
 import java.util.*;
 
 import org.junit.Assert;
@@ -16,9 +17,8 @@ public class CasyDatZdrojuTest {
 
 	/** Pole, která do výsledku načtení nejdou, takže je otisk obsahu nesleduje. */
 	private static final Set<String> MIMO_OTISK = new HashSet<>(Arrays.asList(
-			"iInformaceOZdroji", // zdroj, ze kterého waypoint je, ne obsah
-			"hintZDatabaze", // hint načítaný až při zobrazení
-			"gkBod")); // jen u bodů tras cest, keše ho nečtou
+			"zdroj", // zdroj, ze kterého waypoint je, ne obsah
+			"bod")); // údaje bodu odvozené z ostatních polí
 
 	private static long otisk(final GpxWpt w) {
 		final KliceZdroje.Sberac s = new KliceZdroje.Sberac();
@@ -122,13 +122,106 @@ public class CasyDatZdrojuTest {
 		return true;
 	}
 
+	/** Složky nativních záznamů (recordů), které do otisku nejdou. */
+	private static final Set<String> RECORD_MIMO_OTISK = Set.of("dotahovac", "prefix"); // hint a výška načítané až při zobrazení, prefix spočítaný z jména bodu
+
+	/**
+	 * Každá složka nativního záznamu změní otisk; u bodu jméno a souřadnice (název, výška a nález se odvozují z ostatních složek). Složka přidaná do záznamu bez otisku
+	 * tento test shodí.
+	 */
+	@Test
+	public void kazdaSlozkaNativnihoZaznamuMeniOtisk() throws Exception {
+		int zaznamu = 0;
+		for (final Class<?> trida : Zaznam.class.getPermittedSubclasses()) {
+			if (!trida.isRecord()) {
+				continue;
+			}
+			zaznamu++;
+			final RecordComponent[] slozky = trida.getRecordComponents();
+			final Object[] zaklad = new Object[slozky.length];
+			for (int i = 0; i < slozky.length; i++) {
+				zaklad[i] = hodnota(slozky[i], 0);
+			}
+			final long puvodni = otisk(vytvor(trida, zaklad));
+			for (int i = 0; i < slozky.length; i++) {
+				if (RECORD_MIMO_OTISK.contains(slozky[i].getName())) {
+					continue;
+				}
+				for (int varianta = 1; varianta <= (slozky[i].getType() == cz.geokuk.plugins.kesoid.sestaveni.BodZdroje.class ? 3 : 1); varianta++) {
+					final Object[] zmenene = zaklad.clone();
+					zmenene[i] = hodnota(slozky[i], varianta);
+					Assert.assertNotEquals(trida.getSimpleName() + "." + slozky[i].getName() + " (" + varianta + ")", puvodni, otisk(vytvor(trida, zmenene)));
+				}
+			}
+		}
+		Assert.assertTrue("aspoň záznamy GeoGetu", zaznamu >= 2);
+	}
+
+	private static long otisk(final Zaznam z) {
+		final KliceZdroje.Sberac s = new KliceZdroje.Sberac();
+		s.obsah(z);
+		return s.hotovo().otiskObsahu;
+	}
+
+	private static Zaznam vytvor(final Class<?> trida, final Object[] hodnoty) throws Exception {
+		final RecordComponent[] slozky = trida.getRecordComponents();
+		final Class<?>[] typy = new Class<?>[slozky.length];
+		for (int i = 0; i < slozky.length; i++) {
+			typy[i] = slozky[i].getType();
+		}
+		final java.lang.reflect.Constructor<?> k = trida.getDeclaredConstructor(typy);
+		k.setAccessible(true);
+		return (Zaznam) k.newInstance(hodnoty);
+	}
+
+	/** Hodnota složky: varianta 0 je základ, další ji mění. */
+	private static Object hodnota(final RecordComponent slozka, final int varianta) {
+		final Class<?> typ = slozka.getType();
+		if (typ == String.class) {
+			return "text" + varianta;
+		} else if (typ == int.class) {
+			return 10 + varianta;
+		} else if (typ == long.class) {
+			return 10L + varianta;
+		} else if (typ == boolean.class) {
+			return varianta == 1;
+		} else if (typ.isEnum()) {
+			return typ.getEnumConstants()[varianta];
+		} else if (typ == Map.class) {
+			return Map.of("gen", "alela" + varianta);
+		} else if (typ == java.util.List.class) {
+			return java.util.List.of(new ZnamkaZFeedu.MistoZFeedu(10 + varianta, false, "místo", null, "web"));
+		} else if (typ == cz.geokuk.plugins.kesoid.sestaveni.BodZdroje.class) {
+			return new cz.geokuk.plugins.kesoid.sestaveni.BodZdroje(varianta == 1 ? "GC2" : "GC1", false, new Wgs(varianta == 2 ? 51 : 50, varianta == 3 ? 15 : 14), "název",
+					cz.geokuk.plugins.kesoid.sestaveni.Vyska.NEUVEDENA, null, null);
+		} else if (RECORD_MIMO_OTISK.contains(slozka.getName())) {
+			return null;
+		}
+		throw new AssertionError("neznámý typ složky " + slozka + ": doplnit do testu i do otisku, nebo do RECORD_MIMO_OTISK");
+	}
+
+	/** Číslo vygenerovaného jména závisí na tom, které zdroje se četly dřív; otisk nezměněného zdroje se tím měnit nesmí. */
+	@Test
+	public void vygenerovaneJmenoJdeDoOtiskuJenJakoZnacka() {
+		final GpxWpt a = plny();
+		a.name = "Geokuk1";
+		a.jmenoVygenerovane = true;
+		final GpxWpt b = plny();
+		b.name = "Geokuk7";
+		b.jmenoVygenerovane = true;
+		Assert.assertEquals(otisk(a), otisk(b));
+		final GpxWpt c = plny();
+		c.name = "Geokuk1";
+		Assert.assertNotEquals("skutečné jméno Geokuk1 je jiný obsah", otisk(a), otisk(c));
+	}
+
 	@Test
 	public void ulozeneZaznamyPrezijiNacteniAVadneSePreskoci() {
 		final CasyDatZdroju casy = new CasyDatZdroju();
 		final File a = new File("/data/a.gpx");
 		final File b = new File("/data/b c;d.db3");
-		casy.put(a, new CasyDatZdroju.Zaznam(-5L, 1000L));
-		casy.put(b, new CasyDatZdroju.Zaznam(42L, 2000L));
+		casy.put(a, new CasyDatZdroju.Polozka(-5L, 1000L));
+		casy.put(b, new CasyDatZdroju.Polozka(42L, 2000L));
 		final Set<String> ulozene = casy.ponechej(f -> true);
 
 		final CasyDatZdroju nove = new CasyDatZdroju();
@@ -148,7 +241,7 @@ public class CasyDatZdrojuTest {
 	public void zaznamZTohotoBehuSeNacitanimNeprepise() {
 		final CasyDatZdroju casy = new CasyDatZdroju();
 		final File a = new File("/data/a.gpx");
-		casy.put(a, new CasyDatZdroju.Zaznam(1L, 5000L));
+		casy.put(a, new CasyDatZdroju.Polozka(1L, 5000L));
 		casy.nacti(Collections.singleton("1;1000;" + a.getPath()));
 		Assert.assertEquals(5000L, casy.get(a).cas);
 	}
@@ -156,8 +249,8 @@ public class CasyDatZdrojuTest {
 	@Test
 	public void ponechejZapomeneZmizeleZdroje() {
 		final CasyDatZdroju casy = new CasyDatZdroju();
-		casy.put(new File("/data/a.gpx"), new CasyDatZdroju.Zaznam(1L, 1L));
-		casy.put(new File("/data/b.gpx"), new CasyDatZdroju.Zaznam(2L, 2L));
+		casy.put(new File("/data/a.gpx"), new CasyDatZdroju.Polozka(1L, 1L));
+		casy.put(new File("/data/b.gpx"), new CasyDatZdroju.Polozka(2L, 2L));
 		final Set<String> zbyle = casy.ponechej(f -> f.getName().equals("a.gpx"));
 		Assert.assertEquals(1, zbyle.size());
 		Assert.assertNull(casy.get(new File("/data/b.gpx")));
@@ -168,7 +261,7 @@ public class CasyDatZdrojuTest {
 		final CasyDatZdroju casy = new CasyDatZdroju();
 		final File a = new File("/data/a.gpx");
 		Assert.assertEquals("bez záznamu čas souboru", 700L, casy.casPoPrecteni(a, 9L, 700L));
-		casy.put(a, new CasyDatZdroju.Zaznam(9L, 100L));
+		casy.put(a, new CasyDatZdroju.Polozka(9L, 100L));
 		Assert.assertEquals(100L, casy.casPoPrecteni(a, 9L, 700L));
 		Assert.assertEquals(700L, casy.casPoPrecteni(a, 8L, 700L));
 	}

@@ -107,8 +107,18 @@ public class JineSchemaTest {
 		}
 
 		@Override
-		public void addGpxWpt(final GpxWpt w) {
-			nactene.add(w.name);
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
+		}
+
+		@Override
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
+
+		@Override
+		public void pridej(final Zaznam zaznam) {
+			nactene.add(zaznam.bod().jmeno());
 		}
 
 		@Override
@@ -116,23 +126,5 @@ public class JineSchemaTest {
 
 		@Override
 		public void done() {}
-
-		@Override
-		public void addTrackWpt(final GpxWpt wpt) {}
-
-		@Override
-		public void begTrack() {}
-
-		@Override
-		public void begTrackSegment() {}
-
-		@Override
-		public void endTrack() {}
-
-		@Override
-		public void endTrackSegment() {}
-
-		@Override
-		public void setTrackName(final String aTrackName) {}
 	}
 }

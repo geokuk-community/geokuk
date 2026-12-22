@@ -96,15 +96,21 @@ public final class VypocetSektoru {
 		}
 	}
 
-	/** Klasifikace přímým výpočtem z nálezu: leží v oblasti (null = bez omezení), sektor a nejistota podle pravidel. */
+	/**
+	 * Klasifikace přímým výpočtem z nálezu: leží v oblasti (null = bez omezení), sektor a nejistota podle pravidel. Keš s neplatnými souřadnicemi a keš přesně ve středu
+	 * (azimut není definován) se do oblasti nepočítají.
+	 */
 	public static Klasifikator primy(final ZdrojPravidel zdroj, final double lat, final double lon, final Oblast oblast) {
 		return k -> {
+			if (!jePlatnyStred(k.lat(), k.lon()) || k.lat() == lat && Geodezie.vzdalenostKoule(lat, lon, k.lat(), k.lon()) < Geodezie.STEJNY_BOD_M) {
+				return Klasifikace.mimoOblast();
+			}
 			if (oblast != null && !oblast.obsahuje(k.lat(), k.lon())) {
 				return Klasifikace.mimoOblast();
 			}
-			final double az = azimut(zdroj, lat, lon, k);
+			final double az = azimut(zdroj, lat, lon, k.lat(), k.lon());
 			final int s = Geodezie.sektor(az);
-			if (Geodezie.jeNejisty(az) || nahrazenoKouli(zdroj, lat, lon, k)) {
+			if (jeNejistyAzimut(zdroj, lat, lon, k.lat(), k.lon(), az)) {
 				final double zlomek = az - Math.floor(az);
 				return Klasifikace.vOblasti(s, zlomek < 0.5 ? Klasifikace.NEJISTY_DOLU : Klasifikace.NEJISTY_NAHORU);
 			}
@@ -147,24 +153,12 @@ public final class VypocetSektoru {
 				} else {
 					soused.set(c.nejistota() == Klasifikace.NEJISTY_DOLU ? (s + 359) % 360 : (s + 1) % 360);
 				}
-			} else if (!k.vlastni() && !k.neaktivni()) {
+			} else if (!k.vlastni() && !k.neaktivni() && !k.mimoKandidaty()) {
 				final Klasifikace c = klasifikator.klasifikuj(k);
 				if (c.jeVOblasti()) {
 					nenalezene.add(k);
 					nenalezeneKlasifikace.add(c);
 				}
-			}
-		}
-		final java.util.List<VysledekSektoru.KandidatKes> vsichni = new java.util.ArrayList<>();
-		for (int i = 0; i < nenalezene.size(); i++) {
-			final VstupKes k = nenalezene.get(i);
-			final int s = nenalezeneKlasifikace.get(i).sektor();
-			if (!obsazeneJakkoli.get(s)) {
-				vsichni.add(new VysledekSektoru.KandidatKes(k.id(), k.lat(), k.lon(), s));
-				if (kandidati[s] == null) {
-					kandidati[s] = new Kandidati(s);
-				}
-				kandidati[s].pridej(k.id(), Geodezie.vzdalenostKoule(lat, lon, k.lat(), k.lon()));
 			}
 		}
 		final BitSet nejiste = new BitSet(360);
@@ -175,6 +169,20 @@ public final class VypocetSektoru {
 				nejiste.set(s);
 			}
 		}
+		final java.util.List<VysledekSektoru.KandidatKes> vsichni = new java.util.ArrayList<>();
+		for (int i = 0; i < nenalezene.size(); i++) {
+			final VstupKes k = nenalezene.get(i);
+			final Klasifikace kl = nenalezeneKlasifikace.get(i);
+			final int s = kl.sektor();
+			if (!obsazeneJakkoli.get(s)) {
+				final double vzdalenost = Geodezie.vzdalenostKoule(lat, lon, k.lat(), k.lon());
+				vsichni.add(new VysledekSektoru.KandidatKes(k.id(), k.lat(), k.lon(), s, vzdalenost, nejiste.get(s) || kl.nejistota() != Klasifikace.BEZ_NEJISTOTY));
+				if (kandidati[s] == null) {
+					kandidati[s] = new Kandidati(s);
+				}
+				kandidati[s].pridej(k.id(), vzdalenost);
+			}
+		}
 		return new VysledekSektoru(obsazeneJakkoli, nejiste, kandidati, nalezu, vsichni);
 	}
 
@@ -183,9 +191,18 @@ public final class VypocetSektoru {
 		return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
 	}
 
+	/** Bod leží tak blízko hranice sektoru, že může patřit do sousedního (stejně jako nejistota keše ve výpočtu). */
+	static boolean jeNejistyBod(final ZdrojPravidel zdroj, final double lat, final double lon, final double bodLat, final double bodLon) {
+		return jeNejistyAzimut(zdroj, lat, lon, bodLat, bodLon, azimut(zdroj, lat, lon, bodLat, bodLon));
+	}
+
+	private static boolean jeNejistyAzimut(final ZdrojPravidel zdroj, final double lat, final double lon, final double bodLat, final double bodLon, final double az) {
+		return Geodezie.jeNejisty(az) || nahrazenoKouli(zdroj, lat, lon, bodLat, bodLon);
+	}
+
 	/** Elipsoid nekonvergoval (téměř protinožec), azimut je z koule a sektor je proto nejistý. */
-	private static boolean nahrazenoKouli(final ZdrojPravidel zdroj, final double lat, final double lon, final VstupKes k) {
-		return zdroj == ZdrojPravidel.STATOR && Double.isNaN(Geodezie.azimutElipsoid(lat, lon, k.lat(), k.lon()));
+	private static boolean nahrazenoKouli(final ZdrojPravidel zdroj, final double lat, final double lon, final double bodLat, final double bodLon) {
+		return zdroj == ZdrojPravidel.STATOR && Double.isNaN(Geodezie.azimutElipsoid(lat, lon, bodLat, bodLon));
 	}
 
 	private static boolean lzePocitat(final ZdrojPravidel zdroj, final VstupKes k, final Set<String> ignorovane) {
@@ -198,13 +215,13 @@ public final class VypocetSektoru {
 		return !ignorovane.contains(k.id());
 	}
 
-	private static double azimut(final ZdrojPravidel zdroj, final double lat, final double lon, final VstupKes k) {
+	private static double azimut(final ZdrojPravidel zdroj, final double lat, final double lon, final double bodLat, final double bodLon) {
 		if (zdroj == ZdrojPravidel.STATOR) {
-			final double e = Geodezie.azimutElipsoid(lat, lon, k.lat(), k.lon());
+			final double e = Geodezie.azimutElipsoid(lat, lon, bodLat, bodLon);
 			if (!Double.isNaN(e)) {
 				return e;
 			}
 		}
-		return Geodezie.azimutKoule(lat, lon, k.lat(), k.lon());
+		return Geodezie.azimutKoule(lat, lon, bodLat, bodLon);
 	}
 }

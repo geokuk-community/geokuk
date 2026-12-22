@@ -148,7 +148,7 @@ public final class StavVrstev {
 	public static String textDuvodu(final VrstvaNadMapou vrstva, final DuvodNekresleni duvod, final int limit) {
 		switch (duvod) {
 		case LIMIT_POCTU:
-			return String.format(new Locale("cs"), "příliš mnoho bodů ve výřezu (limit %,d), přibližte mapu", limit);
+			return String.format(Locale.of("cs"), "příliš mnoho bodů ve výřezu (limit %,d), přibližte mapu", limit);
 		case PRILIS_HUSTE:
 			return "příliš husté, přibližte mapu";
 		case POLOMER_PRILIS_MALY:

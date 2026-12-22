@@ -18,7 +18,7 @@ final class SmazaniSouboru {
 
 	/** K souboru vrstvy patří kontrolní součet a rozpracované nebo zálohované stažení. */
 	private static final String[] PRIPONY = { "", ".sha256", ".stahuje", ".stahuje.info", ".stara" };
-	private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("d. M. yyyy", new Locale("cs")).withZone(ZoneId.systemDefault());
+	private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("d. M. yyyy", Locale.of("cs")).withZone(ZoneId.systemDefault());
 
 	private SmazaniSouboru() {}
 

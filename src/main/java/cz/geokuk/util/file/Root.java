@@ -3,6 +3,8 @@ package cz.geokuk.util.file;
 import java.io.File;
 import java.util.Collections;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public class Root {
@@ -10,14 +12,34 @@ public class Root {
 		final int maxDepth;
 		final Pattern patternIncludes;
 		final Pattern patternExcludes;
-		/** Přepsaný soubor se načte znovu; databáze jiných programů hlídá načítání samo podle zámku. */
+		/** Přepsaný soubor se načte znovu. */
 		final boolean sledovatZmeny;
+		/** Otisk souboru, jehož změna znamená přepsání; null = čas změny a velikost. Nepatří do rovnosti definic. */
+		final Function<File, String> otisk;
+		/** Soubor, který vyhoví vzoru, se ještě musí přijmout podle obsahu; null = přijmout vše. Nepatří do rovnosti definic. */
+		final Predicate<File> prijmout;
 
 		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes) {
 			this(aMaxDepth, aPatternIncludes, aPatternExcludes, false);
 		}
 
 		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes, final boolean aSledovatZmeny) {
+			this(aMaxDepth, aPatternIncludes, aPatternExcludes, aSledovatZmeny, null);
+		}
+
+		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes, final boolean aSledovatZmeny, final Predicate<File> aPrijmout) {
+			this(aMaxDepth, aPatternIncludes, aPatternExcludes, aSledovatZmeny, aPrijmout, null);
+		}
+
+		/** Sledované změny podle vlastního otisku souboru (třeba databáze, která se zapisuje i do vedlejšího souboru). */
+		public Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes, final Function<File, String> aOtisk) {
+			this(aMaxDepth, aPatternIncludes, aPatternExcludes, true, null, aOtisk);
+		}
+
+		private Def(final int aMaxDepth, final Pattern aPatternIncludes, final Pattern aPatternExcludes, final boolean aSledovatZmeny, final Predicate<File> aPrijmout,
+				final Function<File, String> aOtisk) {
+			otisk = aOtisk;
+			prijmout = aPrijmout;
 			maxDepth = aMaxDepth;
 			patternIncludes = aPatternIncludes;
 			patternExcludes = aPatternExcludes;

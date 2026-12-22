@@ -13,13 +13,15 @@ import java.util.Map;
  */
 public final class ChallengeSeznam {
 
-	/** Výchozí strop aktivních challenge najednou; každá drží v paměti předpočet. */
-	public static final int NEJVIC_AKTIVNICH = 5;
+	/** Výchozí strop aktivních challenge najednou: filtry a štítky na mapě patří jedné challenge. */
+	public static final int NEJVIC_AKTIVNICH = 1;
 
 	public static final int NEJDELSI_NAZEV = 80;
 
 	private final List<Challenge> sablony;
 	private final Map<String, Challenge> vlastni = new LinkedHashMap<>();
+	/** Uživatelova násobnost šablon matice D/T (klíč názvu → 2 až 9); šablona v kódu zůstává beze změny. */
+	private final Map<String, Integer> nasobnostSablon = new LinkedHashMap<>();
 	private final List<String> aktivni = new ArrayList<>();
 	private final int strop;
 
@@ -35,7 +37,7 @@ public final class ChallengeSeznam {
 		this.strop = strop;
 	}
 
-	private static String klic(final String nazev) {
+	static String klic(final String nazev) {
 		return nazev.trim().toLowerCase(Locale.ROOT);
 	}
 
@@ -43,8 +45,45 @@ public final class ChallengeSeznam {
 		return strop;
 	}
 
+	/** Šablony s uživatelovou násobností. */
 	public List<Challenge> sablony() {
-		return sablony;
+		final List<Challenge> v = new ArrayList<>();
+		for (final Challenge s : sablony) {
+			v.add(sSouctasnouNasobnosti(s));
+		}
+		return Collections.unmodifiableList(v);
+	}
+
+	private Challenge sSouctasnouNasobnosti(final Challenge s) {
+		final Integer n = nasobnostSablon.get(klic(s.nazev()));
+		return n == null ? s : s.sOpakovanim(n);
+	}
+
+	/** Uživatelova násobnost šablon, které ji mají nastavenou (klíč názvu → 2 až 9). */
+	public Map<String, Integer> nasobnostiSablon() {
+		return Collections.unmodifiableMap(new LinkedHashMap<>(nasobnostSablon));
+	}
+
+	/**
+	 * Nastaví, kolikrát se má splnit každé políčko šablony matice D/T; šablona sama se nemění, jde o nastavení uživatele. Jednička nastavení zruší. Šablona, která není matice D/T,
+	 * nebo číslo mimo 1 až {@link Challenge#NEJVETSI_OPAKOVANI} je {@link ChallengeChyba}.
+	 */
+	public Challenge nastavNasobnostSablony(final String nazev, final int kolikrat) {
+		final Challenge s = najdiSablonu(nazev);
+		if (s == null) {
+			throw new ChallengeChyba("Šablona „" + nazev + "“ neexistuje.");
+		}
+		if (s.typ() != Challenge.Typ.DT_MATICE) {
+			throw new ChallengeChyba("Opakování jde nastavit jen u matice D/T.");
+		}
+		final Challenge nova = s.sOpakovanim(kolikrat);
+		final String k = klic(s.nazev());
+		if (kolikrat == 1) {
+			nasobnostSablon.remove(k);
+		} else {
+			nasobnostSablon.put(k, kolikrat);
+		}
+		return nova;
 	}
 
 	public List<Challenge> vlastni() {
@@ -53,7 +92,7 @@ public final class ChallengeSeznam {
 
 	/** Šablony a potom vlastní definice. */
 	public List<Challenge> vsechny() {
-		final List<Challenge> v = new ArrayList<>(sablony);
+		final List<Challenge> v = new ArrayList<>(sablony());
 		v.addAll(vlastni.values());
 		return Collections.unmodifiableList(v);
 	}
@@ -65,7 +104,7 @@ public final class ChallengeSeznam {
 	private Challenge najdiSablonu(final String nazev) {
 		for (final Challenge s : sablony) {
 			if (klic(s.nazev()).equals(klic(nazev))) {
-				return s;
+				return sSouctasnouNasobnosti(s);
 			}
 		}
 		return null;
@@ -152,6 +191,25 @@ public final class ChallengeSeznam {
 		return ulozVlastni(s.sNazvem(nazev));
 	}
 
+	/** Kopie vlastní definice pojmenovaná „název (kopie)“, popř. „(kopie 2)“…; nikdy neaktivní, název nejvýš {@link #NEJDELSI_NAZEV} znaků. */
+	public Challenge kopieVlastni(final String nazevVlastni) {
+		final Challenge v = vlastni.get(klic(nazevVlastni));
+		if (v == null) {
+			throw new ChallengeChyba("Challenge „" + nazevVlastni + "“ neexistuje.");
+		}
+		final String zaklad = v.nazev().replaceFirst(" \\(kopie( \\d+)?\\)$", "");
+		String nazev = nazevKopie(zaklad, " (kopie)");
+		for (int i = 2; najdi(nazev) != null; i++) {
+			nazev = nazevKopie(zaklad, " (kopie " + i + ")");
+		}
+		return ulozVlastni(v.sNazvem(nazev));
+	}
+
+	private static String nazevKopie(final String zaklad, final String koncovka) {
+		final int misto = NEJDELSI_NAZEV - koncovka.length();
+		return (zaklad.length() > misto ? zaklad.substring(0, misto).trim() : zaklad) + koncovka;
+	}
+
 	/** Přejmenuje vlastní definici; aktivita se zachová. */
 	public Challenge prejmenuj(final String stary, final String novy) {
 		final Challenge d = vlastni.get(klic(stary));
@@ -190,20 +248,24 @@ public final class ChallengeSeznam {
 		aktivni.remove(klic(nazev));
 	}
 
-	/** Zapne challenge; zapnutá už zůstane, překročení stropu je chyba s vysvětlením. */
-	public void aktivuj(final String nazev) {
+	/**
+	 * Zapne challenge; zapnutá už zůstane. Je-li aktivních už {@link #strop()}, vypne se nejdéle zapnutá a vrátí se; jinak se vrací null.
+	 */
+	public Challenge aktivuj(final String nazev) {
 		final Challenge d = najdi(nazev);
 		if (d == null) {
 			throw new ChallengeChyba("Challenge „" + nazev + "“ neexistuje.");
 		}
 		final String k = klic(d.nazev());
 		if (aktivni.contains(k)) {
-			return;
+			return null;
 		}
+		Challenge vypnuta = null;
 		if (aktivni.size() >= strop) {
-			throw new ChallengeChyba("Najednou může být aktivních nejvýš " + strop + " challenge. Nejdřív některou vypněte.");
+			vypnuta = najdi(aktivni.remove(0));
 		}
 		aktivni.add(k);
+		return vypnuta;
 	}
 
 	public void deaktivuj(final String nazev) {

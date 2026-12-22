@@ -125,6 +125,28 @@ public class Menu extends MenuStrujce {
 		menu = hlavni;
 	}
 
+	private void sestavSubmenuChallenge() {
+		final JMenu hlavni = menu;
+		final JMenu challenge = new JMenu("Plánovač challenge");
+		challenge.setToolTipText("Ukáže, které sektory nebo políčka challenge vám chybí, a na mapě keše, které je doplní.");
+		hlavni.add(challenge);
+		menu = challenge;
+		item(akce.challengeZapnoutAction);
+		separator();
+		item(akce.challengeNastaveniAction);
+		item(akce.challengeDalsiAction);
+		item(akce.challengePredchoziAction);
+		item(akce.challengeJenKandidatiAction);
+		item(akce.challengeSektoryAction);
+		item(akce.challengeStitkyAction);
+		separator();
+		item(akce.challengeSkokSever);
+		item(akce.challengeSkokVychod);
+		item(akce.challengeSkokJih);
+		item(akce.challengeSkokZapad);
+		menu = hlavni;
+	}
+
 	/** Menu Mapy: podklady, překryvy, správce offline map, pohyb po mapě a volby ukládání map. */
 	void sestavMenuMapy() {
 		// Ovládat mapy
@@ -198,6 +220,12 @@ public class Menu extends MenuStrujce {
 		// ////////////////////////////// keškový filtr
 		item(akce.kesoidyOnoffAction);
 		item(akce.filtrIkonyAction);
+		final javax.swing.JToggleButton kesoidyTlacitko = new javax.swing.JToggleButton(new cz.geokuk.plugins.kesoid.OkoKesoiduIkona());
+		kesoidyTlacitko.setFocusable(false);
+		akce.kesoidyOnoffAction.join(kesoidyTlacitko);
+		kesoidyTlacitko.setHideActionText(true);
+		kesoidyTlacitko.setIcon(new cz.geokuk.plugins.kesoid.OkoKesoiduIkona());
+		tb.add(kesoidyTlacitko);
 		tb.add(akce.filtrIkonyAction).setFocusable(false);
 		tb.add(akce.renderAction).setFocusable(false);
 
@@ -230,6 +258,8 @@ public class Menu extends MenuStrujce {
 		item(akce.nastavParametryZvyraznovacichKruhuAction);
 
 		separator();
+		sestavSubmenuChallenge();
+		separator();
 		item(akce.implicitniVyberZobrazenychKesi);
 		item(akce.urlToClipboardForGeogetAction);
 		item(akce.urlToListingForGeogetAction);
@@ -238,12 +268,6 @@ public class Menu extends MenuStrujce {
 
 		/////////////////////////////////////////////////////
 		JLabel lbl;
-
-		final JVybiracHodnoceni jVybiracHodnoceni = factory.init(new JVybiracHodnoceni());
-		tb.add(jVybiracHodnoceni);
-
-		final JVybiracBestOf jVybiraceBestOf = factory.init(new JVybiracBestOf());
-		tb.add(jVybiraceBestOf);
 
 		final JVybiracFavorit jVybiraceFavorit = factory.init(new JVybiracFavorit());
 		tb.add(jVybiraceFavorit);

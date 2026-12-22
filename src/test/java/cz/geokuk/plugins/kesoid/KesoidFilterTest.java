@@ -4,6 +4,7 @@ import java.util.*;
 
 import org.junit.*;
 
+import cz.geokuk.framework.MyPreferences;
 import cz.geokuk.plugins.kesoid.importek.ImportKesiTestPristup;
 
 /** Filtr zobrazených waypointů nad kešemi z importu GPX. */
@@ -65,30 +66,52 @@ public class KesoidFilterTest {
 	}
 
 	@Test
-	public void prahHodnoceni() {
+	public void kesBezHodnotyNastavenyPrahNesplni() {
 		final FilterDefinition d = definice(false, false);
-		d.setPrahHodnoceni(90);
-		final Set<String> z = zobrazene(d);
-		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC2222", "FI2222", "PK2222", "GC4444")), z);
+		Assert.assertTrue("bez prahů je vidět", zobrazene(d).contains("GC4444"));
+		d.setPrahFavorit(1);
+		Assert.assertFalse("favority", zobrazene(d).contains("GC4444"));
+		d.setPrahFavorit(0);
+		Assert.assertTrue("po vynulování prahů je zase vidět", zobrazene(d).contains("GC4444"));
 	}
 
 	@Test
-	public void kesBezHodnoceniPrahyNeskryji() {
+	public void prahFavoritu() {
 		final FilterDefinition d = definice(false, false);
-		d.setPrahHodnoceni(90);
-		d.setPrahBestOf(5);
 		d.setPrahFavorit(20);
-		Assert.assertTrue(zobrazene(d).contains("GC4444"));
+		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC2222", "FI2222", "PK2222")), zobrazene(d));
+	}
+
+	/**
+	 * Hodnocení a BestOf se od roku 2013 nevyplňují, filtr podle nich už není (#916). Práh uložený starší verzí v nastavení se nesmí uplatnit, jinak by
+	 * neviditelně skryl všechny novější keše.
+	 */
+	@Test
+	public void ulozenyPrahHodnoceniABestOfSeNeuplatni() throws Exception {
+		final MyPreferences pref = MyPreferences.current().node("test-filtr-916");
+		try {
+			pref.node("filtr").putInt("prahHodnoceni", 90);
+			pref.node("filtr").putInt("prahBestOf", 5);
+			final FilterDefinition d = pref.getStructure("filtr", definice(false, false));
+			Assert.assertEquals(new TreeSet<>(Arrays.asList("GC1111", "PK1111", "GC2222", "FI2222", "PK2222", "GC3333", "GC4444")), zobrazene(d));
+		} finally {
+			pref.removeNode();
+		}
 	}
 
 	@Test
-	public void prahBestOfAFavoritu() {
-		final FilterDefinition d = definice(false, false);
-		d.setPrahBestOf(3);
-		Assert.assertFalse(zobrazene(d).contains("GC3333"));
-		Assert.assertTrue(zobrazene(d).contains("GC1111"));
-		d.setPrahBestOf(0);
-		d.setPrahFavorit(20);
-		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC2222", "FI2222", "PK2222", "GC4444")), zobrazene(d));
+	public void doplnkovaPodminkaSePridavaKeVsemuOstatnimuKazdemuWaypointuKesoidu() {
+		final KesoidFilter filtr = new KesoidFilter(definice(false, false), null, null).doplnkovy(k -> "GC2222".equals(k.getIdentifier()));
+		final Set<String> z = new TreeSet<>();
+		for (final Wpt w : wpts) {
+			if (filtr.isFiltered(w)) {
+				z.add(w.getName());
+			}
+		}
+		Assert.assertTrue(z.toString(), z.contains("GC2222"));
+		Assert.assertFalse(z.contains("GC1111"));
+		Assert.assertFalse(z.contains("GC4444"));
+		final KesoidFilter bez = new KesoidFilter(definice(false, false), null, null).doplnkovy(null);
+		Assert.assertTrue(bez.isFiltered(wpts.get(0)));
 	}
 }

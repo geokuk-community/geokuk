@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
 import java.sql.*;
 import java.util.*;
 
@@ -12,6 +13,7 @@ import org.junit.rules.TemporaryFolder;
 import cz.geokuk.framework.Event0;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.plugins.kesoid.KesBag;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
@@ -77,6 +79,64 @@ public class InkrementalniNacitaniTest {
 		pridejKes(a, "GC000C");
 		Assert.assertEquals(set("GC000A", "GC000B", "GC000C", "GC1111"), kody(nacti()));
 		Assert.assertEquals(soubory(a), nacitac.getPosledniPrectene());
+		Assert.assertEquals("jedno čtení, ostatní beze čtení", 1, nacitac.getPosledniPocetCteni());
+		Assert.assertNull("beze změny se nenačítá", nacitac.nacti(null, genom));
+	}
+
+	/** Změněná databáze dostane nový čas dat; čte se se zdroji, se kterými se překrývá, jednou a bez opakování. */
+	@Test
+	public void zmenaPrekryvajiciSeDatabazeSeCteJednou() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC0001", "GC0002");
+		final File b = zalozGeoget("b.db3", "GC0002", "GC0003");
+		zalozGeoget("c.db3", "GC0009");
+		final long ted = System.currentTimeMillis();
+		Assert.assertTrue(a.setLastModified(ted - 100_000));
+		Assert.assertTrue(b.setLastModified(ted - 50_000));
+		nacti();
+		pridejKes(a, "GC0004");
+		Assert.assertEquals(set("GC0001", "GC0002", "GC0003", "GC0004", "GC0009"), kody(nacti()));
+		Assert.assertEquals(soubory(a, b), nacitac.getPosledniPrectene());
+		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
+	}
+
+	/** Hint a výška se čtou až při zobrazení a do otisku obsahu nejdou; po shodě obsahu se přečtou znovu. */
+	@Test
+	public void poShodeObsahuSeHintAVyskaPrectouZnovu() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + a); Statement s = c.createStatement()) {
+			s.execute("INSERT INTO geolist VALUES ('GC000A', NULL, 'starý hint')");
+			s.execute("INSERT INTO geotagcategory VALUES (90, 'Elevation')");
+			s.execute("INSERT INTO geotagvalue VALUES (91, '300')");
+			s.execute("INSERT INTO geotag VALUES ('GC000A', 90, 91)");
+		}
+		final Kes kes = (Kes) nacti().getKesoidy().stream().filter(k -> k.getIdentifier().equals("GC000A")).findFirst().get();
+		Assert.assertEquals("starý hint", kes.getHint());
+		Assert.assertEquals(300, kes.getMainWpt().getElevation());
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + a); Statement s = c.createStatement()) {
+			s.execute("UPDATE geolist SET hint = 'nový hint' WHERE id = 'GC000A'");
+			s.execute("UPDATE geotagvalue SET value = '400' WHERE key = 91");
+		}
+		Assert.assertTrue(a.setLastModified(System.currentTimeMillis() + 5_000));
+		Assert.assertNull("obsah se nezměnil", nacti());
+		Assert.assertEquals("nový hint", kes.getHint());
+		Assert.assertEquals(400, kes.getMainWpt().getElevation());
+	}
+
+	/** Databáze, kterou jiný program jen otevřel (změnil se čas, ne obsah): přečte se jen ona a skupina, se kterou se překrývá, se nečte. */
+	@Test
+	public void databazeBezZmenyObsahuNecteSkupinu() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC0001", "GC0002");
+		zalozGeoget("b.db3", "GC0002", "GC0003");
+		zapisGpx("a.gpx", "GC1111");
+		nacti();
+		Assert.assertTrue(a.setLastModified(System.currentTimeMillis() + 5_000));
+		Assert.assertNull("obsah se nezměnil, nic se nenačítá", nacti());
+		Assert.assertEquals("přečte se jen změněná databáze", soubory(a), nacitac.getPosledniPrectene());
+		Assert.assertEquals(1, nacitac.getPosledniPocetCteni());
+		Assert.assertNull("nový čas souboru se převzal, znovu se nečte", nacitac.nacti(null, genom));
+		vypnute.add(g("a.gpx"));
+		Assert.assertEquals(set("GC0001", "GC0002", "GC0003"), kody(nacti()));
+		Assert.assertEquals("skupina zůstala platná", soubory(), nacitac.getPosledniPrectene());
 	}
 
 	@Test
@@ -233,7 +293,7 @@ public class InkrementalniNacitaniTest {
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
 			s.execute(insertKese(kod));
 		}
-		db.setLastModified(System.currentTimeMillis() + 5000);
+		Files.setLastModifiedTime(db.toPath(), FileTime.fromMillis(System.currentTimeMillis() + 5000));
 	}
 
 	private void zapisGpx(final String jmeno, final String... kody) throws Exception {
