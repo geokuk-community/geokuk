@@ -222,6 +222,7 @@ final class KachleGeneraceManager implements KachleManager {
 		puvodni.pozastav();
 	}
 
+	/** Jen původní soubor; velikost souborů offline generací drží rotace. */
 	@Override
 	public OptimalizaceDatabaze optimalizace() {
 		return puvodni.optimalizace();

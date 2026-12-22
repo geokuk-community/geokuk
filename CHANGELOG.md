@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Dlaždice vykreslené z offline map se ukládají do vlastních souborů. Když
+  jich je hodně, program při startu smaže nejstarší a podle potřeby je z map
+  vykreslí znovu. Dlaždice stažené z internetu zůstávají.
+
 ## 6.5.1
 
 ### Změny

@@ -211,6 +211,26 @@ public class RotaceGeneraciTest {
 		Assert.assertTrue("vadná cache předchozí generace zůstává", je("tiles-offline-2.sqlite.vadna"));
 	}
 
+	/** Soubor, který drží jiný program, ve Windows smazat nejde: zůstane i se žurnálem a smaže se při dalším startu. */
+	@Test
+	public void otevrenySouborSeVeWindowsSmazeAzPriDalsimStartu() throws Exception {
+		Assume.assumeTrue("otevřený soubor nejde smazat jen ve Windows", System.getProperty("os.name", "").startsWith("Windows"));
+		final File stary = soubor("tiles-offline-1.sqlite", 10);
+		soubor("tiles-offline-1.sqlite-journal", 5);
+		soubor("tiles-offline-2.sqlite", 101);
+		stav("offline=2");
+		try (java.io.RandomAccessFile drzi = new java.io.RandomAccessFile(stary, "r")) {
+			Assert.assertEquals(3, RotaceGeneraci.rotuj(slozka, 100, POZDE, PRIMO, MAZANI));
+			Assert.assertEquals(10, drzi.length());
+			Assert.assertTrue(je("tiles-offline-1.sqlite"));
+			Assert.assertTrue(je("tiles-offline-1.sqlite-journal"));
+		}
+		Assert.assertEquals(3, RotaceGeneraci.rotuj(slozka, 100, POZDE, PRIMO, MAZANI));
+		Assert.assertFalse(je("tiles-offline-1.sqlite"));
+		Assert.assertFalse(je("tiles-offline-1.sqlite-journal"));
+		Assert.assertTrue(je("tiles-offline-2.sqlite"));
+	}
+
 	@Test
 	public void mazaniBeziVeVykonavateliAStavSeZapiseHned() throws Exception {
 		soubor("tiles-offline-1.sqlite", 7);
