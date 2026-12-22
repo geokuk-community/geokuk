@@ -50,7 +50,7 @@ public class DiagnostikaMapy {
 		}
 		sb.append("  přehledová mapa: ").append(prehled ? "ano" : "ne").append('\n');
 		if (cache != null) {
-			sb.append("  cache dlaždic: ").append(mb(new File(cache, "tiles.sqlite").length())).append(", symboly témat ").append(mb(velikost(new File(cache, "offline-temata"))))
+			sb.append("  cache dlaždic: ").append(mb(new File(cache, "tiles.sqlite").length())).append(", vykreslené z offline map ").append(mb(velikostOfflineDlazdic(cache))).append(", symboly témat ").append(mb(velikost(new File(cache, "offline-temata"))))
 					.append('\n');
 		}
 		sb.append("  mapy (").append(soubory.size()).append("):\n");
@@ -92,6 +92,18 @@ public class DiagnostikaMapy {
 			}
 		}
 		return sb.toString();
+	}
+
+	/** Soubory všech generací offline dlaždic, viz RotaceGeneraci. */
+	private static long velikostOfflineDlazdic(final File cache) {
+		final File[] soubory = cache.listFiles((dir, jmeno) -> jmeno.startsWith("tiles-offline-"));
+		long v = 0;
+		if (soubory != null) {
+			for (final File f : soubory) {
+				v += f.length();
+			}
+		}
+		return v;
 	}
 
 	private static long velikost(final File slozka) {
