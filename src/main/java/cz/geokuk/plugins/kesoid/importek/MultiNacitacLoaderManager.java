@@ -3,8 +3,10 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.nio.file.InvalidPathException;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import javax.swing.SwingWorker;
 import javax.swing.Timer;
 
 import cz.geokuk.plugins.kesoid.genetika.Genom;
@@ -12,8 +14,13 @@ import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.util.file.Filex;
 import cz.geokuk.util.gui.RidnutiVNecinnosti;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class MultiNacitacLoaderManager {
+
+	/** Jak často se kontrolují soubory známých databází, i když je program na pozadí. */
+	private static final int HLIDANI_DATABAZI_S = 5;
 
 	private final MultiNacitac multiNacitac;
 
@@ -25,9 +32,14 @@ public class MultiNacitacLoaderManager {
 
 	private Genom posledniGenom;
 
+	private final HlidaniDatabazi hlidani;
+	/** Běžící zjišťování otisků databází; další se nespustí, dokud nedoběhne (odpojený síťový disk může odpovídat dlouho). */
+	private SwingWorker<?, ?> zjistovani;
+
 	public MultiNacitacLoaderManager(final KesoidModel kesoidModel) {
 		this.kesoidModel = kesoidModel;
 		multiNacitac = new MultiNacitac(kesoidModel);
+		hlidani = new HlidaniDatabazi(multiNacitac::getPosledniOtisk);
 	}
 
 	public void startLoad(final boolean prenacti, final Genom genom) {
@@ -64,10 +76,10 @@ public class MultiNacitacLoaderManager {
 		return vysledek;
 	}
 
-	/** Uplynulo okno po zápisu do některé změněné databáze. */
+	/** Uplynulo okno po zápisu všech změněných databází, skupina se může načíst. */
 	static boolean kontrolaVTerminu(final StavZdroju stav, final long ted) {
-		final long kontrola = stav.nejblizsiKontrola();
-		return kontrola != 0 && ted >= kontrola;
+		final long kontrola = stav.kontrolaSkupiny();
+		return kontrola != StavZdroju.ZMENA_KONTROLA && ted >= kontrola;
 	}
 
 	/** Načte změněné databáze hned, bez čekání na konec okna po zápisu jiného programu. */
@@ -96,6 +108,42 @@ public class MultiNacitacLoaderManager {
 		return multiNacitac.jeZamcena(databaze);
 	}
 
+	/** Změna souboru známé databáze spustí kontrolu změn hned, nečeká se na průchod disku. */
+	void zkontrolujDatabaze(final Genom genom) {
+		if (zjistovani != null && !zjistovani.isDone() || klsw != null && !klsw.isDone()) {
+			return;
+		}
+		final List<File> databaze = HlidaniDatabazi.hlidane(multiNacitac.getRegistr().getSnimek());
+		if (databaze.isEmpty()) {
+			return;
+		}
+		final Timer timer = iTimer;
+		zjistovani = new SwingWorker<Map<File, HlidaniDatabazi.Otisk>, Void>() {
+			@Override
+			protected Map<File, HlidaniDatabazi.Otisk> doInBackground() {
+				return HlidaniDatabazi.otisky(databaze);
+			}
+
+			@Override
+			protected void done() {
+				// Mezitím začalo načítání nebo se hlídání zastavilo: otisky se zahodí a zjistí se příště znovu, aby se změna během načítání neztratila.
+				if (timer != iTimer || !timer.isRunning() || klsw != null && !klsw.isDone()) {
+					return;
+				}
+				try {
+					if (hlidani.zmenilaSe(get())) {
+						startLoad(false, genom);
+					}
+				} catch (final InterruptedException e) {
+					Thread.currentThread().interrupt();
+				} catch (final ExecutionException e) {
+					log.warn("Změnu databází nejde zjistit", e.getCause());
+				}
+			}
+		};
+		zjistovani.execute();
+	}
+
 	private void startTimer(final Genom genom) {
 		final RidnutiVNecinnosti ridnuti = new RidnutiVNecinnosti(60, TimeUnit.SECONDS);
 		final int[] tiky = { 0 };
@@ -110,6 +158,10 @@ public class MultiNacitacLoaderManager {
 			}
 			if (kontrolaVTerminu(multiNacitac.getRegistr().getSnimek(), System.currentTimeMillis())) {
 				startLoad(false, genom);
+				return;
+			}
+			if (tiky[0] % HLIDANI_DATABAZI_S == 0) {
+				zkontrolujDatabaze(genom);
 			}
 		});
 		iTimer.start();

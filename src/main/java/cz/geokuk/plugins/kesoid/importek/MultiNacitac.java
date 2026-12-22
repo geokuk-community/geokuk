@@ -86,7 +86,7 @@ public class MultiNacitac {
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
 	LongSupplier hodiny = System::currentTimeMillis;
 	/** Otisky zapnutých zdrojů z posledního dokončeného načtení. */
-	private Map<File, String> posledniOtisky = Collections.emptyMap();
+	private volatile Map<File, String> posledniOtisky = Collections.emptyMap();
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
 	private Map<File, List<Wpt>> zobrazeneWpty = Collections.emptyMap();
 	private Map<File, Map<String, Nalez>> zobrazeneNalezy = Collections.emptyMap();
@@ -858,6 +858,11 @@ public class MultiNacitac {
 		final long okno = zapis - prvni > DatabazeJinehoProgramu.OknoZapisu.dlouhaSerieMs ? DatabazeJinehoProgramu.OknoZapisu.poDlouheSeriiMs
 				: DatabazeJinehoProgramu.OknoZapisu.zakladniMs;
 		return zapis + okno;
+	}
+
+	/** Otisk zapnutého zdroje z posledního dokončeného načtení; null, když se ještě nenačetl. */
+	String getPosledniOtisk(final File soubor) {
+		return posledniOtisky.get(soubor);
 	}
 
 	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */

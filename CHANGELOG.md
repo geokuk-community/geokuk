@@ -1,5 +1,18 @@
 # Změny
 
+## 6.5.1
+
+### Změny
+- Změna databáze GeoGetu, GSAKu nebo OpenSAKu se pozná do 5 sekund, i když
+  je GeoKuk na pozadí.
+- Když se změní víc databází, odpočet v přehledu zdrojů i ve stavovém řádku
+  ukazuje, kdy se opravdu načtou; ty, které už jen čekají na ostatní, mají
+  „Čeká na další databázi ve skupině“.
+- Změněné databáze načte hned i klik na název typu ve stavovém řádku, vedle
+  hodin a na stav s hodinami v přehledu zdrojů.
+- Přehled zdrojů ukazuje u databáze i jejího typu stejnou ikonu jako stavový
+  řádek, tedy i hodiny a točítko při kontrole změny.
+
 ## 6.5.0
 
 ### Změny

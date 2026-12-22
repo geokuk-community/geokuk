@@ -464,16 +464,26 @@ public class JPrepinaceZdrojuTest {
 		Assert.assertSame(IkonyZdroju.hodiny(), blok.getIkona(TypZdroje.GEOGET).getIcon());
 		Assert.assertTrue(blok.beziOdpocet());
 		naEdt(() -> {
-			final JLabel c = blok.getIkona(TypZdroje.GEOGET);
-			final java.awt.event.MouseEvent e = new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 3, 3, 1, false, java.awt.event.MouseEvent.BUTTON1);
-			for (final java.awt.event.MouseListener l : c.getMouseListeners()) {
-				l.mouseClicked(e);
-			}
+			klikni(blok.getIkona(TypZdroje.GEOGET));
+			Assert.assertEquals(java.util.Collections.singletonList("nactiHned"), ovladani.volani);
+			klikni(blok.getNazev(TypZdroje.GSAK));
+			Assert.assertEquals("typ bez hodin na klik nereaguje", java.util.Collections.singletonList("nactiHned"), ovladani.volani);
+			// Najetí na název vysune tabulku, klik ji nezavře ani neotevře jinou.
+			otevri(blok.getNazev(TypZdroje.GEOGET));
+			klikni(blok.getNazev(TypZdroje.GEOGET));
+			Assert.assertEquals(java.util.Arrays.asList("nactiHned", "nactiHned"), ovladani.volani);
+			Assert.assertSame(blok.getObsahDetailu(TypZdroje.GEOGET), blok.viditelny());
 		});
-		Assert.assertEquals(java.util.Collections.singletonList("nactiHned"), ovladani.volani);
 		data.registr.setZmeny(java.util.Collections.<File, Long>emptyMap());
 		naEdt(() -> blok.obnov(data.snimek()));
 		Assert.assertFalse("bez hodin se odpočet zastaví", blok.beziOdpocet());
+	}
+
+	private static void klikni(final JComponent c) {
+		final java.awt.event.MouseEvent e = new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 3, 3, 1, false, java.awt.event.MouseEvent.BUTTON1);
+		for (final java.awt.event.MouseListener l : c.getMouseListeners()) {
+			l.mouseClicked(e);
+		}
 	}
 
 	@Test

@@ -36,15 +36,16 @@ public final class StavZdroju {
 		return zmeny.get(soubor);
 	}
 
-	/** Nejbližší čas kontroly změny s odpočtem; 0, když žádná nečeká. */
-	public long nejblizsiKontrola() {
-		long nejblizsi = 0;
+	/**
+	 * Kdy se skupina změněných databází opravdu zkontroluje a načte: až uplyne okno poslední z nich. {@link #ZMENA_ZAPIS}, dokud do některé zapisuje jiný program;
+	 * {@link #ZMENA_KONTROLA}, když žádná nečeká.
+	 */
+	public long kontrolaSkupiny() {
+		long posledni = ZMENA_KONTROLA;
 		for (final long kdy : zmeny.values()) {
-			if (kdy != ZMENA_ZAPIS && kdy != ZMENA_KONTROLA && (nejblizsi == 0 || kdy < nejblizsi)) {
-				nejblizsi = kdy;
-			}
+			posledni = Math.max(posledni, kdy);
 		}
-		return nejblizsi;
+		return posledni;
 	}
 
 	/** Některá změna čeká na načtení. */

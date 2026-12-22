@@ -20,7 +20,7 @@ Vyžaduje JDK 21. Maven se stáhne sám přes Maven Wrapper (`./mvnw`, ve Window
 
 ```sh
 ./mvnw -B clean verify                    # překlad + testy + SpotBugs
-java -Xmx2g -jar target/geokuk-6.5.0.jar  # spuštění
+java -Xmx2g -jar target/geokuk-6.5.1.jar  # spuštění
 ```
 
 - Překládá se s `--release 21`, program běží na Javě 21 a novější. API a jazyk Javy 21 (recordy, `switch` výrazy, textové bloky, `var`…) používat lze, novější ne.

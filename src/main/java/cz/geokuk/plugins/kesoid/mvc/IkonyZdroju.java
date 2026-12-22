@@ -3,11 +3,15 @@ package cz.geokuk.plugins.kesoid.mvc;
 import java.awt.*;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
+import java.util.List;
 
 import javax.swing.Icon;
 
+import cz.geokuk.plugins.kesoid.importek.StavPolozky;
 import cz.geokuk.plugins.kesoid.importek.StavZdroje;
+import cz.geokuk.plugins.kesoid.importek.StavZdroju;
 import cz.geokuk.plugins.kesoid.importek.StavZdroju.StavVyberu;
+import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 
 /** Malé ikony stavů zdrojů kreslené v kódu. */
 final class IkonyZdroju {
@@ -109,6 +113,32 @@ final class IkonyZdroju {
 		default:
 			return PRAZDNA;
 		}
+	}
+
+	/**
+	 * Ikona typu zdroje nebo jeho položky, stejná ve stavovém řádku i v přehledu zdrojů: chyba, pak čekající změna databáze (hodiny), pak kontrola změny (točítko),
+	 * jinak stav.
+	 *
+	 * @param polozka
+	 *            položka typu, null pro celý typ
+	 */
+	static Icon proZdroj(final StavZdroju stav, final TypZdroje typ, final StavPolozky polozka) {
+		final StavZdroje s = polozka == null ? stav.getStavTypu(typ) : polozka.isNacitat() ? polozka.getStav() : StavZdroje.VYPNUTO;
+		if (s == StavZdroje.CHYBA || polozka == null && stav.getProblemSlozky(typ) != null) {
+			return CHYBA;
+		}
+		if (s == StavZdroje.VYPNUTO) {
+			return PRAZDNA;
+		}
+		boolean kontrola = false;
+		for (final StavPolozky p : polozka == null ? stav.getPolozky(typ) : List.of(polozka)) {
+			final Long zmena = JTabulkaZdroju.zmena(stav, p);
+			if (zmena != null && zmena != StavZdroju.ZMENA_KONTROLA) {
+				return HODINY;
+			}
+			kontrola |= zmena != null;
+		}
+		return kontrola ? NACITA_SE : pro(s);
 	}
 
 	/** Zaškrtávátko typu se třemi stavy; „částečně“ je plný čtverec. */
