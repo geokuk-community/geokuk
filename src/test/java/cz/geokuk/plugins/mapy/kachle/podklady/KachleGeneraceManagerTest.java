@@ -91,6 +91,29 @@ public class KachleGeneraceManagerTest {
 		Assert.assertNotNull(manager.load(OFFLINE, TYP));
 	}
 
+	/** Bajty se hledají ve stejném pořadí jako obrázek: aktuální generace, předchozí, původní soubor; online jen v původním. */
+	@Test
+	public void bajtyZeVsechSouboruVPoradi() throws Exception {
+		final String starsi = "o0000002b.0000ffff";
+		final byte[] nova = { 1 };
+		final byte[] predchozi = { 2 };
+		final byte[] puvodniBajty = { 3 };
+		final byte[] online = { 4 };
+		Assert.assertTrue(new KachleDBManager(holder).save(Arrays.asList(new ItemToSave(ONLINE, online), new ItemToSave(OFFLINE, TYP, puvodniBajty), new ItemToSave(OFFLINE, starsi, puvodniBajty))));
+		Assert.assertArrayEquals(puvodniBajty, manager.nactiBajty(OFFLINE, TYP));
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(OFFLINE, TYP, predchozi))));
+		Assert.assertArrayEquals(predchozi, manager.nactiBajty(OFFLINE, TYP));
+		manager.zavri();
+		final KachleGeneraceManager druhy = new KachleGeneraceManager(holder, 100, POZDE, Runnable::run);
+		Assert.assertArrayEquals("předchozí generace", predchozi, druhy.nactiBajty(OFFLINE, TYP));
+		Assert.assertTrue(druhy.save(Collections.singleton(new ItemToSave(OFFLINE, TYP, nova))));
+		Assert.assertArrayEquals("aktuální generace", nova, druhy.nactiBajty(OFFLINE, TYP));
+		Assert.assertArrayEquals("původní soubor", puvodniBajty, druhy.nactiBajty(OFFLINE, starsi));
+		Assert.assertArrayEquals(online, druhy.nactiBajty(ONLINE, ONLINE.typToString()));
+		Assert.assertNull(druhy.nactiBajty(OFFLINE, "o0000002c.0000ffff"));
+		druhy.zavri();
+	}
+
 	@Test
 	public void bezPuvodnihoSouboruSeKvuliOfflineNezaklada() throws Exception {
 		Assert.assertNull(manager.load(OFFLINE, TYP));

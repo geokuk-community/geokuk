@@ -157,6 +157,30 @@ final class KachleGeneraceManager implements KachleManager {
 	}
 
 	@Override
+	public byte[] nactiBajty(final Ka ki, final String typ) {
+		if (!UklidOfflineCache.jeOffline(typ)) {
+			return puvodni.nactiBajty(ki, typ);
+		}
+		final Sestava s = sestava();
+		final byte[] bajty = s.aktualni.nactiBajty(ki, typ);
+		if (bajty != null) {
+			return bajty;
+		}
+		for (final KachleDBManager m : starsi(s)) {
+			final byte[] starsiBajty = m.nactiBajty(ki, typ);
+			if (starsiBajty != null) {
+				return starsiBajty;
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public File slozka() {
+		return puvodni.slozka();
+	}
+
+	@Override
 	public boolean save(final Collection<ItemToSave> itemsToSave) {
 		final List<ItemToSave> proOffline = new ArrayList<>();
 		final List<ItemToSave> proOnline = new ArrayList<>();

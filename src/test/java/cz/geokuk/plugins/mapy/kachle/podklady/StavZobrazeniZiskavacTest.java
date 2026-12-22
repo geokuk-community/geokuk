@@ -15,6 +15,7 @@ import cz.geokuk.plugins.mapy.kachle.KachleModel;
 import cz.geokuk.plugins.mapy.kachle.data.EKaType;
 import cz.geokuk.plugins.mapy.kachle.data.Ka;
 import cz.geokuk.plugins.mapy.kachle.data.KaLoc;
+import cz.geokuk.util.file.Filex;
 
 /** Získávač zapíše stav posledního zobrazení z bajtů v cache; do cache nic nezapisuje. */
 public class StavZobrazeniZiskavacTest {
@@ -27,8 +28,7 @@ public class StavZobrazeniZiskavacTest {
 	private boolean ukladat = true;
 
 	private KachleZiskavac ziskavac(final File slozka, final Set<Ka> vCache) {
-		final KachleZiskavac z = new KachleZiskavac();
-		z.setKachleManager(new KachleManager() {
+		return ziskavac(new KachleManager() {
 			@Override
 			public boolean exists(final Ka ki) {
 				return vCache.contains(ki);
@@ -56,6 +56,11 @@ public class StavZobrazeniZiskavacTest {
 				return slozka;
 			}
 		});
+	}
+
+	private KachleZiskavac ziskavac(final KachleManager manager) {
+		final KachleZiskavac z = new KachleZiskavac();
+		z.setKachleManager(manager);
 		z.inject(new KachleModel() {
 			@Override
 			public boolean isUkladatMapyNaDisk() {
@@ -89,6 +94,26 @@ public class StavZobrazeniZiskavacTest {
 		assertEquals("podklad od středu bez dlaždice, která v cache není, pak překryv jen na dlaždicích podkladu",
 				Arrays.asList("TURIST_M 10/20 10/20", "TURIST_M 12/20 12/20", "BASE_M 11/20 11/20"), zapsane);
 		assertEquals("do cache dlaždic se nezapisuje", 0, ulozeni.get());
+	}
+
+	/** Se správcem cache, který používá program. */
+	@Test
+	public void zapiseStavZeSkutecneCache() throws Exception {
+		final File s = tmp.newFolder();
+		final KachleCacheFolderHolder holder = new KachleCacheFolderHolder();
+		holder.setKachleCacheDir(new Filex(s, false, true));
+		final KachleManager manager = KachleManagerFactory.getInstance(holder);
+		final Ka dlazdice = ka(EKaType.TURIST_M, 10, 20);
+		final byte[] bajty = { 1, 2, 3 };
+		assertTrue(manager.save(Collections.singleton(new KachleManager.ItemToSave(dlazdice, bajty))));
+		final KachleZiskavac z = ziskavac(manager);
+		z.zapamatujZobrazeni(0, Collections.singletonList(dlazdice), "TURIST_M", 14, 1, 2);
+		z.zapisStavZobrazeni();
+		final StavZobrazeni.Stav st = StavZobrazeni.nacti(s);
+		assertNotNull(st);
+		assertEquals(1, st.zaznamy.size());
+		assertArrayEquals(bajty, st.zaznamy.get(0).data);
+		((KachleGeneraceManager) manager).zavri();
 	}
 
 	@Test
