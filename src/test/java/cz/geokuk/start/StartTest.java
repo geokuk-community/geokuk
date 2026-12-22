@@ -426,4 +426,24 @@ public class StartTest {
 		}
 		Assert.assertEquals(vystup.toString(), 0, p.waitFor());
 	}
+
+	@Test
+	public void zapisDoSlozky() throws Exception {
+		final File nova = new File(tmp.getRoot(), "a/b");
+		Assert.assertTrue("chybějící složka se založí", Start.lzeZapsat(nova));
+		Assert.assertArrayEquals("po zkoušce nic nezůstane", new String[0], nova.list());
+		Assert.assertFalse("soubor místo složky", Start.lzeZapsat(tmp.newFile("soubor")));
+	}
+
+	@Test
+	public void hodnotaZNastaveniKteraNeniJeNull() throws Exception {
+		Assert.assertNull("bez souboru", Start.hodnotaZNastaveni(new File(tmp.getRoot(), "neni.xml"), "pametMb"));
+		final File n = nastaveni("<entry key=\"pametMb\" value=\"2048\"/>");
+		Assert.assertEquals("2048", Start.hodnotaZNastaveni(n, "pametMb"));
+		Assert.assertNull("bez klíče", Start.hodnotaZNastaveni(n, "direct3d"));
+		zapis(n, "<preferences><root type=\"user\"><map/></root></preferences>");
+		Assert.assertNull("bez uzlu", Start.hodnotaZNastaveni(n, "pametMb"));
+		zapis(n, "<preferences><root");
+		Assert.assertNull("poškozený soubor", Start.hodnotaZNastaveni(n, "pametMb"));
+	}
 }

@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy míst, která mutační testy našly bez kontroly: instalace nové verze,
+  odebrání a odložení nastavení, navázání stahování map a vrstev, spouštěč a
+  uložení challenge.
+
 ## 6.5.0
 
 ### Změny

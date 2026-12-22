@@ -553,4 +553,24 @@ public class NastaveniChallengeTest {
 		Assert.assertEquals("definice nezmizí", 1, n.seznam.najdi("Matice").opakovani());
 		Assert.assertFalse("ukládání se kvůli tomu nezakáže", n.neznamyFormat);
 	}
+
+	/** Co by nastavení neuložilo, se odmítne dřív, než se cokoli zapíše; dosavadní nastavení zůstane. */
+	@Test
+	public void neulozitelnyNazevSablonyNicNezapise() {
+		final Challenge aktivni = new Challenge("A".repeat(ChallengeSeznam.NEJDELSI_HODNOTA + 1), Typ.SEKTORY_360, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC);
+		final Challenge matice = Sablony.maticeDT().sNazvem("B".repeat(81));
+		final ChallengeSeznam prvni = new ChallengeSeznam(Arrays.asList(aktivni, matice), 1);
+		prvni.aktivuj(aktivni.nazev());
+		odmitneBezZapisu(prvni);
+		final ChallengeSeznam druhy = new ChallengeSeznam(Arrays.asList(aktivni, matice), 1);
+		druhy.nastavNasobnostSablony(matice.nazev(), 3);
+		odmitneBezZapisu(druhy);
+	}
+
+	private static void odmitneBezZapisu(final ChallengeSeznam s) {
+		final MapoveUloziste u = new MapoveUloziste();
+		u.put("verze", "7");
+		Assert.assertThrows(ChallengeChyba.class, () -> NastaveniChallenge.uloz(s, true, u));
+		Assert.assertEquals(java.util.Collections.singletonMap("verze", "7"), u.m);
+	}
 }

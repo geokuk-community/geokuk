@@ -148,4 +148,22 @@ public class SouborovePreferencesTest {
 		assertThat(nactene.get("casovac", null)).isEqualTo(Integer.toString(opakovani - 1));
 		assertThat(nactene.get("hned", null)).isEqualTo(Integer.toString(opakovani - 1));
 	}
+
+	@Test
+	public void odebranyKlicAUzelZmiziZeSouboru() throws Exception {
+		final File soubor = new File(tmp.getRoot(), "nastaveni.xml");
+		final SouborovePreferences p = SouborovePreferences.prazdne(soubor);
+		p.node("a").put("k1", "1");
+		p.node("a").put("k2", "2");
+		p.node("b/c").put("k3", "3");
+		p.flush();
+		p.node("a").remove("k1");
+		p.flush();
+		final SouborovePreferences bezKlice = SouborovePreferences.nacti(soubor);
+		assertThat(bezKlice.node("a").keys()).asList().containsExactly("k2");
+		assertThat(bezKlice.nodeExists("b/c")).isTrue();
+		p.node("b/c").removeNode();
+		p.flush();
+		assertThat(SouborovePreferences.nacti(soubor).nodeExists("b/c")).isFalse();
+	}
 }

@@ -395,4 +395,31 @@ public class StahovacVrstevZmenyTest {
 	private File naDisku(final String jmeno) {
 		return StahovacVrstevTest.naDisku(slozka, jmeno);
 	}
+
+	/** Rozpracovaná část z adresy, která v katalogu není, se zahodí a stahuje se bez Range. */
+	@Test
+	public void castZJineAdresySeZahodi() throws IOException {
+		data.put("a.zip", nahodna(100_000, 1));
+		final KatalogovaVrstva v = vrstva("a.zip");
+		rozpracuj(v, 0, data.get("a.zip"), 40_000, "\"v-1\"");
+		final File soubor = StahovacVrstev.info(slozka, v.getSoubory().get(0));
+		final StahovacMapy.Info i = StahovacMapy.nactiInfo(soubor);
+		i.url = "http://127.0.0.1/jinde/a.zip";
+		StahovacMapy.ulozInfo(soubor, i);
+		assertEquals(Faze.HOTOVO, stahni(v).getFaze());
+		assertArrayEquals(data.get("a.zip"), obsah("a.zip"));
+		assertEquals(Collections.singletonList("a.zip"), pozadavky);
+	}
+
+	@Test
+	public void jinaVelikostNezVKataloguJeChybaBezStazeni() throws IOException {
+		data.put("a.zip", nahodna(100_000, 1));
+		final KatalogovaVrstva v = vrstva("a.zip");
+		data.put("a.zip", nahodna(100_001, 1));
+		final StavVrstvy s = stahni(v);
+		assertEquals(Faze.CHYBA, s.getFaze());
+		assertTrue(s.getChyba(), s.getChyba().contains("jinou velikost než v katalogu"));
+		assertFalse(naDisku("a.zip").exists());
+		assertFalse(StahovacVrstev.rozpracovany(slozka, v.getSoubory().get(0)).exists());
+	}
 }

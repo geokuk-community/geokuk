@@ -689,4 +689,19 @@ public class StahovacMapyTest {
 		assertTrue(s.getChyba(), s.getChyba().contains("nejde zapisovat"));
 		assertTrue(pozadavky.isEmpty());
 	}
+
+	@Test
+	public void stejnaVerzePodleEtaguJinakPodleCasu() {
+		final StahovacMapy.Info info = new StahovacMapy.Info();
+		assertFalse("bez údajů se nenavazuje", StahovacMapy.stejnaVerze(info, null, null));
+		assertFalse(StahovacMapy.stejnaVerze(info, "\"a\"", "včera"));
+		info.lastModified = "včera";
+		assertTrue(StahovacMapy.stejnaVerze(info, null, "včera"));
+		assertFalse(StahovacMapy.stejnaVerze(info, null, "dnes"));
+		assertFalse(StahovacMapy.stejnaVerze(info, null, null));
+		info.etag = "\"a\"";
+		assertTrue(StahovacMapy.stejnaVerze(info, "\"a\"", "dnes"));
+		assertFalse("ETag má přednost před časem", StahovacMapy.stejnaVerze(info, "\"b\"", "včera"));
+		assertFalse(StahovacMapy.stejnaVerze(info, null, "včera"));
+	}
 }
