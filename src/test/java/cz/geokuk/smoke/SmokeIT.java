@@ -78,6 +78,29 @@ public class SmokeIT {
 		assertTrue(pocitadlo(druhy, "ka22 DISK cache #zásahů") > 100);
 	}
 
+	/** Zobrazení zvětšené na 200 %: mapa se načte a okna z menu mají rozumnou velikost. */
+	@Test
+	public void zvetseneZobrazeni() throws Exception {
+		zvetseneZobrazeni("2");
+	}
+
+	/** Zlomkové zvětšení umí Java jen ve Windows. */
+	@Test
+	public void zvetseneZobrazeniZlomkem() throws Exception {
+		Assume.assumeTrue("zlomkové zvětšení jen ve Windows", System.getProperty("os.name").startsWith("Windows"));
+		zvetseneZobrazeni("1.5");
+	}
+
+	private void zvetseneZobrazeni(final String zvetseni) throws Exception {
+		final File adresar = pripravAdresar("zvetseni-" + zvetseni);
+		vlastnosti.add("-Dsun.java2d.uiScale=" + zvetseni);
+		final Properties zprava = spust(adresar, "zvetseni", "posun,menu");
+		zkontrolujBezChyb(adresar, zprava);
+		assertEquals("Zvětšení se má použít", Double.parseDouble(zvetseni), Double.parseDouble(zprava.getProperty("obrazovka.zvetseni")), 0.01);
+		assertEquals("Načtené waypointy", String.valueOf(pocetWpt), zprava.getProperty("kese.wpt"));
+		assertEquals(0, pocitadlo(zprava, "ka33 WEB #chyb"));
+	}
+
 	@Test
 	public void zlobivyServer() throws Exception {
 		final File adresar = pripravAdresar("zlobivy");
@@ -627,6 +650,8 @@ public class SmokeIT {
 		prikaz.add("-Dhttp.proxyPort=" + proxyPort);
 		prikaz.add("-Dhttp.nonProxyHosts=localhost|127.*");
 		prikaz.add("-Dfile.encoding=UTF-8");
+		// Třídy testů mají vlastní nastavení logu, program má běžet se svým.
+		prikaz.add("-Dlogback.configurationFile=logback.xml");
 		prikaz.addAll(vlastnosti);
 		return prikaz;
 	}
@@ -681,6 +706,10 @@ public class SmokeIT {
 		final long pamet = Long.parseLong(zprava.getProperty("pamet.mb", "0"));
 		if (pamet > 400) {
 			problemy.add("Po scénáři zůstalo obsazeno " + pamet + " MB paměti");
+		}
+		final File logProgramu = new File(adresar, "data/log/geokuk.log");
+		if (logProgramu.length() == 0) {
+			problemy.add("Program nezapsal log " + logProgramu);
 		}
 		final File excrep = new File(adresar, "data/log/chyby");
 		final String[] vypisy = excrep.list();
