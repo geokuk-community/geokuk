@@ -8,7 +8,7 @@ import java.awt.Toolkit;
 import java.awt.font.FontRenderContext;
 import java.awt.font.TextAttribute;
 import java.awt.image.BufferedImage;
-import java.text.NumberFormat;
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -70,9 +70,9 @@ final class PredehrevaniStartu {
 		vlakno.start();
 	}
 
-	/** První číselný formát projde všechny jazyky Javy, jinak by to na EDT čekalo na první JSpinner v menu. */
+	/** Symbol měny v číselném formátu projde všechny jazyky Javy, jinak by na to na EDT čekal první JSpinner v menu. */
 	static void predehrejFormatyAIkony() {
-		NumberFormat.getInstance().format(0);
+		new DecimalFormat().getDecimalFormatSymbols().getCurrencySymbol();
 		IKONY_OKNA.run();
 	}
 
