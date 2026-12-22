@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Rendrování a tisk z map, které nejde stahovat hromadně (například
+  OpenStreetMap, Mapy.cz a ČÚZK), dovolí nejvýš 1500 dlaždic. Nad limit
+  GeoKuk napíše, kolik jich výstup má. Offline map se limit netýká.
+
 ## 6.5.0
 
 ### Změny
