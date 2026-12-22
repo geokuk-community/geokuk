@@ -1,8 +1,11 @@
 package cz.geokuk.framework;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Point;
 import java.io.File;
 import java.util.*;
@@ -20,6 +23,7 @@ import com.google.common.collect.ImmutableSet;
 
 import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.genetika.QualAlelaNames;
 import cz.geokuk.plugins.kesoid.mapicon.ASada;
 import cz.geokuk.util.file.Filex;
 
@@ -249,5 +253,248 @@ public class MyPreferencesTest {
 	public void test_shortStringStorage() {
 		preferences.put("@jhka", "FOOBAR@;\"");
 		assertThat(preferences.get("@jhka", null)).isEqualTo("FOOBAR@;\"");
+	}
+
+	public enum Smer { SEVER, JIH, VYCHOD }
+
+	@Preferenceble
+	public static class Struktura {
+		private int pocet = 5;
+		private boolean zapnuto = true;
+		private Smer smer = Smer.SEVER;
+		private String text = "výchozí";
+		private String docasne = "výchozí";
+
+		public int getPocet() {
+			return pocet;
+		}
+
+		public void setPocet(final int pocet) {
+			this.pocet = pocet;
+		}
+
+		public boolean isZapnuto() {
+			return zapnuto;
+		}
+
+		public void setZapnuto(final boolean zapnuto) {
+			this.zapnuto = zapnuto;
+		}
+
+		public Smer getSmer() {
+			return smer;
+		}
+
+		public void setSmer(final Smer smer) {
+			this.smer = smer;
+		}
+
+		@PreferencebleProperty(name = "jinyNazev")
+		public String getText() {
+			return text;
+		}
+
+		@PreferencebleProperty(name = "jinyNazev")
+		public void setText(final String text) {
+			this.text = text;
+		}
+
+		@PreferencebleIgnore
+		public String getDocasne() {
+			return docasne;
+		}
+
+		@PreferencebleIgnore
+		public void setDocasne(final String docasne) {
+			this.docasne = docasne;
+		}
+	}
+
+	public static class BezAnotace {}
+
+	@Test
+	public void strukturaSeUloziACteZpet() {
+		preferences = new MyPreferences(SouborovePreferences.vPameti());
+		final Struktura s = new Struktura();
+		s.setPocet(7);
+		s.setZapnuto(false);
+		s.setSmer(Smer.JIH);
+		s.setText("uložený");
+		s.setDocasne("neukládá se");
+		preferences.putStructure("s", s);
+		final MyPreferences uzel = preferences.node("s");
+		assertThat(uzel.get("jinyNazev", null)).isEqualTo("uložený");
+		assertThat(uzel.get("text", null)).isNull();
+		assertThat(uzel.get("docasne", null)).isNull();
+
+		final Struktura zpet = preferences.getStructure("s", new Struktura());
+		assertThat(zpet.getPocet()).isEqualTo(7);
+		assertThat(zpet.isZapnuto()).isFalse();
+		assertThat(zpet.getSmer()).isEqualTo(Smer.JIH);
+		assertThat(zpet.getText()).isEqualTo("uložený");
+		assertThat(zpet.getDocasne()).isEqualTo("výchozí");
+	}
+
+	/** Nastavení ze starší verze nemá novější vlastnosti a může mít konstantu výčtu, která už neexistuje. */
+	@Test
+	public void strukturaZeStarsiVerzeDoplniVychozi() {
+		preferences = new MyPreferences(SouborovePreferences.vPameti());
+		preferences.node("s").putInt("pocet", 9);
+		preferences.node("s").put("smer", "ZAPAD");
+		final Struktura vychozi = new Struktura();
+		vychozi.setSmer(Smer.VYCHOD);
+		final Struktura s = preferences.getStructure("s", vychozi);
+		assertThat(s.getPocet()).isEqualTo(9);
+		assertThat(s.isZapnuto()).isTrue();
+		assertThat(s.getSmer()).isEqualTo(Smer.VYCHOD);
+		assertThat(s.getText()).isEqualTo("výchozí");
+		assertThat(preferences.node("s").get("smer", null)).isNull();
+	}
+
+	@Test
+	public void strukturaBezAnotaceNejde() {
+		assertThrows(RuntimeException.class, () -> preferences.putStructure("s", new BezAnotace()));
+		assertThrows(RuntimeException.class, () -> preferences.getStructure("s", new BezAnotace()));
+		assertThrows(RuntimeException.class, () -> preferences.getAnyElement("s", null, BezAnotace.class));
+	}
+
+	@Test
+	public void vycet() {
+		assertThat(preferences.getEnum("smer", Smer.JIH, Smer.class)).isEqualTo(Smer.JIH);
+		assertThat(preferences.getEnum("smer", null, Smer.class)).isNull();
+		preferences.putEnum("smer", Smer.VYCHOD);
+		assertThat(preferences.get("smer", null)).isEqualTo("VYCHOD");
+		assertThat(preferences.getEnum("smer", Smer.JIH, Smer.class)).isEqualTo(Smer.VYCHOD);
+		preferences.put("smer", "ZAPAD");
+		assertThat(preferences.getEnum("smer", Smer.JIH, Smer.class)).isEqualTo(Smer.JIH);
+	}
+
+	@Test
+	public void mnozinaVyctu() {
+		final EnumSet<Smer> vychozi = EnumSet.of(Smer.JIH);
+		assertThat((Iterable<Smer>) preferences.getEnumSet("smery", vychozi, Smer.class)).isEqualTo(vychozi);
+		preferences.putEnumSet("smery", EnumSet.of(Smer.SEVER, Smer.VYCHOD));
+		assertThat((Iterable<Smer>) preferences.getEnumSet("smery", vychozi, Smer.class)).containsExactly(Smer.SEVER, Smer.VYCHOD);
+		preferences.putEnumSet("smery", EnumSet.noneOf(Smer.class));
+		assertThat((Iterable<Smer>) preferences.getEnumSet("smery", vychozi, Smer.class)).isEmpty();
+		preferences.put("smery", "SEVER;ZAPAD;");
+		assertThat((Iterable<Smer>) preferences.getEnumSet("smery", vychozi, Smer.class)).isEqualTo(vychozi);
+		assertThat(preferences.get("smery", null)).isNull();
+	}
+
+	@Test
+	public void bodyRozmeryASouradnice() {
+		preferences.putPoint("bod", new Point(-3, 4));
+		assertThat(preferences.get("bod", null)).isEqualTo("-3,4");
+		assertThat(preferences.getPoint("bod", null)).isEqualTo(new Point(-3, 4));
+		preferences.putDimension("rozmer", new Dimension(800, 600));
+		assertThat(preferences.get("rozmer", null)).isEqualTo("800,600");
+		assertThat(preferences.getDimension("rozmer", null)).isEqualTo(new Dimension(800, 600));
+		preferences.putMou("mou", new Mou(10, -20));
+		assertThat(preferences.get("mou", null)).isEqualTo("10,-20");
+		assertThat(preferences.getMou("mou", null)).isEqualTo(new Mou(10, -20));
+		preferences.putWgs("wgs", new Wgs(50.125, -14.5));
+		assertThat(preferences.get("wgs", null)).isEqualTo("50.125,-14.5");
+		final Wgs wgs = preferences.getWgs("wgs", null);
+		assertThat(wgs.lat).isEqualTo(50.125);
+		assertThat(wgs.lon).isEqualTo(-14.5);
+	}
+
+	@Test
+	public void chybejiciHodnotaVratiVychozi() {
+		assertThat(preferences.getPoint("bod", new Point(1, 2))).isEqualTo(new Point(1, 2));
+		assertThat(preferences.getPoint("bod", null)).isNull();
+		assertThat(preferences.getDimension("rozmer", new Dimension(1, 2))).isEqualTo(new Dimension(1, 2));
+		assertThat(preferences.getDimension("rozmer", null)).isNull();
+		assertThat(preferences.getMou("mou", null)).isNull();
+		assertThat(preferences.getWgs("wgs", null)).isNull();
+		assertThat((Iterable<String>) preferences.getStringSet("mnozina", null)).isNull();
+		assertThat((Iterable<String>) preferences.getStringSet("mnozina", ImmutableList.of("a"))).containsExactly("a");
+		assertThat(preferences.getFilex("slozka", null)).isNull();
+	}
+
+	@Test
+	public void pismo() {
+		for (final int styl : new int[] { Font.PLAIN, Font.BOLD, Font.ITALIC, Font.BOLD | Font.ITALIC }) {
+			final Font f = new Font(Font.DIALOG, styl, 17);
+			preferences.putFont("pismo", f);
+			assertThat(preferences.getFont("pismo", new Font(Font.SERIF, Font.PLAIN, 9))).isEqualTo(f);
+		}
+		final Font vychozi = new Font(Font.MONOSPACED, Font.BOLD, 11);
+		assertThat(preferences.getFont("jine", vychozi)).isEqualTo(vychozi);
+	}
+
+	/** Mapa se čte jen v rozsahu výchozí mapy, podle ní se pozná i typ hodnot. */
+	@Test
+	public void mapa() {
+		preferences = new MyPreferences(SouborovePreferences.vPameti());
+		preferences.putMap("m", Collections.singletonMap("a", "pět"));
+		preferences.node("m").put("neznamy", "x");
+		final Map<String, String> vychozi = new HashMap<>();
+		vychozi.put("a", "jedna");
+		vychozi.put("b", "dva");
+		final Map<String, String> ocekavana = new HashMap<>();
+		ocekavana.put("a", "pět");
+		ocekavana.put("b", "dva");
+		assertThat(preferences.getMap("m", vychozi)).isEqualTo(ocekavana);
+	}
+
+	/** Vadná hodnota se z nastavení smaže, aby se nehlásila při každém startu. */
+	@Test
+	public void vadnaHodnotaSeSmaze() {
+		for (final String klic : new String[] { "bod", "rozmer", "mou", "wgs" }) {
+			preferences.put(klic, "nesmysl");
+		}
+		preferences.getPoint("bod", null);
+		preferences.getDimension("rozmer", null);
+		preferences.getMou("mou", null);
+		preferences.getWgs("wgs", null);
+		for (final String klic : new String[] { "bod", "rozmer", "mou", "wgs" }) {
+			assertThat(preferences.get(klic, null)).isNull();
+		}
+	}
+
+	@Test
+	public void barvaVcetnePruhlednosti() {
+		final Color barva = new Color(10, 20, 30, 40);
+		preferences.putColor("barva", barva);
+		assertThat(preferences.getColor("barva", Color.RED)).isEqualTo(barva);
+		assertThat(preferences.getColor("jina", Color.RED)).isEqualTo(Color.RED);
+	}
+
+	@Test
+	public void slozkaSiPamatujeZapnuti() {
+		final File slozka = new File("jinde").getAbsoluteFile();
+		preferences.putFilex("slozka", new Filex(slozka, false, true));
+		assertThat(preferences.getFilex("slozka", new Filex(slozka, true, false))).isEqualTo(new Filex(slozka, false, true));
+		preferences.putFilex("slozka", new Filex(slozka, true, false));
+		assertThat(preferences.getFilex("slozka", new Filex(slozka, false, true))).isEqualTo(new Filex(slozka, true, false));
+	}
+
+	@Test
+	public void seznamSouboru() {
+		final List<File> soubory = Arrays.asList(new File("/tmp/a;b").getAbsoluteFile(), new File("/tmp/c").getAbsoluteFile());
+		preferences.putFileCollection("soubory", soubory);
+		assertThat((Iterable<File>) preferences.getFileCollection("soubory", null)).containsExactlyElementsIn(soubory).inOrder();
+		assertThat((Iterable<File>) preferences.getFileCollection("jine", soubory)).isEqualTo(soubory);
+	}
+
+	@Test
+	public void jmenaAlel() {
+		final QualAlelaNames jmena = new QualAlelaNames(ImmutableSet.of("fnd:vztah", "own:vztah"));
+		assertThat(preferences.getQualAlelaNames("alely", null)).isNull();
+		assertThat((Iterable<String>) preferences.getQualAlelaNames("alely", jmena).getQualNames()).isEqualTo(jmena.getQualNames());
+		preferences.putQualAlelaNames("alely", jmena);
+		assertThat((Iterable<String>) preferences.getQualAlelaNames("alely", null).getQualNames()).isEqualTo(jmena.getQualNames());
+	}
+
+	@Test
+	public void cisla() {
+		preferences.putLong("long", Long.MAX_VALUE);
+		preferences.putDouble("double", -0.1);
+		preferences.putFloat("float", 1.5f);
+		assertThat(preferences.getLong("long", 0)).isEqualTo(Long.MAX_VALUE);
+		assertThat(preferences.getDouble("double", 0)).isEqualTo(-0.1);
+		assertThat(preferences.getFloat("float", 0)).isEqualTo(1.5f);
 	}
 }

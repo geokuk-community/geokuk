@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy ukládání nastavení, filtru keší, přehledu zdrojů a stromu složek ikon.
+
 ## 6.5.0
 
 ### Změny
