@@ -284,6 +284,8 @@
   souborů.
 
 ### Opravy
+- Při současném načítání keší a výpočtu jejich ikon na mapě už nevznikne chyba
+  „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
 - Soubor zdroje, který nejde přečíst celý (vadný GPX, poškozená databáze),
   už neotevře okno s chybou. V Přehledu zdrojů a ve stavovém řádku má
   červený stav „Chyba čtení“, klik na něj ukáže důvod. Co se ze souboru
