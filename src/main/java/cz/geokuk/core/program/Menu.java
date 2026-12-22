@@ -7,6 +7,7 @@ import javax.swing.*;
 
 import cz.geokuk.core.lookandfeel.LafSupport;
 import cz.geokuk.core.napoveda.Diagnostika;
+import cz.geokuk.plugins.kesoid.detail.JCitelnyPopisek;
 import cz.geokuk.plugins.kesoid.kind.kes.*;
 import cz.geokuk.plugins.kesoid.mapicon.JMenuIkony;
 import cz.geokuk.plugins.kesoid.mapicon.JMenuZvyrazneni;
@@ -368,9 +369,8 @@ public class Menu extends MenuStrujce {
 		item(akce.oProgramuAction);
 
 		menuBar.add(Box.createHorizontalGlue());
-		final JButton verze = new JButton(akce.diagnostikaAction);
+		final JButton verze = new StitekVerze(akce.diagnostikaAction);
 		verze.setIcon(null);
-		verze.setForeground(new Color(0xC0, 0x50, 0x00));
 		verze.setBorderPainted(false);
 		verze.setContentAreaFilled(false);
 		verze.setFocusable(false);
@@ -382,6 +382,22 @@ public class Menu extends MenuStrujce {
 		tb.addOvladaceAlel();
 		tb.add(Box.createHorizontalGlue());
 
+	}
+
+	/** Verze v liště menu, oranžová v odstínu čitelném v každém vzhledu. */
+	static final class StitekVerze extends JButton {
+		private static final long serialVersionUID = 1L;
+		private static final Color ORANZOVA = new Color(0xC0, 0x50, 0x00);
+
+		StitekVerze(final Action akce) {
+			super(akce);
+		}
+
+		@Override
+		public void updateUI() {
+			super.updateUI();
+			setForeground(JCitelnyPopisek.citelna(ORANZOVA, UIManager.getColor("MenuBar.background")));
+		}
 	}
 
 	static void nastavStitekVerze(final AbstractButton verze) {

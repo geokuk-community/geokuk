@@ -21,10 +21,18 @@ public class IkonyProgramuTest {
 
 	@Test
 	public void ikonyOknaMajiSvouVelikost() throws IOException {
-		for (final int v : new int[] { 16, 32, 48, 64, 128, 256 }) {
+		for (final int v : JMainFrame.VELIKOSTI_IKON) {
 			final BufferedImage img = nacti("/img/geokuk" + v + ".png");
 			Assert.assertEquals(v, img.getWidth());
 			Assert.assertEquals(v, img.getHeight());
+		}
+	}
+
+	/** Titulek a hlavní panel Windows chtějí 16, 24 (150 %), 32 a 48 px, doky na macOS a Linuxu větší. */
+	@Test
+	public void oknoNabiziVelikostiProTitulekIDok() {
+		for (final int v : new int[] { 16, 24, 32, 48, 64, 128, 256 }) {
+			Assert.assertTrue("chybí " + v, java.util.Arrays.stream(JMainFrame.VELIKOSTI_IKON).anyMatch(x -> x == v));
 		}
 	}
 

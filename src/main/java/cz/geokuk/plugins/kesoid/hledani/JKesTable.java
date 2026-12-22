@@ -39,15 +39,20 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GridLayout;
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import javax.swing.*;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
+import javax.swing.table.TableRowSorter;
 
+import cz.geokuk.plugins.kesoid.EKesStatus;
 import cz.geokuk.plugins.kesoid.Ikonizer;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.mapicon.IkonBag;
@@ -63,7 +68,7 @@ public class JKesTable extends JPanel {
 
 		private List<Nalezenec> keslist = new ArrayList<>();
 
-		private final String[] columnNames = { "Typ", "Vzdálenost", "Azimut", "Id", "Jméno", "Autor" };
+		private final String[] columnNames = { "Typ", "Vzdálenost", "Azimut", "Id", "Jméno", "Autor", "Stav" };
 		// private Object[][] data = {
 		// {"Mary", "Campione",
 		// "Snowboarding", new Integer(5), new Boolean(false)},
@@ -82,7 +87,15 @@ public class JKesTable extends JPanel {
 		 */
 		@Override
 		public Class<?> getColumnClass(final int c) {
-			return getValueAt(0, c).getClass();
+			switch (c) {
+			case 0:
+			case 2:
+				return Icon.class;
+			case 1:
+				return Double.class;
+			default:
+				return String.class;
+			}
 		}
 
 		@Override
@@ -132,9 +145,33 @@ public class JKesTable extends JPanel {
 			case 5:
 				s = formatuj(nalezenec, computeAutora(kesoid));
 				break;
-				// case 6: s = kes.getStatus() == EKesStatus.DISABLED; break;
+			case 6:
+				s = popisStavu(kesoid.getStatus());
+				break;
 			}
 			return s;
+		}
+
+		/** Podle čeho se sloupec řadí; ikona ani zvýrazněný text se porovnat nedají. */
+		Comparable<?> klicRazeni(final int row, final int col) {
+			final Nalezenec nalezenec = keslist.get(row);
+			final Kesoid kesoid = nalezenec.getKes();
+			switch (col) {
+			case 0:
+				return kesoid.getMainWpt().getSym();
+			case 1:
+				return nalezenec.getVzdalenost();
+			case 2:
+				return nalezenec.getAzimut();
+			case 3:
+				return kesoid.getIdentifier();
+			case 4:
+				return kesoid.getNazev();
+			case 5:
+				return computeAutora(kesoid);
+			default:
+				return popisStavu(kesoid.getStatus());
+			}
 		}
 
 		/*
@@ -178,6 +215,70 @@ public class JKesTable extends JPanel {
 
 	}
 
+	/** Řazení klikem na záhlaví; třetí klik na stejný sloupec vrátí původní pořadí podle hledání. */
+	private static final class Radic extends TableRowSorter<MyTableModel> {
+		private final Collator cesky = Collator.getInstance(Locale.of("cs"));
+
+		Radic(final MyTableModel model) {
+			super(model);
+			setModelWrapper(new ModelWrapper<MyTableModel, Integer>() {
+				@Override
+				public MyTableModel getModel() {
+					return model;
+				}
+
+				@Override
+				public int getColumnCount() {
+					return model.getColumnCount();
+				}
+
+				@Override
+				public int getRowCount() {
+					return model.getRowCount();
+				}
+
+				@Override
+				public Object getValueAt(final int row, final int column) {
+					return model.klicRazeni(row, column);
+				}
+
+				@Override
+				public Integer getIdentifier(final int row) {
+					return row;
+				}
+			});
+		}
+
+		/** Komparátory nastavené přes setComparator by výměna dat zahodila. */
+		@Override
+		public Comparator<?> getComparator(final int column) {
+			return column == 1 || column == 2 ? Comparator.<Double> naturalOrder() : cesky;
+		}
+
+		@Override
+		protected boolean useToString(final int column) {
+			return false;
+		}
+
+		@Override
+		public void toggleSortOrder(final int column) {
+			final List<? extends SortKey> klice = getSortKeys();
+			if (!klice.isEmpty() && klice.get(0).getColumn() == column && klice.get(0).getSortOrder() == SortOrder.DESCENDING) {
+				setSortKeys(null);
+			} else {
+				super.toggleSortOrder(column);
+			}
+		}
+	}
+
+	/** Text sloupce Stav; aktivní kešoid ho má prázdný. */
+	static String popisStavu(final EKesStatus stav) {
+		if (stav == EKesStatus.ARCHIVED) {
+			return "archivovaná";
+		}
+		return stav == EKesStatus.DISABLED ? "nedostupná" : "";
+	}
+
 	private static final long serialVersionUID = 7687619215661046034L;
 
 	final MyTableModel tableModel;
@@ -192,6 +293,7 @@ public class JKesTable extends JPanel {
 		tableModel = new MyTableModel();
 
 		table = new JTable(tableModel);
+		table.setRowSorter(new Radic(tableModel));
 		table.setPreferredScrollableViewportSize(new Dimension(600, 70));
 		table.setFillsViewportHeight(true);
 
@@ -212,7 +314,7 @@ public class JKesTable extends JPanel {
 		if (selectedRow < 0 || selectedRow >= tableModel.getKeslist().size()) {
 			return null;
 		}
-		final Nalezenec nalezenec = tableModel.getKeslist().get(selectedRow);
+		final Nalezenec nalezenec = tableModel.getKeslist().get(table.convertRowIndexToModel(selectedRow));
 		return nalezenec;
 	}
 
@@ -233,13 +335,17 @@ public class JKesTable extends JPanel {
 	 */
 	public void setKeslist(final List<Nalezenec> aKeslist) {
 		final Nalezenec current = getCurrent();
+		// Výměna dat řazení ruší, při psaní hledaného textu má zůstat.
+		final List<? extends RowSorter.SortKey> razeni = new ArrayList<>(table.getRowSorter().getSortKeys());
 		tableModel.setKeslist(aKeslist);
+		table.getRowSorter().setSortKeys(razeni);
 		nastavVlastnostiSLoupcu();
 		if (current != null) {
 			int index = 0;
 			for (final Nalezenec nalezenec : aKeslist) {
 				if (current.getKes() == nalezenec.getKes()) {
-					table.getSelectionModel().setSelectionInterval(index, index);
+					final int radek = table.convertRowIndexToView(index);
+					table.getSelectionModel().setSelectionInterval(radek, radek);
 					return;
 				}
 				index++;
@@ -301,6 +407,13 @@ public class JKesTable extends JPanel {
 		final TableColumn autor = sloupce.getColumn(5);
 		autor.setMinWidth(60);
 		autor.setPreferredWidth(100);
+
+		pevnaSirka(sloupce.getColumn(6), sirkaSloupce(zahlavi, "Stav", bunky, popisStavu(EKesStatus.ARCHIVED), 0));
+	}
+
+	/** Pro testy: tabulka uvnitř posuvníku. */
+	JTable getTable() {
+		return table;
 	}
 
 	/** Pro testy: model sloupců tabulky. */

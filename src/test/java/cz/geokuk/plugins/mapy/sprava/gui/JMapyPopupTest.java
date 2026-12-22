@@ -659,7 +659,7 @@ public class JMapyPopupTest {
 
 			p.obnov(nemeckoSVrstvami(true, v -> v.getRegion().equals("europe/germany/bayern")));
 			final List<String> cast = tooltipyVrstev(p, "Německo");
-			Assert.assertTrue(cast.toString(), cast.stream().anyMatch(t -> t.contains("nestaženo u 15 z 16 regionů") && t.contains("150 MB")));
+			Assert.assertTrue(cast.toString(), cast.stream().anyMatch(t -> t.contains("nestaženo u 15 z 16 regionů, zbývá 150 MB z 160 MB. ")));
 			final JButton t = komponentyRadku(p, "Německo").stream().filter(k -> k instanceof JButton && ((JButton) k).getToolTipText() != null && ((JButton) k).getToolTipText().contains("u 15 z 16")).map(k -> (JButton) k).findFirst().get();
 			t.doClick();
 			Assert.assertTrue(z.volani.toString(), z.volani.stream().anyMatch(v -> v.startsWith("stahniVrstvyZeme europe/germany ") && v.endsWith("TRASY STAHNOUT")));

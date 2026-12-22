@@ -34,6 +34,8 @@ import cz.geokuk.util.gui.ERoh;
 public class JMainFrame extends JFrame implements SlideListProvider {
 
 	private static final long serialVersionUID = 1L;
+	/** Velikosti ikony okna; systém si vybere nejbližší pro titulek, hlavní panel a přepínač oken. */
+	static final int[] VELIKOSTI_IKON = { 16, 24, 32, 48, 64, 128, 256 };
 	private JStatusBar statusbar;
 	private JToolBar toolBar;
 	private Factory factory;
@@ -66,12 +68,9 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 		// umistitOkno();
 		setTitle("GeoKuk");
 		final List<Image> imgs = new ArrayList<>();
-		imgs.add(ImageLoader.seekResImage("geokuk32.png", 32, 32));
-		imgs.add(ImageLoader.seekResImage("geokuk16.png", 16, 16));
-		imgs.add(ImageLoader.seekResImage("geokuk48.png", 48, 48));
-		imgs.add(ImageLoader.seekResImage("geokuk64.png", 64, 64));
-		imgs.add(ImageLoader.seekResImage("geokuk128.png", 128, 128));
-		imgs.add(ImageLoader.seekResImage("geokuk256.png", 256, 256));
+		for (final int v : VELIKOSTI_IKON) {
+			imgs.add(ImageLoader.seekResImage("geokuk" + v + ".png", v, v));
+		}
 		setIconImages(imgs);
 		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 

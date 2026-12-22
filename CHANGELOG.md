@@ -1,5 +1,19 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Hledání keší: sloupec Stav ukazuje nedostupné a archivované keše. Výsledky
+  jde řadit klikem na záhlaví sloupce, třetí klik vrátí původní pořadí.
+- Ostřejší ikona okna ve Windows při zvětšení 150 %.
+- Offline mapy: bublina u vrstev celé země říká, kolik zbývá stáhnout a kolik
+  je to celkem. Rozpracované stahování hlásí, jen když opravdu nějaké je.
+
+### Opravy
+- Offline mapy: do zbývající velikosti vrstev celé země se nepočítají
+  regiony, které mají staženou starší verzi vrstvy.
+- Tmavý vzhled Charcoal: verze programu vpravo nahoře je čitelná.
+
 ## 6.5.0
 
 ### Změny

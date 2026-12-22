@@ -71,6 +71,7 @@ public final class MatriceMap {
 		private final boolean overuje;
 		private final int regionuCelkem;
 		private final int regionuHotovo;
+		private final boolean rozpracovano;
 
 		Bunka(final Cast cast, final StavBunky stav, final String id, final long velikost, final long stazeno, final String chyba, final java.time.LocalDate datumDat) {
 			this(cast, stav, id, velikost, stazeno, chyba, datumDat, false);
@@ -78,11 +79,12 @@ public final class MatriceMap {
 
 		Bunka(final Cast cast, final StavBunky stav, final String id, final long velikost, final long stazeno, final String chyba, final java.time.LocalDate datumDat,
 				final boolean overuje) {
-			this(cast, stav, id, velikost, stazeno, chyba, datumDat, overuje, 0, 0);
+			this(cast, stav, id, velikost, stazeno, chyba, datumDat, overuje, 0, 0, (stav == StavBunky.KE_STAZENI || stav == StavBunky.CHYBA) && stazeno > 0);
 		}
 
 		Bunka(final Cast cast, final StavBunky stav, final String id, final long velikost, final long stazeno, final String chyba, final java.time.LocalDate datumDat,
-				final boolean overuje, final int regionuCelkem, final int regionuHotovo) {
+				final boolean overuje, final int regionuCelkem, final int regionuHotovo, final boolean rozpracovano) {
+			this.rozpracovano = rozpracovano;
 			this.regionuCelkem = regionuCelkem;
 			this.regionuHotovo = regionuHotovo;
 			this.cast = cast;
@@ -110,9 +112,14 @@ public final class MatriceMap {
 			return regionuCelkem;
 		}
 
-		/** U souhrnu počet regionů se staženou vrstvou. */
+		/** U souhrnu počet regionů, u kterých se nemá co stahovat. */
 		public int getRegionuHotovo() {
 			return regionuHotovo;
+		}
+
+		/** Zůstal kus nedokončeného stahování; u souhrnu aspoň u jednoho regionu. */
+		public boolean isRozpracovano() {
+			return rozpracovano;
 		}
 
 		public Cast getCast() {
@@ -286,10 +293,15 @@ public final class MatriceMap {
 		}
 		final StavBunky vysledek = stav;
 		final long velikost = b.stream().filter(x -> vysledek != StavBunky.NOVEJSI || x.getStav() == StavBunky.NOVEJSI).mapToLong(x -> Math.max(0, x.getVelikost())).sum();
-		final long stazeno = b.stream().filter(x -> vysledek != StavBunky.NOVEJSI || x.getStav() == StavBunky.NOVEJSI).mapToLong(x -> x.getStav() == StavBunky.STAZENO ? Math.max(0, x.getVelikost()) : Math.max(0, x.getStazeno())).sum();
+		final long stazeno = b.stream().filter(x -> vysledek != StavBunky.NOVEJSI || x.getStav() == StavBunky.NOVEJSI).mapToLong(x -> Math.max(0, hotovo(x, vysledek) ? x.getVelikost() : x.getStazeno())).sum();
 		final Bunka prvni = b.stream().filter(x -> x.getStav() == vysledek).findFirst().get();
-		final int hotovo = (int) b.stream().filter(x -> x.getStav() == StavBunky.STAZENO).count();
-		return new Bunka(cast, vysledek, null, velikost, stazeno, prvni.getChyba(), null, prvni.isOveruje(), b.size(), hotovo);
+		final int hotovo = (int) b.stream().filter(x -> hotovo(x, vysledek)).count();
+		return new Bunka(cast, vysledek, null, velikost, stazeno, prvni.getChyba(), null, prvni.isOveruje(), b.size(), hotovo, b.stream().anyMatch(Bunka::isRozpracovano));
+	}
+
+	/** Nemá se co stahovat: staženo, nebo starší verze, kterou stažení chybějících vrstev neaktualizuje. */
+	private static boolean hotovo(final Bunka b, final StavBunky souhrn) {
+		return b.getStav() == StavBunky.STAZENO || b.getStav() == StavBunky.NOVEJSI && (souhrn == StavBunky.KE_STAZENI || souhrn == StavBunky.CHYBA);
 	}
 
 	static Bunka bunkaMapy(final KatalogovaMapa m, final StavMapy s) {

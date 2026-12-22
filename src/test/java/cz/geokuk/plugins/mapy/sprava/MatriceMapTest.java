@@ -233,6 +233,27 @@ public class MatriceMapTest {
 		assertEquals(1, b.getRegionuHotovo());
 	}
 
+	private static MatriceMap.Bunka trasySpanelska(final java.util.function.Function<KatalogovaVrstva, StavVrstvy> stavy) {
+		return MatriceMap.sestav(KatalogMap.vestaveny(), StavMapy::novy, VrstvyProGui.katalogSpanelsko(), stavy).stream().filter(r -> r.getKlic().equals("europe/spain")).findFirst().get()
+				.getBunkaNabidky(MatriceMap.Cast.TRASY);
+	}
+
+	/** Starší verze vrstvy se při stahování chybějících nestahuje, do zbývající velikosti ani počtu regionů nepatří. */
+	@Test
+	public void souhrnSeStarsiVerziPocitaJenChybejici() {
+		final MatriceMap.Bunka b = trasySpanelska(v -> VrstvyProGui.stav(v, v.getId().contains("andalucia") ? StavVrstvy.Mistni.JINA_VERZE : StavVrstvy.Mistni.NEMAME, StavMapy.Faze.NIC, 0, null));
+		assertEquals(MatriceMap.StavBunky.KE_STAZENI, b.getStav());
+		assertEquals(10_000_000L, b.getVelikost() - b.getStazeno());
+		assertEquals(1, b.getRegionuHotovo());
+	}
+
+	/** Hotový region není rozpracované stahování. */
+	@Test
+	public void rozpracovanyJeSouhrnJenSNedokoncenymRegionem() {
+		assertFalse(trasySpanelska(v -> VrstvyProGui.stav(v, v.getId().contains("andalucia") ? StavVrstvy.Mistni.MAME : StavVrstvy.Mistni.NEMAME, StavMapy.Faze.NIC, 0, null)).isRozpracovano());
+		assertTrue(trasySpanelska(v -> VrstvyProGui.stav(v, StavVrstvy.Mistni.NEMAME, StavMapy.Faze.NIC, v.getId().contains("andalucia") ? 5_000_000 : 0, null)).isRozpracovano());
+	}
+
 	/** Vlastní vrstvu regionu pokrývá stažená vrstva celé země: buňka regionu je stažená a nenabízí stažení. */
 	@Test
 	public void regionPokrytyStazenouVrstvouCelku() throws IOException {
