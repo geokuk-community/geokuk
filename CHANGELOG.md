@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Úvodní obrázek se při spuštění přes start.jar ukáže na monitoru, na kterém
+  bylo okno programu naposledy. Dosud byl vždy na hlavním monitoru.
+
 ## 6.5.0
 
 ### Změny

@@ -51,6 +51,7 @@ public class GeokukMain {
 	public void execute(final String[] args) {
 		FConst.logInit();
 		Diagnostika.znackaStartu("log připraven");
+		UvodniObrazek.ukaz();
 		if (!GraphicsEnvironment.isHeadless()) {
 			PredehrevaniStartu.spust();
 		}
@@ -85,6 +86,7 @@ public class GeokukMain {
 		final Integer portOvladani = DalkoveOvladani.portZParametru(args);
 		final boolean vyvojoveOvladani = DalkoveOvladani.vyvojovaZParametru(args);
 
+		UvodniObrazek.pockejNaZarazeni();
 		SwingUtilities.invokeLater(() -> {
 			Diagnostika.znackaStartu("začátek inicializace na EDT");
 			final Inicializator inicializator = new Inicializator();

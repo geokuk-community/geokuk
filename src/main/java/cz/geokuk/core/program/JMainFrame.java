@@ -439,6 +439,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 			// System.out.println("Ukladam stav: " + extendedState);
 		}
 		oknoModel.setStavOkna(extendedState);
+		UvodniObrazek.zapamatujMonitor(this);
 	}
 
 	private void zkontrolujALoadni() {
