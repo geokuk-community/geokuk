@@ -192,7 +192,7 @@ public class CestyModel extends Model0 {
 	}
 
 	public File defaultAktualnihoVyletuFile() {
-		final File defaultFile = new File(kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile(), "Můj výlet.gpx");
+		final File defaultFile = new File(slozkaCest(), "Můj výlet.gpx");
 		return currPrefe().node(FPref.VYLET_node).getFile(FPref.AKTUALNI_SOUBOR_value, defaultFile);
 	}
 
@@ -229,6 +229,11 @@ public class CestyModel extends Model0 {
 				return f.getParentFile();
 			}
 		}
+		return slozkaCest();
+	}
+
+	/** Složka cest podle umístění souborů. */
+	File slozkaCest() {
 		return kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile();
 	}
 
