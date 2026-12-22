@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
+  i u dlaždic, které se předtím zobrazovaly na mapě.
+
 ## 6.5.0
 
 ### Změny
