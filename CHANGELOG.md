@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Vývoj
+- Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
+  nemá výslovně povolené.
+
 ## 6.5.0
 
 ### Změny
