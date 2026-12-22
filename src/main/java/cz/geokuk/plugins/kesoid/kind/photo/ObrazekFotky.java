@@ -1,0 +1,189 @@
+package cz.geokuk.plugins.kesoid.kind.photo;
+
+import java.awt.*;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.List;
+
+import javax.imageio.*;
+import javax.imageio.stream.ImageInputStream;
+
+import com.drew.imaging.*;
+import com.drew.metadata.Directory;
+import com.drew.metadata.exif.ExifDirectoryBase;
+import com.drew.metadata.exif.ExifThumbnailDirectory;
+
+/**
+ * Zmenšený obrázek ze souboru fotky. JPG, PNG a TIFF se zmenšují při čtení, z RAW se bere vložený náhled JPG. HEIC, AVIF a WebP Java číst neumí.
+ */
+final class ObrazekFotky {
+
+	/** Náhled v CR3 začíná za metadaty, před obrazovými daty. */
+	private static final int HLEDANI_V_CR3 = 1 << 20;
+	private static final int NEJDELSI_VLOZENY = 64 << 20;
+	/** Kde má RAF velkými bajty zapsaný začátek a délku vloženého JPG. */
+	private static final int RAF_JPG = 84;
+
+	private record Usek(long zacatek, long delka) {}
+
+	private ObrazekFotky() {}
+
+	/**
+	 * @param orientace
+	 *            otočení podle EXIF, 1 až 8, jiné hodnoty = neotočené
+	 * @param strana
+	 *            nejvyšší délka delší strany
+	 * @return null, když v souboru není obrázek, který jde přečíst
+	 */
+	static BufferedImage nacti(final File soubor, final int orientace, final int strana) throws IOException {
+		final FileType typ;
+		try (InputStream istm = new BufferedInputStream(new FileInputStream(soubor))) {
+			typ = FileTypeDetector.detectFileType(istm);
+		}
+		final boolean tif = soubor.getName().toLowerCase(Locale.ROOT).matches(".*\\.tiff?");
+		final BufferedImage obrazek = switch (typ) {
+		case Tiff, Arw, Cr2, Nef, Orf, Rw2 -> tif ? cely(soubor, strana) : vlozeny(soubor, usekyTiff(soubor), strana);
+		case Crx -> vlozeny(soubor, usekyCr3(soubor), strana);
+		case Raf -> vlozeny(soubor, usekyRaf(soubor), strana);
+		default -> cely(soubor, strana);
+		};
+		return obrazek == null ? null : otocAZmensi(obrazek, orientace, strana);
+	}
+
+	private static BufferedImage cely(final File soubor, final int strana) throws IOException {
+		try (ImageInputStream vstup = ImageIO.createImageInputStream(soubor)) {
+			return precti(vstup, strana, 0);
+		}
+	}
+
+	/** Nejmenší z vložených obrázků, který na náhled stačí, jinak největší. */
+	private static BufferedImage vlozeny(final File soubor, final List<Usek> useky, final int strana) throws IOException {
+		useky.sort(Comparator.comparingLong(Usek::delka));
+		BufferedImage nejlepsi = null;
+		try (RandomAccessFile f = new RandomAccessFile(soubor, "r")) {
+			for (final Usek u : useky) {
+				if (u.zacatek() < 0 || u.delka() < 4 || u.delka() > NEJDELSI_VLOZENY || u.zacatek() > f.length() - u.delka()) {
+					continue;
+				}
+				final byte[] data = new byte[(int) u.delka()];
+				f.seek(u.zacatek());
+				f.readFully(data);
+				if ((data[0] & 0xff) != 0xff || (data[1] & 0xff) != 0xd8) {
+					continue;
+				}
+				try (ImageInputStream vstup = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+					final BufferedImage obrazek = precti(vstup, strana, strana);
+					if (obrazek != null) {
+						return obrazek;
+					}
+					vstup.seek(0);
+					nejlepsi = precti(vstup, strana, 0);
+				} catch (final IIOException e) {
+					// Obrazová data RAW bývají bezeztrátový JPG, který Java nepřečte; zkusí se další.
+				}
+			}
+		}
+		return nejlepsi;
+	}
+
+	/** Přečte obrázek zmenšený nejvýš na dvojnásobek náhledu; null, když ho Java neumí nebo má delší stranu kratší než {@code nejmene}. */
+	private static BufferedImage precti(final ImageInputStream vstup, final int strana, final int nejmene) throws IOException {
+		final Iterator<ImageReader> ctecky = ImageIO.getImageReaders(vstup);
+		if (!ctecky.hasNext()) {
+			return null;
+		}
+		final ImageReader ctecka = ctecky.next();
+		try {
+			ctecka.setInput(vstup, true, true);
+			final int delsi = Math.max(ctecka.getWidth(0), ctecka.getHeight(0));
+			if (delsi < nejmene) {
+				return null;
+			}
+			final int krok = Math.max(1, delsi / (2 * strana));
+			final ImageReadParam param = ctecka.getDefaultReadParam();
+			param.setSourceSubsampling(krok, krok, 0, 0);
+			return ctecka.read(0, param);
+		} finally {
+			ctecka.dispose();
+		}
+	}
+
+	private static List<Usek> usekyTiff(final File soubor) throws IOException {
+		final List<Usek> useky = new ArrayList<>();
+		try {
+			for (final ExifDirectoryBase d : ImageMetadataReader.readMetadata(soubor).getDirectoriesOfType(ExifDirectoryBase.class)) {
+				pridej(useky, d, ExifThumbnailDirectory.TAG_THUMBNAIL_OFFSET, ExifThumbnailDirectory.TAG_THUMBNAIL_LENGTH);
+				pridej(useky, d, ExifDirectoryBase.TAG_STRIP_OFFSETS, ExifDirectoryBase.TAG_STRIP_BYTE_COUNTS);
+			}
+		} catch (final ImageProcessingException e) {
+			throw new IOException(e);
+		}
+		return useky;
+	}
+
+	private static void pridej(final List<Usek> useky, final Directory d, final int zacatek, final int delka) {
+		final Long z = d.getLongObject(zacatek);
+		final Long n = d.getLongObject(delka);
+		if (z != null && n != null) {
+			useky.add(new Usek(z, n));
+		}
+	}
+
+	/** Část PRVW: délka, typ, 12 bajtů s rozměry, délka JPG a JPG. */
+	private static List<Usek> usekyCr3(final File soubor) throws IOException {
+		final List<Usek> useky = new ArrayList<>();
+		final byte[] zacatek;
+		try (InputStream istm = new FileInputStream(soubor)) {
+			zacatek = istm.readNBytes(HLEDANI_V_CR3);
+		}
+		final int prvw = new String(zacatek, StandardCharsets.ISO_8859_1).indexOf("PRVW");
+		if (prvw >= 0 && prvw + 20 <= zacatek.length) {
+			useky.add(new Usek(prvw + 20, java.nio.ByteBuffer.wrap(zacatek).getInt(prvw + 16)));
+		}
+		return useky;
+	}
+
+	private static List<Usek> usekyRaf(final File soubor) throws IOException {
+		final List<Usek> useky = new ArrayList<>();
+		try (RandomAccessFile f = new RandomAccessFile(soubor, "r")) {
+			f.seek(RAF_JPG);
+			useky.add(new Usek(f.readInt(), f.readInt()));
+		}
+		return useky;
+	}
+
+	private static BufferedImage otocAZmensi(final BufferedImage obrazek, final int orientace, final int strana) {
+		final int w = obrazek.getWidth();
+		final int h = obrazek.getHeight();
+		final double meritko = Math.min(1, (double) strana / Math.max(w, h));
+		final int sirka = Math.max(1, (int) Math.round(w * meritko));
+		final int vyska = Math.max(1, (int) Math.round(h * meritko));
+		final boolean naVysku = orientace >= 5 && orientace <= 8;
+		final BufferedImage vysledek = new BufferedImage(naVysku ? vyska : sirka, naVysku ? sirka : vyska, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g = vysledek.createGraphics();
+		g.setColor(Color.WHITE);
+		g.fillRect(0, 0, vysledek.getWidth(), vysledek.getHeight());
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.transform(otoceni(orientace, sirka, vyska));
+		g.drawImage(obrazek, 0, 0, sirka, vyska, null);
+		g.dispose();
+		return vysledek;
+	}
+
+	/** Převod z uloženého obrázku {@code w × h} na správně otočený. */
+	private static AffineTransform otoceni(final int orientace, final int w, final int h) {
+		return switch (orientace) {
+		case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+		case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+		case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+		case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+		case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+		case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+		case 8 -> new AffineTransform(0, -1, 1, 0, 0, w);
+		default -> new AffineTransform();
+		};
+	}
+}

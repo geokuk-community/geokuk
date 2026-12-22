@@ -237,7 +237,7 @@ final class KliceZdroje {
 
 		/** Název a výška fotky jsou pevné. */
 		private void obsah(final Fotka f) {
-			obsah = hash(bod(obsah, f.bod()), f.cesta());
+			obsah = hash(hash(hash(bod(obsah, f.bod()), f.cesta()), f.porizeno()), f.orientace());
 		}
 
 		/** Odvozené údaje bodu (název, výška, nález) a dotahovač do otisku nejdou, jdou údaje, ze kterých vznikly. */
