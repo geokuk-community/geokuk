@@ -11,29 +11,24 @@ final class ChallengeAkce {
 	}
 
 	/**
-	 * Posune výběr zobrazené challenge (◀ ▶): u 360° na další nebo předchozí chybějící sektor s kandidáty po kružnici, u matice D/T na políčko po řádcích. Keš nevybírá a mapu
-	 * nevystřeďuje. Vrací vybraný sektor („143°“) nebo políčko („D3/T4“), null když není kam nebo chybí model či challenge. Ve vlákně Swingu.
+	 * Posune výběr zobrazené challenge (◀ ▶): u 360° na další nebo předchozí chybějící sektor s kandidáty po kružnici, u matice D/T na políčko po řádcích, u kalendáře na den. Keš nevybírá a mapu
+	 * nevystřeďuje. Vrací vybraný sektor („143°“) nebo políčko („D3/T4“) či den, null když není kam nebo chybí model či challenge. Ve vlákně Swingu.
 	 */
 	static String posun(final ChallengeModel model, final boolean dopredu) {
 		final Challenge c = model == null ? null : model.zobrazena();
 		if (c == null) {
 			return null;
 		}
-		switch (c.typ()) {
-		case SEKTORY_360:
-			final int s = model.dalsiSektor(c, dopredu);
-			return s == PosunVyberu.ZADNY_SEKTOR ? null : s + "°";
-		case DT_MATICE:
+		if (c.typ().maPolicka()) {
 			return model.dalsiPolicko(c, dopredu);
-		default:
-			return null;
 		}
+		final int s = model.dalsiSektor(c, dopredu);
+		return s == PosunVyberu.ZADNY_SEKTOR ? null : s + "°";
 	}
 
 	/** Název akce ◀ ▶ podle typu zobrazené challenge. */
 	static String nazevPosunu(final Challenge.Typ typ, final boolean dopredu) {
-		final String co = typ == Challenge.Typ.DT_MATICE ? "políčko" : "sektor";
-		return (dopredu ? "Další " : "Předchozí ") + co;
+		return (dopredu ? "Další " : "Předchozí ") + TextyPopupuPlanovace.jedno(typ);
 	}
 
 	/** Zkratka tlačítka ◀ nebo ▶. */
@@ -43,7 +38,17 @@ final class ChallengeAkce {
 
 	/** Tooltip ◀ ▶ podle typu zobrazené challenge. */
 	static String tipPosunu(final Challenge.Typ typ, final boolean dopredu) {
-		final String poradi = typ == Challenge.Typ.DT_MATICE ? " s kandidáty po řádcích matice" : " s kandidáty po kružnici";
+		final String poradi;
+		switch (typ) {
+		case DT_MATICE:
+			poradi = " s kandidáty po řádcích matice";
+			break;
+		case KALENDAR:
+			poradi = " s kandidáty podle data";
+			break;
+		default:
+			poradi = " s kandidáty po kružnici";
+		}
 		return nazevPosunu(typ, dopredu) + poradi + " (" + zkratkaPosunu(dopredu) + "); Ctrl+Shift+šipka: nejbližší kandidát tím směrem";
 	}
 
@@ -70,7 +75,7 @@ final class ChallengeAkce {
 			return null;
 		}
 		final String nazev = nazevPosunu(c.typ(), dopredu);
-		if (c.typ() == Challenge.Typ.DT_MATICE) {
+		if (c.typ().maPolicka()) {
 			final VysledekPolicek v = model.vysledekPolicek(c);
 			if (v == null) {
 				return null;
@@ -82,29 +87,25 @@ final class ChallengeAkce {
 			final int pocet = v.pocetKandidatu(stitek);
 			final double nejblizsi = v.nejblizsiM(stitek);
 			final boolean znovu = model.zvyraznenePolicko(c) == null && stitek.equals(model.zapamatovanePolicko(c));
-			return (znovu ? "Znovu ukázat políčko" : nazev) + ": " + stitek + " · " + (v.jePlne(stitek) ? TextyPopupuPlanovace.plnyPocet(pocet) : TextyPopupuPlanovace.kandidatu(pocet))
+			return (znovu ? "Znovu ukázat " + TextyPopupuPlanovace.jedno(c.typ()) : nazev) + ": " + stitek + " · " + (v.jePlne(stitek) ? TextyPopupuPlanovace.plnyPocet(pocet) : TextyPopupuPlanovace.kandidatu(pocet))
 					+ (Double.isNaN(nejblizsi) || v.jePlne(stitek) ? "" : ", nejbližší " + StitkyPruhu.vzdalenost(nejblizsi) + " od středu mapy") + " · mapa se neposune";
 		}
-		if (c.typ() == Challenge.Typ.SEKTORY_360) {
-			final VysledekSektoru v = model.vysledek(c);
-			if (v == null) {
-				return null;
-			}
-			final int s = model.cilSektoruPosunu(c, v, dopredu);
-			if (s == PosunVyberu.ZADNY_SEKTOR) {
-				return bezCile(c.typ(), dopredu);
-			}
-			final VysledekSektoru.Kandidati k = v.kandidati(s);
-			final boolean znovu = model.zvyraznenySektor(c) < 0 && s == model.zapamatovanySektor(c);
-			return (znovu ? "Znovu ukázat sektor" : nazev) + ": " + s + "° · " + TextyPopupuPlanovace.kandidatu(k.pocet()) + ", nejbližší " + StitkyPruhu.vzdalenost(k.nejblizsiVzdalenost()) + " od středu · mapa se neposune";
+		final VysledekSektoru v = model.vysledek(c);
+		if (v == null) {
+			return null;
 		}
-		return null;
+		final int s = model.cilSektoruPosunu(c, v, dopredu);
+		if (s == PosunVyberu.ZADNY_SEKTOR) {
+			return bezCile(c.typ(), dopredu);
+		}
+		final VysledekSektoru.Kandidati k = v.kandidati(s);
+		final boolean znovu = model.zvyraznenySektor(c) < 0 && s == model.zapamatovanySektor(c);
+		return (znovu ? "Znovu ukázat sektor" : nazev) + ": " + s + "° · " + TextyPopupuPlanovace.kandidatu(k.pocet()) + ", nejbližší " + StitkyPruhu.vzdalenost(k.nejblizsiVzdalenost()) + " od středu · mapa se neposune";
 	}
 
 	/** Text tooltipu ◀ ▶ bez cíle: „Žádné další políčko s kandidáty“. */
 	static String bezCile(final Challenge.Typ typ, final boolean dopredu) {
-		final boolean dt = typ == Challenge.Typ.DT_MATICE;
-		return "Žádné " + (dopredu ? "další" : "předchozí") + " " + (dt ? "políčko" : "sektor") + " s kandidáty";
+		return (typ == Challenge.Typ.KALENDAR ? "Žádný " : "Žádné ") + (dopredu ? "další" : "předchozí") + " " + TextyPopupuPlanovace.jedno(typ) + " s kandidáty";
 	}
 
 	/** Tooltip ◀ ▶ s konkrétním cílem na prvním řádku; bez výsledku podoba podle {@link #tipPosunu(Challenge.Typ, boolean)}. */

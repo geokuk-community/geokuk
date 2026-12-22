@@ -216,7 +216,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		return typ == Challenge.Typ.SEKTORY_360;
 	}
 
-	static final String TIP_UCHYTU_ZAPNOUT = "<html><b>Plánovač challenge</b> – zapnout<br>Ukáže, které sektory nebo políčka challenge vám chybí,<br>a na mapě keše, které je doplní. Menu Kešoidy › Plánovač challenge.</html>";
+	static final String TIP_UCHYTU_ZAPNOUT = "<html><b>Plánovač challenge</b> – zapnout<br>Ukáže, které sektory, políčka nebo dny challenge vám chybí,<br>a na mapě keše, které je doplní. Menu Kešoidy › Plánovač challenge.</html>";
 	static final String TIP_UCHYTU_VYPNOUT = "<html><b>Plánovač challenge</b> – vypnout</html>";
 
 	/** Kolik políček challenge má: 360 sektorů, u políček podle výsledku. */
@@ -540,13 +540,13 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		repaint();
 	}
 
-	/** Tlačítko „D3/T4 ✕“ nebo „11° ✕“: jen s vybraným políčkem D/T nebo sektorem 360°. */
+	/** Tlačítko „D3/T4 ✕“ nebo „11° ✕“: jen s vybraným políčkem D/T, dnem kalendáře nebo sektorem 360°. */
 	private void obnovPolicko(final Challenge c, final boolean jenKandidati) {
 		vybranyStitek = null;
 		if (c != null && model != null) {
-			if (c.typ() == Challenge.Typ.DT_MATICE) {
+			if (c.typ().maPolicka()) {
 				vybranyStitek = model.zvyraznenePolicko(c);
-			} else if (c.typ() == Challenge.Typ.SEKTORY_360 && model.zvyraznenySektor(c) >= 0) {
+			} else if (model.zvyraznenySektor(c) >= 0) {
 				vybranyStitek = model.zvyraznenySektor(c) + "°";
 			}
 		}
@@ -554,23 +554,24 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 			return;
 		}
 		final String tip;
-		if (c.typ() == Challenge.Typ.DT_MATICE) {
+		if (c.typ().maPolicka()) {
 			final VysledekPolicek v = model.vysledekPolicek(c);
 			final int n = v == null ? 0 : v.pocetKandidatu(vybranyStitek);
-			tip = tipPolicka(vybranyStitek, n, v != null && v.jePlne(vybranyStitek), jenKandidati);
+			tip = tipPolicka(c.typ(), vybranyStitek, n, v != null && v.jePlne(vybranyStitek), jenKandidati);
 		} else {
 			tip = tipSektoru(model.zvyraznenySektor(c), model.vysledek(c));
 		}
-		nastavText(policko, vybranyStitek + " ✕");
+		// U dne kalendáře jen datum, „(za N dní)“ by vytlačilo křížek.
+		nastavText(policko, vybranyStitek.replaceFirst(" \\(.*", "") + " ✕");
 		policko.setToolTipText(tip);
-		chip.setToolTipText(chip.getToolTipText() + (c.typ() == Challenge.Typ.DT_MATICE ? "; vybrané políčko " : "; vybraný sektor ") + vybranyStitek);
+		chip.setToolTipText(chip.getToolTipText() + (c.typ() == Challenge.Typ.DT_MATICE ? "; vybrané políčko " : "; vybraný " + TextyPopupuPlanovace.jedno(c.typ()) + " ") + vybranyStitek);
 		policko.setForeground(UIManager.getColor("Button.foreground"));
 	}
 
 	/** Tooltip tlačítka vybraného políčka. */
-	static String tipPolicka(final String stitek, final int kandidatu, final boolean plne, final boolean jenKandidati) {
+	static String tipPolicka(final Challenge.Typ typ, final String stitek, final int kandidatu, final boolean plne, final boolean jenKandidati) {
 		final String pocet = plne ? TextyPopupuPlanovace.plnyPocet(kandidatu) : TextyPopupuPlanovace.kandidatu(kandidatu);
-		return "<html>Zrušit výběr políčka " + stitek + " (Esc)<br>na mapě jsou zvýrazněné jeho keše (" + pocet + ")</html>";
+		return "<html>Zrušit výběr " + (typ == Challenge.Typ.KALENDAR ? "dne " : "políčka ") + stitek + " (Esc)<br>na mapě jsou zvýrazněné jeho keše (" + pocet + ")</html>";
 	}
 
 	/** Tooltip tlačítka vybraného sektoru: „Sektor 11° · 6 kandidátů · nejbližší 3,2 km od středu“ a jak výběr zrušit. */
@@ -666,9 +667,6 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		final ButtonGroup skupina = new ButtonGroup();
 		final Challenge zobrazena = model.zobrazena();
 		for (final Challenge c : model.vsechny()) {
-			if (!model.jeVUi(c)) {
-				continue;
-			}
 			final JRadioButtonMenuItem polozka = new JRadioButtonMenuItem(c.nazev() + (model.jeSablona(c) ? "  (šablona)" : ""));
 			polozka.setSelected(c.equals(zobrazena));
 			polozka.addActionListener(e -> vyber(c));

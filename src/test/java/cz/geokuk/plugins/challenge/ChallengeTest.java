@@ -17,9 +17,9 @@ import cz.geokuk.plugins.challenge.Challenge.ZdrojPravidel;
 public class ChallengeTest {
 
 	@Test
-	public void sablonyJsouCtyriAVsechnyPrejdouPresMapu() {
+	public void sablonJePetAVsechnyPrejdouPresMapu() {
 		final List<Challenge> vse = Sablony.vse();
-		Assert.assertEquals(4, vse.size());
+		Assert.assertEquals(5, vse.size());
 		for (final Challenge c : vse) {
 			Assert.assertEquals(c.nazev(), c, Challenge.zMapy(c.naMapu()));
 		}
@@ -117,10 +117,12 @@ public class ChallengeTest {
 	}
 
 	@Test
-	public void sablonyNemajiKalendar() {
-		for (final Challenge c : Sablony.vse()) {
-			Assert.assertNotEquals(c.nazev(), Typ.KALENDAR, c.typ());
-		}
+	public void sablonaKalendare() {
+		final Challenge c = Sablony.kalendar();
+		Assert.assertEquals("Kalendář", c.nazev());
+		Assert.assertEquals(Typ.KALENDAR, c.typ());
+		Assert.assertEquals(c, Challenge.zMapy(c.naMapu()));
+		Assert.assertTrue(Sablony.vse().contains(c));
 		Assert.assertTrue(Sablony.vse().contains(Sablony.maticeDT()));
 	}
 

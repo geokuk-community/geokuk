@@ -353,7 +353,8 @@ public class JPruhPolickoTest {
 
 	@Test
 	public void plnePolickoMa50Plus() {
-		Assert.assertEquals("<html>Zrušit výběr políčka D1/T1 (Esc)<br>na mapě jsou zvýrazněné jeho keše (50 nejbližších ke středu mapy)</html>", JPruhPlanovace.tipPolicka("D1/T1", 50, true, true));
+		Assert.assertEquals("<html>Zrušit výběr políčka D1/T1 (Esc)<br>na mapě jsou zvýrazněné jeho keše (50 nejbližších ke středu mapy)</html>", JPruhPlanovace.tipPolicka(Challenge.Typ.DT_MATICE, "D1/T1", 50, true, true));
+		Assert.assertEquals("<html>Zrušit výběr dne 24. 12. (Esc)<br>na mapě jsou zvýrazněné jeho keše (1 kandidát)</html>", JPruhPlanovace.tipPolicka(Challenge.Typ.KALENDAR, "24. 12.", 1, false, true));
 	}
 
 	private javax.swing.Action esc() {

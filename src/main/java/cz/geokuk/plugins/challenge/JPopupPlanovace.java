@@ -301,7 +301,7 @@ public class JPopupPlanovace extends JSlide0 {
 		if (polozka instanceof Integer) {
 			final int s = (Integer) polozka;
 			model.setVybranySektor(c, model.zvyraznenySektor(c) == s ? PosunVyberu.ZADNY_SEKTOR : s);
-		} else if (c.typ() == Challenge.Typ.DT_MATICE) {
+		} else {
 			model.setVybranePolicko(c, polozka.equals(model.zvyraznenePolicko(c)) ? null : (String) polozka);
 		}
 	}
@@ -350,7 +350,7 @@ public class JPopupPlanovace extends JSlide0 {
 		final JLabel nejiste = new JLabel();
 		final JLabel omezeniStitku = new JLabel(" ");
 		final JLabel dosahKandidatu = new JLabel(" ");
-		/** Sektor (Integer) nebo štítek políčka (String) každého řádku seznamu, null u řádku, který nejde vybrat (den kalendáře). */
+		/** Sektor (Integer) nebo štítek políčka (String) každého řádku seznamu, null u řádku, který nejde vybrat (den kalendáře bez kandidátů). */
 		final List<Object> polozky = new ArrayList<>();
 		private Challenge.Typ typSeznamu = Challenge.Typ.SEKTORY_360;
 		private int podMysi = -1;
@@ -575,13 +575,13 @@ public class JPopupPlanovace extends JSlide0 {
 			radekStredu.setVisible(stred.isVisible());
 			nadpisSeznamu.setText(TextyPopupuPlanovace.nadpisSeznamu(c.typ()));
 			napoveda.setText(html(TextyPopupuPlanovace.napovedaSeznamu(c.typ()), SIRKA_NAPOVEDY));
-			napoveda.setVisible(c.typ() != Challenge.Typ.KALENDAR);
+			napoveda.setVisible(true);
 			typSeznamu = c.typ();
 			final boolean matice = c.typ() == Challenge.Typ.DT_MATICE;
 			posuvnik.setVisible(!matice);
 			this.matice.setVisible(matice);
 			legenda.setVisible(matice);
-			bezKandidatu.setVisible(!matice);
+			bezKandidatu.setVisible(c.typ() == Challenge.Typ.SEKTORY_360);
 			if (matice) {
 				this.matice.nastav(null);
 			}
@@ -672,10 +672,18 @@ public class JPopupPlanovace extends JSlide0 {
 				}
 				return;
 			}
+			int vybrany = -1;
 			for (final String s : p.stitkyChybejicich()) {
-				radky.addElement(s);
-				polozky.add(null);
+				if (s.equals(vybranePolicko)) {
+					vybrany = radky.size();
+				}
+				radky.addElement(TextyPopupuPlanovace.radekDne(p, s) + (s.equals(vybranePolicko) && vyberMimoVyrez ? "  " + TextyPopupuPlanovace.MIMO_VYREZ_SEKTORU : ""));
+				polozky.add(p.pocetKandidatu(s) > 0 ? s : null);
 			}
+			vyberRadek(vybrany);
+			bezKandidatu.setVisible(p.nalezuBezData() > 0);
+			bezKandidatu.setText(TextyPopupuPlanovace.nalezyBezData(p.nalezuBezData()));
+			bezKandidatu.setToolTipText(null);
 		}
 
 		void setNaKlikRadku(final java.util.function.Consumer<Object> naKlikRadku) {

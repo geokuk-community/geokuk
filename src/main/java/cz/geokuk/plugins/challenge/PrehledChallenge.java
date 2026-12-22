@@ -140,6 +140,15 @@ public final class PrehledChallenge {
 		return challenge.typ() == Typ.DT_MATICE ? VypocetMatice.stitekNeboNull(obtiznostPulek, terenPulek) : null;
 	}
 
+	/** Štítek políčka matice D/T podle hodnocení keše nebo dne kalendáře, který keš jako kandidát doplní; null, když keš žádné políčko nemá. */
+	String stitekPolicka(final VybranaKes kes) {
+		if (challenge.typ() == Typ.KALENDAR) {
+			final StitekKese s = policka.stitek(kes.id());
+			return s == null ? null : s.text();
+		}
+		return stitekPolicka(kes.obtiznostPulek(), kes.terenPulek());
+	}
+
 	/** Pořadí políčka matice D/T (obtížnost × 9 + terén) pro porovnání „stejné políčko“; -1 mimo rozsah nebo když to není matice D/T. */
 	public int indexPolicka(final int obtiznostPulek, final int terenPulek) {
 		return challenge.typ() == Typ.DT_MATICE && VypocetMatice.jePlatne(obtiznostPulek) && VypocetMatice.jePlatne(terenPulek) ? obtiznostPulek * VypocetMatice.PULEK + terenPulek : -1;

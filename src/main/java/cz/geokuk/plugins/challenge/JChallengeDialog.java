@@ -249,15 +249,10 @@ public class JChallengeDialog extends JMyDialog0 {
 		naplnFormular(seznam.getSelectedValue());
 	}
 
-	/** Typ, který se zatím v rozhraní nenabízí (kalendář uložený z dřívějška): jde jen vypnout a smazat. */
-	private boolean jeNedostupny(final Challenge c) {
-		return c != null && model != null && !model.jeVUi(c);
-	}
-
 	/** Násobnost matice D/T platí hned (po krátkém odkladu) u šablony i vlastní challenge, bez Uložit změny; šablona sama se nemění. */
 	private void zmenaNasobnosti() {
 		final Challenge c = seznam.getSelectedValue();
-		if (plnim || c == null || model == null || jeNedostupny(c) || c.typ() != Challenge.Typ.DT_MATICE) {
+		if (plnim || c == null || model == null || c.typ() != Challenge.Typ.DT_MATICE) {
 			return;
 		}
 		cekajiciChallenge = c;
@@ -310,7 +305,7 @@ public class JChallengeDialog extends JMyDialog0 {
 	/** Pole středu jsou použitelná, kdykoli jde definici upravovat; radio button se přepne až kliknutím nebo přechodem fokusu do pole. */
 	private void povolStred() {
 		final Challenge c = seznam.getSelectedValue();
-		final boolean uprava = c != null && !jeSablona(c) && !jeNedostupny(c);
+		final boolean uprava = c != null && !jeSablona(c);
 		souradnice.setEnabled(uprava);
 		kod.setEnabled(uprava);
 	}
@@ -337,14 +332,14 @@ public class JChallengeDialog extends JMyDialog0 {
 	private void naplnFormular(final Challenge c) {
 		plnim = true;
 		try {
-			final boolean uprava = c != null && !jeSablona(c) && !jeNedostupny(c);
+			final boolean uprava = c != null && !jeSablona(c);
 			for (final JComponent k : new JComponent[] { nazev, pravidla, stredDomov, stredSouradnice, stredListing, oblast, nalezy, opakovani, uloz }) {
 				k.setEnabled(uprava);
 			}
 			opakovani.setEnabled(uprava || c != null && jeSablona(c) && c.typ() == Challenge.Typ.DT_MATICE);
 			uloz.setVisible(!jeSablona(c));
-			aktivni.setEnabled(c != null && (!jeNedostupny(c) || model.jeAktivni(c)));
-			kopie.setEnabled(c != null && !jeNedostupny(c));
+			aktivni.setEnabled(c != null);
+			kopie.setEnabled(c != null);
 			smazat.setEnabled(c != null && !jeSablona(c));
 			radaSablony.setVisible(jeSablona(c));
 			chyba.setText(" ");
@@ -354,7 +349,7 @@ public class JChallengeDialog extends JMyDialog0 {
 				return;
 			}
 			for (final Component k : poleSektoru) {
-				k.setVisible(c.typ() == Challenge.Typ.SEKTORY_360 || jeNedostupny(c));
+				k.setVisible(c.typ() == Challenge.Typ.SEKTORY_360);
 			}
 			for (final Component k : poleMatice) {
 				k.setVisible(c.typ() == Challenge.Typ.DT_MATICE);
@@ -400,9 +395,6 @@ public class JChallengeDialog extends JMyDialog0 {
 	private void prepniChallenge(final Challenge c, final boolean zapnout) {
 		try {
 			if (zapnout) {
-				if (jeNedostupny(c)) {
-					return;
-				}
 				model.aktivuj(c);
 			} else {
 				model.deaktivuj(c);
@@ -418,7 +410,7 @@ public class JChallengeDialog extends JMyDialog0 {
 
 	private void vytvorKopii() {
 		final Challenge c = seznam.getSelectedValue();
-		if (c != null && !jeNedostupny(c)) {
+		if (c != null) {
 			try {
 				obnovSeznam(jeSablona(c) ? model.kopieSablony(c) : model.kopieVlastni(c));
 			} catch (final ChallengeChyba e) {
@@ -444,7 +436,7 @@ public class JChallengeDialog extends JMyDialog0 {
 	private void ulozZmeny() {
 		uloziCekajiciNasobnost();
 		final Challenge c = seznam.getSelectedValue();
-		if (c == null || jeSablona(c) || jeNedostupny(c)) {
+		if (c == null || jeSablona(c)) {
 			return;
 		}
 		try {

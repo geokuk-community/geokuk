@@ -746,43 +746,24 @@ public class ChallengeAkceTest {
 	}
 
 	@Test
-	public void ulozenyAktivniKalendarSeNepromitaDoPruhuADtJdeZaNim() {
-		final Challenge kal = kalendar();
-		final Challenge dt = model.ulozVlastni(new Challenge("DT", Challenge.Typ.DT_MATICE, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
-		model.aktivuj(kal);
-		model.aktivuj(dt);
-		model.setZapnuto(true);
-		Assert.assertEquals("kalendář je první aktivní, ale pruh ukazuje D/T", dt, model.zobrazena());
-		Assert.assertTrue(model.jePruhViditelny());
-		Assert.assertEquals(Challenge.Typ.DT_MATICE, model.stavPruhu().typ());
-		Assert.assertEquals("kalendář se nepočítá mezi aktivní v pruhu", 1, model.stavPruhu().pocetAktivnich());
-		Assert.assertTrue(dalsi.isEnabled());
-	}
-
-	@Test
-	public void jenKalendarAktivniPruhNeukazeAAkceJsouVypnute() {
+	public void sipkyUKalendareProchazejiDnySEventy() throws Exception {
 		final Challenge kal = kalendar();
 		model.aktivuj(kal);
 		model.setZapnuto(true);
-		Assert.assertNull(model.zobrazena());
-		Assert.assertFalse(model.jePruhViditelny());
-		Assert.assertFalse(model.stavPruhu().jeViditelny());
-		Assert.assertFalse(dalsi.isEnabled());
-		Assert.assertTrue("data se nemažou, kalendář zůstává aktivní", model.jeAktivni(kal));
-		try {
-			model.setZobrazena(kal);
-			Assert.fail("kalendář se v pruhu zobrazit nedá");
-		} catch (final ChallengeChyba e) {
-			Assert.assertFalse(e.getMessage().isEmpty());
-		}
+		Assert.assertEquals("Další den s kandidáty podle data (Shift+→); Ctrl+Shift+šipka: nejbližší kandidát tím směrem", ChallengeAkce.tipPosunu(kal.typ(), true));
+		model.nastavVysledekPolicek(kal, new VysledekPolicek(365, java.util.Arrays.asList("24. 12.", "25. 12.", "26. 12."), java.util.Arrays.asList(
+				new KandidatPolicka("GCA", 50, 14, "24. 12.", "24. 12.", 0), new KandidatPolicka("GCB", 50, 14, "26. 12.", "26. 12.", 2))));
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			Assert.assertEquals("Další den: 24. 12. · 1 kandidát · mapa se neposune", ChallengeAkce.cilPosunu(model, true));
+			Assert.assertEquals("24. 12.", ChallengeAkce.posun(model, true));
+			Assert.assertEquals("den bez eventu se přeskočí", "26. 12.", ChallengeAkce.posun(model, true));
+			Assert.assertEquals("24. 12.", ChallengeAkce.posun(model, false));
+		});
+		model.nastavVysledekPolicek(kal, new VysledekPolicek(365, java.util.Arrays.asList("25. 12."), java.util.Collections.<KandidatPolicka> emptyList()));
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			Assert.assertEquals("Žádný další den s kandidáty", ChallengeAkce.cilPosunu(model, true));
+			Assert.assertFalse(ChallengeAkce.jeKamPosunout(model, true));
+		});
 	}
 
-	@Test
-	public void kalendarSeVUiNenabizi() {
-		Assert.assertTrue(model.jeVUi(Sablony.cesko360()));
-		final Challenge kal = kalendar();
-		Assert.assertFalse(model.jeVUi(kal));
-		model.setKalendarVUi(true);
-		Assert.assertTrue("jen pro testy a budoucí vydání", model.jeVUi(kal));
-	}
 }

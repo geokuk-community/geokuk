@@ -48,7 +48,7 @@ final class PolozkaChallengeRenderer extends DefaultListCellRenderer {
 		final JLabel s = (JLabel) super.getListCellRendererComponent(l, c.nazev(), i, sel, fokus);
 		vybrana = sel;
 		final String znacka = (m != null && m.jeAktivni(c) ? ZAPNUTA : VYPNUTA) + "  ";
-		pripona = (m != null && m.jeSablona(c) ? "  (šablona)" : "") + (m != null && !m.jeVUi(c) ? "  (nedostupná)" : "");
+		pripona = (m != null && m.jeSablona(c) ? "  (šablona)" : "");
 		final FontMetrics fm = s.getFontMetrics(s.getFont());
 		final int volno = l.getWidth() - s.getInsets().left - s.getInsets().right - fm.stringWidth(znacka + pripona);
 		s.setText(znacka + (l.getWidth() > 0 ? ZkraceniTextu.zkrat(c.nazev(), fm, volno) : c.nazev()));

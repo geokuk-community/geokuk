@@ -63,6 +63,10 @@ public final class PlanovacChallenge {
 	/** Obdélník výřezu mapy {minLat, maxLat, minLon, maxLon}; null, když výřez není znám. */
 	volatile Supplier<double[]> oknoMapy = () -> null;
 	private ScheduledFuture<?> naplanovanoOkno;
+	/** Jak často se kontroluje, zda se nezměnilo datum; časovač se přes spánek počítače zastaví, proto se nečeká rovnou do půlnoci. */
+	static final long KONTROLA_DATA_MS = 60_000;
+	/** Den, pro který se naposledy začal počítat kalendář; null, dokud se nepočítal. */
+	private volatile java.time.LocalDate denKalendare;
 
 	/** Střed mapy, podle kterého se naposledy začaly počítat D/T a kalendář (i když výpočet ještě běží); podle něj se rozhoduje, zda je potřeba další přepočet. */
 	private volatile Wgs stredPolicek;
@@ -175,9 +179,7 @@ public final class PlanovacChallenge {
 			if (zastaralo(moje)) {
 				return;
 			}
-			if (model.jeVUi(c)) {
-				prepocitej(moje, c, data);
-			}
+			prepocitej(moje, c, data);
 		}
 	}
 
@@ -277,7 +279,9 @@ public final class PlanovacChallenge {
 		if (c.typ() == Challenge.Typ.DT_MATICE) {
 			vysledek = VypocetMatice.spocti(PravidlaTypu.proMatici().sOpakovanim(c.opakovani()), stred.lat, stred.lon, jen(data, VstupDT.class));
 		} else {
-			vysledek = VypocetKalendare.spocti(PravidlaKalendare.vychozi(), dnes.get(), stred.lat, stred.lon, jen(data, VstupKalendar.class));
+			final java.time.LocalDate den = dnes.get();
+			hlidejDatum(den);
+			vysledek = VypocetKalendare.spocti(PravidlaKalendare.vychozi(), den, stred.lat, stred.lon, jen(data, VstupKalendar.class));
 		}
 		if (zastarale.getAsBoolean()) {
 			return;
@@ -313,6 +317,25 @@ public final class PlanovacChallenge {
 		}
 	}
 
+	/** První výpočet kalendáře spustí hlídání data; další jen zapíší den. */
+	private synchronized void hlidejDatum(final java.time.LocalDate den) {
+		if (denKalendare == null && !planovac.isShutdown()) {
+			planovac.scheduleWithFixedDelay(this::zkontrolujDatum, KONTROLA_DATA_MS, KONTROLA_DATA_MS, TimeUnit.MILLISECONDS);
+		}
+		denKalendare = den;
+	}
+
+	/** Po půlnoci kalendář přepočítá: „za N dní“ a minulé eventy platí jen pro den výpočtu. */
+	void zkontrolujDatum() {
+		if (!dnes.get().equals(denKalendare)) {
+			for (final Challenge c : model.aktivni()) {
+				if (c.typ() == Challenge.Typ.KALENDAR) {
+					naplanujPolicka();
+				}
+			}
+		}
+	}
+
 	/** Výřez mapy se změnil: počty kandidátů D/T ve výřezu se po odkladu přepočítají z uložených poloh, data se neprochází. Volat ve vlákně Swingu. */
 	public synchronized void vyrezZmenen() {
 		if (planovac.isShutdown()) {
@@ -330,7 +353,7 @@ public final class PlanovacChallenge {
 				return;
 			}
 			for (final Challenge c : model.aktivni()) {
-				if (c.typ() == Challenge.Typ.DT_MATICE && model.jeVUi(c)) {
+				if (c.typ() == Challenge.Typ.DT_MATICE) {
 					spoctiPoctyVOkne(c, model.vysledekPolicek(c));
 				}
 			}
@@ -369,7 +392,7 @@ public final class PlanovacChallenge {
 		vykon.execute(() -> {
 			try {
 				for (final Challenge c : aktivni) {
-					if (c.typ() != Challenge.Typ.SEKTORY_360 && model.jeVUi(c) && generacePolicek.get() == moje) {
+					if (c.typ() != Challenge.Typ.SEKTORY_360 && generacePolicek.get() == moje) {
 						prepocitejPolicka(() -> generacePolicek.get() != moje, c, data, false);
 					}
 				}

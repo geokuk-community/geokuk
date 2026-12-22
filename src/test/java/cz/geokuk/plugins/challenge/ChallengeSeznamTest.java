@@ -28,11 +28,11 @@ public class ChallengeSeznamTest {
 	}
 
 	@Test
-	public void zacinaSeCtyrmiSablonamiBezVlastnichAktivnich() {
+	public void zacinaSPetiSablonamiBezVlastnichAktivnich() {
 		final ChallengeSeznam s = new ChallengeSeznam();
-		Assert.assertEquals(4, s.sablony().size());
+		Assert.assertEquals(5, s.sablony().size());
 		Assert.assertTrue(s.vlastni().isEmpty());
-		Assert.assertEquals(4, s.vsechny().size());
+		Assert.assertEquals(5, s.vsechny().size());
 		Assert.assertTrue(s.aktivni().isEmpty());
 		Assert.assertEquals(1, s.strop());
 		Assert.assertTrue(s.jeSablona(Sablony.NAZEV_PRAHA));

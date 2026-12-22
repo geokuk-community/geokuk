@@ -1,5 +1,13 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Plánovač challenge: nová šablona Kalendář hlídá nález v každém z 365 dnů
+  roku. Popup vypíše chybějící dny od nejbližšího a u nich eventy, které je
+  doplní; klik na den nebo ◀ ▶ zvýrazní jeho eventy na mapě a Jen kandidáti
+  (F4) ukáže jen je.
+
 ## 6.5.0
 
 ### Změny

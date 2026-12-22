@@ -123,50 +123,26 @@ public class MigraceUlozeniTest {
 	// ---- Kalendář skrytý
 
 	@Test
-	public void kalendarMeziUlozenymiAktivnimiSePreskociAZapneSeDalsiNabizena() {
+	public void ulozenyAktivniKalendarSeZapne() {
 		beta32("Můj kalendář\nMoje matice\n" + STARY_PRAHA, true);
 		final ChallengeModel m = model();
-		Assert.assertEquals(Collections.singletonList("Moje matice"), nazvy(m.aktivni()));
-		Assert.assertEquals("Moje matice", m.zobrazena().nazev());
+		Assert.assertEquals(Collections.singletonList("Můj kalendář"), nazvy(m.aktivni()));
+		Assert.assertEquals("Můj kalendář", m.zobrazena().nazev());
 	}
 
+	/** Název šablony, která v dřívější verzi nebyla, mohl uživatel dát vlastní definici. */
 	@Test
-	public void jenKalendarJeUlozenyJakoAktivniNicSeNezapneAPruhJeSkryty() {
-		beta32("Můj kalendář", true);
+	public void vlastniDefiniceSNazvemSablonySeNactePodVolnymNazvemAZustaneAktivni() {
+		beta32("Kalendář", true);
+		definice(3, "Kalendář", Typ.DT_MATICE, "DOMOV", null);
+		definice(4, "kalendář (vlastní)", Typ.SEKTORY_360, "DOMOV", null);
 		final ChallengeModel m = model();
-		Assert.assertTrue(m.jeZapnuto());
-		Assert.assertTrue(m.aktivni().isEmpty());
-		Assert.assertNull(m.zobrazena());
-		Assert.assertSame(StavPruhu.SKRYTY, m.stavPruhu());
-		Assert.assertEquals("definice kalendáře zůstala", "Můj kalendář", m.vlastni().get(0).nazev());
-		Assert.assertFalse(m.jePruhViditelny());
-	}
-
-	@Test
-	public void kalendarSeDaZapnoutJenVTestuADefiniceJeStaleVSeznamu() throws Exception {
-		beta32("Můj kalendář", true);
-		final ChallengeModel m = model();
-		final Challenge kal = m.vlastni().get(0);
-		Assert.assertFalse(m.jeVUi(kal));
-		m.setKalendarVUi(true);
-		Assert.assertTrue(m.jeVUi(kal));
-		javax.swing.SwingUtilities.invokeAndWait(() -> m.aktivuj(kal));
-		Assert.assertEquals(Collections.singletonList(kal), m.aktivni());
-		Assert.assertEquals(kal, m.zobrazena());
-	}
-
-	@Test
-	public void kalendarAktivniVModeluAPotomSkrytySeVPruhuNeukazeAProhodiSeZaDalsiAktivni() throws Exception {
-		beta32(STARY_PRAHA, true);
-		final ChallengeModel m = model();
-		m.setKalendarVUi(true);
-		final Challenge kal = m.vlastni().get(0);
-		javax.swing.SwingUtilities.invokeAndWait(() -> m.aktivuj(kal));
-		Assert.assertEquals("zapnutí kalendáře vypnulo dosavadní", Collections.singletonList(kal), m.aktivni());
-		Assert.assertEquals(kal, m.zobrazena());
-		m.setKalendarVUi(false);
-		Assert.assertNull("skrytý kalendář nemůže být v pruhu", m.zobrazena());
-		Assert.assertSame(StavPruhu.SKRYTY, m.stavPruhu());
+		Assert.assertEquals(Collections.singletonList("Kalendář (vlastní 2)"), nazvy(m.aktivni()));
+		Assert.assertEquals(Typ.DT_MATICE, m.zobrazena().typ());
+		Assert.assertEquals(5, m.vlastni().size());
+		m.setKresliStitky(false);
+		m.ulozVlastni(m.vlastni().get(0));
+		Assert.assertEquals("definice přežije uložení a nové načtení", nazvy(m.vlastni()), nazvy(model().vlastni()));
 	}
 
 	// ---- Šablony a názvy
@@ -283,7 +259,7 @@ public class MigraceUlozeniTest {
 			throw new AssertionError(e);
 		}
 		// Starší program mohl mít až pět aktivních a četl stejný formát: ze stejných klíčů se bez ztráty složí totéž.
-		final NastaveniChallenge.Nacteno stary = NastaveniChallenge.nacti(uloziste, c -> true);
+		final NastaveniChallenge.Nacteno stary = NastaveniChallenge.nacti(uloziste);
 		Assert.assertEquals(Collections.singletonList("A"), nazvy(stary.seznam.aktivni()));
 		Assert.assertEquals(0, stary.preskoceno);
 		Assert.assertTrue(stary.zapnuto);

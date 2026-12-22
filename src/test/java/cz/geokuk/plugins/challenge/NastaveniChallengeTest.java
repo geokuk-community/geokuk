@@ -49,7 +49,7 @@ public class NastaveniChallengeTest {
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(new MapoveUloziste());
 		Assert.assertFalse(n.zapnuto);
 		Assert.assertEquals(0, n.preskoceno);
-		Assert.assertEquals(4, n.seznam.vsechny().size());
+		Assert.assertEquals(5, n.seznam.vsechny().size());
 		Assert.assertTrue(n.seznam.aktivni().isEmpty());
 	}
 
@@ -115,9 +115,10 @@ public class NastaveniChallengeTest {
 		u.put("definice.1.9.stred", "DOMOV");
 		u.put("definice.1.9.oblast", "ZADNA");
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u);
-		Assert.assertEquals(1, n.seznam.vlastni().size());
+		Assert.assertEquals(2, n.seznam.vlastni().size());
 		Assert.assertEquals("Dobrá", n.seznam.vlastni().get(0).nazev());
-		Assert.assertEquals("rozbitá, neúplná, nečíslovaná, bez čísla a kolize se šablonou", 5, n.preskoceno);
+		Assert.assertEquals("kolize se šablonou", Sablony.NAZEV_PRAHA + " (vlastní)", n.seznam.vlastni().get(1).nazev());
+		Assert.assertEquals("rozbitá, neúplná, nečíslovaná a bez čísla", 4, n.preskoceno);
 		Assert.assertTrue(n.zapnuto);
 	}
 
@@ -154,7 +155,7 @@ public class NastaveniChallengeTest {
 		u.put("zapnuto", "true");
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u);
 		Assert.assertFalse(n.zapnuto);
-		Assert.assertEquals(4, n.seznam.vsechny().size());
+		Assert.assertEquals(5, n.seznam.vsechny().size());
 		Assert.assertEquals("9", u.get("format"));
 	}
 
@@ -498,24 +499,6 @@ public class NastaveniChallengeTest {
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u);
 		Assert.assertEquals(Arrays.asList(stara), n.seznam.vlastni());
 		Assert.assertEquals(Arrays.asList(stara), n.seznam.aktivni());
-	}
-
-	@Test
-	public void nenabizenaChallengeSeUUlozenychAktivnichPreskociBezChybyAZapneSeDalsi() {
-		final MapoveUloziste u = new MapoveUloziste();
-		final ChallengeSeznam s = new ChallengeSeznam(Sablony.vse(), 5);
-		s.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
-		s.ulozVlastni(vlastni("B", ZdrojPravidel.PGC, ZdrojeNalezu.ZAPNUTE));
-		s.aktivuj("Kal");
-		s.aktivuj("B");
-		NastaveniChallenge.uloz(s, true, u);
-		final NastaveniChallenge.Nacteno vse = NastaveniChallenge.nacti(u);
-		Assert.assertEquals("bez omezení první uložená", "Kal", vse.seznam.aktivni().get(0).nazev());
-		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u, c -> c.typ() != Typ.KALENDAR);
-		Assert.assertEquals(Arrays.asList("B"), Arrays.asList(n.seznam.aktivni().get(0).nazev()));
-		Assert.assertEquals(1, n.seznam.aktivni().size());
-		Assert.assertEquals("nenabízená není chyba", 0, n.preskoceno);
-		Assert.assertNotNull("definice zůstala", n.seznam.najdi("Kal"));
 	}
 
 	@Test

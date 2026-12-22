@@ -57,7 +57,12 @@ public final class Sablony {
 		return new Challenge("Matice D/T", Typ.DT_MATICE, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC);
 	}
 
+	/** Nález v každém z 365 dnů roku (bez 29. 2.); kandidáty jsou budoucí eventy. */
+	public static Challenge kalendar() {
+		return new Challenge("Kalendář", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC);
+	}
+
 	public static List<Challenge> vse() {
-		return Collections.unmodifiableList(Arrays.asList(od360Domova(), cesko360(), praha360(), maticeDT()));
+		return Collections.unmodifiableList(Arrays.asList(od360Domova(), cesko360(), praha360(), maticeDT(), kalendar()));
 	}
 }

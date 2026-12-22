@@ -23,6 +23,7 @@ public class VypocetKalendareTest {
 		boolean nalezena;
 		boolean vlastni;
 		boolean neaktivni;
+		boolean mimo;
 		boolean lab;
 		boolean locationless;
 		StavLogu log = StavLogu.NEZNAMY;
@@ -53,6 +54,11 @@ public class VypocetKalendareTest {
 			k.id = id;
 			k.datum = d;
 			return k;
+		}
+
+		@Override
+		public boolean mimoKandidaty() {
+			return mimo;
 		}
 
 		@Override
@@ -192,6 +198,7 @@ public class VypocetKalendareTest {
 		final K ne = K.nalez(LocalDate.of(2020, 5, 5));
 		ne.log = VstupKes.StavLogu.NE;
 		Assert.assertEquals(365, spocti(bezData, ne).pocetChybejicich());
+		Assert.assertEquals("jen platný nález bez data", 1, spocti(bezData, ne).nalezuBezData());
 	}
 
 	@Test
@@ -217,6 +224,17 @@ public class VypocetKalendareTest {
 		Assert.assertEquals("24. 12. (za 49 dní)", v.kandidati().get(1).stitek());
 		Assert.assertEquals("GCE4", v.kandidati().get(2).id());
 		Assert.assertEquals(Integer.valueOf(129), v.kandidati().get(2).dniDo());
+	}
+
+	@Test
+	public void eventMimoKandidatyOstatnichChallengeDenDoplni() {
+		final K giga = K.event("GIGA", LocalDate.of(2026, 12, 1));
+		giga.mimo = true;
+		final K vlastni = K.event("VLASTNI", LocalDate.of(2026, 12, 1));
+		vlastni.vlastni = true;
+		final VysledekPolicek v = VypocetKalendare.spocti(PravidlaKalendare.vychozi(), DNES, 50, 14, Arrays.asList(giga, vlastni));
+		Assert.assertEquals(1, v.kandidati().size());
+		Assert.assertEquals("GIGA", v.kandidati().get(0).id());
 	}
 
 	@Test

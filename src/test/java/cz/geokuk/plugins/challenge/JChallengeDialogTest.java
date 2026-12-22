@@ -180,7 +180,7 @@ public class JChallengeDialogTest {
 	@Test
 	public void seznamMaSablonyAPrvniJeVybranaAJenKProhlizeni() throws Exception {
 		naEdt(() -> {
-			Assert.assertEquals(4, dialog.polozky().size());
+			Assert.assertEquals(5, dialog.polozky().size());
 			Assert.assertEquals(0, seznam().getSelectedIndex());
 			Assert.assertTrue("šablona se kopíruje", tlacitko("Vytvořit kopii…").isEnabled());
 			Assert.assertFalse("šablonu nejde uložit", tlacitko("Uložit změny").isEnabled());
@@ -209,7 +209,7 @@ public class JChallengeDialogTest {
 	public void kopieSablonyJeVybranaAJdeUpravit() throws Exception {
 		naEdt(() -> {
 			tlacitko("Vytvořit kopii…").doClick();
-			Assert.assertEquals(5, dialog.polozky().size());
+			Assert.assertEquals(6, dialog.polozky().size());
 			final Challenge vybrana = seznam().getSelectedValue();
 			Assert.assertEquals("360° od domova (vlastní)", vybrana.nazev());
 			Assert.assertTrue(tlacitko("Uložit změny").isEnabled());
@@ -235,7 +235,7 @@ public class JChallengeDialogTest {
 			Assert.assertEquals(50.1, c.stred().lat(), 1e-9);
 			Assert.assertEquals(14.5, c.stred().lon(), 1e-9);
 			Assert.assertEquals("po uložení je vybrána přejmenovaná", "Moje 360", seznam().getSelectedValue().nazev());
-			Assert.assertEquals(5, dialog.polozky().size());
+			Assert.assertEquals(6, dialog.polozky().size());
 		});
 	}
 
@@ -276,8 +276,8 @@ public class JChallengeDialogTest {
 	public void zmenaVModeluSePromitneDoSeznamu() throws Exception {
 		naEdt(() -> {
 			model.ulozVlastni(new Challenge("Zvenku", Challenge.Typ.SEKTORY_360, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.STATOR));
-			Assert.assertEquals(5, dialog.polozky().size());
-			Assert.assertEquals("Zvenku", dialog.polozky().get(4).nazev());
+			Assert.assertEquals(6, dialog.polozky().size());
+			Assert.assertEquals("Zvenku", dialog.polozky().get(5).nazev());
 		});
 	}
 
@@ -291,7 +291,7 @@ public class JChallengeDialogTest {
 			}
 			Assert.assertTrue("šablona se nepřepíše ani nezkopíruje", model.vlastni().isEmpty());
 			Assert.assertEquals("bez chybové hlášky", "", chyba());
-			Assert.assertEquals(4, dialog.polozky().size());
+			Assert.assertEquals(5, dialog.polozky().size());
 		});
 	}
 
@@ -332,8 +332,8 @@ public class JChallengeDialogTest {
 		naEdt(() -> {
 			model.ulozVlastni(dt("Moje DT"));
 			model.ulozVlastni(new Challenge("Kal", Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
-			Assert.assertEquals("šablony, D/T a kalendář (nedostupná)", 6, dialog.polozky().size());
-			seznam().setSelectedValue(dialog.polozky().get(4), true);
+			Assert.assertEquals("šablony, D/T a kalendář", 7, dialog.polozky().size());
+			seznam().setSelectedValue(dialog.polozky().get(5), true);
 			Assert.assertEquals("Moje DT", seznam().getSelectedValue().nazev());
 			Assert.assertTrue("D/T jde uložit", tlacitko("Uložit změny").isEnabled());
 			Assert.assertFalse("pole 360° jsou u D/T skrytá", viditelne(tlacitko("Domov")));
@@ -357,29 +357,22 @@ public class JChallengeDialogTest {
 		});
 	}
 
-	private String textPolozky(final Challenge c) {
-		final javax.swing.ListCellRenderer<? super Challenge> r = seznam().getCellRenderer();
-		return PolozkaChallengeRenderer.plnyText((JLabel) r.getListCellRendererComponent(seznam(), c, 0, false, false));
-	}
-
 	@Test
-	public void ulozenyKalendarJdeVDialoguJenVypnoutASmazat() throws Exception {
+	public void kalendarJdeVDialoguZapnoutUpravitASmazat() throws Exception {
 		naEdt(() -> {
 			final Challenge kal = model.ulozVlastni(new Challenge("Kal", Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
-			model.aktivuj(kal);
-			Assert.assertTrue(dialog.polozky().contains(kal));
-			Assert.assertTrue(textPolozky(kal), textPolozky(kal).contains("(nedostupná)"));
 			seznam().setSelectedValue(kal, true);
-			Assert.assertFalse("úpravy ne", tlacitko("Uložit změny").isEnabled());
-			Assert.assertFalse(pole(0).isEnabled());
-			Assert.assertTrue("smazat ano", tlacitko("Smazat").isEnabled());
-			final AbstractButton zapnuto = tlacitko("Aktivní challenge");
-			Assert.assertTrue("vypnout ano", zapnuto.isEnabled());
-			Assert.assertTrue(zapnuto.isSelected());
-			zapnuto.doClick();
-			Assert.assertFalse(model.jeAktivni(kal));
-			Assert.assertFalse("zapnout znovu už ne", zapnuto.isEnabled());
-			Assert.assertTrue("data zůstala", model.vlastni().contains(kal));
+			Assert.assertEquals("Kalendář", dialog.typ.getText());
+			Assert.assertFalse("pole 360° jsou skrytá", viditelne(tlacitko("Domov")));
+			Assert.assertTrue(tlacitko("Uložit změny").isEnabled());
+			Assert.assertTrue(tlacitko("Smazat").isEnabled());
+			tlacitko("Aktivní challenge").doClick();
+			Assert.assertTrue(model.jeAktivni(kal));
+			pole(0).setText("Můj rok");
+			tlacitko("Uložit změny").doClick();
+			Assert.assertEquals("", chyba().trim());
+			Assert.assertEquals("Můj rok", model.vlastni().get(0).nazev());
+			Assert.assertEquals(Challenge.Typ.KALENDAR, model.vlastni().get(0).typ());
 		});
 	}
 

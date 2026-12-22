@@ -70,6 +70,17 @@ public class KesVstupTest {
 	}
 
 	@Test
+	public void eventPodleTypu() {
+		for (final String typ : new String[] { "Event Cache", "Cache In Trash Out Event", "Mega-Event Cache", "Giga-Event Cache", "Community Celebration Event", "Lost and Found Event Caches",
+				"Groundspeak Lost and Found Celebration", "Geocaching HQ Celebration", "Groundspeak Block Party", "Geocaching HQ Block Party", "GPS Adventures Exhibit" }) {
+			Assert.assertTrue(typ, KesVstup.z(kes("GC7", EKesVztah.NORMAL, typ, 50.1, 14.2)).event());
+		}
+		for (final String typ : new String[] { "Traditional Cache", "Groundspeak HQ Cache", "Geocaching HQ Cache", "Project APE Cache", "EarthCache", null }) {
+			Assert.assertFalse(typ, KesVstup.z(kes("GC7", EKesVztah.NORMAL, typ, 50.1, 14.2)).event());
+		}
+	}
+
+	@Test
 	public void kesBezSouradnicNeniVstup() {
 		Assert.assertNull(KesVstup.z(kes("GC3", EKesVztah.FOUND, "Geocache", 0, 0)));
 	}
@@ -222,8 +233,9 @@ public class KesVstupTest {
 		final java.util.List<cz.geokuk.plugins.kesoid.Kesoid> kese = java.util.Arrays.<cz.geokuk.plugins.kesoid.Kesoid> asList(nalezena, event, mimo);
 		final VysledekPolicek kal = VypocetKalendare.spocti(PravidlaKalendare.vychozi(), LocalDate.of(2026, 11, 5), 50, 14, KesVstup.zKesoidu(kese));
 		Assert.assertEquals(364, kal.pocetChybejicich());
-		Assert.assertEquals(1, kal.kandidati().size());
+		Assert.assertEquals("kalendář doplní každý event", 2, kal.kandidati().size());
 		Assert.assertEquals("GC2", kal.kandidati().get(0).id());
+		Assert.assertEquals("GC3", kal.kandidati().get(1).id());
 		final VysledekPolicek mat = VypocetMatice.spocti(PravidlaTypu.proMatici(), 50, 14, KesVstup.zKesoidu(kese));
 		Assert.assertEquals(80, mat.pocetChybejicich());
 		Assert.assertEquals("typ mimo kandidáty se nenabízí", 1, mat.kandidati().size());

@@ -148,14 +148,6 @@ public class PolozkaChallengeRendererTest {
 		}
 	}
 
-	/** Nedostupná challenge má příponu „(nedostupná)“ jako ostatní challenge ženského rodu. */
-	@Test
-	public void nedostupnaChallengeMaPriponuVZenskemRode() {
-		final ChallengeModel m = model();
-		final Challenge kal = m.ulozVlastni(new Challenge("Kal", Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
-		Assert.assertTrue(PolozkaChallengeRenderer.plnyText(polozka(m, kal, 400)), PolozkaChallengeRenderer.plnyText(polozka(m, kal, 400)).endsWith("(nedostupná)"));
-	}
-
 	/** Na vybrané řádce má přípona barvu výběru, ne šedou, která by na pozadí výběru splynula. */
 	@Test
 	public void priponaVybraneRadkyMaBarvuVyberu() {
@@ -191,14 +183,4 @@ public class PolozkaChallengeRendererTest {
 		}
 	}
 
-	/** Když je šablona zároveň nedostupná, je „(šablona)“ před „(nedostupná)“. */
-	@Test
-	public void priponySablonaPredNedostupna() {
-		final ChallengeModel m = model();
-		final Challenge nedostupnaSablona = new Challenge(Sablony.maticeDT().nazev(), Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC);
-		Assert.assertTrue(m.jeSablona(nedostupnaSablona));
-		Assert.assertFalse(m.jeVUi(nedostupnaSablona));
-		final String text = PolozkaChallengeRenderer.plnyText(polozka(m, nedostupnaSablona, 600));
-		Assert.assertTrue(text, text.endsWith("  (šablona)  (nedostupná)"));
-	}
 }

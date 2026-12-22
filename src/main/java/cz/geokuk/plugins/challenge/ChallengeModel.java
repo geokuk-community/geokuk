@@ -69,7 +69,7 @@ public class ChallengeModel extends Model0 {
 
 	private void nactiNastaveni() {
 		try {
-			final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(uloziste.get(), this::jeVUi);
+			final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(uloziste.get());
 			seznam = n.seznam;
 			zapnuto = n.zapnuto;
 			ukladaniZakazano = n.neznamyFormat;
@@ -268,7 +268,7 @@ public class ChallengeModel extends Model0 {
 		if (kes != null) {
 			final PrehledChallenge p = prehled();
 			final int sektor = p == null ? -1 : p.sektorBodu(kes.lat(), kes.lon());
-			final String policko = p == null ? null : p.stitekPolicka(kes.obtiznostPulek(), kes.terenPulek());
+			final String policko = p == null ? null : p.stitekPolicka(kes);
 			final String klic = p == null ? null : klic(p.challenge());
 			posledniKlicKes = klic;
 			posledniSektorKese = sektor;
@@ -652,12 +652,12 @@ public class ChallengeModel extends Model0 {
 	}
 
 	/**
-	 * Vybere políčko D/T matice aktivní challenge (null = všechna). Vybrat lze jen chybějící políčko, které má podle posledního výsledku kandidáty; jiné se ignoruje. Vybraný kandidát mimo
+	 * Vybere políčko D/T matice nebo den kalendáře aktivní challenge (null = všechna). Vybrat lze jen chybějící políčko, které má podle posledního výsledku kandidáty; jiné se ignoruje. Vybraný kandidát mimo
 	 * nové políčko se zruší. Z kteréhokoli vlákna.
 	 */
 	public void setVybranePolicko(final Challenge c, final String stitek) {
 		naEdt(() -> {
-			if (!seznam.jeAktivni(c.nazev()) || c.typ() != Challenge.Typ.DT_MATICE) {
+			if (!seznam.jeAktivni(c.nazev()) || !c.typ().maPolicka()) {
 				return;
 			}
 			if (stitek != null) {
@@ -854,11 +854,11 @@ public class ChallengeModel extends Model0 {
 	}
 
 	/**
-	 * Posune výběr u matice D/T na další (vpřed) nebo předchozí chybějící políčko s kandidáty po řádcích a vrátí jeho štítek; null, když žádné není nebo challenge není matice.
+	 * Posune výběr na další (vpřed) nebo předchozí chybějící políčko matice D/T (po řádcích) nebo den kalendáře s kandidáty a vrátí jeho štítek; null, když žádné není nebo jde o 360°.
 	 * Nevybírá keš a nevystřeďuje mapu. Volat ve vlákně Swingu.
 	 */
 	public String dalsiPolicko(final Challenge c, final boolean dopredu) {
-		final VysledekPolicek v = c.typ() == Challenge.Typ.DT_MATICE ? vysledkyPolicek.get(klic(c)) : null;
+		final VysledekPolicek v = c.typ().maPolicka() ? vysledkyPolicek.get(klic(c)) : null;
 		if (v == null) {
 			return null;
 		}
@@ -918,45 +918,15 @@ public class ChallengeModel extends Model0 {
 	public Challenge zobrazena() {
 		final String k = zobrazena;
 		if (k != null && seznam.jeAktivni(k)) {
-			final Challenge c = seznam.najdi(k);
-			if (jeVUi(c)) {
-				return c;
-			}
+			return seznam.najdi(k);
 		}
-		for (final Challenge c : seznam.aktivni()) {
-			if (jeVUi(c)) {
-				return c;
-			}
-		}
-		return null;
-	}
-
-	/** Kalendář se v rozhraní zatím neukazuje (pruh, popup, nabídka v dialogu), i když je uložený a aktivní z dřívějška; zapnout ho jde jen v testech. */
-	private volatile boolean kalendarVUi;
-
-	public void setKalendarVUi(final boolean kalendarVUi) {
-		this.kalendarVUi = kalendarVUi;
-	}
-
-	/** Typy, které se v rozhraní nabízejí a ukazují v pruhu a popupu. */
-	public boolean jeVUi(final Challenge c) {
-		return kalendarVUi || c.typ() != Challenge.Typ.KALENDAR;
-	}
-
-	/** Počet aktivních challenge, které se v rozhraní ukazují. */
-	private int pocetAktivnichVUi() {
-		int n = 0;
-		for (final Challenge c : seznam.aktivni()) {
-			if (jeVUi(c)) {
-				n++;
-			}
-		}
-		return n;
+		final java.util.List<Challenge> aktivni = seznam.aktivni();
+		return aktivni.isEmpty() ? null : aktivni.get(0);
 	}
 
 	/** Přepne pruh na jinou aktivní challenge. */
 	public void setZobrazena(final Challenge c) {
-		if (!seznam.jeAktivni(c.nazev()) || !jeVUi(c)) {
+		if (!seznam.jeAktivni(c.nazev())) {
 			throw new ChallengeChyba("V pruhu jde zobrazit jen aktivní challenge.");
 		}
 		final Challenge pred = zobrazena();
@@ -981,7 +951,7 @@ public class ChallengeModel extends Model0 {
 		final StavPredpoctu stav = stavPredpoctu(c);
 		final String chyba = stav.faze() == StavPredpoctu.Faze.CHYBA ? stav.chyba() : null;
 		final Challenge filtr = jenKandidatiPro();
-		return new StavPruhu(true, c, pocetAktivnichVUi(), pocetChybejicich(c), stitekKandidata(c, k), k, filtr != null && klic(filtr).equals(klic(c)), chyba);
+		return new StavPruhu(true, c, seznam.aktivni().size(), pocetChybejicich(c), stitekKandidata(c, k), k, filtr != null && klic(filtr).equals(klic(c)), chyba);
 	}
 
 	private String stitekKandidata(final Challenge c, final VybranyKandidat k) {

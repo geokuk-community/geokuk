@@ -47,6 +47,7 @@ public final class VypocetKalendare {
 		final boolean vyroci = pravidla.kandidati() == PravidlaKalendare.Kandidati.EVENTY_A_VYROCI;
 		final Set<MonthDay> nalezene = new HashSet<>();
 		final Map<MonthDay, OmezenaFronta> kandidatiDne = new HashMap<>();
+		int bezData = 0;
 		for (final VstupKalendar k : kese) {
 			Objects.requireNonNull(k, "keš");
 			if (!pravidla.typy().lzePocitat(k)) {
@@ -55,8 +56,10 @@ public final class VypocetKalendare {
 			if (PravidlaTypu.platnyNalez(k)) {
 				if (k.datumNalezu() != null) {
 					nalezene.add(MonthDay.from(k.datumNalezu()));
+				} else {
+					bezData++;
 				}
-			} else if (PravidlaTypu.hledatelna(k) && (vyroci || k.event())) {
+			} else if (k.event() ? PravidlaTypu.nenalezenaCizi(k) : vyroci && PravidlaTypu.hledatelna(k)) {
 				pridejKandidata(pravidla, dnes, max, lat, lon, k, kandidatiDne);
 			}
 		}
@@ -73,7 +76,7 @@ public final class VypocetKalendare {
 				}
 			}
 		}
-		return new VysledekPolicek(pravidla.pozadovatPrestupny() ? 366 : 365, stitky, kandidati);
+		return new VysledekPolicek(pravidla.pozadovatPrestupny() ? 366 : 365, stitky, kandidati).sNalezyBezData(bezData);
 	}
 
 	/** Do fronty dne se drží nejvýš {@code max} kandidátů s nejbližším datem, při shodě nejblíž bodu. */
