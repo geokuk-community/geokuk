@@ -25,6 +25,10 @@ public class KachloDownloader {
 	private static final int TIMEOUT_CTENI = 30000;
 	static final int TIMEOUT_CELKEM = 60000;
 	private static final int MAX_PRESMEROVANI = 5;
+	/** Tělo odpovědi se drží celé v paměti a stahuje se víc dlaždic najednou. */
+	static final int MAX_BAJTU_DLAZDICE = 10 * 1024 * 1024;
+	/** Nejdelší strana dlaždice v bodech; i malý soubor může mít v hlavičce rozměry, na které nestačí paměť. */
+	static final int MAX_STRANA_DLAZDICE = 2048;
 
 	/** Víc by se z chybové odpovědi nedočítalo, spojení by se raději zavřelo. */
 	private static final int MAX_DOCTENI_ODPOVEDI = 64 * 1024;
@@ -125,7 +129,7 @@ public class KachloDownloader {
 		}
 		final Image img;
 		final byte[] data;
-		try (DataHoldingInputStream dhis = new DataHoldingInputStream(conn.getInputStream(), TIMEOUT_CELKEM); InputStream stm = new BufferedInputStream(dhis)) {
+		try (DataHoldingInputStream dhis = new DataHoldingInputStream(conn.getInputStream(), TIMEOUT_CELKEM, MAX_BAJTU_DLAZDICE); InputStream stm = new BufferedInputStream(dhis)) {
 			img = precti(stm);
 			if (img == null) {
 				throw new IOException("Server místo obrázku poslal něco jiného, třeba přihlašovací stránku Wi-Fi.");
@@ -203,6 +207,11 @@ public class KachloDownloader {
 					}
 				});
 				reader.setInput(iis, true, true);
+				final int sirka = reader.getWidth(0);
+				final int vyska = reader.getHeight(0);
+				if (sirka > MAX_STRANA_DLAZDICE || vyska > MAX_STRANA_DLAZDICE) {
+					throw new IOException("Dlaždice je příliš velká: " + sirka + " × " + vyska + " bodů.");
+				}
 				final BufferedImage img = reader.read(0);
 				if (!useknuto.isEmpty()) {
 					throw new UseknutaDlazdice(useknuto.get(0));

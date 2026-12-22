@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Dlaždice mapy větší než 10 MB nebo 2048 × 2048 bodů se odmítne a program
+  kvůli ní nepřijde o paměť.
+
 ## 6.5.0
 
 ### Změny
