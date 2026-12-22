@@ -94,6 +94,24 @@ vynech_velke() {
   git -C "$DIR" config core.sparseCheckoutCone false
 }
 
+# Místní soubory a složky, které se liší od vzdálených: checkout s vynechanými soubory by je bez varování přepsal.
+odloz_mistni() {
+  git -C "$DIR" ls-tree -r -t -z "$1" | tr '\0' '\n' | while IFS="$(printf '\t')" read -r meta f; do
+    [ -e "$DIR/$f" ] || [ -L "$DIR/$f" ] || continue
+    if [ ! -L "$DIR/$f" ]; then
+      case "$meta" in
+        *" tree "*) [ -d "$DIR/$f" ] && continue ;;
+        *) [ -f "$DIR/$f" ] && [ "$(git -C "$DIR" hash-object -- "$f")" = "${meta##* }" ] && continue ;;
+      esac
+    fi
+    cil="$f.mistni"
+    n=2
+    while [ -e "$DIR/$cil" ]; do cil="$f.mistni-$n"; n=$((n + 1)); done
+    mv "$DIR/$f" "$DIR/$cil" || exit 1
+    echo "soukrome: místní $f se liší od vzdáleného, tvoje verze je v $cil"
+  done
+}
+
 # Prázdná kopie (nová nebo po nedokončeném stažení) se napojí na výchozí větev vzdáleného repa; soubory v ní zůstanou.
 # Historie se stáhne bez obsahu souborů, ten si git dotáhne podle potřeby.
 napoj_prazdnou_kopii() {
@@ -102,6 +120,7 @@ napoj_prazdnou_kopii() {
   VETEV=$(gp ls-remote --symref origin HEAD 2>/dev/null | sed -n 's|^ref: refs/heads/\([^[:space:]]*\)[[:space:]]*HEAD$|\1|p')
   VETEV=${VETEV:-main}
   if gp fetch -q --filter=blob:none origin "$VETEV" && vynech_velke "origin/$VETEV" \
+      && odloz_mistni "origin/$VETEV" \
       && gp checkout -q -B "$VETEV" "origin/$VETEV" \
       && git -C "$DIR" branch -q --set-upstream-to="origin/$VETEV" "$VETEV"; then
     [ "$POCET" = 0 ] || echo "soukrome: $POCET velkých souborů se nestáhlo, složku stáhneš: git -C poznamky sparse-checkout add '/složka/**'"
