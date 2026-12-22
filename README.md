@@ -376,6 +376,9 @@ xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B -P smoke verify
 Na GitHubu běží workflow Smoke každou noc na Linuxu, ručně ho jde
 spustit pro Linux i Windows.
 
+Když Build nebo Smoke po sloučení do `main` neprojde, založí workflow
+Hlídač main issue „… na main je červený“ a po nápravě ho zavře.
+
 ### Vydání
 
 Vydání se spouští jen ručním během workflow Build. Push tagu `v*` vydání

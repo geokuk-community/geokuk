@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Když Build nebo Smoke po sloučení do `main` neprojde, založí se issue
+  s odkazem na běh a se seznamem sloučených změn. Po nápravě se samo zavře.
+
 ## 6.5.0
 
 ### Změny
