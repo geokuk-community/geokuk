@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- GPX z geocaching.com: datum nálezu se načte z vašeho logu, pokud je v souboru.
+  Log se pozná podle nicku nebo čísla v Soubor > Nastavit nick.
+
 ## 6.5.0
 
 ### Změny

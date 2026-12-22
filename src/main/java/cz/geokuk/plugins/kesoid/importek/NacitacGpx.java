@@ -13,6 +13,8 @@ import javax.xml.stream.*;
 import com.google.common.collect.Sets;
 
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.mvc.GccomNick;
+import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -130,8 +132,18 @@ public class NacitacGpx extends NacitacInputStream0 {
 	// logy a travel bugy mají vlastní groundspeak:type a groundspeak:name
 	private QName GS_LOGS;
 	private QName GS_TRAVELBUGS;
+	// <groundspeak:log id="565032054">
+	private QName GS_LOG;
+	// <groundspeak:date>2015-12-30T20:00:00Z</groundspeak:date>
+	private QName GS_DATE;
+	// <groundspeak:finder id="1200841">hrabosek</groundspeak:finder>
+	private QName GS_FINDER;
 	// <groundspeak:short_description html;
 	private QName GS_SHORT_DESCRIPTION;
+
+	/** Typy logů, které znamenají nález. */
+	private static final Set<String> LOGY_NALEZU = Set.of("Found it", "Attended", "Webcam Photo Taken");
+	private static final java.util.regex.Pattern DEN = java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
 	/** Číslo vlastníka v podobě GUID (třeba u Lab Cache); není chyba, číslo vlastníka prostě není. */
 	private static final java.util.regex.Pattern GUID = java.util.regex.Pattern.compile("[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}");
@@ -140,6 +152,8 @@ public class NacitacGpx extends NacitacInputStream0 {
 	private String prikladVlastnika;
 	/** Jméno čteného souboru pro hlášení. */
 	private String jmenoSouboru;
+	/** Nick uživatele, podle kterého se v logách pozná jeho nález. */
+	private GccomNick nick;
 
 	/**
 	 * Čte celý soubor. Waypointy předává {@code builder}, trasy {@code prijemceTras}; vždy je zadaný právě jeden z nich, druhou část souboru parser přeskočí.
@@ -277,6 +291,7 @@ public class NacitacGpx extends NacitacInputStream0 {
 		nenumerickychVlastniku = 0;
 		prikladVlastnika = null;
 		jmenoSouboru = name;
+		nick = builder.getGccomNick();
 		try {
 			cti(istm, builder, null, future);
 		} finally {
@@ -329,6 +344,9 @@ public class NacitacGpx extends NacitacInputStream0 {
 		GS_CACHE = new QName(groundspeakNameSpaceUri, "cache");
 		GS_LOGS = new QName(groundspeakNameSpaceUri, "logs");
 		GS_TRAVELBUGS = new QName(groundspeakNameSpaceUri, "travelbugs");
+		GS_LOG = new QName(groundspeakNameSpaceUri, "log");
+		GS_DATE = new QName(groundspeakNameSpaceUri, "date");
+		GS_FINDER = new QName(groundspeakNameSpaceUri, "finder");
 
 		// <groundspeak:name>Vyroba vapna</groundspeak:name>
 		GS_NAME = new QName(groundspeakNameSpaceUri, "name");
@@ -498,8 +516,46 @@ public class NacitacGpx extends NacitacInputStream0 {
 				wpt.groundspeak.encodedHints = rdr.getElementText();
 				break; // už mě ten cyklus kolem groundspeak:cache nezajímá
 			}
+			if (jmeno2.equals(GS_LOGS)) {
+				readLogy(rdr, wpt);
+			}
 			if (jmeno2.equals(GS_LOGS) || jmeno2.equals(GS_TRAVELBUGS)) {
 				break; // keš bez nápovědy, typ a jméno dál patří logům a travel bugům
+			}
+		}
+	}
+
+	/** Z logů nalezené keše vezme den uživatelova nálezu, při více nálezech nejstarší. Čas se nebere, protože platí v místě keše, ne v uvedené zóně. */
+	private void readLogy(final XMLStreamReader rdr, final GpxWpt wpt) throws XMLStreamException {
+		if (nick == null || wpt.groundspeak == null || !GpxWpt.GEOCACHE_FOUND.equals(wpt.sym)) {
+			return;
+		}
+		String datum = null;
+		String typ = null;
+		boolean muj = false;
+		for (; !(rdr.isEndElement() && rdr.getName().equals(GS_LOGS)); rdr.next()) {
+			if (rdr.isEndElement() && rdr.getName().equals(GS_LOG)) {
+				if (muj && typ != null && LOGY_NALEZU.contains(typ) && datum != null) {
+					wpt.groundspeak.denNalezuZLogu = Nalez.starsiDatum(wpt.groundspeak.denNalezuZLogu, datum);
+				}
+			}
+			if (!rdr.isStartElement()) {
+				continue;
+			}
+			final QName jmeno = rdr.getName();
+			if (jmeno.equals(GS_LOG)) {
+				datum = null;
+				typ = null;
+				muj = false;
+			} else if (jmeno.equals(GS_DATE)) {
+				final java.util.regex.Matcher m = DEN.matcher(rdr.getElementText().trim());
+				datum = m.lookingAt() ? m.group() : null;
+			} else if (jmeno.equals(GS_TYPE)) {
+				typ = rdr.getElementText().trim();
+			} else if (jmeno.equals(GS_FINDER)) {
+				final String id = rdr.getAttributeValue(null, "id");
+				final String jmenoNalezce = rdr.getElementText().trim();
+				muj = jmenoNalezce.equals(nick.name) || nick.id > 0 && String.valueOf(nick.id).equals(id);
 			}
 		}
 	}
@@ -565,6 +621,9 @@ public class NacitacGpx extends NacitacInputStream0 {
 				if (jmeno.equals(GS_CACHE)) {
 					readGroudspeak(rdr, wpt);
 				} // konec GROUND_SPEAK
+				if (jmeno.equals(GS_LOGS)) {
+					readLogy(rdr, wpt);
+				}
 				if (GPXG_GEOGET_EXTENSION.is(jmeno)) {
 					readGeogetExtension(rdr, wpt);
 				} // konec GPXG
