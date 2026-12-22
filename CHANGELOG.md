@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Zobrazení hintu nezastaví okno, když GeoGet, GSAK nebo OpenSAK do databáze
+  právě zapisuje.
+
 ## 6.5.0
 
 ### Změny

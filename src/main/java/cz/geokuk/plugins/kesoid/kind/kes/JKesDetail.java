@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.io.UncheckedIOException;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 
@@ -41,7 +42,7 @@ public class JKesDetail extends JKesoidDetail0 {
 	 */
 	private static final long serialVersionUID = -3323887260932949747L;
 
-	private Kes kes;
+	private transient Kes kes;
 	private JLabel size;
 	private JLabel difficulty;
 
@@ -55,6 +56,8 @@ public class JKesDetail extends JKesoidDetail0 {
 	private JLabel jFoundTime;
 
 	private JSmallPictureButton zobrazHint;
+	/** Běžící čtení hintu vybrané keše; výsledek jiného se zahodí. */
+	private transient SwingWorker<String, Void> cteniHintu;
 
 	private static Icon hvezdicky(final String kolik) {
 		// TODO : revisit this...
@@ -78,9 +81,13 @@ public class JKesDetail extends JKesoidDetail0 {
 
 	@Override
 	public void napln(final Wpt wpt) {
-		kes = (Kes) wpt.getKesoid();
+		final Kes vybrana = (Kes) wpt.getKesoid();
+		if (vybrana != kes) {
+			cteniHintu = null;
+		}
+		kes = vybrana;
 		napln();
-		zobrazHint.setEnabled(kes.moznaMaHint());
+		zobrazHint.setEnabled(cteniHintu == null && kes.moznaMaHint());
 	}
 
 	public void onEvent(final DomaciSouradniceSeZmenilyEvent aEvent) {
@@ -90,19 +97,74 @@ public class JKesDetail extends JKesoidDetail0 {
 	}
 
 	private void zobrazHint() {
+		final Kes ctena = kes;
+		zobrazHint.setEnabled(false);
+		// Databázi může mít zamčenou jiný program, čekání na něj nesmí zastavit okno.
+		cteniHintu = new SwingWorker<String, Void>() {
+			@Override
+			protected String doInBackground() {
+				return ctena.getHint();
+			}
+
+			@Override
+			protected void done() {
+				if (cteniHintu != this) {
+					return;
+				}
+				cteniHintu = null;
+				ukazHint(this);
+			}
+		};
+		cteniHintu.execute();
+	}
+
+	private void ukazHint(final SwingWorker<String, Void> prectene) {
 		final String hint;
 		try {
-			hint = kes.getHint();
-		} catch (final UncheckedIOException e) {
-			Dlg.error(e.getCause().getMessage());
+			hint = prectene.get();
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return;
+		} catch (final ExecutionException e) {
+			zobrazHint.setEnabled(true);
+			if (!(e.getCause() instanceof UncheckedIOException)) {
+				throw new IllegalStateException("Hint nejde zobrazit", e.getCause());
+			}
+			if (jeVidet()) {
+				chyba(e.getCause().getCause().getMessage());
+			}
 			return;
 		}
-		if (hint == null || hint.trim().isEmpty()) {
-			zobrazHint.setEnabled(false);
-			Dlg.info("Keš nemá hint.", "Hint");
-		} else {
-			Dlg.info(FString.text(hint), "Hint");
+		final boolean prazdny = hint == null || hint.trim().isEmpty();
+		zobrazHint.setEnabled(!prazdny);
+		if (jeVidet()) {
+			info(prazdny ? "Keš nemá hint." : FString.text(hint));
 		}
+	}
+
+	/** Pro testy: detail je na obrazovce, zpráva o hintu má smysl. */
+	boolean jeVidet() {
+		return isShowing();
+	}
+
+	/** Pro testy: zpráva bez okna. */
+	void info(final String text) {
+		Dlg.info(text, "Hint");
+	}
+
+	/** Pro testy: chyba bez okna. */
+	void chyba(final String text) {
+		Dlg.error(text);
+	}
+
+	/** Pro testy. */
+	SwingWorker<?, ?> cteniHintu() {
+		return cteniHintu;
+	}
+
+	/** Pro testy. */
+	JButton tlacitkoHint() {
+		return zobrazHint;
 	}
 
 	private void initComponents() {
