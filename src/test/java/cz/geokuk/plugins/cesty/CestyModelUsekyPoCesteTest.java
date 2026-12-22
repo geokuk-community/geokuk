@@ -180,4 +180,39 @@ public class CestyModelUsekyPoCesteTest {
 		assertEquals(TypUseku.PO_CESTE, usek[0].getTyp());
 		assertEquals(Trasa.Stav.BEZ_MAPY, usek[0].getStavTrasy());
 	}
+
+	/** Před výměnou nebo smazáním offline mapy zavře soubor mapy i hledání tras. */
+	@Test
+	public void uvolneniOfflineMapZavreMapuHledaniTras() throws Exception {
+		final File deskriptory = new File("/proc/self/fd");
+		Assume.assumeTrue("otevřené soubory procesu jdou zjistit jen v Linuxu", deskriptory.isDirectory());
+		slozkaMap = tmp.newFolder("mapy");
+		cz.geokuk.plugins.cesty.routovani.RoutovacTestPristup.zkopirujMapu(slozkaMap);
+		final cz.geokuk.plugins.mapy.kachle.KachleModel kachleModel = new cz.geokuk.plugins.mapy.kachle.KachleModel();
+		model.inject(kachleModel);
+		kachleModel.uvolniOfflineMapy();
+		naEdt(() -> {
+			model.pridejBodNaKonec(A.toMou());
+			model.pridejBodNaKonec(B.toMou());
+		});
+		pockej(() -> prvni(model.getCurta()).getStavTrasy() != null);
+		assertTrue("hledání má mapu otevřenou", jeOtevrenaMapa(deskriptory));
+		kachleModel.uvolniOfflineMapy();
+		assertFalse(jeOtevrenaMapa(deskriptory));
+		naEdt(() -> model.pridejBodNaKonec(C.toMou()));
+		final Usek dalsi = model.getCurta().getCil().getUvzad();
+		pockej(() -> dalsi.getStavTrasy() != null);
+		assertEquals("mapa se znovu otevře", Trasa.Stav.NALEZENO, dalsi.getStavTrasy());
+		kachleModel.uvolniOfflineMapy();
+	}
+
+	private boolean jeOtevrenaMapa(final File deskriptory) throws Exception {
+		final String slozka = slozkaMap.getCanonicalPath();
+		for (final File f : deskriptory.listFiles()) {
+			if (f.getCanonicalPath().startsWith(slozka)) {
+				return true;
+			}
+		}
+		return false;
+	}
 }

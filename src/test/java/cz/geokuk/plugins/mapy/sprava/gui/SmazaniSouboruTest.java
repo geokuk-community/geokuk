@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -156,6 +157,33 @@ public class SmazaniSouboruTest {
 		while (a.exists()) {
 			Thread.sleep(20);
 		}
+	}
+
+	/** Moduly, které si offline mapy otevírají samy, je zavřou dřív, než se mapa smaže. */
+	@Test(timeout = 20000)
+	public void predSmazanimSeUvolniVsechnyOfflineMapy() throws Exception {
+		final File slozka = tmp.newFolder("vrstvy4");
+		final File a = vytvor(slozka, "a.map", 10);
+		final cz.geokuk.plugins.mapy.kachle.KachleModel model = new cz.geokuk.plugins.mapy.kachle.KachleModel();
+		final List<Boolean> existovala = Collections.synchronizedList(new ArrayList<>());
+		model.pridejUvolneniOfflineMap(() -> existovala.add(a.exists()));
+		final java.lang.reflect.Field f = JBlokMap.class.getDeclaredField("kachleModel");
+		f.setAccessible(true);
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			final JBlokMap blok = new JBlokMap();
+			blok.setZdrojSlozky(() -> slozka);
+			blok.potvrzeni = (titulek, text) -> true;
+			try {
+				f.set(blok, model);
+			} catch (final IllegalAccessException e) {
+				throw new IllegalStateException(e);
+			}
+			blok.smazSPotvrzenim("Smazat testovací", Arrays.asList(a));
+		});
+		while (a.exists()) {
+			Thread.sleep(20);
+		}
+		Assert.assertEquals(Collections.singletonList(true), existovala);
 	}
 
 	/** Země stažená s jedním regionem: nabídne se jen smazání regionu; celá země až když jsou stažené všechny regiony; vždy jen jedna z kopií. */

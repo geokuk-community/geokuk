@@ -77,6 +77,8 @@ public class KachleModel extends Model0 {
 	private Object umisteniSouboru;
 
 	private KachleZiskavac ziskavac;
+	/** Uvolnění offline map, které má otevřené jiný modul. */
+	private final java.util.List<Runnable> uvolneniOfflineMap = new java.util.concurrent.CopyOnWriteArrayList<>();
 
 	public final KachleManager kachleManager;
 
@@ -93,6 +95,23 @@ public class KachleModel extends Model0 {
 
 	public KachleZiskavac getZiskavac() {
 		return ziskavac;
+	}
+
+	/** Kdo si offline mapy otevírá sám, zavře je v {@code uvolneni}, až se bude mapa měnit nebo mazat; volá se mimo EDT. */
+	public void pridejUvolneniOfflineMap(final Runnable uvolneni) {
+		uvolneniOfflineMap.add(uvolneni);
+	}
+
+	/**
+	 * Zavře otevřené offline mapy, aby šly nahradit nebo smazat (Windows to s otevřeným souborem nedovolí); otevřou se znovu při dalším použití. Čeká na rozdělanou práci s
+	 * mapami, nevolat z EDT.
+	 */
+	public void uvolniOfflineMapy() {
+		if (ziskavac != null) {
+			ziskavac.getOfflineMapy().zavri();
+			ziskavac.getOfflineTrasy().zavri();
+		}
+		uvolneniOfflineMap.forEach(Runnable::run);
 	}
 
 	public void inject(final KachleZiskavac kachleZiskavac) {

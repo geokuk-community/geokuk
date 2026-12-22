@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Offline mapu jde ve Windows aktualizovat i smazat, i když se podle ní
+  předtím hledala trasa úseku po cestě.
+
 ## 6.5.0
 
 ### Změny
