@@ -29,7 +29,8 @@ public class HlidacMainSkriptTest {
 			  */workflows/*) cat "$d/behy" ;;
 			  */actions/runs/*) cat "$d/beh" ;;
 			  */compare/*) cat "$d/compare" ;;
-			  */issues*) cat "$d/issues" ;;
+			  */issues*creator=github-actions%5Bbot%5D*) cat "$d/issues" ;;
+			  */issues*) cat "$d/issues-vsech" ;;
 			esac
 			""";
 
@@ -43,6 +44,8 @@ public class HlidacMainSkriptTest {
 		zapis("gh", GH);
 		Assert.assertTrue(new File(slozka.getRoot(), "gh").setExecutable(true));
 		zapis("issues", "[]");
+		// Issue se stejným názvem od někoho jiného: hlídač ho nesmí najít, měnit ani zavřít.
+		zapis("issues-vsech", "[{\"number\":99,\"title\":\"" + TITULEK + "\"}]");
 		zapis("compare", "{\"commits\":[{\"sha\":\"cccccccccc\",\"commit\":{\"message\":\"Změna od @nekdo (#7)\\n\\ntělo\"}}]}");
 		zapis("joby-2", joby("failure", "[{\"name\":\"Smoke test\",\"conclusion\":\"failure\"}]"));
 	}
