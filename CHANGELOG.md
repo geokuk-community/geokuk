@@ -7,6 +7,10 @@
   jich je hodně, program při startu smaže nejstarší a podle potřeby je z map
   vykreslí znovu. Dlaždice stažené z internetu zůstávají.
 
+### Opravy
+- Po změně adresy (`url`) uživatelské mapy se nemíchají dlaždice ze staré
+  a nové adresy.
+
 ## 6.5.0
 
 ### Změny
