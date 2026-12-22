@@ -6,6 +6,7 @@ import java.io.*;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
@@ -68,6 +69,14 @@ public class FormatyFotekTest {
 		final byte[] vadny = cr3.clone();
 		ByteBuffer.wrap(vadny).putInt(kde, delka);
 		return Assert.assertThrows(IOException.class, () -> precti(vadny)).getMessage();
+	}
+
+	@Test
+	public void vZipuSeCtouJenJpgAHeic() {
+		final NacitacImageMetadata nacitac = new NacitacImageMetadata();
+		assertThat(NacitacImageMetadata.PRIPONY.stream().filter(p -> nacitac.umiNacist(new ZipEntry("výlet/IMG." + p))).collect(Collectors.toList()))
+				.containsExactly("jpg", "jpeg", "heic", "heif");
+		assertThat(nacitac.umiNacist(new ZipEntry("IMG.JPG"))).isTrue();
 	}
 
 	/** Z velkého RAW se přečte jen část s metadaty. */
