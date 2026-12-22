@@ -417,6 +417,16 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		nastavText(stitky, texty ? "Štítky" : "");
 		chip.setFont(pismoNaSirku(UIManager.getFont("Button.font"), chip.getText(), r[VYBER].width - 8, chip::getFontMetrics));
 		odznak.setFont(pismoNaSirku(UIManager.getFont("Button.font"), VZOREK_ODZNAKU, r[ODZNAK].width - odznak.getInsets().left - odznak.getInsets().right - 2, odznak::getFontMetrics));
+		for (final int i : new int[] { KANDIDATI, SEKTORY, STITKY, POLICKO }) {
+			prizpusobPismo((AbstractButton) c[i], r[i].width);
+		}
+	}
+
+	/** Zmenší písmo tlačítka tak, aby se do šířky vešel celý text i s ikonou. */
+	private static void prizpusobPismo(final AbstractButton b, final int sirka) {
+		final Insets okraje = b.getInsets();
+		final int ikona = b.getIcon() == null ? 0 : b.getIcon().getIconWidth() + b.getIconTextGap();
+		b.setFont(pismoNaSirku(UIManager.getFont("Button.font"), b.getText(), sirka - okraje.left - okraje.right - ikona, b::getFontMetrics));
 	}
 
 	private Component[] prvky() {
@@ -429,7 +439,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		}
 	}
 
-	/** Písmo tlačítka výběru s typem: výchozí, a když se text nevejde, menší až do 9 bodů, ať se nezkrátí na „…“. */
+	/** Písmo tlačítka: výchozí, a když se text nevejde, menší až do 9 bodů, ať se nezkrátí na „…“. */
 	static Font pismoNaSirku(final Font zaklad, final String text, final int sirka, final java.util.function.Function<Font, FontMetrics> metriky) {
 		if (zaklad == null || text == null || sirka <= 0) {
 			return zaklad;

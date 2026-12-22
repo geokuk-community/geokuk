@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Plánovač challenge: delší názvy tlačítek a štítek políčka se v liště
+  neoříznou ani s jiným nebo větším písmem a štítky keší se nekreslí přes
+  šipku ke středu.
+
 ## 6.5.0
 
 ### Změny
