@@ -5,7 +5,7 @@
 ### Změny
 - Fotky s GPS se načtou i z HEIC, PNG, WebP a RAW formátů fotoaparátů (CR2,
   CR3, NEF, ARW, DNG a další). Nezměněné fotky se po dalším spuštění
-  znovu nečtou. Ze zipu se načtou jen fotky JPG a HEIC.
+  znovu nečtou. Ze zipu se z nových formátů načte jen HEIC.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
   JPG, PNG, TIFF a většina RAW, HEIC, AVIF a WebP ho nemají.
 
