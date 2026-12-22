@@ -639,6 +639,26 @@ public class JPlanovacVrstvyTest {
 		Assert.assertTrue(pocet > 30);
 	}
 
+	/** Kliká se na celý obdélník kolem šipky a štítku, volné musí být i jeho rohy, kde se nic nekreslí. */
+	@Test
+	public void sipkaSeVyhnePrekazceVRohuKlikaciPlochy() throws Exception {
+		final Coord c = mapa(50.0, 14.0, 13);
+		for (final double lon : new double[] { 12.5, 13.3, 14.7, 15.5 }) {
+			nad.setPrekazky(java.util.Collections::emptyList);
+			zobraz(TvarPlanovaceTest.vysledek(), 49.3, lon);
+			nakresli(nad, c);
+			final Rectangle s = nad.sipka();
+			for (final int x : new int[] { s.x, s.x + s.width - 3 }) {
+				for (final int y : new int[] { s.y, s.y + s.height - 3 }) {
+					final Rectangle prekazka = new Rectangle(x, y, 3, 3);
+					nad.setPrekazky(() -> java.util.Collections.singletonList(prekazka));
+					nakresli(nad, c);
+					Assert.assertFalse("délka " + lon + ": " + nad.sipka() + " × " + prekazka, nad.sipka().intersects(prekazka));
+				}
+			}
+		}
+	}
+
 	@Test
 	public void selhaniStavbyPodkladuNerozbijeKresleniAZalogujeSeJednou() throws Exception {
 		zobraz(TvarPlanovaceTest.vysledek(), 50.0, 14.0);

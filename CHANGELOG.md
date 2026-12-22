@@ -4,8 +4,8 @@
 
 ### Opravy
 - Plánovač challenge: delší názvy tlačítek a štítek políčka se v liště
-  neoříznou ani s jiným nebo větším písmem a štítky keší se nekreslí přes
-  šipku ke středu.
+  neoříznou ani s jiným nebo větším písmem a šipka ke středu se nepřekrývá
+  s měřítkem ani s panely.
 
 ## 6.5.0
 
