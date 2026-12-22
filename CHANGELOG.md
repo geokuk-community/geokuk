@@ -1,5 +1,10 @@
 # Změny
 
+## 6.5.1
+
+### Změny
+- Zapnutý obrys offline map čte složku map řidčeji, když GeoKuk není aktivní.
+
 ## 6.5.0
 
 ### Změny
