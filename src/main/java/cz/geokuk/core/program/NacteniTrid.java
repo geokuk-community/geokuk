@@ -1,11 +1,8 @@
 package cz.geokuk.core.program;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,18 +28,11 @@ final class NacteniTrid {
 	}
 
 	static List<String> seznam() {
-		final List<String> tridy = new ArrayList<>();
 		try (InputStream in = NacteniTrid.class.getResourceAsStream(SEZNAM)) {
-			if (in != null) {
-				final BufferedReader radky = new BufferedReader(new InputStreamReader(in, StandardCharsets.US_ASCII));
-				for (String radek; (radek = radky.readLine()) != null;) {
-					tridy.add(radek);
-				}
-			}
+			return in == null ? List.of() : new String(in.readAllBytes(), StandardCharsets.US_ASCII).lines().toList();
 		} catch (final IOException e) {
-			tridy.clear(); // bez seznamu se třídy načtou, až budou potřeba
+			return List.of(); // bez seznamu se třídy načtou, až budou potřeba
 		}
-		return tridy;
 	}
 
 	/** Vrátí počet načtených tříd. */
