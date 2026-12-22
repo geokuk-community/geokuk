@@ -71,7 +71,7 @@ Linuxu i na Windows, výsledek je v souhrnu běhu a v artefaktech.
 
 - `citace` (jen na vyžádání, jen Linux): `MerStart` spustí program ve stejné JVM
   s pevným scénářem (offline podklad, `CITACE_MAPY` kopií syntetické mapy, po
-  zobrazení okna pozice na zoomu 15) a po `CITACE_S` sekundách (30) vypíše
+  dokreslení prvního výřezu pozice na zoomu 15) a po `CITACE_S` sekundách (30) vypíše
   čítače práce: bajty alokované a CPU čas vláken po skupinách (EDT, Offline mapa,
   předvykreslení přehledu, příprava offline map, ostatní; z `ThreadMXBean`),
   CPU procesu mimo Java vlákna (JIT, GC), čas JIT a GC, počítadla programu

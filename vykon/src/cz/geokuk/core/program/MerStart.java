@@ -65,15 +65,29 @@ public class MerStart {
 		spust.start();
 
 		boolean scenar = false;
+		boolean podklad = false;
+		int vykresleno = -1;
+		long klidOd = 0;
 		long okno = 0;
 		while (System.nanoTime() - t0 < sekund * 1_000_000_000L) {
 			vzorek(tmx, vlakna);
 			if (okno == 0 && Arrays.stream(java.awt.Window.getWindows()).anyMatch(w -> w.isShowing() && w instanceof java.awt.Frame)) {
 				okno = System.nanoTime();
 			}
-			if (!scenar && okno != 0 && System.nanoTime() - okno > 1_000_000_000L) {
-				// Pevný scénář po zobrazení okna: offline podklad a místo na zoomu 15 (počítá se jen úspěšný požadavek).
-				scenar = posli("/podklad?jmeno=OFFLINE_MF") && posli("/pozice?lat=" + lat + "&lon=" + lon + "&meritko=" + meritko);
+			// Pevný scénář po zobrazení okna: offline podklad a místo na zoomu 15 (počítá se jen úspěšný požadavek).
+			if (!podklad && okno != 0 && System.nanoTime() - okno > 1_000_000_000L) {
+				podklad = posli("/podklad?jmeno=OFFLINE_MF");
+				klidOd = System.nanoTime();
+			}
+			if (podklad && !scenar) {
+				// Pozice až po dokreslení prvního výřezu, jinak by počet zrušených dlaždic závisel na rychlosti běhu.
+				final int ted = vykreslenych();
+				if (ted != vykresleno) {
+					vykresleno = ted;
+					klidOd = System.nanoTime();
+				} else if (System.nanoTime() - klidOd > (ted > 0 ? 1_000_000_000L : 5_000_000_000L)) {
+					scenar = posli("/pozice?lat=" + lat + "&lon=" + lon + "&meritko=" + meritko);
+				}
 			}
 			Thread.sleep(50);
 		}
@@ -121,6 +135,11 @@ public class MerStart {
 		jfrVystup(soubor, Integer.parseInt(p.getOrDefault("top", "15")));
 		System.out.flush();
 		System.exit(0);
+	}
+
+	/** Počet vykreslených dlaždic offline mapy. */
+	private static int vykreslenych() {
+		return new ArrayList<>(SpravcePocitadel.getPocitadla()).stream().filter(c -> c.getName().startsWith("ka36 ")).mapToInt(Pocitadlo::get).sum();
 	}
 
 	private static void vzorek(final com.sun.management.ThreadMXBean tmx, final Map<Long, Vlakno> vlakna) {
