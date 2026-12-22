@@ -6,6 +6,8 @@ import java.sql.*;
 import java.util.*;
 
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
@@ -163,6 +165,129 @@ public class HlidaniDatabaziTest {
 		SwingUtilities.invokeAndWait(() -> manager.startLoad(true, genom));
 		Assert.assertTrue("časovač databáze nekontroluje", kontrola.await(60, java.util.concurrent.TimeUnit.SECONDS));
 		Assert.assertEquals(Arrays.asList("průchod disku", "databáze"), new ArrayList<>(kroky).subList(0, 2));
+	}
+
+	/** Dokud předchozí zjišťování běží (pomalý síťový disk) nebo se načítá, další se nespustí. */
+	@Test
+	public void dalsiZjistovaniNezacneBehemPredchozihoAniNacitani() throws Exception {
+		final PomalyDisk disk = new PomalyDisk();
+		SwingUtilities.invokeAndWait(() -> {
+			disk.zkontroluj();
+			final SwingWorker<?, ?> prvni = disk.zjistovani();
+			Assert.assertNotNull(prvni);
+			disk.zkontroluj();
+			Assert.assertSame("předchozí ještě běží", prvni, disk.zjistovani());
+		});
+		disk.dokonci();
+		SwingUtilities.invokeAndWait(() -> {
+			final SwingWorker<?, ?> prvni = disk.zjistovani();
+			disk.nacitani(true);
+			disk.zkontroluj();
+			Assert.assertSame("načítá se", prvni, disk.zjistovani());
+			disk.nacitani(false);
+			disk.zkontroluj();
+			Assert.assertNotSame(prvni, disk.zjistovani());
+		});
+		disk.dokonci();
+	}
+
+	/** Výsledek zjišťování se zahodí, když mezitím začalo načítání nebo se hlídání zastavilo; změnu najde až další kontrola. */
+	@Test
+	public void vysledekZjistovaniSeZahodiKdyzMezitimZacaloNacitani() throws Exception {
+		final PomalyDisk disk = new PomalyDisk();
+		SwingUtilities.invokeAndWait(disk::zkontroluj);
+		disk.dokonci();
+		Assert.assertEquals("poprvé není s čím porovnat", 0, disk.nacteni);
+
+		Assert.assertTrue(disk.databaze.setLastModified(1_000_000_000_000L));
+		SwingUtilities.invokeAndWait(() -> {
+			disk.zkontroluj();
+			disk.nacitani(true);
+		});
+		disk.dokonci();
+		Assert.assertEquals("mezitím začalo načítání", 0, disk.nacteni);
+
+		SwingUtilities.invokeAndWait(() -> {
+			disk.nacitani(false);
+			disk.zkontroluj();
+			disk.casovac.stop();
+		});
+		disk.dokonci();
+		Assert.assertEquals("hlídání se zastavilo", 0, disk.nacteni);
+
+		SwingUtilities.invokeAndWait(() -> {
+			disk.casovac.start();
+			disk.zkontroluj();
+		});
+		disk.dokonci();
+		Assert.assertEquals("změna se neztratila", 1, disk.nacteni);
+	}
+
+	/** Správce načítání nad databází, jejíž čas změny disk vrátí, až mu to test dovolí. */
+	private class PomalyDisk {
+		private final java.util.concurrent.Semaphore odpoved = new java.util.concurrent.Semaphore(0);
+		final File databaze;
+		final Timer casovac = new Timer(3_600_000, e -> {});
+		int nacteni;
+
+		PomalyDisk() throws Exception {
+			databaze = new File(soubor("pomala.db3").getPath()) {
+				private static final long serialVersionUID = 1L;
+
+				@Override
+				public long lastModified() {
+					odpoved.acquireUninterruptibly();
+					return super.lastModified();
+				}
+			};
+			manager = new MultiNacitacLoaderManager(model(umisteni())) {
+				@Override
+				public void startLoad(final boolean prenacti, final Genom g) {
+					nacteni++;
+				}
+			};
+			manager.getRegistr().prepis(Collections.singletonList(databaze), f -> TypZdroje.GEOGET, File::getName, f -> true, t -> false, f -> 0L);
+			casovac.start();
+			pole("iTimer").set(manager, casovac);
+		}
+
+		void zkontroluj() {
+			manager.zkontrolujDatabaze(new Genom());
+		}
+
+		SwingWorker<?, ?> zjistovani() {
+			try {
+				return (SwingWorker<?, ?>) pole("zjistovani").get(manager);
+			} catch (final ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		}
+
+		void nacitani(final boolean bezi) {
+			try {
+				pole("klsw").set(manager, bezi ? new MultiNacitacSwingWorker(null, new Genom(), model(new KesoidUmisteniSouboru())) : null);
+			} catch (final ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		}
+
+		/** Nechá disk odpovědět a počká, až se výsledek zpracuje na EDT. */
+		void dokonci() throws Exception {
+			final java.util.concurrent.CountDownLatch zpracovano = new java.util.concurrent.CountDownLatch(1);
+			SwingUtilities.invokeAndWait(() -> zjistovani().addPropertyChangeListener(e -> {
+				if (e.getNewValue() == SwingWorker.StateValue.DONE) {
+					zpracovano.countDown();
+				}
+			}));
+			odpoved.release();
+			Assert.assertTrue(zpracovano.await(60, java.util.concurrent.TimeUnit.SECONDS));
+		}
+
+		private java.lang.reflect.Field pole(final String jmeno) throws ReflectiveOperationException {
+			final java.lang.reflect.Field f = MultiNacitacLoaderManager.class.getDeclaredField(jmeno);
+			f.setAccessible(true);
+			return f;
+		}
 	}
 
 	private KesoidUmisteniSouboru umisteni() throws Exception {
