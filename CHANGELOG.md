@@ -1,5 +1,10 @@
 # Změny
 
+## 6.5.1
+
+### Vývoj
+- Repozitář neobsahuje nepoužívané obrázky se starým logem.
+
 ## 6.5.0
 
 ### Změny
