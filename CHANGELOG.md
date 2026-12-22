@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Databáze OpenSAKu s mnoha waypointy se načte o něco rychleji.
+
 ## 6.5.0
 
 ### Změny
