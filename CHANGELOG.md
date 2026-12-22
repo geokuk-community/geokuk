@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy úprav cest, hledání trasy po cestách, nastavení exportu a napojení plánovače
+  challenge.
+
 ## 6.5.0
 
 ### Změny
