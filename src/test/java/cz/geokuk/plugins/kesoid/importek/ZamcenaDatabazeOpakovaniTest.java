@@ -381,6 +381,37 @@ public class ZamcenaDatabazeOpakovaniTest {
 		}
 	}
 
+	/** Druhé Načíst hned přišlo, když se ještě načítá po prvním: platí pro další změnu. */
+	@Test
+	public void nacistHnedBehemNacitaniPlatiProDalsiZmenu() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		final File b = zalozGeoget("b.db3", "GC000C");
+		start();
+		nacti();
+		final long t = hodiny(15_000, 60_000, 75_000);
+		try {
+			zapis(a, "GC000B", t);
+			nacitac.nactiHned();
+			ted[0] = t + 1_000;
+			final int[] kliku = { 0 };
+			zobrazene = nacitac.nacti(new FutureTask<Void>(() -> null) {
+				@Override
+				public boolean isCancelled() {
+					if (kliku[0]++ == 0) {
+						nacitac.nactiHned();
+					}
+					return false;
+				}
+			}, genom);
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C"), kody(zobrazene));
+			Assert.assertTrue("klik přišel během načítání", kliku[0] > 0);
+			zapis(b, "GC000D", t + 2_000);
+			Assert.assertEquals(set("GC1111", "GC000A", "GC000B", "GC000C", "GC000D"), kody(nactiV(t + 3_000)));
+		} finally {
+			obnovOkna();
+		}
+	}
+
 	/** Dvě změněné databáze: dokud jedné běží okno, termín kontroly je v budoucnosti, i když druhé už uplynulo. */
 	@Test
 	public void uplynuleOknoJedneDatabazeNespoustiKontroluPorad() throws Exception {
@@ -423,6 +454,30 @@ public class ZamcenaDatabazeOpakovaniTest {
 		Assert.assertEquals(set("GC2222"), kody(nacti()));
 		Assert.assertTrue(nacitac.jeZamcena(a));
 		Assert.assertNull("beze změny se znovu nenačítá", nacti());
+	}
+
+	/** Přepsaný soubor při zamčené databázi nečeká na okno další databáze, načte se i ona a její série zápisů tím skončí. */
+	@Test
+	public void prepsanyGpxNacteICekajiciDatabaziAUkonciSerii() throws Exception {
+		final File a = zalozGeoget("a.db3", "GC000A");
+		final File b = zalozGeoget("b.db3", "GC000C");
+		zamkni(a);
+		start();
+		Assert.assertEquals(set("GC1111", "GC000C"), kody(nacti()));
+		final long t = hodiny(15_000, 60_000, 75_000);
+		try {
+			zapis(b, "GC000D", t);
+			Assert.assertNull("během okna se nenačítá", nactiV(t + 10_000));
+			zapisGpx("a.gpx", "GC2222");
+			Assert.assertTrue(new File(gpx, "a.gpx").setLastModified(t));
+			Assert.assertEquals(set("GC2222", "GC000C", "GC000D"), kody(nactiV(t + 12_000)));
+			zapis(b, "GC000E", t + 100_000);
+			Assert.assertNull(nactiV(t + 110_000));
+			Assert.assertEquals("samostatný zápis čeká základní okno", set("GC2222", "GC000C", "GC000D", "GC000E"), kody(nactiV(t + 116_000)));
+			Assert.assertTrue(nacitac.jeZamcena(a));
+		} finally {
+			obnovOkna();
+		}
 	}
 
 	/** Změněná databáze při zamčené jiné: počká na své okno a pak se načte. */

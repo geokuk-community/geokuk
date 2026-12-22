@@ -111,13 +111,7 @@ public class HlidaniDatabaziTest {
 		final File a = zalozGeoget("a.db3", 5);
 		final Genom genom = new Genom();
 		DatabazeJinehoProgramu.OknoZapisu.zakladniMs = 600_000;
-		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
-		u.setKesDir(new Filex(tmp.newFolder("gpx"), false, true));
-		u.setGeogetDataDir(new Filex(slozkaGeogetu, false, true));
-		u.setGsakDataDir(new Filex(tmp.newFolder("gsak"), false, false));
-		u.setCestyDir(new Filex(tmp.newFolder("cesty"), false, true));
-		u.setImage3rdPartyDir(new Filex(tmp.newFolder("i1"), false, true));
-		u.setImageMyDir(new Filex(tmp.newFolder("i2"), false, true));
+		final KesoidUmisteniSouboru u = umisteni();
 		manager = new MultiNacitacLoaderManager(model(u));
 		SwingUtilities.invokeAndWait(() -> manager.startLoad(true, genom));
 		pockej("načteno", 20, () -> manager.getRegistr().getSnimek().getPolozky().stream().anyMatch(p -> p.getStav() == StavZdroje.NACTENO), () -> {});
@@ -126,6 +120,41 @@ public class HlidaniDatabaziTest {
 		}
 		// Průchod disku přijde na změnu nejdřív za 10 s.
 		pockej("odpočet", 8, () -> manager.getRegistr().getSnimek().getZmena(a) != null, () -> manager.zkontrolujDatabaze(genom));
+	}
+
+	/** Časovač kontroluje databáze sám a dřív, než začne průchod disku. */
+	@Test
+	public void casovacKontrolujeDatabazePredPruchodemDisku() throws Exception {
+		final Genom genom = new Genom();
+		final List<String> kroky = Collections.synchronizedList(new ArrayList<>());
+		final java.util.concurrent.CountDownLatch kontrola = new java.util.concurrent.CountDownLatch(1);
+		manager = new MultiNacitacLoaderManager(model(umisteni())) {
+			@Override
+			public void startLoad(final boolean prenacti, final Genom g) {
+				kroky.add("průchod disku");
+				super.startLoad(prenacti, g);
+			}
+
+			@Override
+			void zkontrolujDatabaze(final Genom g) {
+				kroky.add("databáze");
+				kontrola.countDown();
+			}
+		};
+		SwingUtilities.invokeAndWait(() -> manager.startLoad(true, genom));
+		Assert.assertTrue("časovač databáze nekontroluje", kontrola.await(60, java.util.concurrent.TimeUnit.SECONDS));
+		Assert.assertEquals(Arrays.asList("průchod disku", "databáze"), new ArrayList<>(kroky).subList(0, 2));
+	}
+
+	private KesoidUmisteniSouboru umisteni() throws Exception {
+		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
+		u.setKesDir(new Filex(tmp.newFolder("gpx"), false, true));
+		u.setGeogetDataDir(new Filex(slozkaGeogetu, false, true));
+		u.setGsakDataDir(new Filex(tmp.newFolder("gsak"), false, false));
+		u.setCestyDir(new Filex(tmp.newFolder("cesty"), false, true));
+		u.setImage3rdPartyDir(new Filex(tmp.newFolder("i1"), false, true));
+		u.setImageMyDir(new Filex(tmp.newFolder("i2"), false, true));
+		return u;
 	}
 
 	private static void pockej(final String co, final int limitS, final java.util.function.BooleanSupplier hotovo, final Runnable naEdt) throws Exception {
