@@ -689,4 +689,24 @@ public class StahovacMapyTest {
 		assertTrue(s.getChyba(), s.getChyba().contains("nejde zapisovat"));
 		assertTrue(pozadavky.isEmpty());
 	}
+
+	private static StahovacMapy.Info info(final String etag, final String lastModified) {
+		final StahovacMapy.Info info = new StahovacMapy.Info();
+		info.etag = etag;
+		info.lastModified = lastModified;
+		return info;
+	}
+
+	/** Rozpracovaná část se smí dotáhnout jen ze stejné verze souboru na serveru. */
+	@Test
+	public void pokracovaniJenZeStejneVerze() {
+		assertTrue(StahovacMapy.stejnaVerze(info("\"a\"", null), "\"a\"", null));
+		assertFalse(StahovacMapy.stejnaVerze(info("\"a\"", null), "\"b\"", null));
+		assertFalse("ETag má přednost před časem změny", StahovacMapy.stejnaVerze(info("\"a\"", "po"), "\"b\"", "po"));
+		assertFalse(StahovacMapy.stejnaVerze(info("\"a\"", null), null, null));
+		assertTrue(StahovacMapy.stejnaVerze(info(null, "po"), null, "po"));
+		assertFalse(StahovacMapy.stejnaVerze(info(null, "po"), null, "ut"));
+		assertFalse(StahovacMapy.stejnaVerze(info(null, "po"), null, null));
+		assertFalse("bez ETagu i času změny se verze nepozná", StahovacMapy.stejnaVerze(info(null, null), null, null));
+	}
 }

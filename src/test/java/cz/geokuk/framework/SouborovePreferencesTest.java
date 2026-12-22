@@ -148,4 +148,45 @@ public class SouborovePreferencesTest {
 		assertThat(nactene.get("casovac", null)).isEqualTo(Integer.toString(opakovani - 1));
 		assertThat(nactene.get("hned", null)).isEqualTo(Integer.toString(opakovani - 1));
 	}
+
+	private static String obsah(final File soubor) {
+		try {
+			return new String(Files.readAllBytes(soubor.toPath()), StandardCharsets.UTF_8);
+		} catch (final java.io.IOException e) {
+			return "";
+		}
+	}
+
+	/** Odebrání klíče i uzlu se zapíše samo, bez dalšího put. */
+	@Test
+	public void odebranyKlicAUzelZmiziZeSouboru() throws Exception {
+		final File soubor = new File(tmp.getRoot(), "odebrani.xml");
+		final SouborovePreferences pref = SouborovePreferences.prazdne(soubor);
+		pref.put("odebirany", "1");
+		pref.put("zustava", "2");
+		pref.node("uzel").put("k", "v");
+		pref.ulozHned();
+		assertThat(obsah(soubor)).contains("key=\"odebirany\"");
+		assertThat(obsah(soubor)).contains("name=\"uzel\"");
+
+		pref.remove("odebirany");
+		cekej(() -> !obsah(soubor).contains("key=\"odebirany\""));
+		assertThat(obsah(soubor)).contains("key=\"zustava\"");
+
+		pref.node("uzel").removeNode();
+		cekej(() -> !obsah(soubor).contains("name=\"uzel\""));
+		assertThat(SouborovePreferences.nacti(soubor).get("zustava", null)).isEqualTo("2");
+	}
+
+	/** Odebrání klíče, který v nastavení není, zápis neplánuje. */
+	@Test
+	public void odebraniNeexistujicihoKliceNeplanujeZapis() throws Exception {
+		final File soubor = new File(tmp.getRoot(), "beze-zmeny.xml");
+		final SouborovePreferences pref = SouborovePreferences.prazdne(soubor);
+		pref.put("a", "1");
+		pref.ulozHned();
+		cekej(() -> SouborovePreferences.naplanovanychZapisu() == 0);
+		pref.remove("neni");
+		assertThat(SouborovePreferences.naplanovanychZapisu()).isEqualTo(0);
+	}
 }
