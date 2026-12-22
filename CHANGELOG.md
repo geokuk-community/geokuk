@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Start: ikony okna, číselné formáty a písmo měřítka se připraví vedle, okno
+  na ně při sestavování nečeká.
+
 ## 6.5.0
 
 ### Změny

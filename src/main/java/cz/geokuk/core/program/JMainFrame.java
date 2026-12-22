@@ -12,7 +12,6 @@ import cz.geokuk.core.coord.*;
 import cz.geokuk.core.napoveda.Diagnostika;
 import cz.geokuk.core.render.JRenderSlide;
 import cz.geokuk.framework.*;
-import cz.geokuk.img.ImageLoader;
 import cz.geokuk.plugins.cesty.JCestySlide;
 import cz.geokuk.plugins.kesoid.JToast;
 import cz.geokuk.plugins.cesty.JPanelCesty;
@@ -65,14 +64,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 	public void init() {
 		// umistitOkno();
 		setTitle("GeoKuk");
-		final List<Image> imgs = new ArrayList<>();
-		imgs.add(ImageLoader.seekResImage("geokuk32.png", 32, 32));
-		imgs.add(ImageLoader.seekResImage("geokuk16.png", 16, 16));
-		imgs.add(ImageLoader.seekResImage("geokuk48.png", 48, 48));
-		imgs.add(ImageLoader.seekResImage("geokuk64.png", 64, 64));
-		imgs.add(ImageLoader.seekResImage("geokuk128.png", 128, 128));
-		imgs.add(ImageLoader.seekResImage("geokuk256.png", 256, 256));
-		setIconImages(imgs);
+		setIconImages(PredehrevaniStartu.ikonyOkna());
 		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
 		// Jen kvůli tomu, aby se nezničilo a chodili eventy

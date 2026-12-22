@@ -2,15 +2,20 @@ package cz.geokuk.core.program;
 
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.font.FontRenderContext;
+import java.awt.font.TextAttribute;
 import java.awt.image.BufferedImage;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.FutureTask;
 
 import cz.geokuk.framework.FKurzory;
+import cz.geokuk.img.ImageLoader;
 import lombok.extern.slf4j.Slf4j;
 
 /** Při startu vedle EDT načte písma a třídy Swingu, které by si okno jinak načítalo na EDT samo. */
@@ -26,13 +31,54 @@ final class PredehrevaniStartu {
 	static final String ZNAKY = " 0123456789%.,:;-+/()[]°×–…„“\"'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 			+ "ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž";
 
+	private static final int[] VELIKOSTI_IKONY = { 32, 16, 48, 64, 128, 256 };
+
+	private static final FutureTask<List<Image>> IKONY_OKNA = new FutureTask<>(PredehrevaniStartu::nactiIkonyOkna);
+
 	private PredehrevaniStartu() {
 	}
 
+	private static List<Image> nactiIkonyOkna() {
+		final List<Image> ikony = new ArrayList<>();
+		for (final int v : VELIKOSTI_IKONY) {
+			ikony.add(ImageLoader.seekResImage("geokuk" + v + ".png", v, v));
+		}
+		return ikony;
+	}
+
+	/** Ikony hlavního okna; co se nestihlo načíst vedle, načte se na volajícím vlákně. */
+	static List<Image> ikonyOkna() {
+		IKONY_OKNA.run();
+		try {
+			return IKONY_OKNA.get();
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return nactiIkonyOkna();
+		} catch (final java.util.concurrent.ExecutionException e) {
+			throw new IllegalStateException(e.getCause());
+		}
+	}
+
 	static void spust() {
-		final Thread vlakno = new Thread(PredehrevaniStartu::predehrej, "Předehřátí startu");
+		spust(PredehrevaniStartu::predehrej, "Předehřátí startu");
+		spust(PredehrevaniStartu::predehrejFormatyAIkony, "Předehřátí formátů a ikon");
+	}
+
+	private static void spust(final Runnable prace, final String nazev) {
+		final Thread vlakno = new Thread(prace, nazev);
 		vlakno.setDaemon(true);
 		vlakno.start();
+	}
+
+	/** První číselný formát projde všechny jazyky Javy, jinak by to na EDT čekalo na první JSpinner v menu. */
+	static void predehrejFormatyAIkony() {
+		NumberFormat.getInstance().format(0);
+		IKONY_OKNA.run();
+	}
+
+	/** První měření textu s atributy načítá další písma; stejné písmo jako měřítko mapy (JMeritko). */
+	private static void zmerPismoMeritka(final FontRenderContext kontext) {
+		Font.decode("ARIAL-BOLD-12").deriveFont(Map.of(TextAttribute.LIGATURES, TextAttribute.LIGATURES_ON)).getStringBounds("0123456789 km", kontext);
 	}
 
 	/**
@@ -70,6 +116,7 @@ final class PredehrevaniStartu {
 				for (final int styl : new int[] { Font.PLAIN, Font.BOLD }) {
 					new Font(Font.DIALOG, styl, 12).getStringBounds(ZNAKY, kontext);
 				}
+				zmerPismoMeritka(kontext);
 			}
 			for (final String trida : TRIDY) {
 				Class.forName(trida);

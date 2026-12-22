@@ -53,6 +53,14 @@ public class PredehrevaniStartuTest {
 		assertEquals(1, PredehrevaniStartu.kontextyMereni("neco jineho").size());
 	}
 
+	@Test
+	public void ikonyOknaMajiVsechnyVelikosti() {
+		PredehrevaniStartu.predehrejFormatyAIkony();
+		final List<java.awt.Image> ikony = PredehrevaniStartu.ikonyOkna();
+		assertEquals(java.util.Arrays.asList(32, 16, 48, 64, 128, 256), ikony.stream().map(i -> i.getWidth(null)).collect(java.util.stream.Collectors.toList()));
+		org.junit.Assert.assertSame("druhé volání nic nečte", ikony, PredehrevaniStartu.ikonyOkna());
+	}
+
 	/** PNG loga načítání se dekóduje už v předehřátí, ne až při prvním vykreslení mapy na EDT. */
 	@Test
 	public void predehratiDekodujeLogo() throws Exception {
