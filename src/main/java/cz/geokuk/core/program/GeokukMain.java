@@ -122,6 +122,9 @@ public class GeokukMain {
 		SwingUtilities.invokeLater(() -> {
 			inicializator.nabidniPruvodceMap(automatizace);
 			VytvoritZastupceAction.nabidniStart(automatizace);
+			if (!automatizace) {
+				MalaPamet.zkontroluj();
+			}
 		});
 		if (portOvladani != null) {
 			inicializator.spustDalkoveOvladani(portOvladani, vyvojoveOvladani);

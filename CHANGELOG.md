@@ -1,5 +1,13 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Když má program k dispozici málo paměti (třeba spuštěný přímo bez
+  start.jar), po startu na to jednou upozorní a poradí, jak ji zvýšit.
+- Informace pro hlášení chyby uvádějí, jestli byl program spuštěný přes
+  start.jar.
+
 ## 6.5.0
 
 ### Změny

@@ -59,6 +59,8 @@ public final class Start {
 	public static final String ZALOHA = "geokuk.zaloha";
 	public static final String ZALOHA_POSKOZENY = "poskozeny";
 	public static final String ZALOHA_CHYBI = "chybi";
+	/** Systémová vlastnost, podle které GeoKuk pozná, že ho pustil spouštěč. */
+	public static final String SPOUSTEC = "geokuk.spoustec";
 
 	public static void main(final String[] args) {
 		try {
@@ -85,6 +87,7 @@ public final class Start {
 			final File data = new File(koren(adresar), "data");
 			prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
 			prikaz.add("-Djava.net.useSystemProxies=true");
+			prikaz.add("-D" + SPOUSTEC + "=true");
 			pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
 			pridejDocasnouSlozku(prikaz, data);
 			prikaz.add("-XX:-UsePerfData");

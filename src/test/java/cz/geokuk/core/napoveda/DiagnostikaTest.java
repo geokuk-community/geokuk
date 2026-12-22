@@ -72,6 +72,23 @@ public class DiagnostikaTest {
 	}
 
 	@Test
+	public void textRikaZdaProgramPustilSpoustec() {
+		final String puvodni = System.getProperty(cz.geokuk.start.Start.SPOUSTEC);
+		try {
+			System.clearProperty(cz.geokuk.start.Start.SPOUSTEC);
+			Assert.assertTrue(Diagnostika.text().contains("spuštěno přes start.jar: ne"));
+			System.setProperty(cz.geokuk.start.Start.SPOUSTEC, "true");
+			Assert.assertTrue(Diagnostika.text().contains("spuštěno přes start.jar: ano"));
+		} finally {
+			if (puvodni == null) {
+				System.clearProperty(cz.geokuk.start.Start.SPOUSTEC);
+			} else {
+				System.setProperty(cz.geokuk.start.Start.SPOUSTEC, puvodni);
+			}
+		}
+	}
+
+	@Test
 	public void praceSMapouSeZapiseSouhrnne() {
 		Diagnostika.zaznamenej("před mapou");
 		Diagnostika.zaznamenejVyrez(13, "a");
