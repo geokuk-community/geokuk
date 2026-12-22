@@ -12,15 +12,16 @@ Program obsahuje tyto knihovny, každá je pod svou licencí:
 | ANTLR runtime                              | 3.4         | BSD                                        |
 | metadata-extractor                         | 2.21.0      | Apache 2.0                                 |
 | Adobe XMP Core                             | 6.1.11      | BSD 3-Clause                               |
-| Guava, failureaccess                       | 33.4.8, 1.0.3 | Apache 2.0                               |
-| Error Prone annotations                    | 2.36.0      | Apache 2.0                                 |
-| J2ObjC annotations                         | 3.0.0       | Apache 2.0                                 |
-| JSpecify                                   | 1.0.0       | Apache 2.0                                 |
+| Guava, failureaccess                       | 33.7.2, 1.0.3 | Apache 2.0                               |
+| Error Prone annotations                    | 2.50.0      | Apache 2.0                                 |
+| J2ObjC annotations                         | 3.1         | Apache 2.0                                 |
+| JSpecify                                   | 1.0.1       | Apache 2.0                                 |
 | JNA (Java Native Access)                   | 5.14.0      | Apache 2.0 (nebo LGPL 2.1)                 |
 | sqlite-jdbc (s knihovnou SQLite)           | 3.53.4.0    | Apache 2.0, část BSD (Zentus); SQLite je volné dílo |
 | mapsforge (core, map, map-reader, map-awt, themes) | 0.25.0 | LGPL 3 nebo novější (bez §4(d), §4(e)) |
 | SVG Salamander                             | 1.1.3       | BSD                                        |
 | kXML 2 (s rozhraním XmlPull)               | 2.3.0       | MIT; XmlPull je volné dílo                 |
+| Hranice ČR a Prahy (RÚIAN, ČÚZK)           | 2026-11-05  | CC BY 4.0                                  |
 
 SQLJet je nabízen pod GPL 2 nebo pod GPL 3 a novější (v jeho jaru jsou
 oba texty); GeoKuk ho užívá pod GPL 3 a novější.
@@ -45,7 +46,8 @@ z mapsforge-themes 0.25.0 (GNU LGPL verze 3 nebo novější, bez §4(d) a §4(e)
 Copyright viz výše). Úpravy provedl GeoKuk; upravený soubor zůstává pod
 GNU LGPL 3 nebo novější a je součástí GeoKuku, který se šíří pod GNU GPL 3.
 Varianta GeoKuk – detail (geokuk/GeoKuk_detail.xml) je pod stejnou licencí.
-Stejná témata v souboru vydání GeoKuk-tema.zip jsou pod stejnou licencí.
+Stejná témata v souborech vydání GeoKuk-tema.zip a GeoKuk-tema-PAWS.zip jsou pod
+stejnou licencí.
 
 Ikony ve složce geokuk/symbols/osmic a ikona geokuk/symbols/informace.svg,
 které používá téma GeoKuk i varianta GeoKuk – detail, jsou z projektu Osmic
@@ -686,3 +688,10 @@ GNU Lesser General Public License 2.1 (Logback):
   That's all there is to it!
 
 Zdrojový kód GeoKuku: https://github.com/geokuk-community/geokuk
+
+Hranice České republiky a okresů Praha, Praha-východ a Praha-západ
+(soubor oblasti-ruian.txt): © ČÚZK, RÚIAN, licence CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/deed.cs), zdroj dat
+https://ags.cuzk.gov.cz/opendata/. Zjednodušeno: Praha sloučena s okresy
+do jednoho obrysu, zjednodušení Douglasovým–Peuckerovým algoritmem
+(stát 25 m, Praha 10 m), zaokrouhleno na 1e-5°.

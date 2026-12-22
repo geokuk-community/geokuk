@@ -14,6 +14,7 @@ import org.junit.*;
 import com.sun.net.httpserver.HttpServer;
 
 import cz.geokuk.core.program.FConst;
+import cz.geokuk.util.net.Urls;
 
 public class KachloDownloaderHlavickyTest {
 
@@ -67,7 +68,7 @@ public class KachloDownloaderHlavickyTest {
 	private String presmerovatNa;
 
 	private URL url() throws Exception {
-		return new URL("http://127.0.0.1:" + server.getAddress().getPort() + "/1/2/3.png");
+		return Urls.of("http://127.0.0.1:" + server.getAddress().getPort() + "/1/2/3.png");
 	}
 
 	@After
@@ -125,7 +126,7 @@ public class KachloDownloaderHlavickyTest {
 	public void hlavickyUzivatelskeMapyNejdouNaJinyServer() throws Exception {
 		final int port = server.getAddress().getPort();
 		presmerovatNa = "http://localhost:" + port + "/1/2/3.png";
-		new KachloDownloader().downloadImage(new URL("http://127.0.0.1:" + port + "/presmeruj/1/2/3.png"), Collections.singletonMap("X-Api-Key", "Bearer tajne"));
+		new KachloDownloader().downloadImage(Urls.of("http://127.0.0.1:" + port + "/presmeruj/1/2/3.png"), Collections.singletonMap("X-Api-Key", "Bearer tajne"));
 		Assert.assertEquals(2, hlavicky.size());
 		Assert.assertEquals(Collections.singletonList("Bearer tajne"), hlavicky.get(0).get("X-api-key"));
 		Assert.assertNull("jiný server hlavičku nedostane", hlavicky.get(1).get("X-api-key"));
@@ -135,7 +136,7 @@ public class KachloDownloaderHlavickyTest {
 	public void hlavickyUzivatelskeMapyZustanouPriPresmerovaniNaStejnyServer() throws Exception {
 		final int port = server.getAddress().getPort();
 		presmerovatNa = "http://127.0.0.1:" + port + "/1/2/3.png";
-		new KachloDownloader().downloadImage(new URL("http://127.0.0.1:" + port + "/presmeruj/1/2/3.png"), Collections.singletonMap("X-Api-Key", "Bearer tajne"));
+		new KachloDownloader().downloadImage(Urls.of("http://127.0.0.1:" + port + "/presmeruj/1/2/3.png"), Collections.singletonMap("X-Api-Key", "Bearer tajne"));
 		Assert.assertEquals(Collections.singletonList("Bearer tajne"), hlavicky.get(1).get("X-api-key"));
 	}
 }

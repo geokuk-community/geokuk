@@ -146,8 +146,8 @@ public class JRenderDialog extends JMyDialog0 implements AfterInjectInit, AfterE
 
 		final long pametMiB = renderModel.odhadniMnozstviZabranePameti() / 1024 / 1024 + 1;
 		// jSpustit.setEnabled(true);
-		jSpustitButton.setText(String.format("<html>%s <b>%d * %d px</b> - (%d MiB)", renderSettings.getWhatRender() != EWhatRender.TISK ? "Rendrovat " : "Tisknout", renderModel.getDim().width,
-		        renderModel.getDim().height, pametMiB));
+		jSpustitButton.setText(String.format("<html>%s <b>%d * %d px</b> - (%d MiB)%s", renderSettings.getWhatRender() != EWhatRender.TISK ? "Rendrovat " : "Tisknout", renderModel.getDim().width,
+		        renderModel.getDim().height, pametMiB, renderModel.jeObriVystup() ? " <font color=\"red\">– velmi velký výstup</font>" : ""));
 		jPrerusitButton.setText(renderSettings.getWhatRender() != EWhatRender.TISK ? "Přerušit rendrování" : "Přerušit tisk");
 		// jRendrovaneMeritko.setText(renderModel.getRenderedMoumer() + "");
 		jNastaveniAktualnihoMeritkaButton.setText("Nastavit na měřítko: " + renderModel.getCurrentMoumer());
@@ -573,13 +573,19 @@ public class JRenderDialog extends JMyDialog0 implements AfterInjectInit, AfterE
 		}
 	}
 
+	private RenderModel.Potvrzeni potvrdObriVystup(final String varovani) {
+		final Object[] volby = { "Rendrovat", "Nastavit měřítko mapy " + renderModel.getCurrentMoumer(), "Zrušit" };
+		final int n = JOptionPane.showOptionDialog(this, varovani, "Velmi velký výstup", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null, volby, volby[1]);
+		return n == 0 ? RenderModel.Potvrzeni.RENDROVAT : n == 1 ? RenderModel.Potvrzeni.MERITKO_MAPY : RenderModel.Potvrzeni.ZRUSIT;
+	}
+
 	private void registerEvents() {
 
 		jSpustitButton.addActionListener(e -> {
 			final RenderSettings ss = renderModel.getRenderSettings().copy();
 			ss.setKmzFolderDescription(jKmzFolderDescription.getText());
 			renderModel.setRenderSettings(ss);
-			renderModel.spustRendrovani();
+			renderModel.spustRendrovani(this::potvrdObriVystup);
 		});
 
 		jPrerusitButton.addActionListener(e -> renderModel.prerusRendrovani());

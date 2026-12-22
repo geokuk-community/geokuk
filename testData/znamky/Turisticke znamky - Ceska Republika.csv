@@ -1,0 +1,5 @@
+﻿"Číslo";"Název";"Země";"Typ";"Kategorie";"Okres";"Kraj";"Prodejní místa (název a web)";"Mám ve sbírce";"Byl jsem zde"
+"1";"Vrch Ukázkový";"Česká Republika";"Turistická známka";"Pohoří";"Okres A";"Kraj A";"Chata na vrchu (https://example.test/chata)
+Obchod bez souřadnic";"2";""
+"2";"Hrad Smyšlený";"Česká Republika";"Turistická známka";"Hrady";"Okres B";"Kraj B";"";"";""
+"3";"Neexistující ve feedu";"Česká Republika";"Turistická známka";"";"";"";"";"1";""

@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.vylety;
 
+import java.awt.datatransfer.*;
 import java.util.*;
 
 import org.junit.Assert;
@@ -118,5 +119,48 @@ public class VyletModelTest {
 		final int puvodne = ChybyVDiagnostice.pocet(okolnost);
 		model.nasypVypetDoGeogetu();
 		Assert.assertTrue(ChybyVDiagnostice.pribude(okolnost, puvodne));
+	}
+
+	/** Nasypání do GeoGetu přeskočí kešoid bez odkazu (prodejní místo známek) a zkopíruje ostatní. */
+	@Test
+	public void nasypaniPreskociKesoidBezOdkazu() throws Exception {
+		final List<String> zkopirovano = Collections.synchronizedList(new ArrayList<>());
+		final Clipboard schranka = new Clipboard("test") {
+			@Override
+			public synchronized void setContents(final Transferable obsah, final ClipboardOwner vlastnik) {
+				try {
+					zkopirovano.add((String) obsah.getTransferData(DataFlavor.stringFlavor));
+				} catch (final Exception e) {
+					throw new IllegalStateException(e);
+				}
+			}
+		};
+		final VyletModel model = new VyletModel() {
+			@Override
+			protected Clipboard getSystemClipboard() {
+				return schranka;
+			}
+		};
+		model.inject(soubory);
+		model.inject(event -> {});
+		model.initAfterInject();
+		nacti(model);
+		final Kesoid bezOdkazu = new cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint();
+		bezOdkazu.setIdentifier("TZP35");
+		final Kesoid sOdkazem = kes("GC5");
+		sOdkazem.setUrl("https://example.test/gc5");
+		model.add(EVylet.ANO, bezOdkazu);
+		model.add(EVylet.ANO, sOdkazem);
+		final String okolnost = "Kopírování odkazů do schránky";
+		final int chybPred = ChybyVDiagnostice.pocet(okolnost);
+		model.nasypVypetDoGeogetu();
+		final long konec = System.currentTimeMillis() + 10_000;
+		while (zkopirovano.isEmpty() && System.currentTimeMillis() < konec) {
+			Thread.sleep(20);
+		}
+		// Pořadí kešoidů ve výletu není dané: kešoid bez odkazu může přijít i po zkopírovaném, chyba by pak přišla až po něm.
+		Thread.sleep(1000);
+		Assert.assertEquals(Collections.singletonList("https://example.test/gc5"), zkopirovano);
+		Assert.assertEquals("žádná chyba kopírování", chybPred, ChybyVDiagnostice.pocet(okolnost));
 	}
 }

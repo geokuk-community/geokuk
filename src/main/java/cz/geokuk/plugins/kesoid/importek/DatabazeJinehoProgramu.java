@@ -160,6 +160,46 @@ final class DatabazeJinehoProgramu {
 		return vysledek;
 	}
 
+	/**
+	 * Okno po zápisu jiného programu do databáze: načítání počká, až od posledního zápisu uplyne, každý další zápis ho posune; dokud zápis probíhá, okno neběží. Hodnoty
+	 * jdou přepsat systémovou vlastností.
+	 */
+	static final class OknoZapisu {
+		/** Okno po zápisu. */
+		static volatile long zakladniMs = Long.getLong("geokuk.oknoZapisuMs", 30_000);
+		/** Série zápisů delší než tato doba od prvního zápisu dostane delší okno (aktualizace po dávkách s pauzou při omezení API). */
+		static volatile long dlouhaSerieMs = Long.getLong("geokuk.oknoDlouhaSerieMs", 60_000);
+		/** Okno po dlouhé sérii zápisů. */
+		static volatile long poDlouheSeriiMs = Long.getLong("geokuk.oknoPoDlouheSeriiMs", 75_000);
+		/** Žurnál, který se tak dlouho nezměnil, zbyl po přerušeném zápisu a zápis už neprobíhá. */
+		static volatile long opustenyZurnalMs = Long.getLong("geokuk.opustenyZurnalMs", 600_000);
+
+		private OknoZapisu() {}
+	}
+
+	/**
+	 * Čas změny a velikost databáze, s WAL i čas změny a velikost {@code -wal}; potvrzený zápis změní aspoň jedno z nich. {@code -journal} je jen po dobu
+	 * zápisu, proto do otisku nepatří.
+	 */
+	static String otisk(final File databaze) {
+		final File wal = new File(databaze.getPath() + "-wal");
+		return databaze.lastModified() + ":" + databaze.length() + (wal.exists() ? ":" + wal.lastModified() + ":" + wal.length() : "");
+	}
+
+	/** Čas posledního zápisu do databáze: změna souboru nebo {@code -wal}. */
+	static long posledniZapis(final File databaze) {
+		return Math.max(databaze.lastModified(), new File(databaze.getPath() + "-wal").lastModified());
+	}
+
+	/**
+	 * Jiný program má rozepsanou transakci (neprázdný {@code -journal}); čas změny databáze se přitom měnit nemusí. GeoGet a GSAK mají žurnál v režimu DELETE, OpenSAK
+	 * WAL; v režimu PERSIST by žurnál zůstával neprázdný a změna by čekala až do {@link OknoZapisu#opustenyZurnalMs}.
+	 */
+	static boolean probihaZapis(final File databaze, final long ted) {
+		final File journal = new File(databaze.getPath() + "-journal");
+		return journal.length() > 0 && ted - journal.lastModified() < OknoZapisu.opustenyZurnalMs;
+	}
+
 	/** Zda databázi pořád drží zamčenou jiný program, bez čekání. */
 	static boolean jeZamcena(final File soubor) {
 		try (Connection c = otevri(soubor, 0); Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT COUNT(*) FROM sqlite_master")) {

@@ -44,8 +44,8 @@ public class OpensakDbLoaderTest {
 		OpensakTestDb.vloz(db, "waypoints", "id", 3, "cache_id", 3, "prefix", "RP", "wp_type", "Reference Point", "name", "Bez souřadnic");
 	}
 
-	static Map<String, GpxWpt> nacti(final File db) throws Exception {
-		final Map<String, GpxWpt> w = new LinkedHashMap<>();
+	static Map<String, Zaznam> nacti(final File db) throws Exception {
+		final Map<String, Zaznam> w = new LinkedHashMap<>();
 		final ProgressModel progress = new ProgressModel();
 		progress.inject(udalost -> {});
 		new OpensakDbLoader().nacti(db, new Builder(w), null, progress);
@@ -81,42 +81,41 @@ public class OpensakDbLoaderTest {
 
 	@Test
 	public void kes() throws Exception {
-		final GpxWpt kes = nacti(db).get("GC1111");
-		Assert.assertEquals("Keš GC1111", kes.groundspeak.name);
-		Assert.assertEquals("Unknown Cache", kes.groundspeak.type);
-		Assert.assertEquals("3.5", kes.groundspeak.difficulty);
-		Assert.assertEquals("2", kes.groundspeak.terrain);
-		Assert.assertEquals("Small", kes.groundspeak.container);
-		Assert.assertEquals("Kačer", kes.groundspeak.placedBy);
-		Assert.assertEquals("Kačer", kes.groundspeak.owner);
-		Assert.assertEquals(7, kes.groundspeak.ownerid);
-		Assert.assertEquals("Czech Republic", kes.groundspeak.country);
-		Assert.assertEquals("Praha", kes.groundspeak.state);
-		Assert.assertEquals("2015-06-01T00:00:00", kes.time);
-		Assert.assertNull("hint se při načítání nečte", kes.groundspeak.encodedHints);
-		Assert.assertEquals("Pod kamenem", kes.groundspeak.hintZDatabaze.apply(kes.name));
-		Assert.assertEquals(12, kes.gpxg.favorites);
-		Assert.assertEquals(250, kes.gpxg.elevation);
-		Assert.assertEquals("http://coord.info/GC1111", kes.link.href);
+		final OpensakKes kes = (OpensakKes) nacti(db).get("GC1111");
+		Assert.assertEquals("Keš GC1111", kes.nazev());
+		Assert.assertEquals("Unknown Cache", kes.typ());
+		Assert.assertEquals("3.5", kes.obtiznost());
+		Assert.assertEquals("2", kes.teren());
+		Assert.assertEquals("Small", kes.velikost());
+		Assert.assertEquals("Kačer", kes.zalozil());
+		Assert.assertEquals("Kačer", kes.vlastnik());
+		Assert.assertEquals(7, kes.idVlastnika());
+		Assert.assertEquals("Czech Republic", kes.zeme());
+		Assert.assertEquals("Praha", kes.kraj());
+		Assert.assertEquals("2015-06-01T00:00:00", kes.zalozeno());
+		Assert.assertEquals("Pod kamenem", kes.dotahovac().apply(kes.bod().jmeno()));
+		Assert.assertEquals(12, kes.favority());
+		Assert.assertEquals(250, kes.vyska());
+		Assert.assertEquals("http://coord.info/GC1111", kes.url());
 	}
 
 	@Test
 	public void stavy() throws Exception {
-		final Map<String, GpxWpt> w = nacti(db);
-		final GpxWpt nalezena = w.get("GC1111");
-		Assert.assertEquals("Geocache Found", nalezena.sym);
-		Assert.assertEquals("2020-05-01T10:15:00", nalezena.gpxg.found);
-		Assert.assertFalse(nalezena.groundspeak.archived);
-		Assert.assertTrue(nalezena.groundspeak.availaible);
+		final Map<String, Zaznam> w = nacti(db);
+		final OpensakKes nalezena = (OpensakKes) w.get("GC1111");
+		Assert.assertTrue(nalezena.nalezena());
+		Assert.assertEquals("2020-05-01T10:15:00", nalezena.nalezeno());
+		Assert.assertFalse(nalezena.archivovana());
+		Assert.assertTrue(nalezena.dostupna());
 
-		final GpxWpt archivovana = w.get("GC2222");
-		Assert.assertEquals("Geocache", archivovana.sym);
-		Assert.assertNull(archivovana.gpxg.found);
-		Assert.assertTrue(archivovana.groundspeak.archived);
+		final OpensakKes archivovana = (OpensakKes) w.get("GC2222");
+		Assert.assertFalse(archivovana.nalezena());
+		Assert.assertNull(archivovana.nalezeno());
+		Assert.assertTrue(archivovana.archivovana());
 
-		final GpxWpt zakazana = w.get("GC3333");
-		Assert.assertFalse(zakazana.groundspeak.archived);
-		Assert.assertFalse(zakazana.groundspeak.availaible);
+		final OpensakKes zakazana = (OpensakKes) w.get("GC3333");
+		Assert.assertFalse(zakazana.archivovana());
+		Assert.assertFalse(zakazana.dostupna());
 	}
 
 	@Test
@@ -135,28 +134,28 @@ public class OpensakDbLoaderTest {
 
 	@Test
 	public void opraveneSouradniceJakoFinal() throws Exception {
-		final Map<String, GpxWpt> w = nacti(db);
-		Assert.assertEquals("keš zůstává na původním místě", 50.1, w.get("GC1111").wgs.lat, 1e-9);
-		final GpxWpt fin = w.get("##1111");
+		final Map<String, Zaznam> w = nacti(db);
+		Assert.assertEquals("keš zůstává na původním místě", 50.1, w.get("GC1111").bod().wgs().lat, 1e-9);
+		final OpensakWpt fin = (OpensakWpt) w.get("##1111");
 		Assert.assertNotNull(fin);
-		Assert.assertEquals("Final Location", fin.sym);
-		Assert.assertEquals(50.2, fin.wgs.lat, 1e-9);
-		Assert.assertEquals(14.5, fin.wgs.lon, 1e-9);
+		Assert.assertEquals("Final Location", fin.typ());
+		Assert.assertEquals(50.2, fin.bod().wgs().lat, 1e-9);
+		Assert.assertEquals(14.5, fin.bod().wgs().lon, 1e-9);
 		Assert.assertNull("souřadnice nejsou označené jako opravené", w.get("##2222"));
 		Assert.assertNull("bez poznámky není final", w.get("##3333"));
 	}
 
 	@Test
 	public void waypointy() throws Exception {
-		final Map<String, GpxWpt> w = nacti(db);
-		final GpxWpt parkoviste = w.get("PK2222");
+		final Map<String, Zaznam> w = nacti(db);
+		final OpensakWpt parkoviste = (OpensakWpt) w.get("PK2222");
 		Assert.assertNotNull(w.keySet().toString(), parkoviste);
-		Assert.assertEquals("Parking Area", parkoviste.sym);
-		Assert.assertEquals("Parkoviště", parkoviste.desc);
-		Assert.assertEquals(49.21, parkoviste.wgs.lat, 1e-9);
-		final GpxWpt stage = w.get("S13333");
+		Assert.assertEquals("Parking Area", parkoviste.typ());
+		Assert.assertEquals("Parkoviště", parkoviste.nazev());
+		Assert.assertEquals(49.21, parkoviste.bod().wgs().lat, 1e-9);
+		final OpensakWpt stage = (OpensakWpt) w.get("S13333");
 		Assert.assertNotNull(w.keySet().toString(), stage);
-		Assert.assertEquals("Stage 1", stage.desc);
+		Assert.assertEquals("Stage 1", stage.nazev());
 		Assert.assertNull("waypoint bez souřadnic není na 0, 0", w.get("RP3333"));
 	}
 
@@ -165,7 +164,7 @@ public class OpensakDbLoaderTest {
 	public void waypointNaNuleSeVynecha() throws Exception {
 		OpensakTestDb.vloz(db, "waypoints", "id", 10, "cache_id", 2, "prefix", "TR", "latitude", 0.0, "longitude", 0.0);
 		OpensakTestDb.vloz(db, "waypoints", "id", 11, "cache_id", 2, "prefix", "QA", "latitude", 0.0, "longitude", 16.0);
-		final Map<String, GpxWpt> w = nacti(db);
+		final Map<String, Zaznam> w = nacti(db);
 		Assert.assertNull(w.get("TR2222"));
 		Assert.assertNotNull("jen jedna souřadnice nulová", w.get("QA2222"));
 	}
@@ -176,11 +175,11 @@ public class OpensakDbLoaderTest {
 		OpensakTestDb.vloz(db, "waypoints", "id", 10, "cache_id", 2, "prefix", "ST", "latitude", 49.22, "longitude", 16.62);
 		OpensakTestDb.vloz(db, "waypoints", "id", 11, "cache_id", 3, "prefix", "ST", "latitude", 49.52, "longitude", 16.02);
 		OpensakTestDb.vloz(db, "waypoints", "id", 12, "cache_id", 2, "prefix", "ST", "latitude", 49.23, "longitude", 16.63);
-		final Map<String, GpxWpt> w = nacti(db);
+		final Map<String, Zaznam> w = nacti(db);
 		Assert.assertNotNull(w.keySet().toString(), w.get("ST2222"));
 		Assert.assertNotNull(w.keySet().toString(), w.get("S02222"));
-		Assert.assertEquals(49.22, w.get("ST2222").wgs.lat, 1e-9);
-		Assert.assertEquals(49.23, w.get("S02222").wgs.lat, 1e-9);
+		Assert.assertEquals(49.22, w.get("ST2222").bod().wgs().lat, 1e-9);
+		Assert.assertEquals(49.23, w.get("S02222").bod().wgs().lat, 1e-9);
 	}
 
 	/** Každý waypoint s polohou patří ke své keši, i když OpenSAK uloží prefix jiné délky nebo stejný prefix víckrát. */
@@ -236,17 +235,17 @@ public class OpensakDbLoaderTest {
 				return null;
 			}
 		});
-		final Map<String, GpxWpt> w = new LinkedHashMap<>();
+		final Map<String, Zaznam> w = new LinkedHashMap<>();
 		try {
 			final ProgressModel progress = new ProgressModel();
 			progress.inject(udalost -> {});
 			new OpensakDbLoader().nacti(d, new Builder(w) {
 				@Override
-				public void addGpxWpt(final GpxWpt g) {
-					if (Integer.parseInt(g.name.substring(2)) > dobrych) {
+				public void pridej(final Zaznam zaznam) {
+					if (Integer.parseInt(zaznam.bod().jmeno().substring(2)) > dobrych) {
 						throw new IllegalStateException("vadná keš");
 					}
-					super.addGpxWpt(g);
+					super.pridej(zaznam);
 				}
 			}, null, progress);
 		} finally {
@@ -254,7 +253,7 @@ public class OpensakDbLoaderTest {
 		}
 		Assert.assertEquals(dobrych, w.size());
 		Assert.assertEquals(hlasky.toString(), 1, hlasky.size());
-		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("DISPLAY") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych)));
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("CATCHE") && hlasky.get(0).contains(vadnych + " z " + (dobrych + vadnych)));
 	}
 
 	@Test
@@ -291,11 +290,11 @@ public class OpensakDbLoaderTest {
 		OpensakTestDb.zaloz(starsi, 15, "caches.encoded_hints", "caches.favorite_points", "caches.container", "caches.found_date", "caches.owner_id", "waypoints.prefix", "user_notes");
 		OpensakTestDb.vlozKes(starsi, 1, "GC1111", "Traditional Cache", 50.1, 14.4);
 		OpensakTestDb.vloz(starsi, "waypoints", "id", 1, "cache_id", 1, "wp_code", "PK1111", "latitude", 50.11, "longitude", 14.41);
-		final Map<String, GpxWpt> w = nacti(starsi);
-		final GpxWpt kes = w.get("GC1111");
+		final Map<String, Zaznam> w = nacti(starsi);
+		final OpensakKes kes = (OpensakKes) w.get("GC1111");
 		Assert.assertNotNull(kes);
-		Assert.assertNull(kes.groundspeak.hintZDatabaze);
-		Assert.assertEquals(Gpxg.NEUVEDENO, kes.gpxg.favorites);
+		Assert.assertNull(kes.dotahovac());
+		Assert.assertEquals(Gpxg.NEUVEDENO, kes.favority());
 		Assert.assertNotNull(w.get("PK1111"));
 	}
 
@@ -325,6 +324,96 @@ public class OpensakDbLoaderTest {
 		Assert.assertTrue(nacti(novejsi).containsKey("GC1111"));
 	}
 
+	private File dbSNalezy(final String nazev, final String typSloupce, final Object... datumy) throws Exception {
+		final File f = new File(tmp.getRoot(), nazev);
+		OpensakTestDb.zaloz(f, OpensakTestDb.verze(), "caches.found_date");
+		sql(f, "ALTER TABLE caches ADD COLUMN found_date " + typSloupce);
+		for (int i = 0; i < datumy.length; i++) {
+			OpensakTestDb.vlozKes(f, i + 1, "GC" + (1000 + i), "Traditional Cache", 50.0 + i * 0.01, 14.0, "found", 1, "found_date", datumy[i]);
+		}
+		return f;
+	}
+
+	@Test
+	public void datumNalezuVeZnamemZapisuSeNacte() throws Exception {
+		final Map<String, Zaznam> w = nacti(dbSNalezy("Zapisy.db", "TEXT", "2020-05-01 10:15:00.000000", "2020-05-02", "2020-05-03T11:12", "2020-05-04 11:12:13", "", " 2020-05-05 "));
+		Assert.assertEquals("2020-05-01T10:15:00", ((OpensakKes) w.get("GC1000")).nalezeno());
+		Assert.assertEquals("2020-05-02", ((OpensakKes) w.get("GC1001")).nalezeno());
+		Assert.assertEquals("2020-05-03T11:12", ((OpensakKes) w.get("GC1002")).nalezeno());
+		Assert.assertEquals("2020-05-04T11:12:13", ((OpensakKes) w.get("GC1003")).nalezeno());
+		Assert.assertNull("prázdné datum", ((OpensakKes) w.get("GC1004")).nalezeno());
+		Assert.assertNotNull("mezery okolo se ořežou", ((OpensakKes) w.get("GC1005")).nalezeno());
+	}
+
+	@Test
+	public void datumNalezuVJinemTvaruSeNepouzijeAleNalezZustane() throws Exception {
+		for (final String spatne : new String[] { "1.5.2020", "20200501", "2020-5-1", "05/01/2020", "datum", "2020-05-01 10:15:00 +01:00", "2020-05-01x" }) {
+			final Map<String, Zaznam> w = nacti(dbSNalezy("Spatny" + spatne.hashCode() + ".db", "TEXT", "2020-05-01", spatne));
+			Assert.assertNull(spatne, ((OpensakKes) w.get("GC1000")).nalezeno());
+			Assert.assertNull(spatne, ((OpensakKes) w.get("GC1001")).nalezeno());
+			Assert.assertTrue("keš zůstává nalezená", ((OpensakKes) w.get("GC1000")).nalezena());
+		}
+	}
+
+	@Test
+	public void datumNalezuVNetextovemSloupciSeNepouzije() throws Exception {
+		for (final String typ : new String[] { "INTEGER", "REAL", "NUMERIC", "BLOB" }) {
+			final Map<String, Zaznam> w = nacti(dbSNalezy("Typ" + typ + ".db", typ, 20200501, 20200502));
+			Assert.assertNull(typ, ((OpensakKes) w.get("GC1000")).nalezeno());
+			Assert.assertTrue(typ, ((OpensakKes) w.get("GC1000")).nalezena());
+		}
+	}
+
+	@Test
+	public void datumNalezuVeSloupciDatetimeSeNacte() throws Exception {
+		final Map<String, Zaznam> w = nacti(dbSNalezy("Datetime.db", "DATETIME", "2026-01-01 00:00:00.000000"));
+		Assert.assertEquals("2026-01-01T00:00:00", ((OpensakKes) w.get("GC1000")).nalezeno());
+	}
+
+	@Test
+	public void textoveDatumNalezuSeNacteBezOhleduNaTypSloupce() throws Exception {
+		for (final String typ : new String[] { "INTEGER", "REAL", "BLOB", "DATE", "TIMESTAMP" }) {
+			final Map<String, Zaznam> w = nacti(dbSNalezy("ZapisVTypu" + typ + ".db", typ, "2020-05-01 10:15:00"));
+			Assert.assertEquals(typ, "2020-05-01T10:15:00", ((OpensakKes) w.get("GC1000")).nalezeno());
+		}
+	}
+
+	@Test
+	public void netextoveDatumNalezuSeNepouzijeIVeSloupciDatetime() throws Exception {
+		for (final Object hodnota : new Object[] { 20200501, 2458970.5 }) {
+			final Map<String, Zaznam> w = nacti(dbSNalezy("Netextove" + hodnota.hashCode() + ".db", "DATETIME", "2020-05-01", hodnota));
+			Assert.assertNull(String.valueOf(hodnota), ((OpensakKes) w.get("GC1000")).nalezeno());
+			Assert.assertTrue("keš zůstává nalezená", ((OpensakKes) w.get("GC1001")).nalezena());
+		}
+	}
+
+	@Test
+	public void datumNalezuVeVariantachTextovehoTypuSeNacte() throws Exception {
+		for (final String typ : new String[] { "text", "VARCHAR(30)", "NVARCHAR", "CLOB" }) {
+			final Map<String, Zaznam> w = nacti(dbSNalezy("Typ" + typ.hashCode() + ".db", typ, "2020-05-01"));
+			Assert.assertEquals(typ, "2020-05-01", ((OpensakKes) w.get("GC1000")).nalezeno());
+		}
+	}
+
+	@Test
+	public void zapisDataSeOverujeNaPrvnichDvaceti() throws Exception {
+		final Object[] datumy = new Object[21];
+		Arrays.fill(datumy, "2020-05-01");
+		datumy[19] = "špatně";
+		Assert.assertNull("dvacátá hodnota je ještě v ověření", ((OpensakKes) nacti(dbSNalezy("Dvacata.db", "TEXT", datumy)).get("GC1000")).nalezeno());
+		datumy[19] = "2020-05-01";
+		datumy[20] = "špatně";
+		Assert.assertNotNull("jedenadvacátá už ne", ((OpensakKes) nacti(dbSNalezy("Jedenadvacata.db", "TEXT", datumy)).get("GC1000")).nalezeno());
+	}
+
+	@Test
+	public void bezSloupceDatumNalezuSeNacteBezNeho() throws Exception {
+		final File f = new File(tmp.getRoot(), "BezData.db");
+		OpensakTestDb.zaloz(f, OpensakTestDb.verze(), "caches.found_date");
+		OpensakTestDb.vlozKes(f, 1, "GC1000", "Traditional Cache", 50.0, 14.0, "found", 1);
+		Assert.assertNull(((OpensakKes) nacti(f).get("GC1000")).nalezeno());
+	}
+
 	private static void sql(final File db, final String... prikazy) throws SQLException {
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
 			for (final String p : prikazy) {
@@ -334,15 +423,25 @@ public class OpensakDbLoaderTest {
 	}
 
 	static class Builder implements IImportBuilder {
-		private final Map<String, GpxWpt> w;
+		private final Map<String, Zaznam> w;
 
-		Builder(final Map<String, GpxWpt> w) {
+		Builder(final Map<String, Zaznam> w) {
 			this.w = w;
 		}
 
 		@Override
-		public void addGpxWpt(final GpxWpt g) {
-			w.put(g.name, g);
+		public cz.geokuk.plugins.kesoid.sestaveni.Zdroj zdroj() {
+			return null;
+		}
+
+		@Override
+		public String vygenerujJmeno() {
+			return "Geokuk";
+		}
+
+		@Override
+		public void pridej(final Zaznam zaznam) {
+			w.put(zaznam.bod().jmeno(), zaznam);
 		}
 
 		@Override
@@ -350,24 +449,6 @@ public class OpensakDbLoaderTest {
 
 		@Override
 		public void done() {}
-
-		@Override
-		public void addTrackWpt(final GpxWpt wpt) {}
-
-		@Override
-		public void begTrack() {}
-
-		@Override
-		public void begTrackSegment() {}
-
-		@Override
-		public void endTrack() {}
-
-		@Override
-		public void endTrackSegment() {}
-
-		@Override
-		public void setTrackName(final String nazev) {}
 	}
 
 	/** Kódy zjištěné předem pokrývají klíče všech načtených waypointů, jinak by se překryv zdrojů nepoznal včas. */
@@ -378,7 +459,7 @@ public class OpensakDbLoaderTest {
 			s.pridej(KliceZdroje.klicJmena(jmeno));
 		}
 		final KliceZdroje predem = s.hotovo();
-		final java.util.Map<String, GpxWpt> w = nacti(db);
+		final java.util.Map<String, Zaznam> w = nacti(db);
 		Assert.assertTrue(w.size() > 1);
 		for (final String jmeno : w.keySet()) {
 			final KliceZdroje.Sberac jeden = new KliceZdroje.Sberac();

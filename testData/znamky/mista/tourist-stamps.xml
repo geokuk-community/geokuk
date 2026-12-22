@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tourist_stamp_feed schema_version="1" data_version="1" generated_at="2026-12-14T16:30:04Z">
+  <content_hash algorithm="sha256">0000</content_hash>
+  <tourist_stamp_count>5</tourist_stamp_count>
+  <tourist_stamps>
+    <tourist_stamp id="301">
+      <number>1</number>
+      <name>Rozhledna Vymyšlená</name>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <location>
+        <latitude>50.0</latitude>
+        <longitude>15.0</longitude>
+      </location>
+      <links>
+        <detail>https://example.test/items/301</detail>
+      </links>
+      <salespoints count="4">
+        <salespoint id="31" system="false">
+          <name>Chata pod rozhlednou</name>
+          <location>
+            <latitude>50.001</latitude>
+            <longitude>15.001</longitude>
+          </location>
+          <website>https://example.test/chata</website>
+        </salespoint>
+        <salespoint id="32" system="false">
+          <name>Infocentrum Smyšlené</name>
+          <location>
+            <latitude>50.01</latitude>
+            <longitude>15.02</longitude>
+          </location>
+          <website>http://example.test/ic</website>
+        </salespoint>
+        <salespoint id="35" system="false">
+          <name>Pokladna rozhledny</name>
+          <location>
+            <latitude>50.0</latitude>
+            <longitude>15.0</longitude>
+          </location>
+          <website>https://example.test/pokladna</website>
+        </salespoint>
+        <salespoint id="39" system="true">
+          <name>Prodej dočasně pozastaven</name>
+        </salespoint>
+      </salespoints>
+    </tourist_stamp>
+    <tourist_stamp id="302">
+      <number>2</number>
+      <name>Zřícenina Neskutečná</name>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <location>
+        <latitude>49.9</latitude>
+        <longitude>15.1</longitude>
+      </location>
+      <links>
+        <detail>https://example.test/items/302</detail>
+      </links>
+      <salespoints count="3">
+        <salespoint id="32" system="false">
+          <name>Infocentrum Smyšlené</name>
+          <location>
+            <latitude>50.01</latitude>
+            <longitude>15.02</longitude>
+          </location>
+          <website>http://example.test/ic</website>
+        </salespoint>
+        <salespoint id="33" system="false">
+          <name>Trafika bez souřadnic</name>
+          <website>https://example.test/trafika</website>
+        </salespoint>
+        <salespoint id="34" system="false">
+          <name>Kiosek s divným webem</name>
+          <location>
+            <latitude>49.91</latitude>
+            <longitude>15.11</longitude>
+          </location>
+          <website>ftp://example.test/kiosek</website>
+        </salespoint>
+      </salespoints>
+    </tourist_stamp>
+    <tourist_stamp id="303">
+      <number>3</number>
+      <name>Vyhlídka Pomyslná</name>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <location>
+        <latitude>49.8</latitude>
+        <longitude>15.2</longitude>
+      </location>
+      <links>
+        <detail>https://example.test/items/303</detail>
+      </links>
+      <salespoints count="4">
+        <salespoint id="36" system="false">
+          <name>Obchod u mlýna</name>
+        </salespoint>
+        <salespoint id="37" system="false">
+          <name>Polární stanice</name>
+          <location>
+            <latitude>88.0</latitude>
+            <longitude>15.0</longitude>
+          </location>
+        </salespoint>
+        <salespoint system="false">
+          <name>Stánek bez čísla</name>
+          <location>
+            <latitude>49.81</latitude>
+            <longitude>15.21</longitude>
+          </location>
+        </salespoint>
+        <salespoint id="40" system="false">
+          <location>
+            <latitude>49.82</latitude>
+            <longitude>15.22</longitude>
+          </location>
+        </salespoint>
+      </salespoints>
+    </tourist_stamp>
+    <tourist_stamp id="304">
+      <number>4</number>
+      <name>Mlýn Nicotný</name>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <location>
+        <latitude>49.7</latitude>
+        <longitude>15.3</longitude>
+      </location>
+      <links>
+        <detail>https://example.test/items/304</detail>
+      </links>
+      <salespoints count="3">
+        <salespoint id="36" system="false">
+          <name>Obchod u mlýna</name>
+          <location>
+            <latitude>49.701</latitude>
+            <longitude>15.301</longitude>
+          </location>
+          <website>https://example.test/mlyn</website>
+        </salespoint>
+        <salespoint id="31" system="false">
+          <name>Chata pod rozhlednou</name>
+          <location>
+            <latitude>50.001</latitude>
+            <longitude>15.001</longitude>
+          </location>
+          <website>https://example.test/chata</website>
+        </salespoint>
+        <salespoint id="31" system="false">
+          <name>Chata pod rozhlednou</name>
+          <location>
+            <latitude>50.001</latitude>
+            <longitude>15.001</longitude>
+          </location>
+          <website>https://example.test/chata</website>
+        </salespoint>
+      </salespoints>
+    </tourist_stamp>
+    <tourist_stamp id="305">
+      <number>5</number>
+      <name>Bez polohy</name>
+      <country id="1">
+        <code>CZ</code>
+        <name>Czech Republic</name>
+      </country>
+      <links>
+        <detail>https://example.test/items/305</detail>
+      </links>
+      <salespoints count="1">
+        <salespoint id="38" system="false">
+          <name>Místo známky bez polohy</name>
+          <location>
+            <latitude>49.6</latitude>
+            <longitude>15.4</longitude>
+          </location>
+        </salespoint>
+      </salespoints>
+    </tourist_stamp>
+  </tourist_stamps>
+</tourist_stamp_feed>

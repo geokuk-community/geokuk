@@ -3,6 +3,8 @@ package cz.geokuk.plugins.mapy.kachle.data;
 import java.net.MalformedURLException;
 import java.net.URL;
 
+import cz.geokuk.util.net.Urls;
+
 /** Adresa dlaždice ze vzoru s {z}, {x} a {y}. */
 class UzivatelskyUrlBuilder implements KachleUrlBuilder {
 
@@ -15,6 +17,6 @@ class UzivatelskyUrlBuilder implements KachleUrlBuilder {
 	@Override
 	public URL buildUrl(final Ka kaOne) throws MalformedURLException {
 		final KaLoc kaloc = kaOne.getLoc();
-		return new URL(vzor.replace("{z}", String.valueOf(kaloc.getMoumer())).replace("{x}", String.valueOf(kaloc.getFromSzUnsignedX())).replace("{y}", String.valueOf(kaloc.getFromSzUnsignedY())));
+		return Urls.of(vzor.replace("{z}", String.valueOf(kaloc.getMoumer())).replace("{x}", String.valueOf(kaloc.getFromSzUnsignedX())).replace("{y}", String.valueOf(kaloc.getFromSzUnsignedY())));
 	}
 }
