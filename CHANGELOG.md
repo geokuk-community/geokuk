@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Vývoj
+- Spustitelný jar neobsahuje deskriptory modulů (`module-info.class`)
+  přibalených knihoven.
+
 ## 6.5.0
 
 ### Změny
