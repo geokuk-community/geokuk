@@ -319,6 +319,9 @@ class KachleDBManager implements KachleManager {
 	private static final int DAVKA_MAZANI = 1000;
 
 	/** Rozhoduje o smazání řádku cache. */
+	/** Návratová hodnota úklidu offline dlaždic, který se nedokončil a má se zopakovat. */
+	static final int NEDOKONCENO = -1;
+
 	private interface NaSmazani {
 		boolean smazat(int x, int y, int z, String typ);
 	}
@@ -342,13 +345,14 @@ class KachleDBManager implements KachleManager {
 		final int odlozeniPred = odlozeni;
 		final SqlJetDb database = getDatabaseConnection();
 		if (database == null) {
-			return 0;
+			return NEDOKONCENO;
 		}
 		final List<Long> smazat = new ArrayList<>();
+		final StavSouboruCache stavPred = StavSouboruCache.precti(database.getFile());
 		zamek.readLock().lock();
 		try {
 			if (odlozeniPred != odlozeni) {
-				return 0;
+				return NEDOKONCENO;
 			}
 			database.beginTransaction(SqlJetTransactionMode.READ_ONLY);
 			try {
@@ -368,7 +372,7 @@ class KachleDBManager implements KachleManager {
 			}
 		} catch (final SqlJetException e) {
 			log.warn("Staré dlaždice offline mapy nejde najít: {}", e.toString());
-			return 0;
+			return NEDOKONCENO;
 		} finally {
 			zamek.readLock().unlock();
 		}
@@ -378,7 +382,7 @@ class KachleDBManager implements KachleManager {
 				zamek.writeLock().lock();
 				try {
 					if (odlozeniPred != odlozeni || kontroly.containsKey(database.getFile())) {
-						return smazano;
+						return NEDOKONCENO;
 					}
 					int vDavce = 0;
 					database.beginTransaction(SqlJetTransactionMode.WRITE);
@@ -403,11 +407,16 @@ class KachleDBManager implements KachleManager {
 					smazano += vDavce;
 				} catch (final SqlJetException e) {
 					log.warn("Staré dlaždice offline mapy nejde smazat: {}", e.toString());
-					return smazano;
+					return NEDOKONCENO;
 				} finally {
 					zamek.writeLock().unlock();
 				}
 			}
+		}
+		if (smazano > 0) {
+			final StavSouboruCache stavPo = StavSouboruCache.precti(database.getFile());
+			final String uvolneno = stavPred == null || stavPo == null ? "" : String.format(", uvolněno %d MB v souboru", Math.max(0, stavPo.volnych - stavPred.volnych) * stavPo.velikostStranky >> 20);
+			log.info("Úklid cache offline mapy: smazáno {} dlaždic{}", smazano, uvolneno);
 		}
 		return smazano;
 	}
@@ -543,10 +552,8 @@ class KachleDBManager implements KachleManager {
 
 	void upozorniNaMisto(final File slozka, final long volne) {
 		log.warn("Na disku se složkou cache dlaždic {} zbývá {} MB, dlaždice se do cache neukládají.", slozka, volne >> 20);
-		if (!GraphicsEnvironment.isHeadless()) {
-			SwingUtilities.invokeLater(() -> Dlg.upozorneni("Na disku se složkou " + slozka + " dochází místo, mapy se přestaly ukládat do cache.\n"
-					+ "Po uvolnění místa se začnou ukládat znovu."));
-		}
+		upozorni("Na disku se složkou " + slozka + " dochází místo, mapy se přestaly ukládat do cache.\n"
+				+ "Po uvolnění místa se začnou ukládat znovu.");
 	}
 
 	/** Volné místo v bajtech, záporné, když ho systém nezjistí. */
@@ -722,14 +729,21 @@ class KachleDBManager implements KachleManager {
 
 	/** Na nezapisovatelnou složku data už upozorňuje kontrola umístění programu. */
 	private synchronized void upozorniNaZapis(final File slozka) {
-		if (uzivatelUpozornen || GraphicsEnvironment.isHeadless()) {
+		if (uzivatelUpozornen) {
 			return;
 		}
 		if (slozka.toPath().toAbsolutePath().startsWith(FConst.DATA_DIR.toPath().toAbsolutePath()) && !lzeZapsat(FConst.DATA_DIR)) {
 			return;
 		}
 		uzivatelUpozornen = true;
-		SwingUtilities.invokeLater(() -> Dlg.upozorneni("Do složky " + slozka + " nelze zapisovat, mapy se budou pokaždé stahovat znovu."));
+		upozorni("Do složky " + slozka + " nelze zapisovat, mapy se budou pokaždé stahovat znovu.");
+	}
+
+	/** Upozornění uživateli dialogem; testy ho přepisují, aby jim při běhu s displejem nevyskakovala okna. */
+	void upozorni(final String text) {
+		if (!GraphicsEnvironment.isHeadless()) {
+			SwingUtilities.invokeLater(() -> Dlg.upozorneni(text));
+		}
 	}
 
 	boolean lzeZapsat(final File slozka) {
@@ -822,8 +836,8 @@ class KachleDBManager implements KachleManager {
 		chybyOtevreni.ohlas(e);
 		if (++neuspesnychOtevreniZaSebou == 3 && !uzivatelUpozornen) {
 			uzivatelUpozornen = true;
-			SwingUtilities.invokeLater(() -> Dlg.upozorneni("Cache dlaždic ve složce " + f.getParent() + " nejde použít, mapy se budou pokaždé stahovat znovu.\n"
-					+ "Zkontrolujte disk a práva ke složce, cache můžete i smazat."));
+			upozorni("Cache dlaždic ve složce " + f.getParent() + " nejde použít, mapy se budou pokaždé stahovat znovu.\n"
+					+ "Zkontrolujte disk a práva ke složce, cache můžete i smazat.");
 		}
 	}
 

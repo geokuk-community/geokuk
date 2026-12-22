@@ -4,9 +4,11 @@ import static com.google.common.base.Preconditions.checkArgument;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -146,6 +148,27 @@ public class Indexator<T> {
 				}))
 				.map(Sheet::get);
 
+	}
+
+	/**
+	 * The object nearest to the point that is painted on top when objects are painted in stream order stably sorted by {@code drawOrder}: among equally near
+	 * objects the greatest by {@code drawOrder}, among those equal by it the last one in stream order.
+	 */
+	public Optional<T> locateNearestTopmost(final int xx, final int yy, final Comparator<? super T> drawOrder) {
+		T best = null;
+		long bestDistance = Long.MAX_VALUE;
+		for (final Iterator<Sheet<T>> it = Spliterators.iterator(spliterator()); it.hasNext();) {
+			final Sheet<T> sheet = it.next();
+			final long dx = (long) sheet.xx - xx;
+			final long dy = (long) sheet.yy - yy;
+			final long distance = dx * dx + dy * dy;
+			final T value = sheet.get();
+			if (distance < bestDistance || distance == bestDistance && drawOrder.compare(value, best) >= 0) {
+				best = value;
+				bestDistance = distance;
+			}
+		}
+		return Optional.ofNullable(best);
 	}
 
 	Node<T> root() {

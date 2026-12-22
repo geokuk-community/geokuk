@@ -27,6 +27,7 @@ import cz.geokuk.plugins.mapy.sprava.MatriceMap;
 import cz.geokuk.plugins.mapy.sprava.NabidkaRadku;
 import cz.geokuk.plugins.mapy.sprava.PokrytiMap;
 import cz.geokuk.plugins.mapy.sprava.SpravaMapModel;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
 /**
@@ -68,7 +69,7 @@ public class JMapyPopup extends JPanel {
 	static final String OTEVRIT_SLOZKU = TextyMap.OTEVRIT_SLOZKU;
 	static final String BEHEM_STAHOVANI_NEJDE_MAZAT = "Během stahování nejde mazat.";
 	static final String STAHUJE_SE_JINA = "Najednou se stahuje jen jedna mapa.";
-	static final String BEZI_STAHOVANI = "Až se dokončí běžící stahování.";
+	static final String BEZI_STAHOVANI = NabidkaRadku.AZ_SE_DOKONCI;
 	static final String VSE_AKTUALNI = "Vše aktuální";
 	static final String KONTROLA_SELHALA = "Kontrola se nepovedla";
 
@@ -118,6 +119,8 @@ public class JMapyPopup extends JPanel {
 	/** Kolik se ještě dostahuje z běžících stahování; to místo se z volného odečítá. */
 	private long rozdelano;
 	private boolean vrstvyPlne;
+	/** Stahovač nic dalšího nepřijme: plno souběžných vrstev, nebo běží dávka z průvodce. */
+	private boolean zaneprazdneno;
 
 	/** Delší popis (třeba text chyby) se zkrátí, celý je v tooltipu. */
 	static final int SIRKA_POPISU = 176;
@@ -242,9 +245,10 @@ public class JMapyPopup extends JPanel {
 				return;
 			}
 			if (isShowing()) {
-				// Těžký popup (přesahuje okno) nepřijme fokus, písmena by šla do hlavního okna a spouštěla jeho zkratky.
+				// Těžký popup (přesahuje okno) nepřijme fokus, písmena by šla do hlavního okna a spouštěla jeho zkratky. Pole zůstane vidět,
+				// aby se velikost popupu po zobrazení nezměnila.
 				final Window okno = SwingUtilities.getWindowAncestor(this);
-				hledat.setVisible(okno == null || okno instanceof Frame || okno instanceof Dialog);
+				hledat.setEnabled(okno == null || okno instanceof Frame || okno instanceof Dialog);
 				vidiSe = true;
 				zacniSledovatKlikyMimo();
 			} else {
@@ -264,17 +268,17 @@ public class JMapyPopup extends JPanel {
 		hledat.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
 			public void insertUpdate(final DocumentEvent e) {
-				filtruj();
+				filtrujPriPsani();
 			}
 
 			@Override
 			public void removeUpdate(final DocumentEvent e) {
-				filtruj();
+				filtrujPriPsani();
 			}
 
 			@Override
 			public void changedUpdate(final DocumentEvent e) {
-				filtruj();
+				filtrujPriPsani();
 			}
 		});
 		sestav();
@@ -297,20 +301,24 @@ public class JMapyPopup extends JPanel {
 
 	/** Fokus je kdekoli v panelu, třeba po otevření z menu: panel nezmizí odjetím myši, dokud fokus neodejde (Esc, klik jinam). */
 	boolean maFokus() {
-		final java.awt.Component vlastnik = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+		final java.awt.Component vlastnik = spravceFokusu.get().getFocusOwner();
 		return vlastnik != null && SwingUtilities.isDescendingFrom(vlastnik, this);
 	}
 
 	/** Dá fokus poli hledání, nebo když není, samotnému panelu (musí jít z klávesnice ovládat stejně jako myší). */
 	void zaostri() {
-		final JTextField pole = hledat;
-		if (pole != null && pole.isShowing()) {
-			pole.requestFocusInWindow();
+		if (hledat.isShowing() && hledat.isEnabled()) {
+			posledniZadostOFokus = hledat;
+			hledat.requestFocusInWindow();
 			return;
 		}
 		setFocusable(true);
+		posledniZadostOFokus = this;
 		requestFocusInWindow();
 	}
+
+	/** Komponenta, které {@link #zaostri()} naposledy požádala o fokus; test podle ní ověří chování, aniž by záviselo na skutečném fokusu okenního systému. */
+	transient java.awt.Component posledniZadostOFokus;
 
 	/** Obsah se změnil: popup se znovu zobrazí a píše-li uživatel, vrátí se mu fokus do pole. */
 	private void zmenaObsahu() {
@@ -344,7 +352,7 @@ public class JMapyPopup extends JPanel {
 	 * propadnout do hlavního okna, kde by spouštěly klávesové zkratky (o, t, z… přepínají mapu), ale vloží se do pole hledání. Ctrl/Alt/Meta, Enter a Esc jdou dál.
 	 */
 	final KeyEventDispatcher klavesy = e -> {
-		if (!cekaNaFokus || !uzivatelPise || !vidiSe || !hledat.isVisible() || hledat.isFocusOwner() || e.isControlDown() || e.isAltDown() || e.isMetaDown()) {
+		if (!cekaNaFokus || !uzivatelPise || !vidiSe || !hledat.isEnabled() || hledat.isFocusOwner() || e.isControlDown() || e.isAltDown() || e.isMetaDown()) {
 			return false;
 		}
 		final Window okno = SwingUtilities.getWindowAncestor(this);
@@ -486,6 +494,14 @@ public class JMapyPopup extends JPanel {
 	 */
 	void filtruj() {
 		filtruj(bezDiakritiky(hledat.getText().trim()));
+	}
+
+	/** Hledání odkrylo řádky ve Stažených: když se obsah do výšky popupu nevejde, popup se přestaví, jinak by seznamy spadly na nejmenší výšku. */
+	private void filtrujPriPsani() {
+		filtruj();
+		if (isShowing() && getPreferredSize().height > getHeight()) {
+			naplanujPrestavbu();
+		}
 	}
 
 	private void filtruj(final String hledany) {
@@ -897,7 +913,7 @@ public class JMapyPopup extends JPanel {
 		if (r.matice == null || r.vlastni || r.bunka(MatriceMap.Cast.MAPA) == null) {
 			return null;
 		}
-		final NabidkaRadku n = NabidkaRadku.pro(r::bunkaNabidky, new NabidkaRadku.Okolnosti(volneMisto < 0 ? -1 : Math.max(0, volneMisto - rozdelano), beziNazev));
+		final NabidkaRadku n = NabidkaRadku.pro(r::bunkaNabidky, new NabidkaRadku.Okolnosti(volneMisto < 0 ? -1 : Math.max(0, volneMisto - rozdelano), beziNazev, zaneprazdneno));
 		return r.vCeleZemi && !r.bunka(MatriceMap.Cast.MAPA).jeStazeno() ? n.zakazanoVCeleZemi() : n;
 	}
 
@@ -929,6 +945,7 @@ public class JMapyPopup extends JPanel {
 		beziNazev = radky.stream().filter(r -> r.stav == RadekMapy.Stav.STAHUJE && !r.kontroluje).map(r -> r.nazev).findFirst().orElse(null);
 		rozdelano = zbyvaStahnout(radky);
 		vrstvyPlne = radky.stream().mapToInt(r -> r.bezicVrstvy().size()).sum() >= SpravaMapModel.SOUBEZNE_VRSTVY;
+		zaneprazdneno = vrstvyPlne || ovladani != null && ovladani.beziDavka();
 	}
 
 	private PlanPruvodce planDostahnout() {
@@ -1163,8 +1180,8 @@ public class JMapyPopup extends JPanel {
 			final PlanPruvodce dostahnout = planDostahnout();
 			vrstvy.setVisible(!dostahnout.jeHotovo());
 			vrstvy.setText(String.format(Locale.ROOT, DOSTAHNOUT_VRSTVY, RadekMapy.velikost(dostahnout.getCelkovaVelikost())));
-			vrstvy.setToolTipText(cokoliBezi ? BEZI_STAHOVANI : TextyMap.STAHNOUT_VRSTVY_KE_STAZENYM_TIP);
-			vrstvy.setEnabled(!cokoliBezi);
+			vrstvy.setToolTipText(cokoliBezi || zaneprazdneno ? BEZI_STAHOVANI : TextyMap.STAHNOUT_VRSTVY_KE_STAZENYM_TIP);
+			vrstvy.setEnabled(!cokoliBezi && !zaneprazdneno);
 		});
 		akceHlavicky.add(vrstvy);
 		akceHlavicky.add(odkaz(OTEVRIT_SLOZKU, e -> {
@@ -1324,7 +1341,7 @@ public class JMapyPopup extends JPanel {
 			}
 			final JPanel ostatni = panelRadkuVSeznamu();
 			y = 0;
-			final java.text.Collator cs = java.text.Collator.getInstance(new Locale("cs"));
+			final java.text.Collator cs = java.text.Collator.getInstance(Locale.of("cs"));
 			final Map<String, Uzel> podleZeme = new TreeMap<>(cs);
 			for (final RadekMapy r : dalsi) {
 				if (r.skupina != null) {
@@ -1547,7 +1564,7 @@ public class JMapyPopup extends JPanel {
 		return Math.max(MIN_ROZPOCET, dostupna > 0 ? dostupna * 90 / 100 - pevnaVyska - OKRAJ_POPUPU : obrazovka() * 85 / 100 - pevnaVyska);
 	}
 
-	private static int obrazovka() {
+	static int obrazovka() {
 		return GraphicsEnvironment.isHeadless() ? 1000 : Toolkit.getDefaultToolkit().getScreenSize().height;
 	}
 
@@ -1606,7 +1623,7 @@ public class JMapyPopup extends JPanel {
 		}
 		for (int i = 0; i < v.length; i++) {
 			if (!pevna[i] && pozadovano[i] > 0) {
-				v[i] = (int) Math.min(pozadovano[i], Math.max(minimum, zbyva * pozadovano[i] / obsah));
+				v[i] = (int) Math.min(pozadovano[i], Math.max(minimum, (long) zbyva * pozadovano[i] / obsah));
 			}
 		}
 		return v;
@@ -1804,8 +1821,8 @@ public class JMapyPopup extends JPanel {
 			}
 		});
 		nastavANechNaMiste(() -> {
-			vybrat.setToolTipText(cokoliBezi ? BEZI_STAHOVANI : "Vybere, co z mapy, tras, vrstevnic a stínování se k zemi stáhne.");
-			vybrat.setEnabled(!cokoliBezi);
+			vybrat.setToolTipText(cokoliBezi || zaneprazdneno ? BEZI_STAHOVANI : "Vybere, co z mapy, tras, vrstevnic a stínování se k zemi stáhne.");
+			vybrat.setEnabled(!cokoliBezi && !zaneprazdneno);
 		});
 		final JPopupMenu menu = new JPopupMenu();
 		menu.add(vybrat);
@@ -1980,7 +1997,7 @@ public class JMapyPopup extends JPanel {
 	/** Stažené mapy po zemích: regiony pod zemí se šipkou, souhrn u země bez staženého celku; celý strom v tabulce Ve složce. */
 	private int stromSlozky(final JPanel panel, final int zacatek, final List<RadekMapy> mapy, final List<RadekMapy> zbyleRegiony) {
 		int y = zacatek;
-		final java.text.Collator cs = java.text.Collator.getInstance(new Locale("cs"));
+		final java.text.Collator cs = java.text.Collator.getInstance(Locale.of("cs"));
 		final Map<String, Uzel> podleZeme = new TreeMap<>(cs);
 		final List<RadekMapy> vlastni = new ArrayList<>();
 		for (final RadekMapy r : mapy) {
@@ -2262,7 +2279,7 @@ public class JMapyPopup extends JPanel {
 		}
 		}
 		if (b.jeCoMazat() && !b.isSouhrn() && b.getId() != null) {
-			final JMenuItem smazat = new JMenuItem(SMAZAT_VRSTVU + " " + nazev.toLowerCase(new Locale("cs")));
+			final JMenuItem smazat = new JMenuItem(SMAZAT_VRSTVU + " " + nazev.toLowerCase(Locale.of("cs")));
 			smazat.addActionListener(e -> {
 				if (ovladani != null) {
 					ovladani.smazVrstvu(b.getId());
@@ -2555,7 +2572,7 @@ public class JMapyPopup extends JPanel {
 	private static JButton odkaz(final String text, final String url) {
 		final JButton b = odkaz(text, e -> {
 			try {
-				BrowserOpener.displayURL(new URL(url));
+				BrowserOpener.displayURL(Urls.of(url));
 			} catch (final MalformedURLException ex) {
 				throw new IllegalStateException(ex);
 			}

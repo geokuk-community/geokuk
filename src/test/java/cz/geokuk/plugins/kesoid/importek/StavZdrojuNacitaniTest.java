@@ -134,6 +134,39 @@ public class StavZdrojuNacitaniTest {
 		Assert.assertEquals(1, a.getPocetDuplicit() + b.getPocetDuplicit());
 	}
 
+	/** Vadný GPX: dřív otevřel Přehled problémů a v přehledu zdrojů byl „Načteno“. */
+	@Test
+	public void vadnyGpxMaStavChybaSDuvodemAOknoSeNeotevre() throws Exception {
+		try (cz.geokuk.util.exception.ZachyceneHlaseni hlaseni = new cz.geokuk.util.exception.ZachyceneHlaseni()) {
+			final String dobry = ImportKesiTest.gpx(ImportKesiTest.kes("GC2222", "Geocache", "Traditional Cache", "Cizí", 1, true, false, "2", ""));
+			Files.write(new File(gpx, "b.gpx").toPath(), dobry.substring(0, dobry.length() / 2).getBytes(StandardCharsets.UTF_8));
+			// Čerstvě změněný vadný soubor se bere jako rozepsaný a čeká; tenhle je starý.
+			Assert.assertTrue(new File(gpx, "b.gpx").setLastModified(System.currentTimeMillis() - 3_600_000));
+			start();
+			Assert.assertNotNull(nacitac.nacti(null, genom));
+			Assert.assertEquals(StavZdroje.CHYBA, polozka("b.gpx").getStav());
+			Assert.assertNotNull(polozka("b.gpx").getChyba());
+			Assert.assertEquals(StavZdroje.NACTENO, polozka("a.gpx").getStav());
+			Assert.assertEquals(StavZdroje.CHYBA, nacitac.getRegistr().getSnimek().getStavTypu(TypZdroje.GPX));
+			Assert.assertEquals("chyba čtení zdroje nepatří do Přehledu problémů", Collections.emptyList(), hlaseni.getHlaseni());
+
+			// Načtení po změně jiného souboru: vadný soubor zůstává chybný, i když se nečte znovu.
+			zapisGpx("a.gpx", "GC3333");
+			start();
+			Assert.assertNotNull(nacitac.nacti(null, genom));
+			Assert.assertEquals(StavZdroje.CHYBA, polozka("b.gpx").getStav());
+			Assert.assertNotNull(polozka("b.gpx").getChyba());
+
+			// Opravený soubor se načte a chyba zmizí.
+			Files.write(new File(gpx, "b.gpx").toPath(), dobry.getBytes(StandardCharsets.UTF_8));
+			start();
+			Assert.assertNotNull(nacitac.nacti(null, genom));
+			Assert.assertEquals(StavZdroje.NACTENO, polozka("b.gpx").getStav());
+			Assert.assertNull(polozka("b.gpx").getChyba());
+			Assert.assertEquals(StavZdroje.NACTENO, nacitac.getRegistr().getSnimek().getStavTypu(TypZdroje.GPX));
+		}
+	}
+
 	@Test
 	public void vadnaDatabazeMaStavChyba() throws Exception {
 		zalozGeoget("a.db3", "GC000A");
@@ -287,6 +320,8 @@ public class StavZdrojuNacitaniTest {
 
 			@Override
 			public void zaradOpensakDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
+			@Override
+			public void zaradGeogetDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
 		};
 		final ProgressModel progress = new ProgressModel();
 		progress.inject(udalost -> {});
@@ -454,6 +489,8 @@ public class StavZdrojuNacitaniTest {
 
 			@Override
 			public void zaradOpensakDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
+			@Override
+			public void zaradGeogetDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
 		};
 		m.inject(progress);
 		m.inject(new KesoidPluginManager());

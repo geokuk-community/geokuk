@@ -47,13 +47,17 @@ public class DirScanner {
 		return list;
 	}
 
-	/** Cesta souboru, u sledovaných kořenů i čas změny a velikost; přepsaný soubor se tak načte znovu, i když se seznam souborů nezměnil. */
+	/** Cesta souboru, u sledovaných kořenů i otisk souboru; přepsaný soubor se tak načte znovu, i když se seznam souborů nezměnil. */
 	private static Set<String> otisk(final List<KeFile> list) {
 		final Set<String> otisk = new HashSet<>();
 		for (final KeFile f : list) {
-			otisk.add(f.root.dir + "|" + f.getFile() + (f.root.def.sledovatZmeny ? "|" + f.getLastModified() + "|" + f.getVelikost() : ""));
+			otisk.add(f.root.dir + "|" + f.getFile() + (f.root.def.sledovatZmeny ? "|" + otiskSouboru(f) : ""));
 		}
 		return otisk;
+	}
+
+	private static String otiskSouboru(final KeFile f) {
+		return f.root.def.otisk != null ? f.root.def.otisk.apply(f.getFile()) : f.getLastModified() + "|" + f.getVelikost();
 	}
 
 	/** Kořeny a složky, které se při posledním {@link #coMamNacist()} nepodařilo přečíst; nevíme, co v nich je. */
@@ -109,7 +113,7 @@ public class DirScanner {
 				public FileVisitResult visitFile(final Path path, final BasicFileAttributes aAttrs) throws IOException {
 
 					final Path jmeno = path.getFileName();
-					if (jmeno != null && matches(jmeno.toString(), root.def)) {
+					if (jmeno != null && matches(jmeno.toString(), root.def) && (root.def.prijmout == null || root.def.prijmout.test(path.toFile()))) {
 						list.add(new KeFile(new FileAndTime(path.toFile(), aAttrs.lastModifiedTime().toMillis(), aAttrs.size()), root));
 					}
 					return FileVisitResult.CONTINUE;

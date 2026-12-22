@@ -33,6 +33,7 @@ import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.plugins.mapy.PodkladAction;
 import cz.geokuk.util.file.Filex;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.pocitadla.Pocitadlo;
 import cz.geokuk.util.pocitadla.SpravcePocitadel;
 
@@ -124,17 +125,30 @@ public class SmokeScenar {
 		});
 
 		cekej("hlavní okno", 60_000, () -> najdiHlavniOkno() != null);
+		zprava.setProperty("start.oknoMs", String.valueOf(System.currentTimeMillis() - start));
 		if (Arrays.asList(kroky).contains("lista") || Arrays.asList(kroky).contains("obnova")) {
 			naEdt(() -> {
-				vychoziPolohy = polohyListy();
 				try {
 					cestyPriStartu = ((Component) pole(statusBar(), "cesty")).isVisible();
 				} catch (final ReflectiveOperationException e) {
 					throw new IllegalStateException(e);
 				}
 			});
+			// Stupeň úspor se volí při rozložení řádku a výška řádku se mu přizpůsobí až v dalším kroku.
+			cekej("ustálený stavový řádek", 30_000, () -> {
+				try {
+					naEdt(() -> {
+						final JStatusBar radek = statusBar();
+						if (radek != null && radek.getHeight() == radek.getPreferredSize().height) {
+							vychoziPolohy = polohyListy();
+						}
+					});
+				} catch (final Exception e) {
+					throw new IllegalStateException(e);
+				}
+				return vychoziPolohy != null;
+			});
 		}
-		zprava.setProperty("start.oknoMs", String.valueOf(System.currentTimeMillis() - start));
 		naEdt(() -> {
 			final Rectangle obrazovka = new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
 			final Rectangle okno = najdiHlavniOkno().getBounds();
@@ -445,7 +459,7 @@ public class SmokeScenar {
 	private static void zmenProstredi() throws IOException {
 		// Pod obyčejným souborem složku nevytvoří nikdo, ani root.
 		final File odpojeny = new File(System.getProperty("java.io.tmpdir"), "odpojeny-disk");
-		odpojeny.createNewFile();
+		Files.write(odpojeny.toPath(), new byte[0]);
 		final OknoUmisteniDto okno = new OknoUmisteniDto();
 		okno.setPozice(new Point(3000, 2000));
 		okno.setVelikost(new Dimension(1200, 800));
@@ -490,7 +504,7 @@ public class SmokeScenar {
 	}
 
 	private String http(final String metoda, final String url, final String token, final int ocekavano) throws IOException {
-		final HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Proxy.NO_PROXY);
+		final HttpURLConnection c = (HttpURLConnection) Urls.of(url).openConnection(Proxy.NO_PROXY);
 		c.setRequestMethod(metoda);
 		c.setRequestProperty("Authorization", "Bearer " + token);
 		final int kod = c.getResponseCode();
@@ -547,7 +561,11 @@ public class SmokeScenar {
 			u.setAnoGgtFile(puvodni.getAnoGgtFile());
 			u.setNeGgtFile(puvodni.getNeGgtFile());
 			for (final String jmeno : new String[] { "geoget", "gsak", "opensak" }) {
-				new File(koren, jmeno).mkdirs();
+				try {
+					Files.createDirectories(new File(koren, jmeno).toPath());
+				} catch (final IOException e) {
+					throw new UncheckedIOException(e);
+				}
 			}
 			u.setGeogetDataDir(new Filex(new File(koren, "geoget"), false, true));
 			u.setGsakDataDir(new Filex(new File(koren, "gsak"), false, true));
@@ -581,7 +599,11 @@ public class SmokeScenar {
 			return null;
 		}
 		final File f = new File(System.getProperty("java.io.tmpdir"), "smoke-vylet.gpx");
-		f.delete();
+		try {
+			Files.deleteIfExists(f.toPath());
+		} catch (final IOException e) {
+			System.err.println("Nejde smazat " + f + ": " + e);
+		}
 		final Process p = new ProcessBuilder("mkfifo", f.getAbsolutePath()).inheritIO().start();
 		return p.waitFor() == 0 ? f : null;
 	}

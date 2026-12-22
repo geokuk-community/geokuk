@@ -1,9 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.*;
-import java.util.Arrays;
 import java.util.concurrent.Future;
-import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 
 import com.drew.imaging.ImageMetadataReader;
@@ -12,10 +10,10 @@ import com.drew.lang.GeoLocation;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.GpsDirectory;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Iterables;
 import com.google.common.io.Files;
 
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.sestaveni.Vyska;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -27,7 +25,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	@Override
 	protected void nacti(final InputStream istm, final String name, final IImportBuilder builder, final Future<?> future) throws IOException {
-		if (future.isCancelled()) {
+		if (future != null && future.isCancelled()) {
 			return;
 		}
 		BufferedInputStream bis;
@@ -50,14 +48,8 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		}
 		final GeoLocation exifLocation = gpsDirectory.getGeoLocation();
 		if (exifLocation != null) {
-			final GpxWpt gpxWpt = new GpxWpt();
-			gpxWpt.wgs = new Wgs(exifLocation.getLatitude(), exifLocation.getLongitude());
-			gpxWpt.name = Iterables.getLast(Arrays.asList(name.split(Pattern.quote(File.separator))), "");
-			gpxWpt.link.href = name;
-			gpxWpt.desc = "EXIF coordinates";
-			gpxWpt.type = "pic";
-			gpxWpt.sym = "Photo";
-			builder.addGpxWpt(gpxWpt);
+			final Wgs wgs = new Wgs(exifLocation.getLatitude(), exifLocation.getLongitude());
+			builder.pridej(new Fotka(bod(builder, name, wgs, Fotka.NAZEV, Vyska.NEUVEDENA, null), name));
 		} else {
 			log.info("Image {} has GPS metadata, but no lat/lon information.", name);
 		}

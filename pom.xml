@@ -55,7 +55,7 @@
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>3.14.0</version>
 				<configuration>
-					<release>8</release>
+					<release>21</release>
 					<showWarnings>true</showWarnings>
 					<failOnWarning>true</failOnWarning>
 					<compilerArgs>
@@ -99,11 +99,14 @@
 				<configuration>
 					<systemPropertyVariables>
 						<geokuk.data>${project.build.directory}/test-data</geokuk.data>
+						<geokuk.detekceZdroju>false</geokuk.detekceZdroju>
+						<geokuk.oknoZapisuMs>0</geokuk.oknoZapisuMs>
+						<geokuk.oknoPoDlouheSeriiMs>0</geokuk.oknoPoDlouheSeriiMs>
 					</systemPropertyVariables>
 					<properties>
 						<property>
 							<name>listener</name>
-							<value>cz.geokuk.testy.NezachyceneVyjimky,cz.geokuk.testy.ZabranaZaseknuti</value>
+							<value>cz.geokuk.testy.NezachyceneVyjimky,cz.geokuk.testy.ZabranaZaseknuti,cz.geokuk.util.exception.TichyPrehledProblemu</value>
 						</property>
 					</properties>
 				</configuration>
@@ -189,7 +192,7 @@
 		<dependency>
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
-			<version>33.7.1-jre</version>
+			<version>33.7.2-jre</version>
 		</dependency>
 
 		<dependency>
@@ -294,6 +297,7 @@
 								<smoke.testClasses>${project.build.testOutputDirectory}</smoke.testClasses>
 							</systemPropertyVariables>
 							<argLine>-Dfile.encoding=UTF-8</argLine>
+							<useModulePath>false</useModulePath>
 							<properties>
 								<property>
 									<name>listener</name>

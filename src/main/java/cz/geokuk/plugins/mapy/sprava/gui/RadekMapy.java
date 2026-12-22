@@ -26,7 +26,7 @@ public final class RadekMapy {
 		NEMAME
 	}
 
-	private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("d. M. yyyy", new Locale("cs")).withZone(ZoneId.systemDefault());
+	private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("d. M. yyyy", Locale.of("cs")).withZone(ZoneId.systemDefault());
 
 	final String id;
 	final String nazev;
@@ -215,7 +215,7 @@ public final class RadekMapy {
 				// Stahovač map při ověřování průběh nehlásí.
 				return "Ověřuji…";
 			}
-			return velikost > 0 ? String.format(new Locale("cs"), "%d %% z %s", procenta(), velikost(velikost)) : "Stahuje se " + velikost(stazeno);
+			return velikost > 0 ? String.format(Locale.of("cs"), "%d %% z %s", procenta(), velikost(velikost)) : "Stahuje se " + velikost(stazeno);
 		case NOVEJSI:
 			return datumNaServeru != null ? "Novější data z " + DATUM.format(datumNaServeru) : "Novější verze ke stažení";
 		case CHYBA:
@@ -266,9 +266,9 @@ public final class RadekMapy {
 
 	static String velikost(final long b) {
 		if (b >= 1_000_000_000L) {
-			return String.format(new Locale("cs"), "%.1f GB", b / 1e9);
+			return String.format(Locale.of("cs"), "%.1f GB", b / 1e9);
 		}
-		return String.format(new Locale("cs"), "%d MB", Math.max(1, Math.round(b / 1e6)));
+		return String.format(Locale.of("cs"), "%d MB", Math.max(1, Math.round(b / 1e6)));
 	}
 
 	private static String html(final String s) {
