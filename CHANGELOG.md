@@ -10,6 +10,7 @@
 ### Opravy
 - Po změně adresy (`url`) uživatelské mapy se nemíchají dlaždice ze staré
   a nové adresy.
+- Po odložení poškozené cache dlaždic se občas odložila i nová, zdravá.
 
 ## 6.5.0
 

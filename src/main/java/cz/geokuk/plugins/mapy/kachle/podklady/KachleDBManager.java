@@ -681,18 +681,22 @@ class KachleDBManager implements KachleManager {
 			return connections.get(mapKey);
 		}
 		SqlJetDb database;
-		try {
-			database = otevri(f);
-		} catch (final SqlJetException e) {
-			database = otevriPoskozenou(f, e);
-			if (database == null) {
-				return null;
+		final int odlozeniPriOtevreni;
+		synchronized (this) {
+			try {
+				database = otevri(f);
+			} catch (final SqlJetException e) {
+				database = otevriPoskozenou(f, e);
+				if (database == null) {
+					return null;
+				}
 			}
+			odlozeniPriOtevreni = odlozeni;
 		}
 		predRegistraciSpojeni.run();
-		// Pod zámkem jako pozastav(): spojení otevřené těsně před pozastavením nesmí zůstat zaregistrované.
+		// Pod zámkem jako pozastav(): spojení otevřené těsně před pozastavením nebo odložením cache nesmí zůstat zaregistrované.
 		synchronized (this) {
-			if (optimalizuje) {
+			if (optimalizuje || odlozeniPriOtevreni != odlozeni) {
 				zavri(database);
 				return null;
 			}
