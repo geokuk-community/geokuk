@@ -374,9 +374,9 @@ menu a otevřené dialogy) potřebuje displej, na Linuxu třeba přes xvfb:
 xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B -P smoke verify
 ```
 
-Na GitHubu běží workflow Smoke na Linuxu každou noc, po sloučení do
-`main` a u pull requestů, které mění závislosti nebo smoke testy. Ruční
-běh zkouší Linux, Windows i macOS.
+Na GitHubu běží workflow Smoke na Linuxu každou noc, po sloučení změny
+kódu do `main` a u pull requestů, které mění závislosti nebo smoke testy.
+Ruční běh zkouší Linux, Windows i macOS.
 
 ### Vydání
 
