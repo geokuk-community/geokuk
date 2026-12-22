@@ -102,7 +102,25 @@ public class HlidaniDatabaziTest {
 		final File db = new File("a.db3");
 		final File vypnuta = new File("b.db3");
 		registr.prepis(Arrays.asList(gpx, db, vypnuta), f -> f == gpx ? TypZdroje.GPX : TypZdroje.GEOGET, File::getName, f -> f != vypnuta, t -> false, f -> 0L);
-		Assert.assertEquals(Collections.singletonList(db), HlidaniDatabazi.hlidane(registr.getSnimek()));
+		Assert.assertEquals(Collections.singletonList(db), HlidaniDatabazi.hlidane(registr.getSnimek(), f -> false));
+	}
+
+	/** Během dlouhého zápisu by každá změna spustila průchod disku. */
+	@Test
+	public void cekajiciAZamcenaDatabazeSeNehlida() {
+		final RegistrStavuZdroju registr = new RegistrStavuZdroju();
+		final File klid = new File("a.db3");
+		final File ceka = new File("b.db3");
+		final File zapisuje = new File("c.db3");
+		final File zamcena = new File("d.db3");
+		registr.prepis(Arrays.asList(klid, ceka, zapisuje, zamcena), f -> TypZdroje.GEOGET, File::getName, f -> true, t -> false, f -> 0L);
+		final Map<File, Long> zmeny = new HashMap<>();
+		zmeny.put(ceka, 1_000L);
+		zmeny.put(zapisuje, Long.MAX_VALUE);
+		registr.setZmeny(zmeny);
+		Assert.assertEquals(Collections.singletonList(klid), HlidaniDatabazi.hlidane(registr.getSnimek(), zamcena::equals));
+		registr.setZmeny(Collections.emptyMap());
+		Assert.assertEquals("po načtení se hlídá zase", Arrays.asList(klid, ceka, zapisuje, zamcena), HlidaniDatabazi.hlidane(registr.getSnimek(), f -> false));
 	}
 
 	/** Změna databáze začne odpočet, aniž by na ni přišel průchod disku. */
@@ -120,6 +138,7 @@ public class HlidaniDatabaziTest {
 		}
 		// Průchod disku přijde na změnu nejdřív za 10 s.
 		pockej("odpočet", 8, () -> manager.getRegistr().getSnimek().getZmena(a) != null, () -> manager.zkontrolujDatabaze(genom));
+		Assert.assertEquals("další zápis už průchod disku nespustí", Collections.emptyList(), HlidaniDatabazi.hlidane(manager.getRegistr().getSnimek(), manager::jeZamcena));
 	}
 
 	/** Časovač kontroluje databáze sám a dřív, než začne průchod disku. */
