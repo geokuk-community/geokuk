@@ -114,7 +114,7 @@ public final class EKaType {
 	 * @param urlBuilder
 	 *            Implementace třídy, která sestaví URL pro zobrazení mapy.
 	 */
-	EKaType(final String jmeno, final boolean jeMozneNavrsitTexty, final int minMoumer, final int maxMoumer, final int maxAutoMoumer, final String nazev, final String popis, final int klavesa,
+	private EKaType(final String jmeno, final boolean jeMozneNavrsitTexty, final int minMoumer, final int maxMoumer, final int maxAutoMoumer, final String nazev, final String popis, final int klavesa,
 			final KeyStroke keyStroke, final KachleUrlBuilder urlBuilder) {
 		this.jmeno = jmeno;
 		this.minMoumer = minMoumer;

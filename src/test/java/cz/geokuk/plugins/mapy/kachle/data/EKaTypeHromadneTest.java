@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.mapy.kachle.data;
 
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,8 +35,10 @@ public class EKaTypeHromadneTest {
 	}
 
 	@Test
-	public void vestavenyPodkladBezPovoleniNelzeStahovatHromadne() {
-		final EKaType novy = new EKaType("NOVY", false, 0, 18, 18, "Nový", "", 0, null, new OpenStreatMapUrlBuilder("https://dlazdice.example.org/", ".png"));
+	public void vestavenyPodkladBezPovoleniNelzeStahovatHromadne() throws Exception {
+		final Constructor<?> konstruktor = EKaType.class.getDeclaredConstructors()[0];
+		konstruktor.setAccessible(true);
+		final EKaType novy = (EKaType) konstruktor.newInstance("NOVY", false, 0, 18, 18, "Nový", "", 0, null, new OpenStreatMapUrlBuilder("https://dlazdice.example.org/", ".png"));
 		Assert.assertFalse(novy.isHromadneStahovaniPovoleno());
 	}
 
