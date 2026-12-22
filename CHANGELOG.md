@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
+  uloženou jinou verzí), zůstane při další změně nastavení uložená.
+
 ## 6.5.0
 
 ### Změny
