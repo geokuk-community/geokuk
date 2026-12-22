@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
+  ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
+  je pamatuje. Potřebuje na to víc paměti, asi nejvýš pětinu paměti programu.
+
 ## 6.5.1
 
 ### Změny

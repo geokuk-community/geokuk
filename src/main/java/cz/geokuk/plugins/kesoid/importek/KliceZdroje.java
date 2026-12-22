@@ -121,6 +121,10 @@ final class KliceZdroje {
 			bezejmenne = true;
 		}
 
+		boolean maBezejmenne() {
+			return bezejmenne;
+		}
+
 		/** Do otisku jde vše, co ze záznamu může ovlivnit výsledek. */
 		void obsah(final Zaznam zaznam) {
 			switch (zaznam) {
