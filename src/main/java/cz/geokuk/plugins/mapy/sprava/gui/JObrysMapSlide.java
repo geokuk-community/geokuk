@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
@@ -31,6 +32,7 @@ import cz.geokuk.plugins.mapy.sprava.SpravaMapEvent;
 import cz.geokuk.plugins.mapy.sprava.StavMapy;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
+import cz.geokuk.util.gui.RidnutiVNecinnosti;
 
 /**
  * Obrys území offline map jen tenkou čarou a jen na žádost: trvale do zoomu {@link #NEJVETSI_ZOOM}, když ho uživatel zapnul; obrys mapy, nad jejímž
@@ -59,7 +61,8 @@ public class JObrysMapSlide extends JSingleSlide0 {
 
 	/** Otisk složky při posledním čtení; s online podkladem složku nikdo jiný nehlídá. */
 	private String otisk;
-	private final Timer hlidani = new Timer(2000, e -> nacti(false));
+	private final Timer hlidani = new Timer(2000, e -> hlidej());
+	private final transient RidnutiVNecinnosti ridnuti = new RidnutiVNecinnosti(30, TimeUnit.SECONDS);
 	transient BiFunction<File, KatalogMap, List<PolygonPokryti>> ctecka = SouboryMap::obrysy;
 
 	public JObrysMapSlide() {
@@ -165,6 +168,13 @@ public class JObrysMapSlide extends JSingleSlide0 {
 		}
 		if (trvaly && faze == StavMapy.Faze.HOTOVO) {
 			nacti(true);
+		}
+	}
+
+	/** Pravidelná kontrola složky; když program není aktivní, běží řidčeji. */
+	void hlidej() {
+		if (ridnuti.ted()) {
+			nacti(false);
 		}
 	}
 

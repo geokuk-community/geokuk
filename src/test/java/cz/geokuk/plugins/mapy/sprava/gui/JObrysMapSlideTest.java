@@ -19,6 +19,7 @@ import cz.geokuk.core.coord.Coord;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.mapy.kachle.ObrysPokrytiEvent;
 import cz.geokuk.plugins.mapy.sprava.*;
+import cz.geokuk.util.gui.RidnutiVNecinnosti;
 
 /** Obrys pokrytí se kreslí v pixelech výřezu: uvnitř je území mapy, mimo ne. */
 public class JObrysMapSlideTest {
@@ -166,6 +167,26 @@ public class JObrysMapSlideTest {
 		SwingUtilities.invokeAndWait(() -> s[0].onEvent(new SpravaMapEvent(stazena)));
 		Assert.assertEquals("po stažení mapy se obrysy čtou znovu", Boolean.FALSE, cteni.poll(10, TimeUnit.SECONDS));
 		SwingUtilities.invokeAndWait(() -> s[0].setVisible(false));
+	}
+
+	/** Když není aktivní žádné okno programu, druhá kontrola hned po první složku nečte. */
+	@Test(timeout = 20000)
+	public void hlidaniVNecinnostiRidne() throws Exception {
+		Assume.assumeFalse("okno programu je aktivní", RidnutiVNecinnosti.jeProgramAktivni());
+		final JObrysMapSlide s = new JObrysMapSlide();
+		s.ctecka = (slozka, katalog) -> Collections.emptyList();
+		final boolean[] cte = new boolean[1];
+		SwingUtilities.invokeAndWait(() -> {
+			s.hlidej();
+			cte[0] = s.isCteni();
+		});
+		Assert.assertTrue("první kontrola složku čte", cte[0]);
+		dokonciCteni(s);
+		SwingUtilities.invokeAndWait(() -> {
+			s.hlidej();
+			cte[0] = s.isCteni();
+		});
+		Assert.assertFalse(cte[0]);
 	}
 
 	private static void dokonciCteni(final JObrysMapSlide s) throws Exception {
