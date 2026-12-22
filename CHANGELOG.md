@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Vadný soubor ve složce ikon nezastaví načtení ikon ani keší. Vadná ikona se
+  vynechá, místo nepoužitelné sady se použije Standard.
+
 ## 6.5.0
 
 ### Změny
