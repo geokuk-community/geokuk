@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.sql.*;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
@@ -17,7 +18,7 @@ import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.kind.KesoidPluginManager;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.smoke.SyntetickaDatabazeGsaku;
-import cz.geokuk.util.file.KeFile;
+import cz.geokuk.util.file.*;
 
 /** Změněná databáze ze skupiny se čte sama, ostatní členové se přehrají z paměti a výsledek je stejný jako po plném načtení. */
 public class PrehraniZaznamuTest {
@@ -226,6 +227,55 @@ public class PrehraniZaznamuTest {
 		nacti();
 		over("po změně GPX s bezejmenným bodem");
 		Assert.assertTrue(nacitac.getPosledniPrectene().contains(druhy));
+	}
+
+	/** Zdroj, který se nepřečetl celý, se po změně jiné databáze čte znovu, jinak by se jeho chyba ztratila. */
+	@Test
+	public void zdrojSChybouSeNeprehraje() throws Exception {
+		zapisGpx("GC0001", "GC0005");
+		final String cely = Files.readString(gpx.toPath());
+		Files.writeString(gpx.toPath(), cely.substring(0, cely.lastIndexOf("</gpx>")) + "<wpt lat=\"50");
+		dotkniSe(gpx);
+		nacti();
+		Assert.assertFalse(nacitac.zaznamyZdroju.soubory().contains(gpx));
+		kesGeogetu("GC0010", 0);
+		dotkniSe(geoget);
+		nacti();
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gpx)), nacitac.getPosledniPrectene());
+	}
+
+	/** Limit platí pro všechny zdroje dohromady a změna zdroje uvolní, co zabíral. */
+	@Test
+	public void limitPlatiProSoucetZdroju() {
+		final ZaznamyZdroju zaznamy = new ZaznamyZdroju(5 * ZaznamyZdroju.BAJTU_ZAZNAMU);
+		zapamatuj(zaznamy, geoget, 3);
+		zapamatuj(zaznamy, gsak, 3);
+		Assert.assertEquals(Collections.singleton(geoget), zaznamy.soubory());
+		zapamatuj(zaznamy, opensak, 2);
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, opensak)), zaznamy.soubory());
+		zapamatuj(zaznamy, geoget, 1);
+		zapamatuj(zaznamy, gsak, 2);
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak, opensak)), zaznamy.soubory());
+	}
+
+	@Test
+	public void zruseneNacitaniPrehravaniUkonci() throws Exception {
+		final KesoidImportBuilder builder = new KesoidImportBuilder(genom, nick, new ProgressModel(), new KesoidPluginManager());
+		builder.init();
+		final KeFile zdroj = new KeFile(new FileAndTime(gpx, 0), new Root(gpx.getParentFile(), MultiNacitac.FILE_NAME_REGEX_GEOKUK_DIR));
+		final CompletableFuture<Void> zrusene = new CompletableFuture<>();
+		zrusene.cancel(true);
+		// Přidání záznamu by na null skončilo výjimkou.
+		builder.prehraj(zdroj, Collections.singletonList(null), zrusene);
+		Assert.assertThrows(NullPointerException.class, () -> builder.prehraj(zdroj, Collections.singletonList(null), new CompletableFuture<>()));
+	}
+
+	private static void zapamatuj(final ZaznamyZdroju zaznamy, final File soubor, final int pocet) {
+		final ZaznamyZdroju.Sber sber = zaznamy.sbirej(soubor, "");
+		for (int i = 0; i < pocet; i++) {
+			sber.pridej(null);
+		}
+		sber.hotovo();
 	}
 
 	private void zmenenaSeCteSama(final File zmeneny) throws Exception {
