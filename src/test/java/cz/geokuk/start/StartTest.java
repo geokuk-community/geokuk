@@ -438,4 +438,16 @@ public class StartTest {
 		}
 		Assert.assertEquals(vystup.toString(), 0, p.waitFor());
 	}
+
+	/** Zápis jde jen do složky; chybějící složku vytvoří, soubor na jejím místě ne. */
+	@Test
+	public void lzeZapsatJenDoSlozky() throws Exception {
+		final File nova = new File(tmp.getRoot(), "nova/pod");
+		Assert.assertTrue(Start.lzeZapsat(nova));
+		Assert.assertTrue(nova.isDirectory());
+		Assert.assertEquals("zkušební soubor po sobě smaže", 0, nova.list().length);
+		final File soubor = tmp.newFile("soubor");
+		Assert.assertFalse(Start.lzeZapsat(soubor));
+		Assert.assertFalse(Start.lzeZapsat(new File(soubor, "pod")));
+	}
 }
