@@ -9,10 +9,30 @@
 * desktopový platformově nezávislý program (Java)
 * online i offline režim
 
+## In English
+
+GeoKuk is a free, open-source (GPL-3.0) desktop application for planning
+geocaching trips, first released in 2009. It runs on Windows, macOS and
+Linux. Windows and macOS packages include Java; on Linux it needs Java 21
+or newer.
+
+* loads geocaches and other points from GPX files, GeoGet, GSAK and
+  OpenSAK databases and geotagged photos,
+* shows them on online and offline maps (Czech map sources and
+  OpenStreetMap-based offline maps),
+* filters caches, collects them into trips, draws routes and helps plan
+  challenges (360° and difficulty/terrain matrix),
+* exports maps as images, KMZ, OziExplorer maps or prints them.
+
+The user interface and documentation are in Czech. Downloads are in
+[Releases](https://github.com/geokuk-community/geokuk/releases); bug
+reports and suggestions are welcome in
+[Issues](https://github.com/geokuk-community/geokuk/issues).
+
 ## Stažení
 
 Aktuální verze je v [Releases](https://github.com/geokuk-community/geokuk/releases).
-GeoKuk se neinstaluje: rozbalí se do složky a spouští se z ní. Všechno,
+GeoKuk se neinstaluje: rozbalí se do složky (na Macu se přetáhne) a spouští se z ní. Všechno,
 co si program ukládá, je ve složce `data` vedle něj, takže rozhoduje jen to,
 odkud ho spustíte. Složku s programem můžete přesunout nebo zkopírovat
 i s daty a nastavením.
@@ -41,14 +61,45 @@ spuštění. Javu aktualizuje nový zip. Rozbalte ho
 tam, kam ten první (třeba do `C:\`), přes stávající složku `GeoKuk`;
 data a nastavení zůstanou.
 
-### Linux a macOS
+### macOS
+
+Stáhněte `GeoKuk-macos.dmg`, otevřete ho a přetáhněte `GeoKuk.app`.
+Jeden balík funguje na Macích s Apple Silicon (M1 a novějších) i
+s procesorem Intel, potřeba je macOS 11 nebo novější. Java je
+přibalená, žádnou jinou není potřeba instalovat.
+
+- Do složky Aplikace: data budou ve složce `GeoKuk` v domovské složce
+  (`~/GeoKuk/data`).
+- Do vlastní složky, třeba `~/GeoKuk` (přenosná verze): data budou ve
+  složce `data` vedle `GeoKuk.app` a celou složku jde přesunout i
+  s daty, stejně jako ve Windows.
+
+Přímo z dmg se GeoKuk nespustí, nejdřív ho přetáhněte. Složku
+s programem ani data nedávejte na iCloud Drive (ani do Plochy
+a Dokumentů, když je iCloud synchronizuje), Dropbox, OneDrive nebo
+Google Disk.
+
+GeoKuk není podepsaný u Applu. Při prvním spuštění macOS ohlásí, že
+aplikaci nelze ověřit; zavřete hlášení, v Nastavení systému > Soukromí
+a zabezpečení zvolte u GeoKuku Přesto otevřít a potvrďte. Na macOS 14
+a starších stačí na `GeoKuk.app` kliknout se stisknutou klávesou
+Control a zvolit Otevřít.
+
+Aktualizace funguje jako ve Windows: po volbě Aktualizovat GeoKuk novou
+verzi stáhne a nabídne restart. Když do aplikace nesmíte zapisovat
+(GeoKuk v Aplikacích u uživatele bez práv správce), otevře se stránka
+ke stažení. Javu aktualizuje nový dmg: `GeoKuk.app` z něj přetáhněte
+přes stávající aplikaci, data a nastavení zůstanou.
+
+### Linux
 
 Stáhněte `geokuk.jar` do vlastní složky a spusťte ho `java -jar geokuk.jar`
-(potřeba je Java 8 nebo novější). Když GeoKuk najde novou verzi,
+(potřeba je Java 21 nebo novější). Funguje tak i na macOS s vlastní Javou.
+Když GeoKuk najde novou verzi,
 nabídne ji. Po volbě Aktualizovat nahradí `geokuk.jar`
 (předchozí zůstane jako `geokuk.jar.bak`) a nová verze se spustí při
 příštím spuštění. Paměť programu a restart po aktualizaci jsou jen
-v zipu pro Windows; paměť jde zadat parametrem Javy, třeba
+v balících pro Windows a macOS; paměť jde zadat parametrem Javy, třeba
 `java -Xmx2g -jar geokuk.jar`.
 
 ### Složka s programem
@@ -78,9 +129,20 @@ GeoKuk
     └── log                      log a chybová hlášení
 ```
 
-Keše načte GeoKuk ze souborů GPX, `.geokuk` a zip ve složce `data\gpx`;
-načítání z databáze GeoGetu nebo GSAKu a jinou složku s kešemi zapnete
-v Soubor > Umístění souborů. Cesta uvnitř složky GeoKuk se tam ukazuje
+Na Macu je místo `GeoKuk-prvni-spusteni.cmd` a podsložky `program`
+aplikace `GeoKuk.app` (program a Java pro Apple Silicon i Intel jsou
+v `GeoKuk.app/Contents/Resources/program`). Složka `data` je vedle ní,
+u aplikace ve složce Aplikace v `~/GeoKuk/data`.
+
+Keše načte GeoKuk ze souborů GPX a zip ve složce `data\gpx`;
+načítání z databáze GeoGetu, GSAKu nebo OpenSAKu a jinou složku s kešemi
+zapnete v Soubor > Umístění souborů. Při prvním spuštění GeoKuk sám
+najde datovou složku GeoGetu (podle `geogetboot.ini` v `C:\GeoGet`
+nebo v `Program Files`, jinak `%APPDATA%\GeoGet`), GSAKu
+(`%APPDATA%\gsak\data`) a OpenSAKu a zapne v ní jen databázi, se kterou
+program naposledy pracoval (když ji nejde zjistit, nezapne žádnou);
+další databáze zapnete v přehledu zdrojů
+(Soubor > Přehled zdrojů). Cesta uvnitř složky GeoKuk se tam ukazuje
 jako `${GeoKuk}/data/gpx` a při přesunu nebo přejmenování složky se
 posune s ní, pod polem je výsledná cesta. Cesta mimo složku GeoKuk
 zůstává pevná.
@@ -90,10 +152,13 @@ Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 a�
 
 ### Přechod ze starší verze
 
-Nastavení se při prvním spuštění převezme samo, kromě umístění složek:
-keše se čtou ze složky `data\gpx`, výstupy rendru jdou do `data\render`
-a načítání z GeoGetu a GSAKu je vypnuté, zapnout ho jde v Soubor >
-Umístění souborů. Data starší verze zůstanou beze změny ve složce
+Nastavení se při prvním spuštění převezme samo, včetně složek GeoGetu
+a GSAKu (složka, která neexistuje nebo je prázdná, se nepřevezme
+a GeoKuk datovou složku hledá sám jako při nové instalaci). Výlety `lovim.ggt`
+a `tedne.ggt` se zkopírují do `data\vylety` (výlety na síťové cestě je
+potřeba zkopírovat ručně). Ostatní složky se
+nepřebírají: keše se čtou ze složky `data\gpx` a výstupy rendru jdou do
+`data\render`. Data starší verze zůstanou beze změny ve složce
 `%USERPROFILE%\geokuk` (na Linuxu a macOS `~/geokuk`), GeoKuk je odtud
 nečte. Co chcete dál používat, zkopírujte do složky `data`:
 
@@ -101,17 +166,65 @@ nečte. Co chcete dál používat, zkopírujte do složky `data`:
   starší verze) do `data\gpx`, nebo jejich složku nastavte v Soubor >
   Umístění souborů (relativní cesta, třeba `data\gpx`, se počítá od
   složky GeoKuk),
-- výlety `lovim.ggt` a `tedne.ggt` do `data\vylety`,
 - cesty ze složky `cesty` do `data\cesty`,
 - vlastní ikony z `imagesMy` do `data\ikony\moje` a ikony od jiných
   z `images3rdParty` do `data\ikony\ostatni`,
-- dlaždice map z `prchave\kachle` do `data\cache`.
+- dlaždice map z `prchave\kachle` do `data\cache`, jen z verze 5.1
+  a starší. Z verze 5.2.0 dlaždice nekopírujte: pod stejným názvem mapy
+  jsou v ní jiné dlaždice a v mapě by se smíchaly. Dlaždice se znovu
+  stáhnou podle potřeby.
 
 Ve Windows se verze 6.0.0 na novou verzi aktualizuje sama, ale jen
 samotný program ve stávající složce, bez přibalené Javy. Další
 aktualizace pak už sama nenainstaluje. Pro automatické aktualizace
 a přibalenou Javu stáhněte `GeoKuk-windows.zip` a data přeneste podle
 postupu výše.
+
+## Turistické známky
+
+GeoKuk ukáže na mapě turistické známky z turisticke-znamky.cz a vyznačí,
+které máte ve sbírce a kde jste byli. Stačí mu export vaší sbírky:
+
+1. Na turisticke-znamky.cz se přihlaste a otevřete seznam známek jedné
+   země (například Turistické známky · Česká Republika).
+2. Ve filtru zvolte **Mám ve sbírce** (stačí i bez filtru, soubor pak
+   bude větší).
+3. Klikněte na **Export** a nastavte:
+   - Co se exportuje: **Výsledky filtrování**,
+   - záložka **Rozšířený**, sloupce **Číslo**, **Název**, **Země**,
+     **Typ**, **Mám ve sbírce** a **Byl jsem zde** (ostatní sloupce
+     GeoKuk nepotřebuje),
+   - Formát **CSV** nebo **TXT**, kódování libovolné (UTF-8 i Windows-1250).
+4. Uložený soubor (například `Turisticke znamky - Ceska Republika - Mam
+   ve sbirce.csv`) dejte do složky s kešemi (`data\gpx`). Má-li známky
+   z více zemí, exportujte každou zemi zvlášť a dejte tam všechny
+   soubory.
+
+GeoKuk soubor pozná podle záhlaví se sloupci „Číslo“ a „Mám ve sbírce“.
+Sloupce „Země“ a „Typ“ nejsou povinné, ale bez nich se známka páruje
+podle čísla a názvu a přejmenovaná známka se ze staršího exportu
+nespáruje. Veřejný seznam známek (`tz_<datum>.csv` a `.txt`, sloupce
+„No.“, „Název“, GPS…) sbírku neobsahuje a GeoKuk ho nečte.
+
+Po nalezení sbírky GeoKuk stáhne veřejný seznam všech známek do
+`data\znamky` (jednou denně, jen v online režimu) a na mapě ukáže
+všechny známky: koupené zeleně, navštívené bez známky („Byl jsem zde“)
+oranžově, ostatní hnědě. Kdo sbírku nemá, tomu GeoKuk nic nestahuje; po
+odebrání sbírky se seznam smaže za 30 dní. Po koupi nové známky export
+zopakujte a starý soubor přepište.
+
+Na mapě jsou i prodejní místa známek (modrý čtvereček se stánkem, šedý,
+když tam máte všechny prodávané známky). Na začátku jsou zhasnutá,
+zapnete je přepínačem se stánkem na nástrojové liště nebo v Kešoidy >
+Filtr. Karta místa ukazuje web a seznam prodávaných známek s tím, zda je
+máte. Místa bez souřadnic a upozornění typu „Prodej dočasně pozastaven“
+na mapě nejsou, zůstávají v kartě známky. Karty známek i míst ukazují jen
+odkazy na webové stránky (http a https), jiné odkazy z feedu vynechají.
+
+Najdi najde prodejní místo podle kódu (`TZP` a číslo) nebo názvu i tehdy,
+když jsou místa zhasnutá, pokud není zaškrtnuté „Jen v zobrazených
+keších“. Centruj pak mapu vystředí a otevře kartu místa, i když jeho ikona
+není vidět.
 
 ## Uživatelské mapy
 
@@ -149,16 +262,16 @@ Data map jsou z OpenStreetMap, © přispěvatelé OpenStreetMap, licence
 [ODbL](https://www.openstreetmap.org/copyright); atribuci program kreslí
 v rohu mapy.
 
-Zip s programem obsahuje v `data/offline-mapy` přehledovou mapu světa
-`prehled-svet-ne.map` (pevnina, moře, státní hranice a české názvy států),
-takže offline mapa ukáže celý svět i bez stažených map. Je vytvořená
-z dat Natural Earth, která jsou volným dílem (public domain); Made with
-Natural Earth, [naturalearthdata.com](https://www.naturalearthdata.com/).
-Soubor můžete smazat, program funguje i bez něj a znovu ho nepřidá;
-jinak ho aktualizace programu udržuje v aktuální verzi. Přehledová mapa je
-jen ve výchozí složce `data/offline-mapy` a jen v zipu s programem; ve
-vlastní složce offline map nebo u samotného `geokuk.jar` ji nemáte,
-soubor `prehled-svet-ne.map` lze zkopírovat ze zipu.
+Program má v sobě přehledovou mapu světa `prehled-svet-ne.map` (pevnina,
+moře, státní hranice a české názvy států), takže offline mapa ukáže celý
+svět i bez stažených map. Je vytvořená z dat Natural Earth, která jsou
+volným dílem (public domain); Made with Natural Earth,
+[naturalearthdata.com](https://www.naturalearthdata.com/). Ve Windows (zip)
+a v `GeoKuk.app` pro macOS ji program při startu sám přidá do výchozí
+složky `data/offline-mapy` a s novou verzí programu ji aktualizuje. Při
+spuštění samotného `geokuk.jar` a ve vlastní složce offline map ji nemáte;
+soubor `prehled-svet-ne.map` lze zkopírovat ze zipu. Smazat ji můžete,
+program funguje i bez ní a znovu ji nepřidá.
 
 Vzhled mapy se volí v Mapy > Téma offline mapy. Vestavěná témata jsou
 součástí programu. Jiné téma (soubor `.zip` nebo `.xml`, například paws
@@ -243,7 +356,15 @@ ve vývoji.
 ```
 
 Stačí JDK 21, výsledek je v `target/`. Zip pro Windows s přibalenou Javou
-staví workflow Build na Windows runneru.
+staví workflow Build na Windows runneru, dmg pro macOS na macOS runneru.
+Na Macu jde dmg sestavit i ručně z `geokuk.jar` a `start.jar` (přejmenovaných
+z `target/`) a z JDK 21 Temurin pro arm64 a x64, x64 potřebuje Rosettu. Okno
+dmg rozmístí `dmgbuild` 1.6.7 (`pip install dmgbuild==1.6.7`):
+
+```sh
+.github/skripty/sestav-dmg.sh <složka s jary> <JDK arm64> <JDK x64> GeoKuk-macos.dmg
+.github/skripty/test-dmg.sh GeoKuk-macos.dmg
+```
 
 Smoke test celého programu nad falešným mapovým serverem (projde mapu,
 menu a otevřené dialogy) potřebuje displej, na Linuxu třeba přes xvfb:
@@ -271,7 +392,9 @@ nezaloží.
    běhu. Výsledek je v souhrnu běhu. Když kontrola selže, vydání se ke
    schválení nedostane.
 4. Správce schválí prostředí `release` (Review deployments). Job `release`
+   podepíše `SHA256SUMS` se součty souborů vydání (`SHA256SUMS.sig`),
    založí tag na sestaveném commitu a vydání se soubory ke stažení.
+   Aktualizace z programu ověřují podpis klíčem, který program zná.
 5. Ověření vydání: soubory, kontrolní součty, popis a příznak předběžné
    verze.
 

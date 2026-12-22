@@ -48,6 +48,8 @@ public class Genom {
 	public final Alela ALELA_pic = GEN_druhKesoidu.alela("pic").displayName("Fotka");
 	public final Alela ALELA_gb = GEN_druhKesoidu.alela("gb").displayName("Český geodetický bod");
 	public final Alela ALELA_wp = GEN_druhKesoidu.alela("wp").displayName("Obecný waypoint");
+	public final Alela ALELA_tz = GEN_druhKesoidu.alela("tz").displayName("Turistická známka");
+	public final Alela ALELA_tzp = GEN_druhKesoidu.alela("tzp").displayName("Prodejní místo známek");
 
 	public final Gen GEN_vztah = genu("vztah", "Vztah", "Nehledané", true);
 	//public final Alela ALELA_hnf = GEN_vztah.alela("hnf").displayName("Nehledané");
@@ -57,6 +59,8 @@ public class Genom {
 	public final Alela ALELA_not = GEN_vztah.alela("not").displayName("Neexistující");
 	public final Alela ALELA_cpt = GEN_vztah.alela("cpt").displayName("Captured");
 	public final Alela ALELA_dpl = GEN_vztah.alela("dpl").displayName("Deployed");
+	/** Turistická známka, kterou uživatel nemá, ale místo navštívil. */
+	public final Alela ALELA_byl = GEN_vztah.alela("byl").displayName("Byl jsem zde");
 
 	public final Gen GEN_stav = genu("stav", "Stav", "Aktivní", true);
 	//public final Alela ALELA_actv = GEN_stav.alela("actv").displayName("Aktivmí");

@@ -55,6 +55,9 @@ public class KesBag {
 
 	private boolean indexatorOdevzdan = false;
 
+	private Souvislosti souvislosti = Souvislosti.ZADNE;
+	private boolean souvislostiNastaveny;
+
 	/** Skupiny zdrojů v bagu: kešoidy a nejvyšší hodnoty se počítají za skupinu zvlášť a příště se převezmou celé. */
 	private final Map<Object, Skupina> skupiny = new LinkedHashMap<>();
 	/** Skupina, do které jdou právě přidávané waypointy, nebo null. */
@@ -257,6 +260,25 @@ public class KesBag {
 			throw new RuntimeException("Jeste neni kesBag vytvoren");
 		}
 		return wpts;
+	}
+
+	/**
+	 * Souvislosti kešoidů. Má je jen plný bag načtených kešoidů; filtrovaný bag má {@link Souvislosti#ZADNE}, protože související kešoid může být filtrem skrytý.
+	 */
+	public Souvislosti getSouvislosti() {
+		return souvislosti;
+	}
+
+	/** Nastaví souvislosti jednou, po {@link #done()} a před zveřejněním bagu; jinak {@link IllegalStateException}. */
+	public void setSouvislosti(final Souvislosti souvislosti) {
+		if (kesoidy == null) {
+			throw new IllegalStateException("Souvislosti až po done()");
+		}
+		if (souvislostiNastaveny) {
+			throw new IllegalStateException("Souvislosti už jsou nastavené");
+		}
+		this.souvislosti = Objects.requireNonNull(souvislosti);
+		souvislostiNastaveny = true;
 	}
 
 	/**

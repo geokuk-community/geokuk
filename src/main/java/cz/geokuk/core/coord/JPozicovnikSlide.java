@@ -118,7 +118,7 @@ public class JPozicovnikSlide extends JSingleSlide0 {
 			// Board.eveman.fire(new PoziceChangedEvent(new Pozice(), false));
 			poziceModel.clearPozice();
 		} else {
-			if ((e.getModifiers() & Event.CTRL_MASK) == 0) { // jen když není stisknut control
+			if (!e.isControlDown()) { // jen když není stisknut control
 				final boolean vystredovat = e.getClickCount() >= 2;
 				poziceModel.setPozice(getSoord().transform(e.getPoint()).toWgs());
 				if (vystredovat) {

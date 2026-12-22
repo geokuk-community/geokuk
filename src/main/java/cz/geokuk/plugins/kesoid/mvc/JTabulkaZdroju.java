@@ -5,6 +5,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.util.*;
 import java.util.List;
 
@@ -26,7 +27,7 @@ public class JTabulkaZdroju extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
-	private static final Locale CS = new Locale("cs");
+	private static final Locale CS = Locale.of("cs");
 
 	static final int SL_NACIST = 0;
 	static final int SL_ZDROJ = 1;
@@ -66,8 +67,26 @@ public class JTabulkaZdroju extends JPanel {
 	private final JLabel casDat = new JLabel();
 	private StavZdroju stav = StavZdroju.PRAZDNY;
 	private final Tocitko tocitko = new Tocitko(this, () -> getTabulka().repaint());
+	/** Odpočet do načtení změněné databáze se překresluje po sekundě. */
+	private final javax.swing.Timer odpocet = new javax.swing.Timer(1000, e -> getTabulka().repaint());
+	private final JButton nactiHned = new JButton("<html><a href=\"#\">Načíst hned</a></html>");
+	private final JLabel oddelovacNactiHned = new JLabel("|");
+	/** Hodiny pro odpočet; testy je nahradí. */
+	java.util.function.LongSupplier hodiny = System::currentTimeMillis;
 	private Set<TypZdroje> povolene = EnumSet.allOf(TypZdroje.class);
 	private OvladaniZdroju ovladani;
+	/** Co udělá klik na chybný řádek; tabulka v popupu ho dostane od bloku, který popup nejdřív zavře, aby nezrušil i okno s důvodem. */
+	private java.util.function.Consumer<List<StavPolozky>> ukazovacChyb = chybne -> ukazChyby(this, chybne);
+
+	void setUkazovacChyb(final java.util.function.Consumer<List<StavPolozky>> ukazovac) {
+		ukazovacChyb = ukazovac;
+	}
+
+	/** Datová složka každého typu, ukazuje se v řádku typu. */
+	private Map<TypZdroje, File> slozky = Collections.emptyMap();
+	/** Otevře Umístění souborů; null, kde není k dispozici. */
+	private Runnable umisteniSouboru;
+	private final BunkaTypu bunkaTypu = new BunkaTypu();
 	private boolean uzka;
 	private int sirka = PLNA_SIRKA;
 	/** Nejvyšší výška celé tabulky; nad ní se řádky posouvají. */
@@ -106,6 +125,15 @@ public class JTabulkaZdroju extends JPanel {
 		odkazy.add(odkaz("Vše zapnout", true));
 		odkazy.add(new JLabel("|"));
 		odkazy.add(odkaz("Vše vypnout", false));
+		stylOdkazu(nactiHned);
+		nactiHned.setToolTipText("Načíst změněné databáze hned, bez čekání na konec zápisu");
+		nactiHned.addActionListener(e -> {
+			if (ovladani != null) {
+				ovladani.nactiZmenyHned();
+			}
+		});
+		odkazy.add(oddelovacNactiHned);
+		odkazy.add(nactiHned);
 		add(odkazy, BorderLayout.NORTH);
 
 		tabulka = new JTable(tm) {
@@ -115,7 +143,14 @@ public class JTabulkaZdroju extends JPanel {
 			public String getToolTipText(final MouseEvent e) {
 				final int r = rowAtPoint(e.getPoint());
 				final int c = columnAtPoint(e.getPoint());
-				return r < 0 || c < 0 ? null : tooltip(radky.get(r), convertColumnIndexToModel(c));
+				if (r < 0 || c < 0) {
+					return null;
+				}
+				final Radek radek = radky.get(r);
+				if (convertColumnIndexToModel(c) == SL_ZDROJ && radek.polozka == null && slozky.get(radek.typ) != null && !jeNaCeste(e.getPoint())) {
+					return null;
+				}
+				return tooltip(radek, convertColumnIndexToModel(c));
 			}
 		};
 		tabulka.setRowHeight(VYSKA_RADKU);
@@ -153,7 +188,22 @@ public class JTabulkaZdroju extends JPanel {
 				final int c = tabulka.columnAtPoint(e.getPoint());
 				if (r >= 0 && c >= 0 && tabulka.convertColumnIndexToModel(c) == SL_NACIST) {
 					klik(radky.get(r), jenTato(e));
+				} else if (jeNaCeste(e.getPoint())) {
+					if (e.getClickCount() == 1) {
+						otevriSlozku(slozky.get(radky.get(r).typ));
+					}
+				} else if (r >= 0) {
+					final List<StavPolozky> chybne = chybne(radky.get(r));
+					if (!chybne.isEmpty()) {
+						ukazovacChyb.accept(chybne);
+					}
 				}
+			}
+		});
+		tabulka.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+			@Override
+			public void mouseMoved(final MouseEvent e) {
+				tabulka.setCursor(jeNaCeste(e.getPoint()) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : null);
 			}
 		});
 		sloupecVelikost = tabulka.getColumnModel().getColumn(SL_VELIKOST);
@@ -187,7 +237,85 @@ public class JTabulkaZdroju extends JPanel {
 		prepocitejVelikost();
 		tocitko.nastav(radky.stream().anyMatch(r -> r.polozka != null ? r.polozka.isNacitat() && r.polozka.getStav() == StavZdroje.NACITA_SE
 				: stav.getStavTypu(r.typ) == StavZdroje.NACITA_SE));
+		final boolean zmeny = radky.stream().anyMatch(r -> r.polozka != null && stav.getZmena(r.polozka.getSoubor()) != null);
+		final boolean nabizet = radky.stream().anyMatch(r -> {
+			final Long z = r.polozka == null ? null : stav.getZmena(r.polozka.getSoubor());
+			return z != null && z != StavZdroju.ZMENA_KONTROLA;
+		});
+		nactiHned.setVisible(nabizet);
+		oddelovacNactiHned.setVisible(nabizet);
+		if (zmeny) {
+			odpocet.start();
+		} else {
+			odpocet.stop();
+		}
 	}
+
+	/** Tlačítko Načíst hned je vidět, jen když některá změna čeká na kontrolu. */
+	boolean nabiziNacistHned() {
+		return nactiHned.isVisible();
+	}
+
+	boolean ukazujeOddelovacNactiHned() {
+		return oddelovacNactiHned.isVisible();
+	}
+
+	void klikNaNacistHned() {
+		nactiHned.doClick();
+	}
+
+	/** Stav databáze, jejíž změna čeká na kontrolu; null bez čekající změny. */
+	String textZmeny(final StavPolozky p) {
+		final Long kdy = zmena(p);
+		if (kdy == null) {
+			return null;
+		}
+		if (kdy == StavZdroju.ZMENA_ZAPIS) {
+			return DETEKOVANA_ZMENA;
+		}
+		if (kdy == StavZdroju.ZMENA_KONTROLA) {
+			return KONTROLA_ZMENY;
+		}
+		return KONTROLA_ZMENY + " za " + odpocet(kdy);
+	}
+
+	/** Bublina ke stavu změny; null bez čekající změny. */
+	String tooltipZmeny(final StavPolozky p) {
+		final Long kdy = zmena(p);
+		if (kdy == null) {
+			return null;
+		}
+		if (kdy == StavZdroju.ZMENA_ZAPIS) {
+			return "Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje.";
+		}
+		if (kdy == StavZdroju.ZMENA_KONTROLA) {
+			return "Čte se jen tato databáze a porovnává se s minulým načtením.";
+		}
+		return "Databáze se změnila. Za " + odpocet(kdy) + " se zkontroluje, a pokud se liší obsah, načte se znovu.";
+	}
+
+	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst. */
+	private Long zmena(final StavPolozky p) {
+		return zmena(stav, p);
+	}
+
+	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst; null bez čekající změny. */
+	static Long zmena(final StavZdroju stav, final StavPolozky p) {
+		return p.isNacitat() && (p.getStav() == StavZdroje.NACTENO || p.getStav() == StavZdroje.CEKA_NA_RADU) ? stav.getZmena(p.getSoubor()) : null;
+	}
+
+	private String odpocet(final long kdy) {
+		return odpocet(kdy, hodiny.getAsLong());
+	}
+
+	/** Zbývající čas do kontroly změny, třeba „0:12“. */
+	static String odpocet(final long kdy, final long ted) {
+		final long zbyva = Math.max(0, (kdy - ted + 999) / 1000);
+		return zbyva / 60 + ":" + (zbyva % 60 < 10 ? "0" : "") + zbyva % 60;
+	}
+
+	static final String DETEKOVANA_ZMENA = "Detekována změna";
+	static final String KONTROLA_ZMENY = "Kontrola změny";
 
 	boolean animuje() {
 		return tocitko.bezi();
@@ -203,6 +331,69 @@ public class JTabulkaZdroju extends JPanel {
 		povolene = EnumSet.noneOf(TypZdroje.class);
 		povolene.addAll(nove);
 		obnov(stav);
+	}
+
+	/** Datové složky typů podle Nastavení (Umístění souborů). */
+	public void setSlozky(final Map<TypZdroje, File> nove) {
+		slozky = nove.isEmpty() ? Collections.<TypZdroje, File>emptyMap() : new EnumMap<>(nove);
+		tabulka.repaint();
+	}
+
+	File getSlozka(final TypZdroje typ) {
+		return slozky.get(typ);
+	}
+
+	/** Akce, která otevře Umístění souborů; bez ní nabídka položku nemá. */
+	public void setUmisteniSouboru(final Runnable akce) {
+		umisteniSouboru = akce;
+	}
+
+	/** Nejdelší řádek bubliny s cestou; dlouhá cesta se zalomí za oddělovačem složek, aby bublina nepřetekla obrazovku. */
+	static final int RADEK_BUBLINY = 70;
+
+	/** Celá cesta pro bublinu (bez {@code <html>}), zalomená za oddělovači složek. */
+	static String htmlCesty(final File slozka) {
+		final List<String> radky = new ArrayList<>();
+		for (final String r : cz.geokuk.util.file.ZobrazeniCesty.zalom(slozka.getPath(), RADEK_BUBLINY)) {
+			radky.add(FString.html(r));
+		}
+		return String.join("<br>", radky);
+	}
+
+	/**
+	 * Bublina složky typu. Na disk se nesahá (volá se při každém pohybu myši, složka může být na síti nebo v cloudu): dostupnost se bere z posledního skenu.
+	 */
+	String tooltipSlozky(final TypZdroje typ) {
+		final File slozka = slozky.get(typ);
+		return "<html>" + htmlCesty(slozka) + "<br><i>" + FString.html(stav.getProblemSlozky(typ) == null ? RADA_OTEVRIT : RADA_NENI) + "</i>";
+	}
+
+	static final String RADA_OTEVRIT = "Kliknutím otevřete složku.";
+	static final String RADA_NENI = "Složka není dostupná, zkontrolujte ji v Soubor > Umístění souborů.";
+
+	/** Bod je nad šedou cestou ke složce v řádku typu (ne nad názvem typu); klik na ni otevře složku. */
+	boolean jeNaCeste(final java.awt.Point bod) {
+		final int r = tabulka.rowAtPoint(bod);
+		final int c = tabulka.columnAtPoint(bod);
+		if (r < 0 || c < 0 || tabulka.convertColumnIndexToModel(c) != SL_ZDROJ || radky.get(r).polozka != null || slozky.get(radky.get(r).typ) == null) {
+			return false;
+		}
+		final java.awt.Component bunka = tabulka.prepareRenderer(tabulka.getCellRenderer(r, c), r, c);
+		if (!(bunka instanceof BunkaTypu)) {
+			return false;
+		}
+		final BunkaTypu b = (BunkaTypu) bunka;
+		final int zacatekCesty = tabulka.getCellRect(r, c, true).x + b.zacatekCesty();
+		return !b.cesta.getText().isEmpty() && bod.x >= zacatekCesty && bod.x < zacatekCesty + b.cesta.getFontMetrics(b.cesta.getFont()).stringWidth(b.cesta.getText());
+	}
+
+	/** Otevře složku ve správci souborů; mimo EDT, protože se ptá disku a spouští proces. */
+	static void otevriSlozku(final File slozka) {
+		new Thread(() -> {
+			if (slozka.isDirectory()) {
+				cz.geokuk.util.process.OtevreniSlozky.otevri(slozka);
+			}
+		}, "Otevření složky").start();
 	}
 
 	/** Čas nejmladšího načteného souboru; jen v tabulce všech typů. */
@@ -246,12 +437,16 @@ public class JTabulkaZdroju extends JPanel {
 		revalidate();
 	}
 
-	private JButton odkaz(final String text, final boolean zapnout) {
-		final JButton b = new JButton("<html><a href=\"#\">" + text + "</a></html>");
+	private static void stylOdkazu(final JButton b) {
 		b.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
 		b.setContentAreaFilled(false);
 		b.setFocusable(false);
 		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+	}
+
+	private JButton odkaz(final String text, final boolean zapnout) {
+		final JButton b = new JButton("<html><a href=\"#\">" + text + "</a></html>");
+		stylOdkazu(b);
 		b.addActionListener(e -> {
 			if (ovladani == null) {
 				return;
@@ -295,6 +490,18 @@ public class JTabulkaZdroju extends JPanel {
 			pridej(menu, "Načítat jen " + typ.getNazev(), () -> ovladani.setNacitatJenTyp(typ));
 			pridej(menu, "Načítat všechny položky " + typ.getNazev(), () -> ovladani.setNacitatVseVTypu(typ, true));
 			pridej(menu, "Nenačítat " + typ.getNazev(), () -> ovladani.setNacitatTyp(typ, false)).setEnabled(stav.getStavVyberuTypu(typ) != StavVyberu.VYPNUTO);
+			final File slozka = slozky.get(typ);
+			if (slozka != null || umisteniSouboru != null) {
+				menu.addSeparator();
+			}
+			if (slozka != null) {
+				pridej(menu, "Otevřít složku", () -> otevriSlozku(slozka)).setEnabled(stav.getProblemSlozky(typ) == null);
+				pridej(menu, "Kopírovat cestu ke složce", () -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+						.setContents(new java.awt.datatransfer.StringSelection(slozka.getPath()), null));
+			}
+			if (umisteniSouboru != null) {
+				pridej(menu, "Umístění souborů...", umisteniSouboru);
+			}
 		} else {
 			pridej(menu, "Načítat jen tuto", () -> ovladani.setNacitatJenPolozku(typ, p.getSoubor()));
 			pridej(menu, "Načítat všechny v typu " + typ.getNazev(), () -> ovladani.setNacitatVseVTypu(typ, true));
@@ -331,14 +538,20 @@ public class JTabulkaZdroju extends JPanel {
 	 * Klik na zaškrtávátko typu: zapnutý i částečně zapnutý typ se vypne (výběr položek zůstane), vypnutý se zapne s dřívějším výběrem; když žádná položka vybraná není,
 	 * zapnou se všechny.
 	 */
-	static void klikTyp(final StavZdroju stav, final TypZdroje typ, final OvladaniZdroju ovladani) {
+	/** @return false, když se nic nezměnilo: typ bez vybrané databáze s volbou „Nové databáze načíst až po vybrání“ */
+	static boolean klikTyp(final StavZdroju stav, final TypZdroje typ, final OvladaniZdroju ovladani) {
 		if (stav.getStavVyberuTypu(typ) != StavVyberu.VYPNUTO) {
 			ovladani.setNacitatTyp(typ, false);
 		} else if (stav.getPolozky(typ).stream().anyMatch(StavPolozky::isZapnuto)) {
 			ovladani.setNacitatTyp(typ, true);
+		} else if (ovladani.isNacitatAzPoVybrani(typ)) {
+			// Zapnout naráz všechny databáze může u velkých dat vyčerpat paměť; uživatel vybere, které chce.
+			ovladani.zadnaVybranaDatabaze(typ);
+			return false;
 		} else {
 			ovladani.setNacitatVseVTypu(typ, true);
 		}
+		return true;
 	}
 
 	/** Název typu a v závorce jeho zkratka, třeba „GSAK (Ctrl+3)“. */
@@ -362,6 +575,9 @@ public class JTabulkaZdroju extends JPanel {
 			if (p == null && stav.getProblemSlozky(radek.typ) != null) {
 				return stav.getProblemSlozky(radek.typ);
 			}
+			if (p != null && textZmeny(p) != null) {
+				return textZmeny(p);
+			}
 			return p != null ? (p.isNacitat() ? textStavu(p.getStav(), p.getPostup()) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), postupTypu(radek.typ));
 		}
 	}
@@ -370,6 +586,9 @@ public class JTabulkaZdroju extends JPanel {
 		final StavPolozky p = radek.polozka;
 		if (sloupec == SL_ZDROJ && p != null) {
 			return FString.text(p.getCesta());
+		}
+		if (sloupec == SL_ZDROJ && slozky.get(radek.typ) != null) {
+			return tooltipSlozky(radek.typ);
 		}
 		if (sloupec == SL_NACIST && p != null && p.isTypVypnut()) {
 			return "Zapnout " + radek.typ.getNazev() + " jen s tímto souborem";
@@ -384,9 +603,12 @@ public class JTabulkaZdroju extends JPanel {
 			final int dup = p != null ? (p.isNacitat() ? p.getPocetDuplicit() : 0) : duplicityTypu(radek.typ);
 			return dup > 0 ? textDuplicit(dup) : null;
 		}
+		if (sloupec == SL_STAV && p != null && tooltipZmeny(p) != null) {
+			return tooltipZmeny(p);
+		}
 		if (sloupec == SL_STAV && p != null && p.isNacitat()) {
 			if (p.getStav() == StavZdroje.CHYBA && p.getChyba() != null) {
-				return FString.text(p.getChyba());
+				return "<html>" + FString.html(p.getChyba()) + "<br><i>" + FString.html(RADA_KLIK) + "</i>";
 			}
 			if (p.getStav() == StavZdroje.CEKA_NA_ZAPIS) {
 				return RADA_ZAMCENO;
@@ -395,9 +617,58 @@ public class JTabulkaZdroju extends JPanel {
 		return null;
 	}
 
-	static final String ZAMCENO = "Zamčeno jiným programem";
+	static final String ZAMCENO = "Zamčeno";
+	static final String RADA_KLIK = "Kliknutím zobrazíte podrobnosti.";
+	static final Color BARVA_CHYBY = new Color(0xC00000);
+
+	/** Načítané položky řádku, které skončily chybou: u řádku souboru on sám, u řádku typu všechny jeho chybné. */
+	List<StavPolozky> chybne(final Radek radek) {
+		return chybne(radek.polozka != null ? List.of(radek.polozka) : stav.getPolozky(radek.typ));
+	}
+
+	/** Načítané položky, které skončily chybou. */
+	static List<StavPolozky> chybne(final List<StavPolozky> polozky) {
+		final List<StavPolozky> vysledek = new ArrayList<>();
+		for (final StavPolozky p : polozky) {
+			if (p.isNacitat() && p.getStav() == StavZdroje.CHYBA) {
+				vysledek.add(p);
+			}
+		}
+		return vysledek;
+	}
+
+	/** Text okna s chybami: u každého souboru název, celá cesta a důvod. */
+	static String textChyb(final List<StavPolozky> chybne) {
+		final StringBuilder sb = new StringBuilder();
+		for (final StavPolozky p : chybne) {
+			if (sb.length() > 0) {
+				sb.append("\n\n");
+			}
+			sb.append(p.getNazev()).append('\n').append(p.getCesta()).append("\n\n").append(p.getChyba() != null ? p.getChyba() : StavZdroje.CHYBA.getText());
+		}
+		return sb.toString();
+	}
+
+	/**
+	 * Okno s důvody, proč se soubory nenačetly. Text jde označit a zkopírovat; co se ze souboru přečíst dalo, zůstává načtené a soubor se zkusí znovu, až se
+	 * změní.
+	 */
+	static void ukazChyby(final Component vlastnik, final List<StavPolozky> chybne) {
+		final JTextArea text = new JTextArea(textChyb(chybne));
+		text.setEditable(false);
+		text.setLineWrap(true);
+		text.setWrapStyleWord(true);
+		text.setColumns(60);
+		text.setRows(Math.min(20, Math.max(5, text.getLineCount() + 2)));
+		text.setOpaque(false);
+		final JPanel obsah = new JPanel(new BorderLayout(0, 8));
+		obsah.add(new JScrollPane(text), BorderLayout.CENTER);
+		obsah.add(new JLabel("Soubor se zkusí načíst znovu, až se změní. Co se z něj přečíst dalo, je načtené."), BorderLayout.SOUTH);
+		final Window okno = vlastnik == null ? null : SwingUtilities.getWindowAncestor(vlastnik);
+		JOptionPane.showMessageDialog(okno, obsah, chybne.size() == 1 ? "Soubor se nenačetl celý" : "Soubory se nenačetly celé", JOptionPane.WARNING_MESSAGE);
+	}
 	static final String RADA_SLOZKA = "Zkontrolujte složku v Soubor > Umístění souborů.";
-	static final String RADA_ZAMCENO = "Zavřete program, který databázi používá; načte se sama.";
+	static final String RADA_ZAMCENO = "Databázi má zamčenou jiný program. Načte se, až ji uvolní.";
 
 	static String textStavu(final StavZdroje s, final int postup) {
 		switch (s) {
@@ -523,12 +794,59 @@ public class JTabulkaZdroju extends JPanel {
 				setIcon(IkonyZdroju.pro(StavZdroje.CHYBA));
 				setForeground(t.getForeground());
 			} else if (c == SL_STAV && aktivni) {
-				setIcon(IkonyZdroju.pro(p != null ? p.getStav() : stav.getStavTypu(radek.typ)));
+				final StavZdroje s = p != null ? p.getStav() : stav.getStavTypu(radek.typ);
+				setIcon(IkonyZdroju.pro(s));
+				if (s == StavZdroje.CHYBA) {
+					setForeground(BARVA_CHYBY);
+				}
 			} else if (c == SL_WP && maDuplicity(radek)) {
 				setForeground(BARVA_DUPLICIT);
 			}
 			setOpaque(true);
+			if (c == SL_ZDROJ && p == null && slozky.get(radek.typ) != null) {
+				return bunkaTypu.nastav(this, slozky.get(radek.typ), t.getColumnModel().getColumn(sloupec).getWidth());
+			}
 			return this;
+		}
+	}
+
+	/**
+	 * Buňka Zdroj řádku typu: název typu a za ním šedě složka, zkrácená uprostřed do místa, které sloupec má. Do šířky sloupce se cesta nezapočítává, takže
+	 * dlouhá cesta tabulku ani okno nerozšíří; celá je v bublině.
+	 */
+	static final class BunkaTypu extends JPanel {
+		private static final long serialVersionUID = 1L;
+		static final int MEZERA = 8;
+		final JLabel nazev = new JLabel();
+		final JLabel cesta = new JLabel();
+
+		BunkaTypu() {
+			setLayout(new BoxLayout(this, BoxLayout.X_AXIS));
+			nazev.putClientProperty("html.disable", Boolean.TRUE);
+			cesta.putClientProperty("html.disable", Boolean.TRUE);
+			add(nazev);
+			add(Box.createHorizontalStrut(MEZERA));
+			add(cesta);
+		}
+
+		BunkaTypu nastav(final JLabel vzor, final File slozka, final int sirkaSloupce) {
+			setBackground(vzor.getBackground());
+			setBorder(vzor.getBorder());
+			setOpaque(true);
+			nazev.setText(vzor.getText());
+			nazev.setFont(vzor.getFont());
+			nazev.setForeground(vzor.getForeground());
+			cesta.setFont(vzor.getFont().deriveFont(Font.PLAIN, vzor.getFont().getSize2D() - 1));
+			cesta.setForeground(Color.GRAY);
+			final Insets ins = vzor.getBorder().getBorderInsets(vzor);
+			final int volno = sirkaSloupce - ins.left - ins.right - nazev.getFontMetrics(nazev.getFont()).stringWidth(vzor.getText()) - MEZERA;
+			cesta.setText(volno <= 0 ? "" : cz.geokuk.util.gui.ZkraceniTextu.zkratUprostred(cz.geokuk.util.file.ZobrazeniCesty.sVlnovkou(slozka), cesta.getFontMetrics(cesta.getFont()), volno));
+			return this;
+		}
+
+		/** Kde v buňce začíná text cesty. */
+		int zacatekCesty() {
+			return getInsets().left + nazev.getFontMetrics(nazev.getFont()).stringWidth(nazev.getText()) + MEZERA;
 		}
 	}
 }

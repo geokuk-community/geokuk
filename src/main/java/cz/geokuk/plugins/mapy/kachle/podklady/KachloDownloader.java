@@ -12,6 +12,7 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
 import cz.geokuk.core.program.FConst;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.pocitadla.Pocitadlo;
 import cz.geokuk.util.pocitadla.PocitadloRoste;
 import lombok.extern.slf4j.Slf4j;
@@ -108,7 +109,7 @@ public class KachloDownloader {
 		int kod = conn.getResponseCode();
 		// Řada serverů už http přesměrovává na https.
 		for (int presmerovani = 0; presmerovani < MAX_PRESMEROVANI && kod >= 300 && kod < 400 && conn.getHeaderField("Location") != null; presmerovani++) {
-			final URL kam = new URL(url, conn.getHeaderField("Location"));
+			final URL kam = Urls.of(url, conn.getHeaderField("Location"));
 			uvolni(conn);
 			if (!"https".equals(kam.getProtocol()) && !kam.getProtocol().equals(url.getProtocol())) {
 				break;

@@ -3,11 +3,14 @@
 ## 6.5.0
 
 ### Změny
+- GeoKuk potřebuje Javu 21 nebo novější (zip pro Windows a dmg pro macOS ji mají přibalenou).
 - Plánovač challenge: lišta vlevo nahoře na mapě. Zapíná se úchytem nebo v
   Kešoidy > Plánovač challenge > Zapnout plánovač. Má výběr challenge
   („360° ▾“), odznak s počtem chybějících sektorů nebo políček D/T, tlačítka
   ◀ ▶, která posouvají výběr na předchozí a další chybějící sektor nebo
-  políčko (Shift+← a Shift+→), přepínače Jen kandidáti (F4), Štítky a u 360° Sektory. Nastavení plánovače se otevře z menu
+  políčko s kandidáty (Shift+← a Shift+→; sektory a políčka bez kandidátů
+  přeskakují), přepínače Jen kandidáti (F4), Štítky (štítky keší a středu) a u
+  360° Sektory (prstenec a klín sektoru). Nastavení plánovače se otevře z menu
   výběru challenge a z menu Kešoidy > Plánovač challenge.
 - Plánovač challenge: Ctrl+Shift+šipka skočí na nejbližšího kandidáta ve směru
   šipky, vystředí na něj mapu a u 360° vybere i jeho sektor. Když tam žádný
@@ -18,7 +21,7 @@
   zvýrazněných keší jsou vlevo od ikony keše. Když je střed mimo výřez,
   ukazuje na něj šipka a po kliknutí na ni se mapa na střed přesune.
 - Plánovač challenge: klik na keš ukáže její sektor nebo políčko D/T a členy
-  vybraného sektoru zvýrazní na mapě.
+  vybraného sektoru zvýrazní na mapě. U 360° je sektor keše i v detailu keše.
 - Plánovač challenge: u matice D/T je v popupu klikací matice obtížnost ×
   terén. Klik na políčko s kandidáty ho vybere a zvýrazní jeho keše na mapě
   (ostatní kandidáti zůstávají), Jen kandidáti (F4) ukáže všechny kandidáty
@@ -26,8 +29,13 @@
 - Matici D/T jde nastavit, kolikrát se má každé políčko splnit (Kolikrát
   splnit, 1 až 9); odznak počítá chybějící nálezy a políčko ukazuje například
   „1/3“.
-- Plánovač challenge: tooltip tlačítek ◀ ▶ říká, kam se výběr posune (například „Další políčko: D3/T4 · 12 kandidátů, nejbližší 2,1 km od středu mapy · mapa se neposune“), a bez dalšího cíle tlačítko zešedne; odznak s počtem chybějících je tlačítko se šipkou ▾.
-- Plánovač challenge: když výřez mapy přesahuje oblast, pro kterou jsou kandidáti D/T spočítáni, ukáže se na mapě i v popupu dovětek „Kandidáti spočítáni do X km od středu mapy – posunutím mapy se dopočítají další“.
+- Plánovač challenge: tooltip tlačítek ◀ ▶ říká, kam se výběr posune
+  (například „Další políčko: D3/T4 · 12 kandidátů, nejbližší 2,1 km od středu
+  mapy · mapa se neposune“), a bez dalšího cíle tlačítko zešedne; odznak s
+  počtem chybějících je tlačítko se šipkou ▾.
+- Plánovač challenge: když výřez mapy přesahuje oblast, pro kterou jsou
+  kandidáti D/T spočítáni, ukáže se na mapě i v popupu dovětek „Kandidáti
+  spočítáni do X km od středu mapy – posunutím mapy se dopočítají další“.
 - Zapnutá může být jen jedna challenge; zapnutí další vypne dosavadní.
 - V dialogu plánovače se střed zadává jedním polem souřadnic a kopii jde
   vytvořit i z vlastní challenge; domov se mění v Soubor > Jsem doma….
@@ -61,7 +69,7 @@
   GeoGet, GSAK, OpenSAK) jsou na jedné záložce, každý se svou klávesovou
   zkratkou.
 - Zdroje keší GeoGet, GSAK a OpenSAK mají volbu Nové databáze načíst až po
-  vybrání; u GSAK a OpenSAK zmizelo pole Čas nenálezu.
+  vybrání; u GSAK zmizelo pole Čas nenálezu.
 - Zdroj keší bez načtených souborů má v menu Kešoidy > Zdroje keší vypnutou
   položku; bublina u ní a krátká zpráva po Ctrl+1 až Ctrl+4 řeknou, že zdroj
   nemá načtené soubory a že jeho složku jde zkontrolovat v Soubor > Umístění
@@ -71,6 +79,8 @@
 - Když jsou kešoidy skryté (F5), je to vidět: tlačítko v liště to ukazuje,
   počty ve stavovém řádku jsou jantarové (klikem se kešoidy zobrazí) a ve
   Filtru je nad ikonami upozornění, že se filtr na mapě teď neuplatní.
+- Při překročení limitu kreslení ukáže stavový řádek červeně „Max. 300 000
+  teček“ nebo „Max. 90 000 bodů“, s nastaveným limitem.
 - Stavový řádek se vejde do jednoho řádku i při zvětšení obrazovky na 125 % a
   150 %: bez počtů ve výřezu a při 150 % i bez celkových počtů.
 - Legenda Obsazenosti má popisky osy jen na krajích.
@@ -87,13 +97,19 @@
 - Vylepšený vzhled offline mapy: šedá čerchovaná státní hranice, světlé louky
   a pole, silnice odlišené šířkou a lemem podle třídy, jemnější železnice,
   menší ikony a méně popisků bodů, výraznější stínování terénu, tenčí turistické
-  trasy a béžová zástavba.
+  trasy a béžová zástavba. Symboly bodů se nepřekrývají; když se dva nevejdou
+  vedle sebe, zůstane důležitější.
 - Varianta GeoKuk – detail v Mapy > Téma offline mapy ukazuje ve větších
   měřítkách další body pro orientaci (posedy, krmelce, stoly, ohniště, kameny,
   bunkry a další); parkoviště a zastávky ukáže o úroveň přiblížení dřív. Ikony
   jsou z projektu Osmic (CC0).
-- Vydání obsahuje GeoKuk-tema.zip: téma GeoKuk a GeoKuk – detail pro aplikace
-  s mapami ve formátu mapsforge (například c:geo, aDrake).
+- Vydání obsahuje téma GeoKuk a GeoKuk – detail pro aplikace s mapami ve formátu
+  mapsforge (například c:geo, aDrake): GeoKuk-tema.zip k mapám GeoKuku (základní
+  mapa z download.mapsforge.org s vrstvami GeoKuku) a GeoKuk-tema-PAWS.zip
+  k mapám s turistickými a cyklotrasami v tagech osmc_* (například mapy
+  z osm.paws.cz).
+- Vydání obsahuje GeoKuk-macos.dmg: GeoKuk s přibalenou Javou pro Macy
+  s Apple Silicon i s procesorem Intel (macOS 11 a novější).
 - Okno Licence a použité knihovny uvádí, že témata vzhledu od třetích stran se
   řídí licencí svého autora.
 - Po aktualizaci programu se offline mapy v cache jednou vykreslí znovu.
@@ -127,8 +143,9 @@
 - Paměťová cache dlaždic se přizpůsobí paměti programu.
 - Dokud se dlaždice načítá, ukáže se její náhled z jiného měřítka.
 - Načítání dlaždic ukazuje malé točící se kolečko vpravo nahoře v mapě.
-- Přenosná verze pro Windows si při prvním ukončení připraví soubor pro další
-  starty; první ukončení po instalaci proto trvá o několik sekund déle.
+- Verze s přibalenou Javou (zip pro Windows, dmg pro macOS) si při prvním
+  ukončení po instalaci i po každé aktualizaci připraví soubor pro další
+  starty; toto ukončení proto trvá déle.
 - GeoKuk načte databáze OpenSAKu se schématem do verze 28.
 - Okno Najdi keš najde kešoid podle odkazu (coord.info, geocaching.com,
   Opencaching, Waymarking) nebo kódu (GC, WM, OC, OP, OZ…, také zastávku
@@ -152,7 +169,6 @@
 - Dálkové ovládání umí otevřít kešoid podle odkazu nebo kódu, i mimo aktuální
   filtr, a pokusit se přenést okno GeoKuku do popředí; podrobnosti jsou
   v README.
-- Aktualizace knihovny Guava.
 - Regiony stažené země jsou ve Správci offline map pod ní. Země stažená celá
   i po regionech se pozná a program nabídne smazat regiony, nebo celek.
 - Dole ve Správci offline map jsou přepínače Turistické a cyklotrasy a Stínování
@@ -187,7 +203,8 @@
 - Cesty mají azurovou barvu, vybraná cesta tmavý lem. Úseky vedené po cestě
   jsou plnou čarou, rovné čárkovaně a vzdušné tečkovaně.
 - Panel cesty vpravo nahoře v mapě ukazuje délku vybrané cesty, počet bodů
-  a keší a vzdušné úseky; vypnout jde křížkem nebo v Cesty > Panel cesty.
+  a keší a vzdušné úseky. Ve výchozím stavu je zapnutý, vypnout jde křížkem
+  nebo v Cesty > Panel cesty.
 - Mapy > ČÚZK – Stínovaný reliéf: jemné stínování terénu České republiky přes
   jakoukoli mapu, i v Tisknout/Rendrovat…; jen s připojením k internetu, od
   podrobnějšího měřítka.
@@ -206,28 +223,131 @@
   neobsahují z adres v logu parametry ani přihlašovací údaje.
 - Informace pro hlášení chyby uvádějí údaje o offline mapách a počet
   zobrazených dlaždic od spuštění; okno jde měnit.
-- Nápověda > Co je nového ukáže, co přinesly jednotlivé verze programu.
+- Nápověda > Co je nového ukáže, co přinesly jednotlivé verze programu. Okno
+  Nová verze programu má odkaz „Co je nového ve verzi …“.
 - Když se s programem chvíli nepracuje, předkreslí offline mapy pro oddálená
   měřítka a okolí zobrazeného místa do cache; při práci s programem počká.
 - V Soubor > Zobrazení programu jde zvětšit ikony keší na mapě (1× až 5×)
   a písmo, symboly a čáry offline mapy až na 200 %.
 - Sjednocení názvů: druh kešoidu „Fotka“, popisky pojmenovaného bodu a stavového
   řádku cest.
-- Plánovač challenge 360°: štítek keše, která leží do 0,05° od hranice
-  sektoru, má před číslem sektoru znak ≈ (není jisté, do kterého sektoru
-  patří).
+- Plánovač challenge 360°: u keše, která leží do 0,05° od hranice sektoru,
+  mají štítek i detail keše před číslem sektoru znak ≈ (není jisté, do kterého
+  sektoru patří).
 - Z lišty zmizely filtry Hodnocení a BestOf. Česká hodnocení keší se od
   roku 2013 nevyplňují, takže by filtr skryl všechny novější keše. Práh
   uložený starší verzí se už neuplatní. Hodnoty u starších keší zůstávají
   v detailu keše, filtr podle favoritů zůstává.
+- Při prvním spuštění program najde datovou složku GeoGetu, GSAKu a OpenSAKu
+  v obvyklých umístěních (u GeoGetu i podle geogetboot.ini) a zdroj zapne
+  jen s poslední použitou databází, když ji jde zjistit, jinak bez vybrané
+  databáze; ostatní databáze jdou zapnout v tabulce zdrojů. Uložené
+  nastavení se nemění.
+- Zkratka Ctrl+1 až Ctrl+4 u vypnutého zdroje řekne, kde ho zapnout.
+- Zdroj s volbou „Nové databáze načíst až po vybrání“, který nemá vybranou
+  žádnou databázi, se zkratkou ani kliknutím na typ nezapne se všemi
+  databázemi; program řekne, kde databázi vybrat.
+- Okna, která program při startu nabídne sám (nová verze, optimalizace cache,
+  průvodce map, zástupce), se ukazují po jednom a nepřekryjí otevřené okno ani
+  běžící optimalizaci.
+- Aktualizace ověřují podpis vydání a nainstalují se, až když jsou staženy
+  a ověřeny všechny soubory.
+- Program, který běží dlouho, hledá novou verzi i během běhu, nejvýš jednou
+  denně, také po probuzení počítače.
+- Okno O programu: společné autorství a aktuální odkazy.
+- Při prvním načtení po aktualizaci dostanou zdroje keší čas podle souboru,
+  protože se změnil způsob, jak program pozná nezměněný obsah zdroje. Keš,
+  která je ve více zdrojích, se proto může jednou ukázat z jiného zdroje než
+  dřív.
+- Soubory `.geokuk` (první vlastní formát GeoKuku) se už nenačítají a exportní
+  skript GeoGetu, který je zapisoval, odpadl. Keše načtěte z GPX nebo z databáze.
+- Turistické známky: export sbírky z turisticke-znamky.cz (CSV nebo TXT) ve
+  složce s kešemi zobrazí na mapě všechny známky s vyznačením koupených
+  a navštívených (#1029). Známky, které už máte, jsou Nalezené, a výchozí
+  filtr je proto skryje.
+- Turistické známky: prodejní místa na mapě s webem a souhrnem prodávaných
+  známek; které to jsou a jaký mají stav ve sbírce, ukazuje oddíl „Souvisí“
+  v detailu. Na začátku jsou zhasnutá, zapnou se přepínačem na liště nebo
+  ve filtru (#1036).
+- Detail keše ukazuje oddíl „Souvisí“: u prodejního místa prodávané známky,
+  u známky prodejní místa, s ikonou a stavem ve sbírce. Kešoid skrytý filtrem
+  je šedý. Kliknutím na řádek se mapa přesune na související kešoid. Karta
+  známky už vypisuje jen místa, která na mapě nejsou (#934).
+- V nabídce pravého tlačítka nad známkou nebo prodejním místem je podmenu
+  „Přejít na“ se souvisejícími místy a známkami (#934).
+- Při najetí myší na známku se zakroužkují místa, kde se prodává (místa
+  skrytá filtrem čárkovaným kroužkem), a na prodejním místě známky, které
+  prodává (#934).
+- Přehled zdrojů ukazuje u každého typu zdroje (GPX, GeoGet…) složku, ze
+  které se načítá, zkrácenou do šířky sloupce; celá je v bublině. Klik na ni
+  otevře složku, pravé tlačítko nabídne i kopírování cesty a Umístění
+  souborů.
 
 ### Opravy
+- Soubor zdroje, který nejde přečíst celý (vadný GPX, poškozená databáze),
+  už neotevře okno s chybou. V Přehledu zdrojů a ve stavovém řádku má
+  červený stav „Chyba čtení“, klik na něj ukáže důvod. Co se ze souboru
+  přečíst dalo, zůstane načtené.
+- Kešoidy na stejném místě: myš při kreslení ikon vybere ten, který je na
+  mapě vidět nahoře, ne ten pod ním; bod cesty po načtení zůstane na
+  kešoidu, který je nahoře.
+- Najdi a Centruj waypoint vyberou nalezený kešoid i tehdy, když je ve
+  stejném bodě jiný; klik na kešoid přepne kartu i ve stejném bodě a vybere
+  kešoid, který je nahoře.
+- Najdi > Centruj otevře kartu i u zhasnutého kešoidu a karta zůstane
+  otevřená i po změně cest.
+- Nasypání výletu nebo cesty do GeoGetu nespadne na kešoidu bez odkazu.
+- Zastávka Adventure Labu s kódem jako GCH6E5-0 se načte jako keš, ne jako
+  geodetický bod.
 - Nastavený práh favoritů ve filtru skryje i keše, které favority nemají.
 - Po přechodu z verze 5.2 zůstane vybraná mapa OpenStreetMap, ortofoto
   nebo topografická mapa ČÚZK; mapa, kterou tato verze nemá, se nahradí
   výchozí mapou.
+- Když se nastavení starší verze nepodaří převzít, program na to upozorní
+  a začne s výchozím nastavením místo částečně převzatého.
+- Při přechodu ze starší verze se převezmou složky GeoGetu a GSAKu a zkopírují
+  se výlety; složka, která neexistuje nebo je prázdná, se nepřevezme.
 - Keš, která je ve více databázích nebo souborech, se ukáže jako nalezená,
   když ji jako nalezenou má kterýkoli z nich, i s datem nálezu.
+- Totéž platí pro munzee: munzee nalezená v kterémkoli souboru se ukáže jako
+  nalezená.
+- Nenalezený waymark z databáze GeoGetu má ikonu podle kategorie, název
+  a datum založení jako nalezený a waymark kategorie Czech Geodetic Points
+  doplní údaje geodetického bodu.
+- Nenalezená munzee s kódem MZ z databáze GeoGetu je munzee jako nalezená,
+  dřív byla obecný waypoint.
+- Přídavné waypointy z databáze GeoGetu se připojují ke svému kešoidu podle
+  jeho kódu, ne podle koncovky kódu: keš mimo geocaching.com (například
+  OC1A2B) i waypointy waymarku WM1A2B nebo munzee MU1A2B se už nepřipojí ke
+  keši GC1A2B.
+- Kešoidy z databáze GeoGetu s kódem mimo GC, WM, MU a MZ (například OC nebo
+  TA) mají jako obecné waypointy typ a ikonu podle typu v GeoGetu, nalezené
+  i nenalezené stejně; typ, pro který sada ikon ikonu nemá, dostane obecnou
+  ikonu. Vypnutí typu ve filtru nebo na liště proto skryje i tyto obecné
+  waypointy.
+- Obecný waypoint se symbolem Traditional Cache, z GPX i z databáze, už
+  nekreslí kruh Obsazenosti 161 m; tradiční keš ho kreslí dál.
+- Z databáze GSAKu: nenalezený waymark má název a datum založení jako
+  nalezený, záznam s kódem GC je keš bez ohledu na typ a nález (dřív se
+  záznam typu Other nebo Waymark bral jako keš jen nalezený).
+- Munzee z databáze GSAKu (kód MU nebo MZ) je munzee bez ohledu na typ
+  a nález. Dřív nenalezená munzee typu Other nebo Waymark nebyla munzee
+  a mohla se připojit ke keši GC se stejnou koncovkou kódu.
+- Přídavné waypointy z GSAKu (i finálka z opravených souřadnic) se připojují
+  ke své keši podle kódu rodiče, ne podle koncovky kódu; parkoviště keše
+  OC1A2B tak neskončí u keše GC1A2B.
+- Kešoidy z GSAKu s kódem mimo GC, WM, MU a MZ jsou obecné waypointy
+  s typem a ikonou podle typu v GSAKu, nalezené i nenalezené stejně (typ
+  Other jako Waypoint).
+- Z databáze OpenSAKu: keš s kódem mimo GC (například OC1A2B) a její
+  přídavné waypointy se už nepřipojí ke keši GC se stejnou koncovkou kódu,
+  jsou to obecné waypointy s typem a ikonou podle typu v OpenSAKu, nalezené
+  i nenalezené stejně.
+- Fotky se stejným jménem souboru v různých složkách nebo zipech se načtou
+  všechny, dřív se ukázala jen jedna. Waypoint fotky se dál jmenuje podle
+  souboru.
+- Cesta se načte z GPX i tehdy, když soubor obsahuje waypointy nebo jména
+  bodů trasy, kterým GeoKuk nerozumí. Dřív takový soubor načtení cesty shodil.
 - Zvýrazňovací kruhy (F8) a Kruhy v metrech (Alt+F8) zůstanou zapnuté i po
   přepnutí mapového podkladu.
 - Změna velikosti nebo barvy v Nastavení kruhů kruhy nevypne.
@@ -241,13 +361,17 @@
 - Nastavení se při ukončení nebo restartu uloží spolehlivě.
 - V detailu keše jsou datum nálezu a kód keše dobře čitelné, ikona vlastní keše
   má výraznější obrys.
-- Přepsaný soubor s kešemi (GPX, zip, .geokuk) ve složce dat se načte znovu,
+- Přepsaný soubor s kešemi (GPX, zip) ve složce dat se načte znovu,
   i když v ní nepřibyl ani neubyl žádný soubor.
-- Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16;
-  export GeoKuku (.geokuk) ve starším kódování Windows se načte s diakritikou.
+- Databáze GeoGetu, GSAKu nebo OpenSAKu, kterou ten program za běhu GeoKuku
+  změní, se načte znovu, jakmile do ní přestane zapisovat.
+- V Přehledu zdrojů je u změněné databáze vidět, že do ní jiný program
+  zapisuje, nebo za jak dlouho se zkontroluje, a jde ji načíst hned. Ve
+  stavovém řádku ukazují čekající změnu hodiny, kliknutím na ně se načte hned.
+- Domácí souřadnice z GeoGetu a seznamy výletů se načtou i ze souboru v UTF-16.
 - Poškozený soubor vylety.txt nepřepíše uložené výlety.
 - Zip s kešemi, který má jména souborů ve starším kódování Windows, se načte.
-- OpenSAK: datum nálezu se čte jen z textového sloupce se známým zápisem.
+- OpenSAK: načte se datum nálezu. Když je v neznámém zápisu, keš zůstane nalezená bez data.
 - Obrázek ikony v neznámém formátu ve vlastní sadě ikon program ohlásí
   a nespadne.
 - Vlastní sada ikon s chybným číslem se načte s výchozí hodnotou.
@@ -273,6 +397,26 @@
 - Okno programu se nezasekává, když se po změně tématu, vrstev, stínování nebo
   umístění offline map otevírají mapy, ani při mazání stažené mapy.
 - Změna zvýraznění nebo sady ikon provedená během načítání ikon se neztratí.
+- Filtr podle výletu (Bez vynechaných, Jen lovené) platí i po přepnutí
+  výletu a po vypnutí a zapnutí zdroje keší.
+- Fotky ze zipu mají ve Windows jméno waypointu podle souboru, bez cesty
+  k zipu (i v exportu GGT).
+- Ruční kontrola aktualizací u testovací verze novější než poslední vydání
+  hlásí, že je novější, ne že je poslední distribuovanou verzí.
+- Mimo Windows je výchozí složka GeoGetu ve Wine (~/.wine/drive_c/geoget/data),
+  ne nesmyslná cesta; na Windows a v uloženém nastavení se nic nemění.
+- Jít > Zadat souřadnice: při neplatných souřadnicích je Centruj zakázané
+  a Enter mapou nepohne.
+- Tisknout/Rendrovat varuje před velmi velkým výstupem (od 100 Mpx) a před
+  spuštěním se zeptá: rendrovat, nastavit měřítko mapy, nebo zrušit.
+- Otevření cest ze souboru, který neexistuje nebo nejde načíst, ukáže hlášku
+  s cestou k souboru; otevřené cesty zůstanou.
+- Uložit cesty po otevření GPX z jiného programu nabídne otevřený soubor
+  (přepsání potvrdíte), ne nový „Můj výlet.gpx“.
+- Dialogy cest ukazují soubory GPX (import GPX a GGT); Otevřít a Importovat
+  začínají ve složce naposledy otevřeného souboru a nenabízejí žádný soubor.
+- Okno Nastavení plánovače challenge má tlačítko Nápověda jako ostatní
+  nastavovací okna.
 
 Obsahuje i všechny opravy z 6.4.3.
 

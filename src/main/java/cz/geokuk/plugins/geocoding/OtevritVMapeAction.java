@@ -5,6 +5,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 
 import cz.geokuk.framework.Action0;
+import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
 /** Otevře místo v prohlížeči na webu s mapou. */
@@ -22,7 +23,7 @@ public class OtevritVMapeAction extends Action0 {
 	@Override
 	public void actionPerformed(final ActionEvent e) {
 		try {
-			BrowserOpener.displayURL(new URL(url));
+			BrowserOpener.displayURL(Urls.of(url));
 		} catch (final MalformedURLException ex) {
 			throw new IllegalStateException(ex);
 		}

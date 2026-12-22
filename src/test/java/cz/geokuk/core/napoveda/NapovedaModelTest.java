@@ -13,24 +13,34 @@ import cz.geokuk.framework.Prefe;
 public class NapovedaModelTest {
 
 	private final List<ZkontrolovatAktualizaceSwingWorker> spustene = new ArrayList<>();
+	/** Spuštění kontroly mimo vlákno událostí. */
+	private final List<String> mimoEdt = new java.util.concurrent.CopyOnWriteArrayList<>();
 	private NapovedaModel model;
 	private boolean betaKanal;
 	private long odklad;
 	private String odlozenaVerze;
+	private long posledniKontrola;
+	private long ted;
 
 	@Before
 	public void setUp() {
 		betaKanal = Diagnostika.betaKanal();
 		odklad = vseobecne().getLong(FPref.NEXT_UPDATE_CHECK_TIMESTAMP_value, 0L);
 		odlozenaVerze = vseobecne().get("odlozenaVerze", null);
+		posledniKontrola = vseobecne().getLong(FPref.POSLEDNI_KONTROLA_AKTUALIZACI_value, 0L);
 		model = new NapovedaModel() {
 			@Override
 			void spust(final ZkontrolovatAktualizaceSwingWorker kontrola) {
+				if (!javax.swing.SwingUtilities.isEventDispatchThread()) {
+					mimoEdt.add(Thread.currentThread().getName());
+				}
 				spustene.add(kontrola);
 			}
 		};
 		model.inject(new Prefe());
 		model.onEvent(new OnofflineModelChangeEvent(true));
+		ted = 1_000_000_000_000L;
+		model.hodiny = () -> ted;
 	}
 
 	private static MyPreferences vseobecne() {
@@ -46,6 +56,159 @@ public class NapovedaModelTest {
 		} else {
 			vseobecne().put("odlozenaVerze", odlozenaVerze);
 		}
+		vseobecne().putLong(FPref.POSLEDNI_KONTROLA_AKTUALIZACI_value, posledniKontrola);
+	}
+
+	private static final long HODINA = 60L * 60L * 1000L;
+
+	/** Bez odkladu a bez beta kanálu, poslední provedená kontrola před {@code pred} ms. */
+	private void kontrolaPred(final long pred) {
+		Diagnostika.setBetaKanal(false);
+		vseobecne().putLong(FPref.NEXT_UPDATE_CHECK_TIMESTAMP_value, 0L);
+		vseobecne().remove("odlozenaVerze");
+		vseobecne().putLong(FPref.POSLEDNI_KONTROLA_AKTUALIZACI_value, ted - pred);
+	}
+
+	@Test
+	public void behemBehuSeKontrolujeNejvysJednouZaDen() {
+		Assert.assertEquals(24 * HODINA, NapovedaModel.ODSTUP_KONTROL_MS);
+		Assert.assertEquals(HODINA, NapovedaModel.INTERVAL_POROVNANI_MS);
+		kontrolaPred(23 * HODINA);
+		model.porovnejCasKontroly();
+		Assert.assertEquals("den ještě neuběhl", 0, spustene.size());
+		ted += HODINA;
+		model.porovnejCasKontroly();
+		Assert.assertEquals("po dni se kontroluje", 1, spustene.size());
+		Assert.assertFalse("automatická kontrola nic neukazuje, když je verze poslední", spustene.get(0).isZobrazitDialogPriPosledniVerzi());
+		model.porovnejCasKontroly();
+		Assert.assertEquals("běžící kontrola se nezadá podruhé", 1, spustene.size());
+	}
+
+	/** Hodiny šly zpět (špatné datum po výměně baterie): uložený čas v budoucnosti kontrolu neblokuje. */
+	@Test
+	public void casKontrolyVBudoucnostiNeblokuje() {
+		kontrolaPred(-365 * 24 * HODINA);
+		model.porovnejCasKontroly();
+		Assert.assertEquals(1, spustene.size());
+	}
+
+	/** Po probuzení z hibernace ukazují hodiny o hodně víc; první krok časovače kontrolu zadá. */
+	@Test
+	public void poProbuzeniSeKontrolujeHned() {
+		kontrolaPred(0);
+		ted += 3 * 24 * HODINA;
+		model.porovnejCasKontroly();
+		Assert.assertEquals(1, spustene.size());
+	}
+
+	@Test
+	public void casSeUloziJenPoProvedeneKontrole() {
+		kontrolaPred(30 * 24 * HODINA);
+		final long pred = model.posledniKontrola();
+		model.onEvent(new OnofflineModelChangeEvent(false));
+		model.porovnejCasKontroly();
+		Assert.assertEquals("offline se nekontroluje", 0, spustene.size());
+		model.onEvent(new OnofflineModelChangeEvent(true));
+		vseobecne().putLong(FPref.NEXT_UPDATE_CHECK_TIMESTAMP_value, Long.MAX_VALUE);
+		model.porovnejCasKontroly();
+		Assert.assertEquals("trvale vypnutá kontrola se nezadá", 0, spustene.size());
+		Assert.assertEquals("bez provedené kontroly se čas neuloží", pred, model.posledniKontrola());
+		model.kontrolaProvedena();
+		Assert.assertEquals(ted, model.posledniKontrola());
+	}
+
+	/** Dokud okno s nabídkou verze visí nebo čeká na zobrazení, druhá automatická kontrola se nezadá. */
+	@Test
+	public void kdyzNabidkaVisiNezadaSeDalsi() {
+		kontrolaPred(30 * 24 * HODINA);
+		model.nabidkaZacina();
+		model.porovnejCasKontroly();
+		Assert.assertEquals(0, spustene.size());
+		model.nabidkaSkoncila();
+		model.porovnejCasKontroly();
+		Assert.assertEquals(1, spustene.size());
+	}
+
+	/** Kontrola, která zjistila verzi, uloží čas; než se její výsledek ukáže, další automatická kontrola se nezadá. */
+	@Test
+	public void dokoncenaKontrolaUloziCasADrziDalsi() throws Exception {
+		kontrolaPred(30 * 24 * HODINA);
+		final List<Runnable> vysledky = new ArrayList<>();
+		final ZkontrolovatAktualizaceSwingWorker kontrola = new ZkontrolovatAktualizaceSwingWorker(false, model) {
+			@Override
+			protected String doInBackground() {
+				return "1.0.0";
+			}
+
+			@Override
+			void predej(final Runnable ukazani) {
+				vysledky.add(ukazani);
+			}
+		};
+		javax.swing.SwingUtilities.invokeAndWait(kontrola::execute);
+		final long konec = System.currentTimeMillis() + 5000L;
+		while (vysledky.isEmpty() && System.currentTimeMillis() < konec) {
+			Thread.sleep(10L);
+			javax.swing.SwingUtilities.invokeAndWait(() -> {});
+		}
+		Assert.assertEquals(1, vysledky.size());
+		Assert.assertEquals("provedená kontrola uloží čas", ted, model.posledniKontrola());
+		ted += 30 * 24 * HODINA;
+		model.porovnejCasKontroly();
+		Assert.assertEquals("výsledek ještě čeká na zobrazení", 0, spustene.size());
+		vysledky.get(0).run();
+		model.porovnejCasKontroly();
+		Assert.assertEquals(1, spustene.size());
+	}
+
+	@Test
+	public void neuspesnaKontrolaCasNeulozi() throws Exception {
+		kontrolaPred(30 * 24 * HODINA);
+		final long pred = model.posledniKontrola();
+		final List<Runnable> vysledky = new ArrayList<>();
+		final ZkontrolovatAktualizaceSwingWorker kontrola = new ZkontrolovatAktualizaceSwingWorker(false, model) {
+			@Override
+			protected String doInBackground() {
+				return null;
+			}
+
+			@Override
+			void predej(final Runnable ukazani) {
+				vysledky.add(ukazani);
+			}
+		};
+		javax.swing.SwingUtilities.invokeAndWait(kontrola::execute);
+		final long konec = System.currentTimeMillis() + 5000L;
+		while (vysledky.isEmpty() && System.currentTimeMillis() < konec) {
+			Thread.sleep(10L);
+			javax.swing.SwingUtilities.invokeAndWait(() -> {});
+		}
+		Assert.assertEquals(1, vysledky.size());
+		Assert.assertEquals(pred, model.posledniKontrola());
+	}
+
+	/** Časovač po kontrole po startu porovnává čas pravidelně a po dni zadá další kontrolu. */
+	@Test(timeout = 10000)
+	public void casovacPoStartuZadaDalsiKontroluPoDni() throws Exception {
+		kontrolaPred(0);
+		model.zpozdeniKontrolyPoStartuMs(0L);
+		model.intervalPorovnaniMs(20L);
+		model.zkontrolujNoveAktualizacePoStartu();
+		while (spustene.isEmpty()) {
+			Thread.sleep(10L);
+		}
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			model.kontrolaSkoncila(spustene.get(0));
+			model.kontrolaProvedena();
+		});
+		Thread.sleep(100L);
+		javax.swing.SwingUtilities.invokeAndWait(() -> {});
+		Assert.assertEquals("do dne žádná další kontrola", 1, spustene.size());
+		ted += 24 * HODINA;
+		while (spustene.size() < 2) {
+			Thread.sleep(10L);
+		}
+		Assert.assertEquals("kontrola po startu i krok časovače běží ve vláknu událostí", java.util.Collections.emptyList(), mimoEdt);
 	}
 
 	@Test

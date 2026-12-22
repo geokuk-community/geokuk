@@ -14,6 +14,8 @@ import org.junit.*;
 
 import com.sun.net.httpserver.HttpServer;
 
+import cz.geokuk.util.net.Urls;
+
 /** Spojení se po chybě a přesměrování znovupoužije a nastavení spojení odpovídá souběhu. */
 public class KachloDownloaderSpojeniTest {
 
@@ -43,7 +45,7 @@ public class KachloDownloaderSpojeniTest {
 		server.start();
 		for (int i = 0; i < 2; i++) {
 			try {
-				new KachloDownloader().downloadImage(new URL("http://127.0.0.1:" + server.getAddress().getPort() + cesta));
+				new KachloDownloader().downloadImage(Urls.of("http://127.0.0.1:" + server.getAddress().getPort() + cesta));
 			} catch (final java.io.IOException e) {
 				// očekávané, jde o spojení
 			}
@@ -98,7 +100,7 @@ public class KachloDownloaderSpojeniTest {
 			try {
 				for (int i = 0; i < 2; i++) {
 					try {
-						new KachloDownloader().downloadImage(new URL("http://127.0.0.1:" + ss.getLocalPort() + "/1/2/3.png"));
+						new KachloDownloader().downloadImage(Urls.of("http://127.0.0.1:" + ss.getLocalPort() + "/1/2/3.png"));
 						Assert.fail();
 					} catch (final KachloDownloader.ChybaServeru e) {
 						Assert.assertEquals(500, e.getKod());

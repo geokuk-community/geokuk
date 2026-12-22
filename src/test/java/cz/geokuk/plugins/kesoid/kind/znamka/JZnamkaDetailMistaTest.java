@@ -1,0 +1,80 @@
+package cz.geokuk.plugins.kesoid.kind.znamka;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
+
+import org.junit.Test;
+
+import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu.MistoZFeedu;
+
+/** Karta známky ukazuje jen prodejní místa, která nejsou na mapě; místa na mapě jsou v oddílu Souvisí. */
+public class JZnamkaDetailMistaTest {
+
+	private static final MistoZFeedu NA_MAPE = new MistoZFeedu(31, false, "Chata pod rozhlednou", new Wgs(50.001, 15.001), "https://example.test/chata");
+	private static final MistoZFeedu SYSTEMOVE = new MistoZFeedu(39, true, "Prodej dočasně pozastaven", null, null);
+	private static final MistoZFeedu BEZ_SOURADNIC = new MistoZFeedu(33, false, "Trafika bez souřadnic", null, null);
+	private static final MistoZFeedu BEZ_ID = new MistoZFeedu(0, false, "Stánek bez id", new Wgs(50, 15), null);
+
+	/** Na mapě je místo, které vzniklo jako kešoid, i když výskyt u této známky souřadnice nemá (sloučené místo je má z jiného výskytu). */
+	@Test
+	public void jeNaMapePodleVzniklehoKesoidu() {
+		final Znamka z = new Znamka();
+		z.oznacMistoNaMape(NA_MAPE.id());
+		z.oznacMistoNaMape(BEZ_SOURADNIC.id());
+		assertThat(JZnamkaDetail.jeNaMape(z, NA_MAPE)).isTrue();
+		assertThat(JZnamkaDetail.jeNaMape(z, BEZ_SOURADNIC)).isTrue();
+		assertThat(JZnamkaDetail.jeNaMape(z, SYSTEMOVE)).isFalse();
+		assertThat(JZnamkaDetail.jeNaMape(z, BEZ_ID)).isFalse();
+		assertThat(JZnamkaDetail.jeNaMape(new Znamka(), NA_MAPE)).isFalse();
+	}
+
+	@Test
+	public void kartaUkazeJenMistaMimoMapu() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			final JZnamkaDetail karta = new JZnamkaDetail();
+			karta.napln(znamka(List.of(NA_MAPE, SYSTEMOVE, BEZ_SOURADNIC, BEZ_ID)));
+			final List<String> texty = texty(karta);
+			assertThat(texty).containsAllOf("Prodej dočasně pozastaven", "Prodejní místa mimo mapu:", "Trafika bez souřadnic", "Stánek bez id");
+			assertThat(texty).doesNotContain("Chata pod rozhlednou");
+
+			karta.napln(znamka(List.of(NA_MAPE)));
+			assertThat(texty(karta)).doesNotContain("Prodejní místa mimo mapu:");
+		});
+	}
+
+	private static Wpt znamka(final List<MistoZFeedu> mista) {
+		final Znamka z = new Znamka();
+		z.setProdejniMista(mista);
+		z.oznacMistoNaMape(NA_MAPE.id());
+		final Wpt wpt = new Wpt();
+		wpt.setNazev("No. 1 Rozhledna Vymyšlená");
+		z.addWpt(wpt);
+		return wpt;
+	}
+
+	/** Texty viditelných popisků karty. */
+	private static List<String> texty(final Container c) {
+		final List<String> vysledek = new ArrayList<>();
+		for (final Component k : c.getComponents()) {
+			if (!k.isVisible()) {
+				continue;
+			}
+			if (k instanceof final JLabel l && l.getText() != null) {
+				vysledek.add(l.getText());
+			}
+			if (k instanceof final Container sub) {
+				vysledek.addAll(texty(sub));
+			}
+		}
+		return vysledek;
+	}
+}

@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.mvc;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import javax.swing.*;
 
@@ -68,14 +69,17 @@ public class PrepniZdrojAction extends ToggleAction0 {
 		if (!isEnabled()) {
 			// Vypnutý zdroj nemá co přepnout; zkratka, která by jinak mlčela, vysvětlí proč.
 			if (toast != null) {
-				toast.ukaz(ZpravyZkratek.zdrojBezSouboru(typ.getNazev()));
+				final KesoidUmisteniSouboru u = kesoidModel == null ? null : kesoidModel.getUmisteniSouboru();
+				final boolean vypnuty = u != null && !JPrepinaceZdroju.povoleneTypy(u).contains(typ);
+				toast.ukaz(vypnuty ? ZpravyZkratek.zdrojVypnuty(typ.getNazev()) : ZpravyZkratek.zdrojBezSouboru(typ.getNazev()));
 			}
 			return;
 		}
-		JTabulkaZdroju.klikTyp(stav, typ, kesoidModel);
+		final KesoidModel model = Objects.requireNonNull(kesoidModel, "kesoidModel");
+		final boolean zmeneno = JTabulkaZdroju.klikTyp(stav, typ, model);
 		// Událost se stavem přijde později, stav po přepnutí je hned v registru.
-		if (toast != null) {
-			final StavZdroju snimek = kesoidModel.getRegistrStavuZdroju().getSnimek();
+		if (zmeneno && toast != null) {
+			final StavZdroju snimek = model.getRegistrStavuZdroju().getSnimek();
 			toast.ukaz(ZpravyZkratek.zdroj(typ.getNazev(), snimek.getStavVyberuTypu(typ), zapnuteZdroje(snimek)));
 		}
 	}

@@ -46,7 +46,7 @@ public class StavVrstevTest {
 
 	@Test
 	public void textyDuvoduPoVrstvach() {
-		Assert.assertEquals(String.format(new java.util.Locale("cs"), "příliš mnoho bodů ve výřezu (limit %,d), přibližte mapu", 90_000), StavVrstev.textDuvodu(F8, DuvodNekresleni.LIMIT_POCTU, 90_000));
+		Assert.assertEquals(String.format(java.util.Locale.of("cs"), "příliš mnoho bodů ve výřezu (limit %,d), přibližte mapu", 90_000), StavVrstev.textDuvodu(F8, DuvodNekresleni.LIMIT_POCTU, 90_000));
 		Assert.assertTrue(StavVrstev.textDuvodu(F8, DuvodNekresleni.LIMIT_POCTU, 90_000).contains("(limit 90"));
 		Assert.assertEquals("příliš husté, přibližte mapu", StavVrstev.textDuvodu(F8, DuvodNekresleni.PRILIS_HUSTE, 0));
 		Assert.assertEquals("poloměr pod 3 px, přibližte mapu", StavVrstev.textDuvodu(ALT_F8, DuvodNekresleni.POLOMER_PRILIS_MALY, 0));

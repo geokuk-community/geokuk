@@ -497,6 +497,7 @@ public class JChallengeDialogTest {
 					sablona = c;
 				}
 			}
+			Assert.assertNotNull("v seznamu je challenge matice D/T", sablona);
 			seznam().setSelectedValue(sablona, true);
 			dialog.opakovani.setValue(4);
 			Assert.assertEquals("hned po změně se ještě neuložilo", 1, opakovaniVModelu(sablona.nazev()));
@@ -720,6 +721,16 @@ public class JChallengeDialogTest {
 			Assert.assertFalse(p.ukazujeNapovedu());
 			p.setText("");
 			Assert.assertTrue(p.ukazujeNapovedu());
+		});
+	}
+
+	/** Nastavení plánovače má tlačítko Nápověda jako ostatní nastavovací dialogy. */
+	@Test
+	public void maTlacitkoNapoveda() throws Exception {
+		naEdt(() -> {
+			final java.util.List<AbstractButton> tlacitka = najdi(dialog.getRootPane(), AbstractButton.class, new ArrayList<AbstractButton>());
+			Assert.assertTrue(tlacitka.stream().anyMatch(b -> "Nápověda".equals(b.getText())));
+			Assert.assertEquals("PlanovacChallenge", dialog.getTemaNapovedyDialogu());
 		});
 	}
 }

@@ -44,11 +44,9 @@ public class CestyZperzistentnovac {
 					cesty.add(cesta);
 				} else if (pureName.endsWith(".gpx")) {
 					final DocImportBuilder builder = new DocImportBuilder();
-					builder.init();
 					try (InputStream istm = new BufferedInputStream(new FileInputStream(file))) {
-						new NacitacGpx().nacti(istm, file.toString(), builder, null);
+						new NacitacGpx().nactiTrasy(istm, file.toString(), builder);
 					}
-					builder.done();
 					if (builder.getCesty().isEmpty()) {
 						problemy.add("\"" + file + "\" neobsahuje žádnou trasu (trk ani rte).");
 					}
@@ -125,13 +123,14 @@ public class CestyZperzistentnovac {
 		}
 	}
 
-	private Wpt najdiExtremneBlizouckyWpt(final Mou mou, final KesBag kesBag) {
+	static Wpt najdiExtremneBlizouckyWpt(final Mou mou, final KesBag kesBag) {
 		if (kesBag == null) {
 			return null;
 		}
 		final Indexator<Wpt> indexator = kesBag.getIndexator();
 		final BoundingRect br = new BoundingRect(mou.xx, mou.yy, mou.xx, mou.yy).rozsir(100);
-		return indexator.bound(br).locateAnyOne().orElse(null);
+		// Waypoint, který je na mapě nahoře, jako výběr myší; jinak by se bod cesty po načtení přepnul na kešoid pod ním.
+		return indexator.bound(br).locateNearestTopmost(mou.xx, mou.yy, Wpt.PORADI_KRESLENI).orElse(null);
 	}
 
 	private void zapisKdyzNeni(final Writer wrt, final String kod, final Set<String> exportovano) throws IOException {

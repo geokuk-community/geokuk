@@ -63,7 +63,7 @@ public class JLimityKresleniDialog extends JMyDialog0 implements AfterInjectInit
 	}
 
 	static String text(final int hodnota) {
-		return String.format(new Locale("cs"), "%,d", hodnota);
+		return String.format(Locale.of("cs"), "%,d", hodnota);
 	}
 
 	public void inject(final KesoidModel kesoidModel) {

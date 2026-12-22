@@ -94,7 +94,7 @@ public class JChallengeDialog extends JMyDialog0 {
 
 	@Override
 	protected String getTemaNapovedyDialogu() {
-		return null;
+		return "PlanovacChallenge";
 	}
 
 	public void inject(final ChallengeModel model) {

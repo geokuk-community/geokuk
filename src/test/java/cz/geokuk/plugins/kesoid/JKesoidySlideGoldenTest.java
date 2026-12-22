@@ -107,6 +107,44 @@ public class JKesoidySlideGoldenTest {
 		Assert.assertNotEquals(puvodniInsety, slide.insetyIkon());
 	}
 
+	/** Kroužky souvisejících pod myší jsou na obrazovce, do exportu (render) se nekreslí, i když je vrstva má nastavené. */
+	@Test
+	public void krouzkySouvisejicichJenNaObrazovce() throws Exception {
+		final KesBag data = mrizka(0.003, 0.0015);
+		final Kesoid podMysi = data.getKesoidy().stream().filter(k -> "GC0012".equals(k.getIdentifier())).findFirst().get();
+		final Kesoid souvisejici = data.getKesoidy().stream().filter(k -> "GC0025".equals(k.getIdentifier())).findFirst().get();
+		data.setSouvislosti(Souvislosti.z(List.of(new Souvislost(new TypSouvislosti("test.golden", "A", "B", false), podMysi, souvisejici, 0))));
+		final Dimension okno = new Dimension(400, 200);
+		final BufferedImage exportBez = vykresliSMysi(true, data, okno, null);
+		final BufferedImage exportSMysi = vykresliSMysi(true, data, okno, podMysi);
+		final BufferedImage obrazovkaBez = vykresliSMysi(false, data, okno, null);
+		final BufferedImage obrazovkaSMysi = vykresliSMysi(false, data, okno, podMysi);
+		final Point p = new Coord(16, STRED.toMou(), okno, 0).transform(souvisejici.getMainWpt().getMou());
+		final int x = p.x + SouvisejiciPodMysi.POLOMER;
+		Assert.assertTrue("na obrazovce kroužek je", obrazovkaSMysi.getRGB(x, p.y) != obrazovkaBez.getRGB(x, p.y));
+		Assert.assertEquals("do exportu ne", exportBez.getRGB(x, p.y), exportSMysi.getRGB(x, p.y));
+		Assert.assertEquals(neprusvitnych(exportBez), neprusvitnych(exportSMysi));
+	}
+
+	/** Vrstva s kešoidem pod myší (null bez myši) vykreslená přes render. */
+	private static BufferedImage vykresliSMysi(final boolean export, final KesBag data, final Dimension okno, final Kesoid podMysi) {
+		final JKesoidySlide slide = new JKesoidySlide(export);
+		pripravVrstvu(slide, 16, data, okno);
+		if (podMysi != null) {
+			final Point bod = slide.getSoord().transform(podMysi.getMainWpt().getMou());
+			slide.mouseMoved(new java.awt.event.MouseEvent(slide, java.awt.event.MouseEvent.MOUSE_MOVED, 0, 0, bod.x, bod.y, 0, false), null);
+			Assert.assertSame(podMysi, slide.getSouvisejiciPodMysi());
+		}
+		final BufferedImage img = new BufferedImage(okno.width, okno.height, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		try {
+			slide.render(g);
+		} finally {
+			g.dispose();
+		}
+		return img;
+	}
+
 	private static int neprusvitnych(final BufferedImage img) {
 		int n = 0;
 		for (int y = 0; y < img.getHeight(); y++) {
@@ -130,6 +168,18 @@ public class JKesoidySlideGoldenTest {
 	private static BufferedImage vykresli(final int zoom, final KesBag data, final Dimension okno, final int zvetseniIkon) {
 		final JKesoidySlide slide = new JKesoidySlide(true);
 		slide.onEvent(new ZvetseniIkonEvent(zvetseniIkon));
+		pripravVrstvu(slide, zoom, data, okno);
+		final BufferedImage img = new BufferedImage(okno.width, okno.height, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		try {
+			slide.render(g);
+		} finally {
+			g.dispose();
+		}
+		return img;
+	}
+
+	private static void pripravVrstvu(final JKesoidySlide slide, final int zoom, final KesBag data, final Dimension okno) {
 		slide.inject(new VyletModel() {
 			@Override
 			public EVylet get(final Kesoid kes) {
@@ -151,13 +201,5 @@ public class JKesoidySlideGoldenTest {
 		slide.onEvent(new IkonyNactenyEvent(ikony, ASada.STANDARD));
 		slide.onEvent(new FenotypPreferencesChangedEvent(new QualAlelaNames()));
 		slide.onEvent(new KeskyVyfiltrovanyEvent(data, data));
-		final BufferedImage img = new BufferedImage(okno.width, okno.height, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = img.createGraphics();
-		try {
-			slide.render(g);
-		} finally {
-			g.dispose();
-		}
-		return img;
 	}
 }

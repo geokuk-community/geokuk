@@ -352,6 +352,11 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 		prepinaceZdroju.setOvladani(kesoidModel);
 		prepinaceZdroju.obnov(kesoidModel.getStavZdroju());
 		prepinaceZdroju.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+	}
+
+	public void inject(final Akce akce) {
+		prepinaceZdroju.setUmisteniSouboru(() -> akce.umisteniSouboruAction.actionPerformed(null));
 	}
 
 	public void inject(final CestyModel cestyModel) {
@@ -373,6 +378,7 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 
 	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
 		prepinaceZdroju.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(event.getUmisteniSouboru()));
+		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(event.getUmisteniSouboru()));
 	}
 
 	public void onEvent(final CestyChangedEvent aEvent) {
@@ -698,11 +704,11 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 	}
 
 	static String textPrekroceni(final boolean tecky, final int limit) {
-		return String.format(new Locale("cs"), "Max. %,d %s", limit, tecky ? "teček" : "bodů");
+		return String.format(Locale.of("cs"), "Max. %,d %s", limit, tecky ? "teček" : "bodů");
 	}
 
 	static String tooltipPrekroceni(final boolean tecky, final int limit) {
-		return String.format(new Locale("cs"), "Ve výřezu je víc než %,d %s, %s se nekreslí. Přibližte mapu nebo vyfiltrujte zbytečné waypointy.", limit, tecky ? "teček" : "waypointů",
+		return String.format(Locale.of("cs"), "Ve výřezu je víc než %,d %s, %s se nekreslí. Přibližte mapu nebo vyfiltrujte zbytečné waypointy.", limit, tecky ? "teček" : "waypointů",
 				tecky ? "tečky" : "ikony");
 	}
 

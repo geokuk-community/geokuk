@@ -195,7 +195,7 @@ public class DavkaStahovaniTest {
 					ids.add(id);
 				}
 				Assert.assertFalse("rušení a rozesílání výsledku dlaždice uvázla na zámcích",
-						ids.contains(rozesilani.getId()) || ids.contains(ruseniVlakno.getId()));
+						ids.contains(rozesilani.threadId()) || ids.contains(ruseniVlakno.threadId()));
 			}
 			rozesilani.join(10);
 			ruseniVlakno.join(10);

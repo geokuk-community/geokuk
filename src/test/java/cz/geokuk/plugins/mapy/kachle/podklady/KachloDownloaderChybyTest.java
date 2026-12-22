@@ -8,6 +8,8 @@ import org.junit.*;
 
 import com.sun.net.httpserver.HttpServer;
 
+import cz.geokuk.util.net.Urls;
+
 /** Chybová odpověď a pomalý server při stahování dlaždice. */
 public class KachloDownloaderChybyTest {
 
@@ -30,7 +32,7 @@ public class KachloDownloaderChybyTest {
 		});
 		server.start();
 		try {
-			new KachloDownloader().downloadImage(new URL("http://127.0.0.1:" + server.getAddress().getPort() + "/1/2/3.png"));
+			new KachloDownloader().downloadImage(Urls.of("http://127.0.0.1:" + server.getAddress().getPort() + "/1/2/3.png"));
 			Assert.fail();
 		} catch (final KachloDownloader.ChybaServeru e) {
 			Assert.assertEquals(429, e.getKod());
@@ -55,7 +57,7 @@ public class KachloDownloaderChybyTest {
 			}
 		});
 		server.start();
-		Assert.assertNotNull(new KachloDownloader().downloadImage(new URL("http://127.0.0.1:" + server.getAddress().getPort() + "/stara/1/2/3.png")).getImg());
+		Assert.assertNotNull(new KachloDownloader().downloadImage(Urls.of("http://127.0.0.1:" + server.getAddress().getPort() + "/stara/1/2/3.png")).getImg());
 	}
 
 	@Test(expected = IOException.class)

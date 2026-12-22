@@ -311,7 +311,8 @@ public class JTextoveHledaniDialog extends JMyDialog0 implements AfterInjectInit
 			final Nalezenec nalezenec = jKeskovaciTabulka.getCurrent();
 			if (nalezenec != null) {
 				final Kesoid kes = nalezenec.getKes();
-				poziceModel.setPozice(kes.getMainWpt());
+				// Přímo nalezený kešoid, ne jeho souřadnice: ve stejném bodě může být jiný.
+				poziceModel.setPoziceNaObjekt(kes.getMainWpt());
 				vyrezModel.vystredovatNaPozici();
 				// Board.eveman.fire(new PoziceChangedEvent(kes.getMainWpt(), true) );
 			}

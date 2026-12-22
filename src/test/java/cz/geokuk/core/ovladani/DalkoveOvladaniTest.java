@@ -22,6 +22,7 @@ import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
+import cz.geokuk.util.net.Urls;
 
 public class DalkoveOvladaniTest {
 
@@ -109,7 +110,7 @@ public class DalkoveOvladaniTest {
 		ovladani.spust(0, true);
 		try {
 			final Properties p = nactiSoubor();
-			final HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:" + p.getProperty("port") + "/pozice?lat=NaN&lon=0").openConnection();
+			final HttpURLConnection c = (HttpURLConnection) Urls.of("http://127.0.0.1:" + p.getProperty("port") + "/pozice?lat=NaN&lon=0").openConnection();
 			c.setRequestMethod("POST");
 			c.setRequestProperty("Authorization", "Bearer " + p.getProperty("token"));
 			assertEquals(400, c.getResponseCode());
@@ -142,7 +143,7 @@ public class DalkoveOvladaniTest {
 			assertEquals(200, zavolej(port, "/vykon", null, host, null));
 			assertEquals("vynulování jen s tokenem", 401, zavolej(port, "/vykon/vynuluj", null, host, null));
 			cz.geokuk.core.napoveda.Vykon.zaznamenej(cz.geokuk.core.napoveda.Vykon.Velicina.PREKRESLENI, 5_000_000);
-			final HttpURLConnection c = (HttpURLConnection) new URL("http://" + host + "/vykon/vynuluj").openConnection();
+			final HttpURLConnection c = (HttpURLConnection) Urls.of("http://" + host + "/vykon/vynuluj").openConnection();
 			c.setRequestMethod("POST");
 			c.setRequestProperty("Authorization", "Bearer " + p.getProperty("token"));
 			assertEquals(200, c.getResponseCode());
