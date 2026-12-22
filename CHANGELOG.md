@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Start: třídy programu se načítají souběžně s přípravou okna. Zrychlí to
+  spuštění samotného geokuk.jar a první start po aktualizaci.
+
 ## 6.5.0
 
 ### Změny
