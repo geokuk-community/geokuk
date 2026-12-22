@@ -341,7 +341,7 @@ public final class EKaType {
 
 	/** Otisk vzoru adresy uživatelské mapy, null u vestavěného podkladu. */
 	public String getOtiskAdresy() {
-		return urlBuilder instanceof UzivatelskyUrlBuilder ? ((UzivatelskyUrlBuilder) urlBuilder).getOtisk() : null;
+		return isUzivatelska() && urlBuilder instanceof UzivatelskyUrlBuilder ? ((UzivatelskyUrlBuilder) urlBuilder).getOtisk() : null;
 	}
 
 	public KachleUrlBuilder getUrlBuilder() {
