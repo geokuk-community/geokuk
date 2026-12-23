@@ -2,10 +2,16 @@ package cz.geokuk.plugins.vylety;
 
 import java.awt.datatransfer.*;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Test;
+import org.slf4j.LoggerFactory;
 
+import ch.qos.logback.classic.*;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import cz.geokuk.core.program.MainFrameHolder;
 import cz.geokuk.framework.ChybyVDiagnostice;
 import cz.geokuk.plugins.kesoid.KesBag;
@@ -162,5 +168,44 @@ public class VyletModelTest {
 		Thread.sleep(1000);
 		Assert.assertEquals(Collections.singletonList("https://example.test/gc5"), zkopirovano);
 		Assert.assertEquals("žádná chyba kopírování", chybPred, ChybyVDiagnostice.pocet(okolnost));
+	}
+
+	/** Zápis čekající při ukončení programu se dokončí; když se do limitu nestihne, zůstane o tom záznam v logu. */
+	@Test
+	public void ukonceniPockaNaZapisNeboOhlasiZeSeNestihl() throws Exception {
+		final ListAppender<ILoggingEvent> log = new ListAppender<>();
+		log.start();
+		final Logger logger = (Logger) LoggerFactory.getLogger(VyletModel.class);
+		logger.addAppender(log);
+		final CountDownLatch pustit = new CountDownLatch(1);
+		try {
+			final Soubory pomale = new Soubory() {
+				@Override
+				public synchronized void immediatlyZapisVylet(final List<String> ano, final List<String> ne) {
+					try {
+						pustit.await(20, TimeUnit.SECONDS);
+					} catch (final InterruptedException e) {
+						throw new IllegalStateException(e);
+					}
+					super.immediatlyZapisVylet(ano, ne);
+				}
+			};
+			final VyletModel model = new VyletModel();
+			model.inject(pomale);
+			model.inject(event -> {});
+			model.initAfterInject();
+			nacti(model);
+			model.add(EVylet.ANO, kes("GC9"));
+			model.dopisNaDisk(50);
+			Assert.assertEquals(1, log.list.size());
+			Assert.assertEquals(Level.WARN, log.list.get(0).getLevel());
+			pustit.countDown();
+			model.dopisNaDisk(20_000);
+			Assert.assertTrue("zápis se dokončil", pomale.ano.contains("GC9"));
+			Assert.assertEquals("podruhé se stihl", 1, log.list.size());
+		} finally {
+			pustit.countDown();
+			logger.detachAppender(log);
+		}
 	}
 }

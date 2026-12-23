@@ -98,7 +98,7 @@ public class VyletModel extends Model0 {
 
 	public VyletModel() {
 		// Konec programu volá System.exit, rozepsaný výlet by se jinak ztratil.
-		Runtime.getRuntime().addShutdownHook(new Thread(this::dopisNaDisk, "Dopsání výletu"));
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> dopisNaDisk(10_000), "Dopsání výletu"));
 	}
 
 	public void add(final EVylet evyl, final Kesoid kes) {
@@ -312,10 +312,10 @@ public class VyletModel extends Model0 {
 		}
 	}
 
-	private void dopisNaDisk() {
+	void dopisNaDisk(final long nejdeleMs) {
 		zapisovac.shutdown();
 		try {
-			if (!zapisovac.awaitTermination(10, TimeUnit.SECONDS)) {
+			if (!zapisovac.awaitTermination(nejdeleMs, TimeUnit.MILLISECONDS)) {
 				log.warn("Zápis výletu se do ukončení programu nestihl.");
 			}
 		} catch (final InterruptedException e) {
