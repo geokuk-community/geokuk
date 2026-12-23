@@ -14,7 +14,6 @@ import cz.geokuk.util.file.Filex;
 
 public class MultiNacitacLoaderManagerTest {
 
-	/** Uložená neplatná cesta ke složce cest nebo ikon nesmí zastavit načítání keší. */
 	/** Změněné databáze se zkontrolují hned po konci okna poslední z nich, ne až při dalším průchodu diskem. */
 	@Test
 	public void kontrolaZmenyVTerminu() {
@@ -37,6 +36,7 @@ public class MultiNacitacLoaderManagerTest {
 		Assert.assertFalse(MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 1_000_000));
 	}
 
+	/** Uložená neplatná cesta ke složce cest nebo ikon nesmí zastavit načítání keší. */
 	@Test
 	public void neplatnaVynechanaSlozkaSePreskoci() {
 		final File platna = new File("cesty").getAbsoluteFile();
