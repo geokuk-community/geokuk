@@ -192,7 +192,7 @@ public class CestyModel extends Model0 {
 	}
 
 	public File defaultAktualnihoVyletuFile() {
-		final File defaultFile = new File(kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile(), "Můj výlet.gpx");
+		final File defaultFile = new File(slozkaCest(), "Můj výlet.gpx");
 		return currPrefe().node(FPref.VYLET_node).getFile(FPref.AKTUALNI_SOUBOR_value, defaultFile);
 	}
 
@@ -229,6 +229,11 @@ public class CestyModel extends Model0 {
 				return f.getParentFile();
 			}
 		}
+		return slozkaCest();
+	}
+
+	/** Složka cest podle umístění souborů. */
+	File slozkaCest() {
 		return kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile();
 	}
 
@@ -345,6 +350,11 @@ public class CestyModel extends Model0 {
 		doc.setFile(file);
 		final CestyOtevriSwingWorker wrk = new CestyOtevriSwingWorker(cestyZperzistentnovac, kesBag, this, file);
 		wrk.execute();
+	}
+
+	/** Otevře zachráněné cesty jako neuložený dokument cest bez souboru: Uložit se zeptá kam. */
+	void otevriZachranene(final File file) {
+		new CestyOtevriSwingWorker(cestyZperzistentnovac, kesBag, this, file, true).execute();
 	}
 
 	public void pospojujVzdusneUseky(final Cesta cesta) {
@@ -661,6 +671,13 @@ public class CestyModel extends Model0 {
 			doc.xadd(cesta);
 		}
 		invalidate(doc);
+		fireCesta();
+	}
+
+	void prevezmiZachranenyDokument(final Doc doc) {
+		invalidate(doc);
+		invalidate(this.doc);
+		this.doc = doc;
 		fireCesta();
 	}
 

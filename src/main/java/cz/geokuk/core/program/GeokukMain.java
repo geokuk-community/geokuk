@@ -120,6 +120,7 @@ public class GeokukMain {
 		final boolean automatizace = portOvladani != null || vyvojoveOvladani || GraphicsEnvironment.isHeadless();
 		// Průvodce map je při první instalaci důležitější než zástupce, nabídne se první.
 		SwingUtilities.invokeLater(() -> {
+			inicializator.nabidniZachraneneCesty(automatizace);
 			inicializator.nabidniPruvodceMap(automatizace);
 			VytvoritZastupceAction.nabidniStart(automatizace);
 		});

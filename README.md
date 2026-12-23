@@ -149,6 +149,9 @@ zůstává pevná.
 
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
+Když paměť přesto dojde, GeoKuk před ukončením zapíše neuložené změny v cestách
+do souboru `zachrana-cest-….gpx` ve složce cest a při příštím spuštění je nabídne
+k otevření.
 
 ### Přechod ze starší verze
 
