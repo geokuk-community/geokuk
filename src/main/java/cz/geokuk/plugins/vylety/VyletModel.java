@@ -216,7 +216,9 @@ public class VyletModel extends Model0 {
 			T vysledek = null;
 			Throwable chyba = null;
 			if (prenacist) {
-				nezapsany = null; // patří výletu, který se opouští, ten nový nesmí přepsat
+				// Patří výletu, který se opouští, ten nový nesmí přepsat.
+				nezapsany = null;
+				snimekKZapisu.set(null);
 			}
 			try {
 				vysledek = uloha.call();
@@ -345,7 +347,8 @@ public class VyletModel extends Model0 {
 			if (!zapisovac.awaitTermination(10, TimeUnit.SECONDS)) {
 				return; // zápis pořád běží, druhý by se s ním překryl
 			}
-			final List<List<String>> snimek = bezSnimku ? snimek() : nezapsany;
+			final List<List<String>> nepredany = snimekKZapisu.getAndSet(null); // předání vláknu selhalo, je novější než nezapsaný
+			final List<List<String>> snimek = bezSnimku ? snimek() : nepredany != null ? nepredany : nezapsany;
 			if (snimek != null) {
 				zapis(snimek);
 			}

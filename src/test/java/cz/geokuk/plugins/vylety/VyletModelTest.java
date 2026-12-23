@@ -24,6 +24,9 @@ public class VyletModelTest {
 		volatile Throwable chyba;
 
 		@Override
+		public void aktivujVylet(final String id) {}
+
+		@Override
 		public synchronized void immediatlyZapisVylet(final List<String> ano, final List<String> ne) {
 			final Throwable t = chyba;
 			chyba = null;
@@ -50,7 +53,10 @@ public class VyletModelTest {
 	private final Soubory soubory = new Soubory();
 
 	private VyletModel model() {
-		final VyletModel model = new VyletModel();
+		return pripoj(new VyletModel());
+	}
+
+	private VyletModel pripoj(final VyletModel model) {
 		model.inject(soubory);
 		model.inject(event -> {});
 		model.initAfterInject();
@@ -254,6 +260,52 @@ public class VyletModelTest {
 		Assert.assertTrue(ChybyVDiagnostice.pribude("Zápis výletu", puvodne));
 		soubory.chyba = new OutOfMemoryError("Java heap space");
 		model.dopisNaDisk();
+		Assert.assertEquals(0, soubory.zapisu);
+	}
+
+	/** Když zápis nejde předat vláknu, změna se při ukončení dopíše. */
+	@Test
+	public void nepredanyZapisSeDopisePriUkonceni() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		model.dopisNaDisk(); // vlákno zápisu skončilo, další zápis odmítne
+		Assert.assertThrows(java.util.concurrent.RejectedExecutionException.class, () -> model.add(EVylet.NE, kes("GC10")));
+		model.dopisNaDisk();
+		Assert.assertEquals(Collections.singletonList("GC10"), soubory.ne);
+	}
+
+	/** Soubory mezitím mohl změnit GeoGet. */
+	@Test
+	public void povedenyZapisSePriUkonceniNeopakuje() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		model.add(EVylet.NE, kes("GC11"));
+		model.dopisNaDisk();
+		Assert.assertEquals(1, soubory.zapisu);
+	}
+
+	/** Program skončí po přepnutí výletu dřív, než se nový výlet načte. */
+	@Test
+	public void nezdarenyZapisNeprepisePrepnutyVylet() throws Exception {
+		final boolean[] prepnuto = new boolean[1];
+		final VyletModel model = pripoj(new VyletModel() {
+			@Override
+			public void startLoadingVylet(final cz.geokuk.plugins.kesoid.KesBag vsechny) {
+				if (!prepnuto[0]) {
+					super.startLoadingVylet(vsechny);
+				}
+			}
+		});
+		nacti(model);
+		final int puvodne = ChybyVDiagnostice.pocet("Zápis výletu");
+		soubory.chyba = new IllegalStateException("disk je plný");
+		model.add(EVylet.NE, kes("GC12"));
+		Assert.assertTrue(ChybyVDiagnostice.pribude("Zápis výletu", puvodne));
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			prepnuto[0] = true;
+			model.aktivovat("jiny");
+			model.dopisNaDisk();
+		});
 		Assert.assertEquals(0, soubory.zapisu);
 	}
 }
