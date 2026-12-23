@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy souřadnicových mřížek: hustota, poloha a síla čar, popisky, zapínání
+  z menu a uložené nastavení.
+
 ## 6.5.1
 
 ### Opravy
