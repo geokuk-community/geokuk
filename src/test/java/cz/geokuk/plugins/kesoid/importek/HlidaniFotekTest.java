@@ -9,9 +9,12 @@ import java.util.concurrent.CompletableFuture;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
+import org.mockito.Mockito;
 
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
+import cz.geokuk.util.file.KeFile;
 
 /** Nová fotka se pozná podle času složky a fotky, které pořád přibývají, se načtou najednou. */
 public class HlidaniFotekTest {
@@ -99,6 +102,24 @@ public class HlidaniFotekTest {
 		Files.writeString(new File(tmp.getRoot(), "body.gpx").toPath(),
 				"<?xml version=\"1.0\"?><gpx version=\"1.0\" creator=\"t\" xmlns=\"http://www.topografix.com/GPX/1/0\"><wpt lat=\"50\" lon=\"15\"><name>B1</name></wpt></gpx>");
 		assertThat(nacti().getWpts()).hasSize(4);
+	}
+
+	/** Zapnutí zdroje nečeká, ani když zrovna přibyla fotka. */
+	@Test
+	public void zapnutiZdrojeNeceka() throws Exception {
+		final File a = new File(tmp.getRoot(), "a.nef");
+		final KesoidModel model = Mockito.spy(ZapojeniIndexuFotekTest.model());
+		final Set<File> vypnute = new HashSet<>(Set.of(a));
+		Mockito.doAnswer(i -> !vypnute.contains(i.<File>getArgument(0))).when(model).maSeNacist(Mockito.any(File.class));
+		Mockito.doAnswer(i -> !vypnute.contains(i.<KeFile>getArgument(0).getFile())).when(model).maSeNacist(Mockito.any(KeFile.class));
+		final MultiNacitac vypnuty = new MultiNacitac(model);
+		vypnuty.hodiny = () -> ted;
+		vypnuty.setRootDirs(true, tmp.getRoot(), null, null, Collections.<File>emptySet());
+		assertThat(vypnuty.nacti(new CompletableFuture<Void>(), genom).getWpts()).isEmpty();
+
+		fotka("b.nef", 100);
+		vypnute.clear();
+		assertThat(vypnuty.nacti(new CompletableFuture<Void>(), genom).getWpts()).hasSize(2);
 	}
 
 	@Test
