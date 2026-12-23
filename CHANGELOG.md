@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Nejmenší nabízená velikost dlaždice KMZ (10 px) skončila chybou.
+  Nejmenší je teď 20 px.
+
 ## 6.5.0
 
 ### Změny

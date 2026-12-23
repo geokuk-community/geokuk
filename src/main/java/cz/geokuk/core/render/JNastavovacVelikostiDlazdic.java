@@ -11,7 +11,7 @@ public class JNastavovacVelikostiDlazdic extends JPanel implements AfterEventRec
 
 	private static final long serialVersionUID = -484273090975902036L;
 
-	public final SpinnerNumberModel iModel = new SpinnerNumberModel(10, 10, 10000, 1);
+	public final SpinnerNumberModel iModel = new SpinnerNumberModel(RenderSettings.NEJMENSI_DLAZDICE_KMZ, RenderSettings.NEJMENSI_DLAZDICE_KMZ, 10000, 1);
 
 	private RenderModel renderModel;
 
