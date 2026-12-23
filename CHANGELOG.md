@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy načítání databází GeoGetu, GSAKu a OpenSAKu při zrušení, poškození
+  a neobvyklých hodnotách.
+
 ## 6.5.0
 
 ### Změny
