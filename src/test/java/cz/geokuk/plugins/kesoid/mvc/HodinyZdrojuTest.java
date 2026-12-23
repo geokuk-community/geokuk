@@ -39,17 +39,17 @@ public class HodinyZdrojuTest {
 	@Test
 	public void viceDatabaziVBubline() {
 		zmeny(cesko, TED + 12_000, slovensko, StavZdroju.ZMENA_ZAPIS);
-		Assert.assertEquals("<html>Detekována změna: Cesko.db3, čeká na další databázi ve skupině; Slovensko.db3, zapisuje jiný program. Kliknutím načíst hned.",
+		Assert.assertEquals("<html>Detekována změna: Cesko.db3, čeká na další změněnou databázi; Slovensko.db3, zapisuje jiný program. Kliknutím načíst hned.",
 				JPrepinaceZdroju.tooltipIkony(data.snimek(), TypZdroje.GEOGET, null, TED));
 	}
 
-	/** Odpočet ukazuje, kdy se opravdu načte celá skupina; databáze, které okno už uplynulo, jen čeká. */
+	/** Odpočet ukazuje, kdy se změněné databáze opravdu načtou; databáze, které okno už uplynulo, jen čeká. */
 	@Test
-	public void odpocetSkupiny() {
+	public void odpocetZmenenychDatabazi() {
 		zmeny(cesko, TED + 12_000, slovensko, TED + 30_000);
 		Assert.assertEquals("<html>Detekována změna: Cesko.db3, kontrola změny za 0:30; Slovensko.db3, kontrola změny za 0:30. Kliknutím načíst hned.",
 				JPrepinaceZdroju.tooltipIkony(data.snimek(), TypZdroje.GEOGET, null, TED));
-		Assert.assertEquals("<html>Detekována změna: Cesko.db3, čeká na další databázi ve skupině; Slovensko.db3, kontrola změny za 0:18. Kliknutím načíst hned.",
+		Assert.assertEquals("<html>Detekována změna: Cesko.db3, čeká na další změněnou databázi; Slovensko.db3, kontrola změny za 0:18. Kliknutím načíst hned.",
 				JPrepinaceZdroju.tooltipIkony(data.snimek(), TypZdroje.GEOGET, null, TED + 12_000));
 	}
 

@@ -100,7 +100,7 @@ public class JTabulkaZdrojuTest {
 		t.obnov(data.snimek());
 		Assert.assertEquals("Detekována změna", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje. Kliknutím načíst hned.", tooltip(t, TypZdroje.GSAK, "Domov.db3"));
-		Assert.assertEquals("Čeká na další databázi ve skupině", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Čeká na další změněnou databázi", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Databáze se změnila. Zkontroluje se spolu s ostatními změněnými databázemi. Kliknutím načíst hned.", tooltip(t, TypZdroje.GEOGET, "Cesko.db3"));
 		Assert.assertTrue(t.nabiziNacistHned());
 		Assert.assertTrue(t.ukazujeOddelovacNactiHned());
