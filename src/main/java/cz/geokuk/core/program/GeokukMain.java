@@ -16,6 +16,7 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
 
 import cz.geokuk.core.lookandfeel.LafSupport;
 import cz.geokuk.core.napoveda.Diagnostika;
+import cz.geokuk.core.napoveda.Restart;
 import cz.geokuk.core.napoveda.Vykon;
 import cz.geokuk.core.ovladani.DalkoveOvladani;
 import cz.geokuk.core.profile.Nastaveni;
@@ -82,6 +83,7 @@ public class GeokukMain {
 		nastavSkin();
 		Thread.setDefaultUncaughtExceptionHandler(new MyExceptionHandler());
 		promazPreferencePokudJeToPrikazano(args);
+		Restart.setParametry(args);
 		final Integer portOvladani = DalkoveOvladani.portZParametru(args);
 		final boolean vyvojoveOvladani = DalkoveOvladani.vyvojovaZParametru(args);
 
@@ -172,7 +174,7 @@ public class GeokukMain {
 
 	private void promazPreferencePokudJeToPrikazano(final String[] args) {
 		for (final String s : args) {
-			if (s.trim().equalsIgnoreCase("--reset")) {
+			if (s.trim().equalsIgnoreCase(Restart.RESET)) {
 				try {
 					MyPreferences.root().removeNode();
 				} catch (final BackingStoreException e) {

@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Po restartu (nová verze, změna paměti nebo zobrazení programu) běží GeoKuk
+  se stejnými parametry, takže zůstane zapnuté i `--ovladani`. Parametr
+  `--reset` se neopakuje.
+
 ## 6.5.0
 
 ### Změny
