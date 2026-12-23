@@ -1,0 +1,64 @@
+name: Odkazy nápovědy
+
+on:
+  schedule:
+    - cron: "53 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAZEV: Odkazy nápovědy nevedou na wiki
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Stránky a nadpisy wiki
+        id: odkazy
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.wiki.git" wiki
+          stav=0
+          python3 .github/skripty/odkazy_napovedy.py src/main/java/cz/geokuk/core/napoveda/NapovedaWiki.java wiki > zprava.md || stav=$?
+          cat zprava.md | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$stav" -ne 1 ] || mv zprava.md chyby.md
+          exit "$stav"
+
+      - name: Issue s výsledkem
+        env:
+          VYSLEDEK: ${{ steps.odkazy.outcome }}
+        run: |
+          CISLO=$(gh issue list --state open --search "in:title \"$NAZEV\"" --json number,title \
+            --jq ".[] | select(.title == \"$NAZEV\") | .number" | head -1)
+          BEH="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$VYSLEDEK" = success ]; then
+            if [ -n "$CISLO" ]; then
+              gh issue close "$CISLO" --comment "Všechny odkazy nápovědy vedou na existující stránku a nadpis wiki ($BEH)."
+            fi
+            exit 0
+          fi
+          if [ ! -s chyby.md ]; then
+            echo "::error::Kontrola odkazů nedoběhla, viz log kroku Stránky a nadpisy wiki."
+            exit 1
+          fi
+          {
+            cat chyby.md
+            echo
+            echo "Opravte stránku nebo nadpis ve wiki, nebo odkaz v NapovedaWiki.java."
+            echo
+            echo "Běh $(date -u +%F): $BEH"
+          } > telo.md
+          if [ -n "$CISLO" ]; then
+            gh issue edit "$CISLO" --body-file telo.md
+          else
+            gh issue create --title "$NAZEV" --body-file telo.md
+          fi
+          exit 1
