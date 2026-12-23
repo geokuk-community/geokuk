@@ -153,6 +153,9 @@ class Beh:
                 return True
             time.sleep(0.5)
         print("Program se přes menu neukončil, ukončuji ho signálem.")
+        print("::group::Vlákna neukončeného programu")
+        vypis_vlakna(self.koren)
+        print("::endgroup::", flush=True)
         ukonci_zbytky(self.koren)
         time.sleep(5)
         return False
@@ -166,13 +169,41 @@ def konec_souboru(cesta, radku=60):
         return "(nejde přečíst: %s)" % e
 
 
+def procesy(koren):
+    """Čísla procesů spuštěných ze zkoušené složky."""
+    if os.name == "nt":
+        prikaz = ["powershell", "-NoProfile", "-Command",
+                  "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'java*' -and $_.CommandLine -like '*%s*' } | ForEach-Object { $_.ProcessId }" % koren.replace("'", "''")]
+    else:
+        prikaz = ["pgrep", "-f", koren]
+    return subprocess.run(prikaz, capture_output=True, text=True, timeout=60).stdout.split()
+
+
+def vypis_vlakna(koren):
+    """Co dělají vlákna procesů, které ještě běží: podle nich je vidět, na čem ukončení nebo start visí."""
+    try:
+        cisla = procesy(koren)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("Běžící procesy nejde zjistit: %s" % e)
+        return
+    print("--- Běžící procesy: %s" % (", ".join(cisla) or "žádné"))
+    for cislo in cisla:
+        print("--- Vlákna procesu %s" % cislo, flush=True)
+        try:
+            v = subprocess.run(["jcmd", cislo, "Thread.print"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+            print(v.stdout.decode("utf-8", "replace"))
+        except (OSError, subprocess.SubprocessError) as e:
+            print("Vlákna nejde vypsat: %s" % e)
+
+
 def diagnostika(beh):
-    """Při neotevřeném okně vypíše, co se stalo: kód spouštěče, výstup a konec logu."""
+    """Při neotevřeném okně vypíše, co se stalo: kód spouštěče, výstup, konec logu a vlákna běžících procesů."""
     print("::group::Diagnostika %s (kód spouštěče %s)" % (beh.nazev, beh.proces.poll()))
     print("--- %s.out (posledních 60 řádků)" % beh.nazev)
     print(konec_souboru(os.path.join(beh.koren, beh.nazev + ".out")))
     print("--- geokuk.log (posledních 60 řádků)")
     print(konec_souboru(beh.log))
+    vypis_vlakna(beh.koren)
     print("::endgroup::", flush=True)
 
 
