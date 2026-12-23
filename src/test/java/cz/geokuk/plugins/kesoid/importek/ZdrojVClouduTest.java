@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.sql.*;
 import java.util.*;
 
 import org.junit.*;
@@ -34,6 +35,7 @@ public class ZdrojVClouduTest {
 	private final List<String> hlaseni = new ArrayList<>();
 	private long ted = 1_000;
 	private File slozka;
+	private File slozkaGeogetu;
 	private File naDisku;
 	private File cloudovy;
 	private MultiNacitac nacitac;
@@ -75,7 +77,7 @@ public class ZdrojVClouduTest {
 
 	/** Načtení po spuštění nebo změně nastavení. */
 	private Set<String> nacti() throws Exception {
-		nacitac.setRootDirs(true, slozka, null, null, Collections.emptySet());
+		nacitac.setRootDirs(true, slozka, slozkaGeogetu, null, Collections.emptySet());
 		return dalsiKontrola();
 	}
 
@@ -181,6 +183,46 @@ public class ZdrojVClouduTest {
 		gpx("dalsi.gpx", "GC0003");
 		assertEquals(Set.of("GC0001", "GC0002", "GC0003"), nacti());
 		assertEquals(0, stahovani.size());
+	}
+
+	/** Zkouška zámku databázi otevírá, a tím by ji stáhla. */
+	@Test
+	public void uDatabazeUvolneneDoClouduSeNezkousiZamek() throws Exception {
+		vCloudu.clear();
+		slozkaGeogetu = tmp.newFolder("geoget");
+		final File db = new File(slozkaGeogetu, "geoget.db3");
+		ZamcenaDatabazeNezdrziTest.zalozGeoget(db);
+		assertEquals(Set.of("GC0001", "GC0002", "GC00001"), nacti());
+
+		vCloudu.add(db);
+		gpx("dalsi.gpx", "GC0003");
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+			s.execute("BEGIN EXCLUSIVE");
+			assertEquals(Set.of("GC0001", "GC0002", "GC0003", "GC00001"), nacti());
+			s.execute("ROLLBACK");
+		}
+		assertEquals("databáze načtená z dřívějška se nestahuje", 0, stahovani.size());
+		assertEquals(StavZdroje.NACTENO, polozka(db).getStav());
+	}
+
+	/** Zdroj vypnutý uprostřed stahování se nedočte do konce. */
+	@Test
+	public void rozbehnuteStahovaniPoVypnutiSkonci() throws Exception {
+		final File velky = tmp.newFile("velky.gpx");
+		Files.write(velky.toPath(), new byte[1 << 20]);
+		final StahovaniZCloudu[] cloud = new StahovaniZCloudu[1];
+		final int[] dotazuNaCas = new int[1];
+		// Na čas se ptá začátek čtení a pak každá přečtená část.
+		cloud[0] = new StahovaniZCloudu(HashSet::new, () -> {
+			if (++dotazuNaCas[0] == 2) {
+				cloud[0].jenVCloudu(Set.of());
+			}
+			return ted;
+		}, stahovani::add);
+		cloud[0].stahni(velky);
+		dotazuNaCas[0] = 0;
+		stahovani.remove().run();
+		assertEquals("po vypnutí se už nečte", 2, dotazuNaCas[0]);
 	}
 
 	private KesoidModel model() {
