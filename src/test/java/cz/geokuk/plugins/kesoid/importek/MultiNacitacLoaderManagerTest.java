@@ -15,7 +15,7 @@ import cz.geokuk.util.file.Filex;
 public class MultiNacitacLoaderManagerTest {
 
 	/** Uložená neplatná cesta ke složce cest nebo ikon nesmí zastavit načítání keší. */
-	/** Skupina změněných databází se zkontroluje hned po konci okna poslední z nich, ne až při dalším průchodu diskem. */
+	/** Změněné databáze se zkontrolují hned po konci okna poslední z nich, ne až při dalším průchodu diskem. */
 	@Test
 	public void kontrolaZmenyVTerminu() {
 		final RegistrStavuZdroju registr = new RegistrStavuZdroju();
@@ -28,7 +28,7 @@ public class MultiNacitacLoaderManagerTest {
 		Assert.assertFalse("do jedné se zapisuje", MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 1_000_000));
 		zmeny.remove(new File("c.db3"));
 		registr.setZmeny(zmeny);
-		Assert.assertEquals(175_000L, registr.getSnimek().kontrolaSkupiny());
+		Assert.assertEquals(175_000L, registr.getSnimek().kontrolaZmenenych());
 		Assert.assertFalse("jedné okno uplynulo, druhé ne", MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 174_999));
 		Assert.assertTrue(MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 175_000));
 		registr.setZmeny(Collections.singletonMap(new File("c.db3"), StavZdroju.ZMENA_ZAPIS));
