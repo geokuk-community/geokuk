@@ -154,7 +154,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 
 | Pojem | Význam | V kódu |
 |---|---|---|
-| **Kachle** | Čtvercový obrázek mapy (256 px) v pevné mřížce podle moumeru: stažený z mapového serveru, nebo vykreslený z offline mapy. Získává se, ukládá do cache, zobrazuje. Podle původního slovníku **to není dlaždice**; texty UI a kód z verzí 6.x jí ale říkají „dlaždice“ (kapitola 7, bod 1). | `Ka`, `JKachle`, `plugins/mapy/kachle` |
+| **Kachle** | Čtvercový obrázek mapy (256 px, z offline mapy na displeji s měřítkem víc, při 200 % 512 px) v pevné mřížce podle moumeru: stažený z mapového serveru, nebo vykreslený z offline mapy. Získává se, ukládá do cache, zobrazuje. Podle původního slovníku **to není dlaždice**; texty UI a kód z verzí 6.x jí ale říkají „dlaždice“ (kapitola 7, bod 1). | `Ka`, `JKachle`, `plugins/mapy/kachle` |
 | **Lokace kachle** | Moumer a souřadnice kachle v mřížce. | `KaLoc` |
 | **Podklad** | Mapový zdroj kachlí, který uživatel volí v menu Mapy (OSM, mapy.cz, ortofoto, offline mapa…). Od 11/2019 je podklad totéž co typ kachle. Skládání vrstev (dekorace, popisky) bylo tehdy zrušeno. Podklady jsou vestavěné (konstanty v kódu) a uživatelské. | `EKaType`, `MapyModel.podklad`, `PodkladAction` |
 | **Id podkladu** | Jméno podkladu (`BASE_M`, `OFFLINE_MF`…, u uživatelské mapy `user-` a označení). Je zároveň klíčem v cache dlaždic, ukládá se jako vybraný podklad a podle něj se ukládá nastavení podle podkladu, takže jeho přejmenování osiří uložené kachle i nastavení. | `EKaType.name()`, `Ka.typToString()` |
@@ -173,7 +173,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Kachlovník** | Vrstva skládající kachle do zobrazení. | `JKachlovnik*` |
 | **Kaputer** | Výpočty vztahu kachlí a zobrazení (kachle + computer). | `Kaputer` |
 | **Získávač kachlí** | Získání kachle z paměti, disku, sítě nebo vykreslením offline mapy. | `KachleZiskavac`, `KachloDownloader` |
-| **Záznam cache kachle** | Položka paměťové cache získávače: řídí získání jedné kachle a eviduje příjemce, kteří na ni čekají. | `KachleZiskavac.Kachlice` (vnitřní třída) |
+| **Záznam cache kachle** | Položka paměťové cache získávače: řídí získání jedné kachle a eviduje příjemce, kteří na ni čekají. Cache má limit podle velikosti obrázků v paměti: čtvrtina paměti programu, nejvýš 1 GB. | `KachleZiskavac.Kachlice` (vnitřní třída) |
 | **Cache dlaždic** | Disková cache kachlí: databáze `tiles.sqlite` ve složce `data/cache`. Klíčem je lokace kachle a typ (id podkladu, u offline mapy klíč z tématu, měřítka, písma a otisků souborů map). Soubor > Optimalizace cache dlaždic… ji zhutní a odstraní zastaralé kachle offline map. | `KachleDBManager`, `CacheDb`, `OblastniKlic`, `UklidOfflineCache`, `OptimalizaceDatabaze` |
 | **Priorita kachle** | `KACHLE` (zobrazení na mapě) × `STAHOVANI` (offliner, render). Stahování se brzdí, dokud čekají kachle k zobrazení. Kachle se navíc získávají od středu výřezu ven. | `Priority`, `PrioritniFronta` |
 | **Náhled dlaždice** | Výřez už hotové kachle z jiného moumeru, který se ukáže, dokud se kachle získává. | `NahledDlazdice` |
