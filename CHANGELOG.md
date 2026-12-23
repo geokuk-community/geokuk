@@ -40,6 +40,8 @@
   ne čáry o jeden krok vedle.
 - Předřadit vybranou cestu v kontextovém menu ukazuje délku úseku, který
   předřazením opravdu vznikne.
+- Po přepnutí na podklad s podrobnějším nebo hrubším měřítkem jde mapu hned
+  přiblížit a oddálit i z menu a klávesami Page Up a Page Down.
 
 ## 6.5.0
 

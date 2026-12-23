@@ -74,7 +74,12 @@ public class VyrezModel extends Model0 {
 
 	public void onEvent(final ZmenaMapNastalaEvent event) {
 		podkladMap = event.getKatype();
+		final Coord predtim = moord;
 		setMoumer(FMath.fit(moord.getMoumer(), podkladMap.getMinMoumer(), podkladMap.getMaxMoumer()));
+		if (moord == predtim) {
+			// Výřez zůstal, ale podklad může mít jiné krajní měřítko; podle něj se povoluje přiblížení a oddálení.
+			fire(new VyrezChangedEvent(moord));
+		}
 	}
 
 	public void presunMapuNaMoustred(final Mou moustred) {
