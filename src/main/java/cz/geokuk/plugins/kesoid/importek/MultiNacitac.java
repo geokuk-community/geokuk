@@ -210,7 +210,12 @@ public class MultiNacitac {
 		DatabazeJinehoProgramu.setNacitani(future);
 		odlozeno = false;
 		try {
-			return nactiZmeny(future, genom);
+			final KesBag vysledek = nactiZmeny(future, genom);
+			if (vysledek != null) {
+				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+			}
+			return vysledek;
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
 			nacitace.forEach(Nacitac0::poNacteni);

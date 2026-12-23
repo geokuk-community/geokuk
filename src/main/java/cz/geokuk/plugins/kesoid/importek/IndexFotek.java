@@ -2,6 +2,8 @@ package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
 import java.sql.*;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import cz.geokuk.core.coordinates.Wgs;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +31,7 @@ class IndexFotek {
 	private PreparedStatement hledani;
 	private PreparedStatement zapis;
 	private int nezapsano;
+	private boolean uklizeno;
 	/** Do konce tohoto načítání se index nepoužije. */
 	private boolean nejde;
 
@@ -77,6 +80,40 @@ class IndexFotek {
 				spojeni.commit();
 				nezapsano = 0;
 			}
+		} catch (final SQLException e) {
+			selhal(e);
+		}
+	}
+
+	/**
+	 * Smaže údaje fotek, které už na disku nejsou. Stačí jednou za běh programu.
+	 *
+	 * @param nalezene
+	 *            soubory, které na disku určitě jsou
+	 * @param nedostupne
+	 *            složky, které teď nejde přečíst; údaje fotek v nich zůstanou
+	 */
+	synchronized void uklid(final Collection<File> nalezene, final Set<File> nedostupne) {
+		if (uklizeno || !soubor.isFile() || !otevri()) {
+			return;
+		}
+		uklizeno = true;
+		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
+		final List<String> zmizele = new ArrayList<>();
+		try (Statement vse = spojeni.createStatement(); PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE cesta = ?")) {
+			try (ResultSet rs = vse.executeQuery("SELECT cesta FROM fotka")) {
+				while (rs.next()) {
+					final String cesta = rs.getString(1);
+					if (!jsou.contains(cesta) && nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists()) {
+						zmizele.add(cesta);
+					}
+				}
+			}
+			for (final String cesta : zmizele) {
+				mazani.setString(1, cesta);
+				mazani.addBatch();
+			}
+			mazani.executeBatch();
 		} catch (final SQLException e) {
 			selhal(e);
 		}

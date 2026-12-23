@@ -1,7 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.*;
-import java.util.Locale;
+import java.util.*;
 import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 
@@ -20,12 +20,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class NacitacImageMetadata extends NacitacInputStream0 {
 
-	/** Přípony souborů, ve kterých se hledá poloha: běžné obrázky a RAW formáty fotoaparátů. */
-	static final ImmutableSet<String> PRIPONY = ImmutableSet.of("jpg", "jpeg", "tif", "tiff", "png", "webp", "heic", "heif", "avif", "raw", "cr2", "cr3", "nef", "nrw",
+	/** Přípony souborů, ve kterých se hledá poloha. PNG a WebP chybí: bývají to snímky obrazovky a obrázky z webu, ne fotky s GPS. */
+	static final ImmutableSet<String> PRIPONY = ImmutableSet.of("jpg", "jpeg", "tif", "tiff", "heic", "heif", "avif", "raw", "cr2", "cr3", "nef", "nrw",
 			"arw", "dng", "orf", "rw2", "raf", "pef", "srw");
 
-	/** Fotky v zipu nejsou v indexu a velké RAW fotoaparátů by se z něj četly při každém načtení celé. */
-	private static final ImmutableSet<String> PRIPONY_V_ZIPU = ImmutableSet.of("jpg", "jpeg", "heic", "heif", "tif", "raw");
+	/** Fotky v zipu nejsou v indexu a čtou se při každém načtení celé, proto jen základní formáty. */
+	private static final ImmutableSet<String> PRIPONY_V_ZIPU = ImmutableSet.of("jpg", "tif", "raw");
 
 	/** Délka proudu, kterou neznáme. */
 	private static final long NEZNAMA = -1;
@@ -65,6 +65,13 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			return;
 		}
 		predej(precti(istm, NEZNAMA, name), name, builder);
+	}
+
+	@Override
+	void uklid(final Collection<File> soubory, final Set<File> nedostupne) {
+		if (index != null) {
+			index.uklid(soubory, nedostupne);
+		}
 	}
 
 	@Override
