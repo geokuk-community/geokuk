@@ -54,6 +54,32 @@ public class IndexFotekTest {
 	}
 
 	@Test
+	public void uklidSmazeJenZmizeleFotkyMimoNedostupneSlozky() throws Exception {
+		final File nalezena = new File(tmp.getRoot(), "nalezena.jpg");
+		final File zmizela = new File(tmp.getRoot(), "stare/a.jpg");
+		final File odpojeny = new File(tmp.getRoot(), "disk");
+		final File naOdpojenem = new File(odpojeny, "2026/b.jpg");
+		final IndexFotek index = new IndexFotek(soubor);
+		for (final File f : List.of(nalezena, fotka, zmizela, naOdpojenem)) {
+			index.uloz(new IndexFotek.Klic(f.getPath(), 1, 2), UdajeFotky.ZADNE);
+		}
+
+		index.uklid(List.of(nalezena), Set.of(odpojeny));
+
+		assertThat(index.najdi(new IndexFotek.Klic(zmizela.getPath(), 1, 2))).isNull();
+		for (final File f : List.of(nalezena, fotka, naOdpojenem)) {
+			assertThat(index.najdi(new IndexFotek.Klic(f.getPath(), 1, 2))).isEqualTo(UdajeFotky.ZADNE);
+		}
+		index.zavri();
+	}
+
+	@Test
+	public void uklidBezFotekIndexNezalozi() {
+		new IndexFotek(soubor).uklid(List.of(), Set.of());
+		assertThat(soubor.exists()).isFalse();
+	}
+
+	@Test
 	public void ulozenyZaznamMaVsechnyUdajeIFotkaBezPolohy() {
 		final IndexFotek.Klic sPolohou = new IndexFotek.Klic("a", 1, 2);
 		final IndexFotek.Klic bez = new IndexFotek.Klic("b", 1, 2);
@@ -70,28 +96,6 @@ public class IndexFotekTest {
 		assertThat(udaje.orientace()).isEqualTo(6);
 		assertThat(index.najdi(bez)).isEqualTo(UdajeFotky.ZADNE);
 		assertThat(index.najdi(new IndexFotek.Klic("a", 1, 3))).isNull();
-		index.zavri();
-	}
-
-	@Test
-	public void uklidSmazeJenZmizeleFotkyVeSlozce() throws Exception {
-		final File slozka = tmp.newFolder("foto");
-		final File zustala = new File(slozka, "a.jpg");
-		final File jinaPripona = new File(slozka, "b.png");
-		assertThat(jinaPripona.createNewFile()).isTrue();
-		final File zmizela = new File(slozka, "leto/c.jpg");
-		final File vedle = new File(tmp.getRoot(), "foto2/d.jpg");
-		final IndexFotek index = new IndexFotek(soubor);
-		for (final File f : List.of(zustala, jinaPripona, zmizela, vedle)) {
-			index.uloz(new IndexFotek.Klic(f.getPath(), 1, 2), UdajeFotky.ZADNE);
-		}
-
-		index.uklid(slozka, List.of(zustala));
-
-		assertThat(index.najdi(new IndexFotek.Klic(zmizela.getPath(), 1, 2))).isNull();
-		for (final File f : List.of(zustala, jinaPripona, vedle)) {
-			assertThat(index.najdi(new IndexFotek.Klic(f.getPath(), 1, 2))).isEqualTo(UdajeFotky.ZADNE);
-		}
 		index.zavri();
 	}
 
