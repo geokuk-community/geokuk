@@ -3,6 +3,7 @@ package cz.geokuk.core.render;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.awt.print.*;
+import java.util.function.Supplier;
 
 import javax.swing.SwingUtilities;
 
@@ -13,15 +14,22 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class PrintingSwingWorker extends RendererSwingWorker0 implements Printable {
 
+	private final Supplier<PrinterJob> tiskarna;
 	private int citac;
 
-	PrintingSwingWorker() {}
+	PrintingSwingWorker() {
+		this(PrinterJob::getPrinterJob);
+	}
+
+	PrintingSwingWorker(final Supplier<PrinterJob> tiskarna) {
+		this.tiskarna = tiskarna;
+	}
 
 	@Override
 	public RenderResult doInBackground() throws Exception {
 		progressor.setMax(Rendrovadlo.KOLIK_PROGRESUJEME_NA_KACHLICH);
 
-		final PrinterJob pj = PrinterJob.getPrinterJob();
+		final PrinterJob pj = tiskarna.get();
 		pj.setJobName("GeoKuk tisk");
 		pj.setPrintable(this);
 		final boolean[] jedem = new boolean[1];

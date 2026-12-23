@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Test tisku mapy na náhradní tiskárnu: papírové měřítko, umístění na stránce,
+  zrušení a chyba tisku.
+
 ## 6.5.0
 
 ### Změny
