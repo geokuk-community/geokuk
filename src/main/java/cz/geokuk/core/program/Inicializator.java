@@ -54,6 +54,7 @@ public class Inicializator {
 	private final MainFrameHolder mainFrameHolder = new MainFrameHolder();
 	private NapovedaModel napovedaModel;
 	private SpravaMapModel spravaMapModel;
+	private KachleModel kachleModel;
 	private DalkoveOvladani dalkoveOvladani;
 	private Akce akce;
 
@@ -90,7 +91,9 @@ public class Inicializator {
 		bb.registerSigleton(new MrizkaModel("Meritkovnik", true));
 
 		bb.registerSigleton(new RefbodyModel());
-		bb.registerSigleton(new KachleModel());
+		kachleModel = new KachleModel();
+		kachleModel.odlozPripravuDoStartu();
+		bb.registerSigleton(kachleModel);
 		spravaMapModel = bb.registerSigleton(new SpravaMapModel());
 		bb.registerSigleton(new KachloDownloader());
 
@@ -167,6 +170,7 @@ public class Inicializator {
 
 	/** Okno je zobrazené, spustí se věci, které nemají zdržovat jeho stavbu. */
 	public void poStartu() {
+		kachleModel.poStartu();
 		spravaMapModel.poStartu();
 	}
 

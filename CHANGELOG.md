@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Start s offline mapou: okno se otevře dřív, mapa a téma se načítají až po
+  jeho zobrazení.
+
 ## 6.5.0
 
 ### Změny
