@@ -1,5 +1,7 @@
 package cz.geokuk.core.program;
 
+import java.util.function.Consumer;
+
 import cz.geokuk.core.napoveda.Diagnostika;
 import cz.geokuk.framework.Dlg;
 import cz.geokuk.framework.MyPreferences;
@@ -16,18 +18,19 @@ final class MalaPamet {
 
 	static void zkontroluj() {
 		final long mb = Runtime.getRuntime().maxMemory() / (1024 * 1024);
-		if (maUpozornit(mb, MyPreferences.current().node(FPref.VSEOBECNE_node))) {
-			NabidkyPoStartu.ukaz(() -> Dlg.upozorneni(text(mb, PametProgramuAction.lzeNastavit(), Diagnostika.spustenoPresSpoustec())));
-		}
+		zkontroluj(mb, MyPreferences.current().node(FPref.VSEOBECNE_node), NabidkyPoStartu::ukaz,
+				() -> Dlg.upozorneni(text(mb, PametProgramuAction.lzeNastavit(), Diagnostika.spustenoPresSpoustec())));
 	}
 
-	/** Paměť je malá a na tuto velikost se ještě neupozornilo; zapamatuje si ji. */
-	static boolean maUpozornit(final long mb, final MyPreferences pref) {
+	/** Na každou velikost paměti upozorní jednou. Zapamatuje si ji až při ukázání: okno čeká ve frontě a program se může ukončit dřív. */
+	static void zkontroluj(final long mb, final MyPreferences pref, final Consumer<Runnable> fronta, final Runnable upozorneni) {
 		if (mb >= DOST_MB || pref.getInt(UPOZORNENO_value, 0) == mb) {
-			return false;
+			return;
 		}
-		pref.putInt(UPOZORNENO_value, (int) mb);
-		return true;
+		fronta.accept(() -> {
+			pref.putInt(UPOZORNENO_value, (int) mb);
+			upozorneni.run();
+		});
 	}
 
 	static String text(final long mb, final boolean maSpoustec, final boolean presSpoustec) {

@@ -1,5 +1,8 @@
 package cz.geokuk.core.program;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.*;
 
 import cz.geokuk.framework.MyPreferences;
@@ -18,17 +21,33 @@ public class MalaPametTest {
 		pref.removeNode();
 	}
 
+	/** Kolikrát se upozornění ukáže, když se fronta oken hned vyprázdní. */
+	private int upozorneni(final long mb) {
+		final int[] ukazano = { 0 };
+		MalaPamet.zkontroluj(mb, pref, Runnable::run, () -> ukazano[0]++);
+		return ukazano[0];
+	}
+
 	@Test
 	public void upozorniJednouProKazdouVelikost() {
-		Assert.assertTrue(MalaPamet.maUpozornit(512, pref));
-		Assert.assertFalse("stejná paměť podruhé", MalaPamet.maUpozornit(512, pref));
-		Assert.assertTrue("jiná malá paměť", MalaPamet.maUpozornit(256, pref));
+		Assert.assertEquals(1, upozorneni(512));
+		Assert.assertEquals("stejná paměť podruhé", 0, upozorneni(512));
+		Assert.assertEquals("jiná malá paměť", 1, upozorneni(256));
+	}
+
+	/** Program skončil dřív, než na upozornění ve frontě přišla řada, třeba s otevřeným průvodcem map. */
+	@Test
+	public void neukazaneUpozorneniPrijdePriDalsimStartu() {
+		final List<Runnable> fronta = new ArrayList<>();
+		MalaPamet.zkontroluj(512, pref, fronta::add, () -> Assert.fail("fronta čeká"));
+		Assert.assertEquals(1, fronta.size());
+		Assert.assertEquals(1, upozorneni(512));
 	}
 
 	@Test
 	public void pametOdSpoustecePostacuje() {
-		Assert.assertFalse(MalaPamet.maUpozornit(1024, pref));
-		Assert.assertFalse("1 GB, jak ho hlásí sériový sběrač odpadu", MalaPamet.maUpozornit(989, pref));
+		Assert.assertEquals(0, upozorneni(1024));
+		Assert.assertEquals("1 GB, jak ho hlásí sériový sběrač odpadu", 0, upozorneni(989));
 	}
 
 	@Test
