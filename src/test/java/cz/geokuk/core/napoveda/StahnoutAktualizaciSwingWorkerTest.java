@@ -490,7 +490,7 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		if (verze != null) {
 			manifest.getMainAttributes().putValue("Geokuk-Version", verze);
 		}
-		try (java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(new FileOutputStream(soubor), manifest)) {
+		try (FileOutputStream f = new FileOutputStream(soubor); java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(f, manifest)) {
 			out.putNextEntry(new java.util.zip.ZipEntry("x.txt"));
 			out.closeEntry();
 		}
