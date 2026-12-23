@@ -40,6 +40,7 @@ public class VyletyNezdarenePrepnutiTest {
 			}
 		});
 		zapis(ano, "GC1");
+		zapis(ne, "GC9");
 		sumava = soubory.novyVylet("Šumava");
 		zapis(ulozeny(sumava, "lovim.ggt"), "GCS1");
 		zapis(ulozeny(sumava, "tedne.ggt"), "GCS2");
@@ -105,6 +106,7 @@ public class VyletyNezdarenePrepnutiTest {
 	private void overPoSelhani() throws Exception {
 		prepnutiSelze();
 		Assert.assertEquals("GC1 zůstala v lovim.ggt", Collections.singletonList("GC1"), radky(ano));
+		Assert.assertEquals("GC9 zůstala v tedne.ggt", Collections.singletonList("GC9"), radky(ne));
 		Assert.assertFalse("přepnutí se nemá později dokončit", new File(ano.getParentFile(), "aktivace.txt").exists());
 		ZamceneSoubory.odemkni();
 		overPuvodniVylet();
