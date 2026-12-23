@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Knihovny pro log: logback 1.5.38 a SLF4J 2.0.17.
+
 ## 6.5.0
 
 ### Změny
