@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
+  nezůstává v přehledu vidět kus textu „zjišťuje se…“.
+
 ## 6.5.0
 
 ### Změny

@@ -85,6 +85,10 @@ class PanelOptimalizace extends JPanel {
 		return optimalizovat;
 	}
 
+	JPanel prehled() {
+		return prehled;
+	}
+
 	/**
 	 * Načte stav souboru a nastaví přehled; cache se tím neotevírá. Objem zastaralých dlaždic se vezme ze zapamatovaného odhadu, jinak se spočítá na pozadí
 	 * s nejnižší prioritou a přehled se doplní.
@@ -123,7 +127,7 @@ class PanelOptimalizace extends JPanel {
 		}
 	}
 
-	private void naplnPrehled(final String[][] radky) {
+	void naplnPrehled(final String[][] radky) {
 		prehled.removeAll();
 		final GridBagConstraints c = new GridBagConstraints();
 		c.anchor = GridBagConstraints.WEST;
@@ -141,6 +145,9 @@ class PanelOptimalizace extends JPanel {
 			hodnota.setFont(hodnota.getFont().deriveFont(Font.BOLD));
 			prehled.add(hodnota, c);
 		}
+		// Odebrání popisků místo po nich nepřekreslí, a když se velikost okna nezmění, zůstal by vidět kus starého textu.
+		prehled.revalidate();
+		prehled.repaint();
 	}
 
 	void nastav(final Faze nova, final String text) {
