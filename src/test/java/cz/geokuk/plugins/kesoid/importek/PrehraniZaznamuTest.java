@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
+import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.Event0;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.plugins.kesoid.KesBag;
@@ -17,6 +18,7 @@ import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.kind.KesoidPluginManager;
 import cz.geokuk.plugins.kesoid.mvc.*;
+import cz.geokuk.plugins.kesoid.sestaveni.*;
 import cz.geokuk.smoke.SyntetickaDatabazeGsaku;
 import cz.geokuk.util.file.*;
 
@@ -27,6 +29,8 @@ public class PrehraniZaznamuTest {
 	public TemporaryFolder tmp = new TemporaryFolder();
 
 	private final Set<File> vypnute = new HashSet<>();
+	private static final Zaznam ZAZNAM = new GsakWpt(new BodZdroje("PK0001", false, new Wgs(50, 14), "Parkoviště", Vyska.NEUVEDENA, null, null), "GC0001", null, null);
+
 	private final Genom genom = new Genom();
 	private final CasyDatZdroju casy = new CasyDatZdroju();
 	private long hodiny = 1_600_000_000_000L;
@@ -270,7 +274,7 @@ public class PrehraniZaznamuTest {
 	/** Limit platí pro všechny zdroje dohromady a změna zdroje uvolní, co zabíral. */
 	@Test
 	public void limitPlatiProSoucetZdroju() {
-		final ZaznamyZdroju zaznamy = new ZaznamyZdroju(5 * ZaznamyZdroju.BAJTU_ZAZNAMU);
+		final ZaznamyZdroju zaznamy = new ZaznamyZdroju(bajtu(5));
 		zapamatuj(zaznamy, geoget, 3);
 		zapamatuj(zaznamy, gsak, 3);
 		Assert.assertEquals(Collections.singleton(geoget), zaznamy.soubory());
@@ -284,7 +288,7 @@ public class PrehraniZaznamuTest {
 	/** Záznamy uvolněné až během načítání přestanou zabírat místo v limitu, jakmile se na ně sáhne. */
 	@Test
 	public void uvolneneZaznamyPriCteniVratiMistoVLimitu() {
-		final ZaznamyZdroju zaznamy = new ZaznamyZdroju(3 * ZaznamyZdroju.BAJTU_ZAZNAMU);
+		final ZaznamyZdroju zaznamy = new ZaznamyZdroju(bajtu(3));
 		zapamatuj(zaznamy, geoget, 2);
 		zaznamy.zdroje.get(geoget).zaznamy.clear();
 		Assert.assertNull(zaznamy.get(geoget, ""));
@@ -307,9 +311,17 @@ public class PrehraniZaznamuTest {
 	private static void zapamatuj(final ZaznamyZdroju zaznamy, final File soubor, final int pocet) {
 		final ZaznamyZdroju.Sber sber = zaznamy.sbirej(soubor, "");
 		for (int i = 0; i < pocet; i++) {
-			sber.pridej(null);
+			sber.pridej(ZAZNAM);
 		}
 		sber.hotovo();
+	}
+
+	private static long bajtu(final int pocet) {
+		final ZabaleneZaznamy.Zapis zapis = new ZabaleneZaznamy.Zapis();
+		for (int i = 0; i < pocet; i++) {
+			zapis.pridej(ZAZNAM);
+		}
+		return zapis.bajtu();
 	}
 
 	private void zmenenaSeCteSama(final File zmeneny) throws Exception {

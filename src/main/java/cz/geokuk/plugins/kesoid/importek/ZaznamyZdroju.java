@@ -14,9 +14,6 @@ final class ZaznamyZdroju {
 
 	/** Kolik z největší haldy smějí záznamy zabrat. */
 	private static final int DIL_HALDY = 5;
-	/** Odhad paměti jednoho záznamu z databáze a z GPX, se kterým se limit počítá. */
-	static final int BAJTU_ZAZNAMU = 450;
-	static final int BAJTU_ZAZNAMU_GPX = 1000;
 
 	final Map<File, Zdroj> zdroje = new HashMap<>();
 	private final long limit;
@@ -26,10 +23,10 @@ final class ZaznamyZdroju {
 
 	static final class Zdroj {
 		final String otisk;
-		final SoftReference<List<Zaznam>> zaznamy;
+		final SoftReference<ZabaleneZaznamy> zaznamy;
 		final long bajtu;
 
-		Zdroj(final String otisk, final List<Zaznam> zaznamy, final long bajtu) {
+		Zdroj(final String otisk, final ZabaleneZaznamy zaznamy, final long bajtu) {
 			this.otisk = otisk;
 			this.zaznamy = new SoftReference<>(zaznamy);
 			this.bajtu = bajtu;
@@ -58,12 +55,12 @@ final class ZaznamyZdroju {
 	}
 
 	/** Záznamy zdroje v pořadí čtení, nebo null, když nejsou, JVM je uvolnila nebo se soubor od přečtení změnil. */
-	List<Zaznam> get(final File soubor, final String otisk) {
+	ZabaleneZaznamy get(final File soubor, final String otisk) {
 		final Zdroj z = zdroje.get(soubor);
 		if (z == null) {
 			return null;
 		}
-		final List<Zaznam> zaznamy = z.otisk.equals(otisk) ? z.zaznamy.get() : null;
+		final ZabaleneZaznamy zaznamy = z.otisk.equals(otisk) ? z.zaznamy.get() : null;
 		if (zaznamy == null) {
 			odeber(soubor);
 		}
@@ -116,8 +113,7 @@ final class ZaznamyZdroju {
 	final class Sber {
 		private final File soubor;
 		private final String otisk;
-		private ArrayList<Zaznam> zaznamy = new ArrayList<>();
-		private long bajtu;
+		private ZabaleneZaznamy.Zapis zapis = new ZabaleneZaznamy.Zapis();
 
 		private Sber(final File soubor, final String otisk) {
 			this.soubor = soubor;
@@ -125,23 +121,20 @@ final class ZaznamyZdroju {
 		}
 
 		void pridej(final Zaznam zaznam) {
-			if (zaznamy == null) {
+			if (zapis == null) {
 				return;
 			}
-			bajtu += zaznam instanceof GpxWpt ? BAJTU_ZAZNAMU_GPX : BAJTU_ZAZNAMU;
-			if (obsazeno + bajtu > limit) {
-				zaznamy = null;
-				return;
+			zapis.pridej(zaznam);
+			if (obsazeno + zapis.bajtu() > limit) {
+				zapis = null;
 			}
-			zaznamy.add(zaznam);
 		}
 
 		/** Zdroj se přečetl celý a bez chyby. */
 		void hotovo() {
-			if (zaznamy != null) {
-				zaznamy.trimToSize();
-				zdroje.put(soubor, new Zdroj(otisk, zaznamy, bajtu));
-				obsazeno += bajtu;
+			if (zapis != null) {
+				zdroje.put(soubor, new Zdroj(otisk, zapis.hotovo(), zapis.bajtu()));
+				obsazeno += zapis.bajtu();
 			}
 		}
 	}

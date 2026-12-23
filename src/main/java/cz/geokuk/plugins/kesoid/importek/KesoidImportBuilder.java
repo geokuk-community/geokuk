@@ -88,7 +88,7 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 	}
 
 	/** Zdroj se od minulého čtení nezměnil: jeho záznamy projdou stejnou cestou, jako by se četly ze souboru. */
-	void prehraj(final KeFile zdroj, final List<Zaznam> zaznamy, final Future<?> future) {
+	void prehraj(final KeFile zdroj, final Iterable<Zaznam> zaznamy, final Future<?> future) {
 		setCurrentlyLoading(zdroj, true);
 		int n = 0;
 		for (final Zaznam zaznam : zaznamy) {
