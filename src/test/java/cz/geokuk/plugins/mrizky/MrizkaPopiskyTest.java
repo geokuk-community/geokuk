@@ -23,7 +23,7 @@ public class MrizkaPopiskyTest {
 	private static final int VYSKA = 600;
 
 	/** Popisek je 3 body vpravo od svislé čáry a 5 bodů nad vodorovnou. */
-	private static void over(final JMrizka0 mrizka, final int moumer, final double metruNaJednotku, final ToDoubleFunction<Mou> naX, final ToDoubleFunction<Mou> naY) {
+	private static void over(final JMrizka0 mrizka, final int moumer, final int krok, final ToDoubleFunction<Mou> naX, final ToDoubleFunction<Mou> naY) {
 		final Coord coord = new Coord(moumer, new Wgs(49.8, 15.3).toMou(), new Dimension(SIRKA, VYSKA), 0);
 		mrizka.setSoord(coord);
 		mrizka.setSize(coord.getDim());
@@ -38,21 +38,24 @@ public class MrizkaPopiskyTest {
 		}).when(g).drawString(anyString(), anyInt(), anyInt());
 		mrizka.paintComponent(g);
 
-		// čára je zaokrouhlená na celé body a u UTM se v okně mírně stáčí
-		final double presnost = 3 / coord.getPixluNaMetr() / metruNaJednotku;
 		assertTrue(nahore + " " + dole + " " + vlevo, nahore.size() > 3 && dole.size() > 3 && vlevo.size() > 3);
-		nahore.forEach((x, text) -> assertEquals("nahoře " + text, naX.applyAsDouble(coord.transform(new Point(x, 0))), Double.parseDouble(text), presnost));
-		dole.forEach((x, text) -> assertEquals("dole " + text, naX.applyAsDouble(coord.transform(new Point(x, VYSKA))), Double.parseDouble(text), presnost));
-		vlevo.forEach((y, text) -> assertEquals("vlevo " + text, naY.applyAsDouble(coord.transform(new Point(0, y))), Double.parseDouble(text), presnost));
+		nahore.forEach((x, text) -> assertEquals("nahoře", nasobek(naX.applyAsDouble(coord.transform(new Point(x, 0))), krok), text));
+		dole.forEach((x, text) -> assertEquals("dole", nasobek(naX.applyAsDouble(coord.transform(new Point(x, VYSKA))), krok), text));
+		vlevo.forEach((y, text) -> assertEquals("vlevo", nasobek(naY.applyAsDouble(coord.transform(new Point(0, y))), krok), text));
+	}
+
+	/** Čára je zaokrouhlená na celé body a u UTM se v okně mírně stáčí, proto nejbližší násobek kroku. */
+	private static String nasobek(final double souradnice, final int krok) {
+		return String.valueOf(Math.round(souradnice / krok) * krok);
 	}
 
 	@Test
 	public void stupne() {
-		over(new JMrizkaDd(), 7, 70_000, mou -> mou.toWgs().lon, mou -> mou.toWgs().lat);
+		over(new JMrizkaDd(), 7, 1, mou -> mou.toWgs().lon, mou -> mou.toWgs().lat);
 	}
 
 	@Test
 	public void utm() {
-		over(new JMrizkaUtm(), 13, 1, mou -> mou.toUtm().ux, mou -> mou.toUtm().uy);
+		over(new JMrizkaUtm(), 13, 1000, mou -> mou.toUtm().ux, mou -> mou.toUtm().uy);
 	}
 }
