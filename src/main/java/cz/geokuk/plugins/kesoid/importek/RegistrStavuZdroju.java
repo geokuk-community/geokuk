@@ -71,7 +71,8 @@ public class RegistrStavuZdroju {
 				final StavZdroje stav;
 				if (!zap || vypnutyTyp) {
 					stav = StavZdroje.VYPNUTO;
-				} else if (predtim != null && predtim.isNacitat() && (predtim.getStav() == StavZdroje.NACTENO || predtim.getStav() == StavZdroje.CHYBA || predtim.getStav() == StavZdroje.CEKA_NA_ZAPIS)) {
+				} else if (predtim != null && predtim.isNacitat() && (predtim.getStav() == StavZdroje.NACTENO || predtim.getStav() == StavZdroje.CHYBA || predtim.getStav() == StavZdroje.CEKA_NA_ZAPIS
+						|| predtim.getStav() == StavZdroje.STAHUJE_SE)) {
 					stav = predtim.getStav();
 				} else {
 					stav = StavZdroje.CEKA_NA_RADU;
@@ -141,6 +142,10 @@ public class RegistrStavuZdroju {
 
 	public void cekaNaZapis(final int gen, final File soubor) {
 		zmen(gen, soubor, p -> p.s(StavZdroje.CEKA_NA_ZAPIS, 0, null));
+	}
+
+	public void stahujeSe(final int gen, final File soubor) {
+		zmen(gen, soubor, p -> p.s(StavZdroje.STAHUJE_SE, 0, null));
 	}
 
 	public void chyba(final int gen, final File soubor, final String chyba) {

@@ -477,6 +477,18 @@ public class JPrepinaceZdrojuTest {
 	}
 
 	@Test
+	public void souborZClouduMaVlastniIkonuABublinu() {
+		final StavyZdrojuProTesty s = new StavyZdrojuProTesty();
+		final File a = s.pridej(TypZdroje.GEOGET, "A.db3");
+		s.pridej(TypZdroje.GEOGET, "B.db3");
+		s.prepis();
+		s.registr.stahujeSe(s.registr.getGenerace(), a);
+		s.registr.hotovo(s.registr.getGenerace(), s.snimek().getPolozky().get(1).getSoubor(), 1, 1);
+		Assert.assertEquals("<html>GeoGet: Stahuje se z cloudu<br>A.db3<br>" + JTabulkaZdroju.RADA_CLOUD, JPrepinaceZdroju.tooltipIkony(s.snimek(), TypZdroje.GEOGET));
+		Assert.assertNotSame(IkonyZdroju.prazdna(), IkonyZdroju.pro(StavZdroje.STAHUJE_SE));
+	}
+
+	@Test
 	public void bublinaZamkuMaKazdouDatabaziNaRadku() {
 		final StavyZdrojuProTesty s = new StavyZdrojuProTesty();
 		final File a = s.pridej(TypZdroje.GSAK, "A.db3");

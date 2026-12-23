@@ -1,0 +1,227 @@
+package cz.geokuk.plugins.kesoid.importek;
+
+import static org.junit.Assert.*;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+
+import cz.geokuk.framework.Event0;
+import cz.geokuk.framework.ProgressModel;
+import cz.geokuk.plugins.kesoid.KesBag;
+import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.kind.KesoidPluginManager;
+import cz.geokuk.plugins.kesoid.mvc.GccomNick;
+import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
+import cz.geokuk.util.exception.*;
+
+/** Zdroj, který je jen v cloudu, se stáhne na pozadí, ostatní na něj nečekají a po stažení se načte sám. */
+public class ZdrojVClouduTest {
+
+	@Rule
+	public TemporaryFolder tmp = new TemporaryFolder();
+
+	private final Genom genom = new Genom();
+	private final Set<File> vCloudu = new HashSet<>();
+	private final Set<File> vypnute = new HashSet<>();
+	private final Set<File> dotazovane = new HashSet<>();
+	private final Deque<Runnable> stahovani = new ArrayDeque<>();
+	private final List<String> hlaseni = new ArrayList<>();
+	private long ted = 1_000;
+	private File slozka;
+	private File naDisku;
+	private File cloudovy;
+	private MultiNacitac nacitac;
+	private KesBag zobrazene;
+
+	@Before
+	public void setUp() throws Exception {
+		slozka = tmp.newFolder("gpx");
+		naDisku = gpx("disk.gpx", "GC0001");
+		cloudovy = gpx("cloud.gpx", "GC0002");
+		vCloudu.add(cloudovy);
+		nacitac = new MultiNacitac(model());
+		nacitac.cloud = new StahovaniZCloudu(soubory -> {
+			dotazovane.addAll(soubory);
+			final Set<File> vysledek = new HashSet<>(soubory);
+			vysledek.retainAll(vCloudu);
+			return vysledek;
+		}, () -> ted, stahovani::add);
+		FExceptionDumper.setExceptionDumper(new ExceptionDumper() {
+			@Override
+			public synchronized AExcId dump(final Throwable t, final EExceptionSeverity s, final String okolnost, final ExceptionDumperRepositorySpi r) {
+				hlaseni.add(s + ": " + okolnost + ": " + t.getMessage());
+				return null;
+			}
+		});
+	}
+
+	@After
+	public void obnovDumper() {
+		FExceptionDumper.setExceptionDumper(null);
+	}
+
+	private File gpx(final String jmeno, final String kod) throws Exception {
+		final File f = new File(slozka, jmeno);
+		Files.write(f.toPath(), ImportKesiTest.gpx(ImportKesiTest.kes(kod, "Geocache", "Traditional Cache", "Cizí", 1, true, false, "2", "")).getBytes(StandardCharsets.UTF_8));
+		assertTrue(f.setLastModified(1_000_000_000_000L));
+		return f;
+	}
+
+	/** Načtení po spuštění nebo změně nastavení. */
+	private Set<String> nacti() throws Exception {
+		nacitac.setRootDirs(true, slozka, null, null, Collections.emptySet());
+		return dalsiKontrola();
+	}
+
+	/** Pravidelná kontrola změn; null, když se nic nenačetlo. */
+	private Set<String> dalsiKontrola() throws Exception {
+		final KesBag bag = nacitac.nacti(null, genom);
+		if (bag == null) {
+			return null;
+		}
+		zobrazene = bag;
+		final Set<String> kody = new HashSet<>();
+		for (final Kesoid k : bag.getKesoidy()) {
+			kody.add(k.getIdentifier());
+		}
+		return kody;
+	}
+
+	private StavPolozky polozka(final File soubor) {
+		return nacitac.getRegistr().getSnimek().getPolozky().stream().filter(p -> p.getSoubor().equals(soubor)).findFirst().get();
+	}
+
+	@Test
+	public void ostatniSeNactouHnedACloudovyPoStazeni() throws Exception {
+		assertEquals(Set.of("GC0001"), nacti());
+		assertEquals(StavZdroje.NACTENO, polozka(naDisku).getStav());
+		assertEquals(StavZdroje.STAHUJE_SE, polozka(cloudovy).getStav());
+		assertEquals(StavZdroje.STAHUJE_SE, nacitac.getRegistr().getSnimek().getStavTypu(TypZdroje.GPX));
+		assertEquals(1, stahovani.size());
+
+		assertNull("dokud se stahuje, nic se nenačítá", dalsiKontrola());
+		assertEquals("stahuje se jen jednou", 1, stahovani.size());
+
+		stahovani.remove().run();
+		vCloudu.clear();
+		assertEquals("stažení nezmění čas souboru", Set.of("GC0001", "GC0002"), dalsiKontrola());
+		assertEquals(StavZdroje.NACTENO, polozka(cloudovy).getStav());
+		assertEquals(List.of(), hlaseni);
+	}
+
+	@Test
+	public void kdyzSeNestahujeOhlasiToAPoStazeniNacte() throws Exception {
+		nacti();
+		assertTrue(cloudovy.renameTo(new File(tmp.getRoot(), "pryc")));
+		stahovani.remove().run();
+		assertTrue(new File(tmp.getRoot(), "pryc").renameTo(cloudovy));
+		assertNull(dalsiKontrola());
+		assertEquals("nezdařené stahování se zkusí znovu", 1, stahovani.size());
+		assertEquals(StavZdroje.STAHUJE_SE, polozka(cloudovy).getStav());
+
+		ted += StahovaniZCloudu.NESTAHUJE_SE_MS;
+		assertEquals(Set.of("GC0001"), dalsiKontrola());
+		assertEquals(StavZdroje.CHYBA, polozka(cloudovy).getStav());
+		assertEquals(StahovaniZCloudu.NESTAHUJE_SE, polozka(cloudovy).getChyba());
+		assertNull("ohlásí se jednou", dalsiKontrola());
+		assertEquals(List.of(), hlaseni);
+
+		vCloudu.clear();
+		assertEquals(Set.of("GC0001", "GC0002"), dalsiKontrola());
+		assertEquals(StavZdroje.NACTENO, polozka(cloudovy).getStav());
+	}
+
+	@Test
+	public void vypnutySeNestahuje() throws Exception {
+		vypnute.add(cloudovy);
+		assertEquals(Set.of("GC0001"), nacti());
+		assertEquals(0, stahovani.size());
+		assertFalse(dotazovane.contains(cloudovy));
+	}
+
+	@Test
+	public void vypnutySeAniNeotevre() throws Exception {
+		vypnute.add(cloudovy);
+		Assume.assumeTrue(cloudovy.setReadable(false) && !Files.isReadable(cloudovy.toPath()));
+		assertEquals(Set.of("GC0001"), nacti());
+		assertEquals(List.of(), hlaseni);
+	}
+
+	@Test
+	public void vypnutiBehemStahovaniHoUkonci() throws Exception {
+		nacti();
+		vypnute.add(cloudovy);
+		assertEquals(Set.of("GC0001"), nacti());
+		assertFalse(nacitac.cloud.sleduje(cloudovy));
+		assertNull(dalsiKontrola());
+		assertEquals(1, stahovani.size());
+	}
+
+	/** Archivní úložiště nechává příznak i u souboru, který jde číst. */
+	@Test
+	public void precteniStaciIKdyzPriznakZustane() throws Exception {
+		nacti();
+		stahovani.remove().run();
+		assertEquals(Set.of("GC0001", "GC0002"), dalsiKontrola());
+		assertEquals(Set.of("GC0001", "GC0002"), nacti());
+		assertEquals(0, stahovani.size());
+	}
+
+	@Test
+	public void nactenyZdrojUvolnenyDoClouduZustaneBezStahovani() throws Exception {
+		vCloudu.clear();
+		assertEquals(Set.of("GC0001", "GC0002"), nacti());
+		vCloudu.add(cloudovy);
+		gpx("dalsi.gpx", "GC0003");
+		assertEquals(Set.of("GC0001", "GC0002", "GC0003"), nacti());
+		assertEquals(0, stahovani.size());
+	}
+
+	private KesoidModel model() {
+		final ProgressModel progress = new ProgressModel();
+		progress.inject(udalost -> {});
+		final KesoidModel model = new KesoidModel() {
+			@Override
+			public GccomNick getGccomNick() {
+				return new GccomNick("Ja", 42);
+			}
+
+			@Override
+			public KesBag getVsechnyKesoidy() {
+				return zobrazene;
+			}
+
+			@Override
+			public void fire(final Event0<?> udalost) {}
+
+			@Override
+			public void setNacitaneZdroje(final InformaceOZdrojich zdroje) {}
+
+			@Override
+			public void zaradGsakDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
+
+			@Override
+			public void zaradOpensakDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
+			@Override
+			public void zaradGeogetDatabaze(final Set<File> databaze, final Set<File> nedostupne) {}
+
+			@Override
+			public boolean maSeNacist(final File zdroj) {
+				return !vypnute.contains(zdroj);
+			}
+
+			@Override
+			public boolean maSeNacist(final cz.geokuk.util.file.KeFile zdroj) {
+				return !vypnute.contains(zdroj.getFile());
+			}
+		};
+		model.inject(progress);
+		model.inject(new KesoidPluginManager());
+		return model;
+	}}

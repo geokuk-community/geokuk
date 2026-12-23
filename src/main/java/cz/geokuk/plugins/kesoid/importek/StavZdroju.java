@@ -83,12 +83,13 @@ public final class StavZdroju {
 	}
 
 	/**
-	 * Stav přepínače typu podle zapnutých položek: načítání (i čekání na řadu), pak chyba, pak čekání na zápis, jinak načteno; bez zapnuté položky vypnuto.
+	 * Stav přepínače typu podle zapnutých položek: načítání (i čekání na řadu), pak chyba, pak čekání na zápis, pak stahování z cloudu, jinak načteno; bez zapnuté položky vypnuto.
 	 * Načítání má přednost, aby trvale vadný soubor nezakryl, že se ostatní soubory typu právě načítají.
 	 */
 	public StavZdroje getStavTypu(final TypZdroje typ) {
 		boolean zapnuto = false;
 		boolean cekaNaZapis = false;
+		boolean stahuje = false;
 		boolean nacita = false;
 		boolean chyba = false;
 		for (final StavPolozky p : polozky) {
@@ -103,6 +104,9 @@ public final class StavZdroju {
 			case CEKA_NA_ZAPIS:
 				cekaNaZapis = true;
 				break;
+			case STAHUJE_SE:
+				stahuje = true;
+				break;
 			case NACITA_SE:
 			case CEKA_NA_RADU:
 				nacita = true;
@@ -114,7 +118,7 @@ public final class StavZdroju {
 		if (!zapnuto) {
 			return StavZdroje.VYPNUTO;
 		}
-		return nacita ? StavZdroje.NACITA_SE : chyba ? StavZdroje.CHYBA : cekaNaZapis ? StavZdroje.CEKA_NA_ZAPIS : StavZdroje.NACTENO;
+		return nacita ? StavZdroje.NACITA_SE : chyba ? StavZdroje.CHYBA : cekaNaZapis ? StavZdroje.CEKA_NA_ZAPIS : stahuje ? StavZdroje.STAHUJE_SE : StavZdroje.NACTENO;
 	}
 
 	/** Stav zaškrtávátka typu: zapnuto, vypnuto (typ vypnutý nebo žádná zapnutá položka), částečně (některé položky mají vlastní volbu vypnuto). */

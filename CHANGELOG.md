@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Zdroj keší, který je na OneDrivu nebo iCloudu jen v cloudu, se stáhne na
+  pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
+
 ## 6.5.0
 
 ### Změny

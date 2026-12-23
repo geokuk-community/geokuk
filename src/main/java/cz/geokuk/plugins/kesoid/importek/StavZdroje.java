@@ -7,6 +7,8 @@ public enum StavZdroje {
 	NACITA_SE("Načítá se"),
 	/** Databázi drží zamčenou jiný program, načte se po uvolnění zámku. */
 	CEKA_NA_ZAPIS("Zamčeno"),
+	/** Soubor je jen v cloudu, načte se po stažení. */
+	STAHUJE_SE("Stahuje se z cloudu"),
 	NACTENO("Načteno"),
 	CHYBA("Chyba čtení"),
 	VYPNUTO("Vypnuto");
