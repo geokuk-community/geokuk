@@ -135,7 +135,7 @@ public class CestyModel extends Model0 {
 
 	private KachleModel kachleModel;
 	/** Hledání tras úseků po cestě; založí se, až je potřeba. */
-	private TrasyUseku trasyUseku;
+	private volatile TrasyUseku trasyUseku;
 	/** Úseky, které dostaly typ podle {@link #getTypNovychUseku()}, ne volbou uživatele; bez offline mapy z nich budou úseky rovně. */
 	private final Set<Usek> automatickyPoCeste = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -277,6 +277,7 @@ public class CestyModel extends Model0 {
 
 	public void inject(final KachleModel kachleModel) {
 		this.kachleModel = kachleModel;
+		kachleModel.pridejUvolneniOfflineMap(this::uvolniOfflineMapy);
 	}
 
 	public void inject(final KesoidModel kesoidModel) {
@@ -411,6 +412,14 @@ public class CestyModel extends Model0 {
 			trasyUseku = new TrasyUseku(this::slozkaOfflineMap, this::poVypoctuTrasy);
 		}
 		return trasyUseku;
+	}
+
+	/** Volá se mimo EDT. */
+	private void uvolniOfflineMapy() {
+		final TrasyUseku trasy = trasyUseku;
+		if (trasy != null) {
+			trasy.uvolniMapy();
+		}
 	}
 
 	/** Složka offline map; null, dokud mapy nemají načtené umístění souborů (při startu). */

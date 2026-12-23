@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -55,9 +56,9 @@ public class SmazaniSouboruTest {
 		Assert.assertEquals(5, soubory.size());
 		Assert.assertEquals(new TreeSet<>(Arrays.asList(vytvorene[0].getName(), vytvorene[1].getName(), vytvorene[2].getName(), vytvorene[3].getName(), vytvorene[4].getName())), jmena(soubory));
 		Assert.assertTrue("bez složky nic", SmazaniSouboru.souboryVrstvy(null, trasy).isEmpty());
-		Assert.assertTrue(SmazaniSouboru.smaz(soubory).isEmpty());
+		Assert.assertTrue(SmazaniSouboru.smaz(soubory, () -> {}).isEmpty());
 		Assert.assertTrue("cizí a jiná vrstva zůstaly", new File(slozka, "cizi.map").isFile() && new File(slozka, vrstevnice).isFile());
-		Assert.assertTrue("smazat už smazané nevadí", SmazaniSouboru.smaz(soubory).isEmpty());
+		Assert.assertTrue("smazat už smazané nevadí", SmazaniSouboru.smaz(soubory, () -> {}).isEmpty());
 	}
 
 	/** Smazání vrstvy tras smaže i její starší verzi (*.routes.map). */
@@ -156,6 +157,60 @@ public class SmazaniSouboruTest {
 		while (a.exists()) {
 			Thread.sleep(20);
 		}
+	}
+
+	/** Moduly, které si offline mapy otevírají samy, je zavřou dřív, než se mapa smaže. */
+	@Test(timeout = 20000)
+	public void predSmazanimSeUvolniVsechnyOfflineMapy() throws Exception {
+		final File slozka = tmp.newFolder("vrstvy4");
+		final File a = vytvor(slozka, "a.map", 10);
+		final cz.geokuk.plugins.mapy.kachle.KachleModel model = new cz.geokuk.plugins.mapy.kachle.KachleModel();
+		final List<Boolean> existovala = Collections.synchronizedList(new ArrayList<>());
+		model.pridejUvolneniOfflineMap(() -> existovala.add(a.exists()));
+		final java.lang.reflect.Field f = JBlokMap.class.getDeclaredField("kachleModel");
+		f.setAccessible(true);
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			final JBlokMap blok = new JBlokMap();
+			blok.setZdrojSlozky(() -> slozka);
+			blok.potvrzeni = (titulek, text) -> true;
+			try {
+				f.set(blok, model);
+			} catch (final IllegalAccessException e) {
+				throw new IllegalStateException(e);
+			}
+			blok.smazSPotvrzenim("Smazat testovací", Arrays.asList(a));
+		});
+		while (a.exists()) {
+			Thread.sleep(20);
+		}
+		Assert.assertEquals(Collections.singletonList(true), existovala);
+	}
+
+	/** Hledání trasy, které čekalo ve frontě, mapu po uvolnění znovu otevře; Windows ji pak napoprvé nesmaže. */
+	@Test
+	public void znovuOtevrenaMapaSeSmazeDalsimPokusem() {
+		final File a = new File("a.map");
+		final File b = new File("b.map");
+		final List<String> kroky = new ArrayList<>();
+		final int[] otevreni = { 2 };
+		final List<File> nesmazane = SmazaniSouboru.smaz(Arrays.asList(a, b), () -> kroky.add("uvolnit"), f -> {
+			kroky.add(f.getName());
+			if (f == b && otevreni[0]-- > 0) {
+				throw new java.nio.file.FileSystemException("b.map");
+			}
+		}, 0);
+		Assert.assertEquals(Collections.emptyList(), nesmazane);
+		Assert.assertEquals(Arrays.asList("uvolnit", "a.map", "b.map", "uvolnit", "b.map", "uvolnit", "b.map"), kroky);
+	}
+
+	@Test
+	public void trvaleOtevrenaMapaSeOhlasi() {
+		final File a = new File("a.map");
+		final int[] pokusu = { 0 };
+		Assert.assertEquals(Collections.singletonList(a), SmazaniSouboru.smaz(Collections.singletonList(a), () -> pokusu[0]++, f -> {
+			throw new java.nio.file.FileSystemException("a.map");
+		}, 0));
+		Assert.assertEquals(3, pokusu[0]);
 	}
 
 	/** Země stažená s jedním regionem: nabídne se jen smazání regionu; celá země až když jsou stažené všechny regiony; vždy jen jedna z kopií. */

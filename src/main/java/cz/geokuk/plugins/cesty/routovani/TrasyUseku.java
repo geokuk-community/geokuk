@@ -169,6 +169,11 @@ public class TrasyUseku implements AutoCloseable {
 		}
 	}
 
+	/** Zavře soubory map, viz {@link Routovac#uvolniMapy()}. */
+	public void uvolniMapy() {
+		routovac.uvolniMapy();
+	}
+
 	/** Zruší všechna hledání. */
 	public void zrusVse() {
 		odklad.stop();
