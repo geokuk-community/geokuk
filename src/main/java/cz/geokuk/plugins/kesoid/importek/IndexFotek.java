@@ -24,7 +24,7 @@ class IndexFotek {
 
 	/** Zvýší se, když se z fotek čte něco navíc nebo jinak; starší index se zahodí. */
 	static final int VERZE = 1;
-	private static final int DAVKA = 500;
+	static final int DAVKA = 500;
 
 	private final File soubor;
 	private Connection spojeni;
