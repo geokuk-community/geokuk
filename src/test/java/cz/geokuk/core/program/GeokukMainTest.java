@@ -31,11 +31,18 @@ public class GeokukMainTest {
 
 	@Test
 	public void hlaskaZalohyRikaProcARadi() {
-		final String text = GeokukMain.textZalohy();
+		final String text = GeokukMain.textZalohy(cz.geokuk.start.Start.ZALOHA_POSKOZENY);
 		Assert.assertTrue(text, text.contains("předchozí verze"));
 		Assert.assertTrue(text, text.contains("Zkontrolovat aktualizace"));
 		Assert.assertTrue(text, text.contains(FConst.WEB_PAGE_URL + "/releases/latest"));
 		Assert.assertFalse(text, text.contains("geokuk.jar"));
+	}
+
+	@Test
+	public void hlaskaPoPaduNoveVerzeJiNeradiHnedInstalovat() {
+		final String text = GeokukMain.textZalohy(cz.geokuk.start.Start.ZALOHA_PADLA);
+		Assert.assertTrue(text, text.contains("vrátila předchozí verze"));
+		Assert.assertFalse(text, text.contains("Zkontrolovat aktualizace"));
 	}
 
 	@Test
