@@ -4,6 +4,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -151,6 +153,27 @@ public class JFiltrFotekTest {
 			assertThat(ikona(3)).isEqualTo(new JFiltrFotek.Ctverecek(BarvySlozek.PALETA.get(1)));
 			assertThat(ikona(1)).isNotInstanceOf(JFiltrFotek.Ctverecek.class);
 		});
+	}
+
+	@Test
+	public void ctverecekMaBarvuSlozkyATmavyOkraj() {
+		final Icon ctverecek = new JFiltrFotek.Ctverecek(Color.ORANGE);
+		final BufferedImage obrazek = new BufferedImage(ctverecek.getIconWidth() + 6, ctverecek.getIconHeight() + 6, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = obrazek.createGraphics();
+		ctverecek.paintIcon(null, g, 3, 3);
+		g.dispose();
+		final int konec = 3 + ctverecek.getIconWidth() - 1;
+		assertThat(obrazek.getRGB(3, 3)).isEqualTo(0);
+		assertThat(obrazek.getRGB(konec, konec)).isEqualTo(0);
+		for (int i = 4; i < konec; i++) {
+			assertThat(obrazek.getRGB(i, 4)).isEqualTo(Color.DARK_GRAY.getRGB());
+			assertThat(obrazek.getRGB(4, i)).isEqualTo(Color.DARK_GRAY.getRGB());
+			assertThat(obrazek.getRGB(i, konec - 1)).isEqualTo(Color.DARK_GRAY.getRGB());
+			assertThat(obrazek.getRGB(konec - 1, i)).isEqualTo(Color.DARK_GRAY.getRGB());
+		}
+		for (int i = 5; i < konec - 1; i++) {
+			assertThat(obrazek.getRGB(i, i)).isEqualTo(Color.ORANGE.getRGB());
+		}
 	}
 
 	private Icon ikona(final int radek) {

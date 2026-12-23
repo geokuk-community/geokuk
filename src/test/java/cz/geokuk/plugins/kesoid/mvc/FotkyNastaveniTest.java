@@ -4,12 +4,15 @@ import static com.google.common.truth.Truth.assertThat;
 
 import java.io.File;
 import java.util.*;
+import java.util.function.Predicate;
 
 import org.junit.*;
 
 import cz.geokuk.core.program.FPref;
 import cz.geokuk.framework.MyPreferences;
+import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.KesoidFilterModel;
+import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 import cz.geokuk.util.file.Filex;
@@ -77,6 +80,20 @@ public class FotkyNastaveniTest {
 		assertThat(ulozenePripony()).isEqualTo("jpg");
 		model.setUmisteniSouboru(nactene);
 		assertThat(ulozenePripony()).isNull();
+	}
+
+	/** Na událost se překreslí mapa a panel filtru; stejný filtr nic nepřekresluje. */
+	@Test
+	public void zmenaFiltruFotekSeOznamiJednou() {
+		model.inject(new KesoidFilterModel());
+		final Predicate<Kesoid> filtr = k -> false;
+		model.setFiltrFotek(filtr);
+		assertThat((Iterable<Object>) udalosti).hasSize(1);
+		assertThat(udalosti.get(0)).isInstanceOf(FilterDefinitionChangedEvent.class);
+		model.setFiltrFotek(filtr);
+		assertThat((Iterable<Object>) udalosti).hasSize(1);
+		model.setFiltrFotek(null);
+		assertThat((Iterable<Object>) udalosti).hasSize(2);
 	}
 
 	@Test
