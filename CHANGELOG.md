@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Vlastní ikony s krátkým jménem terénu nebo obtížnosti v názvu souboru
+  (například `_ter45` nebo `_dif25`) fungují; jedna taková ikona bránila
+  načtení celé sady ikon.
+
 ## 6.5.0
 
 ### Změny
