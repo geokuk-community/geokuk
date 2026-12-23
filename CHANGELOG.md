@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Vlastní ikona pro tři a více hodnot jedné vlastnosti (například
+  _large_hugex_other.png) už nezpůsobí chybu při kreslení keší.
+
 ## 6.5.0
 
 ### Změny
