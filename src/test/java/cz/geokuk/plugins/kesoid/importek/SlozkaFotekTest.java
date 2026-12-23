@@ -4,6 +4,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.sql.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -14,6 +15,7 @@ import org.junit.rules.TemporaryFolder;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 
 /** Zdroj Fotky: celá složka je v přehledu zdrojů jedna položka a fotky v ní nepatří složce GPX. */
 public class SlozkaFotekTest {
@@ -87,6 +89,30 @@ public class SlozkaFotekTest {
 		assertThat(p.getWpBrano()).isEqualTo(3);
 		assertThat(p.getVelikostNaDisku()).isEqualTo(3 * velikost);
 		assertThat(nacti()).isNull();
+	}
+
+	@Test
+	public void poNacteniSlozkySeZIndexuSmazouZmizeleFotky() throws Exception {
+		fotka(fotky, "a.nef");
+		final File b = fotka(fotky, "leto/b.nef");
+		nastav(fotky);
+		nacti();
+		assertThat(vIndexu()).isEqualTo(2);
+
+		Files.delete(b.toPath());
+		nacitac.nactiHned();
+		nacti();
+		assertThat(vIndexu()).isEqualTo(1);
+	}
+
+	private int vIndexu() throws Exception {
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + KesoidUmisteniSouboru.INDEX_FOTEK);
+				PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM fotka WHERE instr(cesta, ?) = 1")) {
+			ps.setString(1, fotky.getPath());
+			try (ResultSet rs = ps.executeQuery()) {
+				return rs.getInt(1);
+			}
+		}
 	}
 
 	@Test

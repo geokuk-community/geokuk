@@ -1369,7 +1369,7 @@ public class MultiNacitac {
 		if (!nacitat || slozka == null) {
 			return Collections.emptyList();
 		}
-		final Nacitac0 nacitac = nacitace.stream().filter(NacitacImageMetadata.class::isInstance).findFirst().orElseThrow();
+		final NacitacImageMetadata nacitac = nacitace.stream().filter(NacitacImageMetadata.class::isInstance).map(NacitacImageMetadata.class::cast).findFirst().orElseThrow();
 		final List<String> neprectene = new ArrayList<>();
 		final String popis = popisPrubehu(kefile, null);
 		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, kefile.getFile().getPath());
@@ -1392,6 +1392,7 @@ public class MultiNacitac {
 				}
 				prubeh.incProgress();
 			}
+			nacitac.uklidIndex(kefile.getFile(), slozka.fotky);
 		} finally {
 			Nacitac0.setPopisPrubehu(null);
 			prubeh.finish();

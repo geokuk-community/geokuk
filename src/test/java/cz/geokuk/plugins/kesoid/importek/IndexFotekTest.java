@@ -74,6 +74,28 @@ public class IndexFotekTest {
 	}
 
 	@Test
+	public void uklidSmazeJenZmizeleFotkyVeSlozce() throws Exception {
+		final File slozka = tmp.newFolder("foto");
+		final File zustala = new File(slozka, "a.jpg");
+		final File jinaPripona = new File(slozka, "b.png");
+		assertThat(jinaPripona.createNewFile()).isTrue();
+		final File zmizela = new File(slozka, "leto/c.jpg");
+		final File vedle = new File(tmp.getRoot(), "foto2/d.jpg");
+		final IndexFotek index = new IndexFotek(soubor);
+		for (final File f : List.of(zustala, jinaPripona, zmizela, vedle)) {
+			index.uloz(new IndexFotek.Klic(f.getPath(), 1, 2), UdajeFotky.ZADNE);
+		}
+
+		index.uklid(slozka, List.of(zustala));
+
+		assertThat(index.najdi(new IndexFotek.Klic(zmizela.getPath(), 1, 2))).isNull();
+		for (final File f : List.of(zustala, jinaPripona, vedle)) {
+			assertThat(index.najdi(new IndexFotek.Klic(f.getPath(), 1, 2))).isEqualTo(UdajeFotky.ZADNE);
+		}
+		index.zavri();
+	}
+
+	@Test
 	public void poskozenyIndexSeZaloziZnovu() throws Exception {
 		assertThat(soubor.getParentFile().mkdirs()).isTrue();
 		Files.write(soubor.toPath(), "tohle není databáze, jen dlouhý text ".repeat(50).getBytes(StandardCharsets.UTF_8));

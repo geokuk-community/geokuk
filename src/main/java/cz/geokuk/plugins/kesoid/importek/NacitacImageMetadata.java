@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.*;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
@@ -65,6 +66,13 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			return;
 		}
 		predej(precti(istm, NEZNAMA, name), name, builder);
+	}
+
+	/** Po načtení celé složky zapomene fotky, které v ní už nejsou. */
+	void uklidIndex(final File slozka, final Collection<File> fotky) {
+		if (index != null) {
+			index.uklid(slozka, fotky);
+		}
 	}
 
 	@Override
