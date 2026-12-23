@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Nové
+- Správce offline map jde ovládat klávesnicí: Tab přechází mezi odkazy,
+  políčky a zeměmi, mezerník nebo Enter je použije.
+
 ## 6.5.0
 
 ### Změny

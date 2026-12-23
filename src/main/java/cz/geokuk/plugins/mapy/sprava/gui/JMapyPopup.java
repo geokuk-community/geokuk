@@ -219,12 +219,15 @@ public class JMapyPopup extends JPanel {
 	public JMapyPopup() {
 		super(new GridBagLayout());
 		setBorder(new CompoundBorder(new LineBorder(Color.GRAY), new EmptyBorder(6, 8, 6, 8)));
+		// Tab zůstane v popupu, jinak by fokus utekl do hlavního okna a popup by se zavřel.
+		setFocusCycleRoot(true);
+		setFocusTraversalPolicy(new LayoutFocusTraversalPolicy());
 		obrys.setFont(obrys.getFont().deriveFont(Font.PLAIN, 11f));
-		obrys.setFocusable(false);
+		KlavesnicePopupu.povol(obrys);
 		stinovani.setFont(stinovani.getFont().deriveFont(Font.PLAIN, 11f));
-		stinovani.setFocusable(false);
+		KlavesnicePopupu.povol(stinovani);
 		prekryvTras.setFont(prekryvTras.getFont().deriveFont(Font.PLAIN, 11f));
-		prekryvTras.setFocusable(false);
+		KlavesnicePopupu.povol(prekryvTras);
 		prekryvTras.addActionListener(e -> {
 			if (ovladani != null) {
 				ovladani.setPrekryvTras(prekryvTras.isSelected());
@@ -262,6 +265,15 @@ public class JMapyPopup extends JPanel {
 			public void focusGained(final java.awt.event.FocusEvent e) {
 				uzivatelPise = true;
 				cekaNaFokus = false;
+			}
+
+			@Override
+			public void focusLost(final java.awt.event.FocusEvent e) {
+				// Tabem na jiný prvek popupu psaní končí; při přestavbě přijde pole o fokus jen na chvíli.
+				final Component kam = e.getOppositeComponent();
+				if (!cekaNaFokus && kam != null && SwingUtilities.isDescendingFrom(kam, JMapyPopup.this)) {
+					uzivatelPise = false;
+				}
 			}
 		});
 		hledat.setFont(hledat.getFont().deriveFont(Font.PLAIN, 11f));
@@ -322,8 +334,39 @@ public class JMapyPopup extends JPanel {
 
 	/** Obsah se změnil: popup se znovu zobrazí a píše-li uživatel, vrátí se mu fokus do pole. */
 	private void zmenaObsahu() {
+		zapamatujFokus();
 		poZmeneObsahu.run();
 		poZnovuZobrazeni();
+	}
+
+	/** Prvek popupu, který má dostat fokus zpátky po přestavbě; null, když se nic nevrací. */
+	private String cilFokusu;
+
+	/** Volá se před změnou obsahu: má-li fokus prvek, který se vymění za nový, dostane ho po změně nový prvek na stejném místě. */
+	private void zapamatujFokus() {
+		if (cilFokusu != null || uzivatelPise || !maFokus()) {
+			return;
+		}
+		cilFokusu = KlavesnicePopupu.misto(spravceFokusu.get().getFocusOwner(), this);
+		if (cilFokusu != null) {
+			SwingUtilities.invokeLater(this::vratFokus);
+		}
+	}
+
+	private void vratFokus() {
+		final String cil = cilFokusu;
+		cilFokusu = null;
+		final Component vlastnik = spravceFokusu.get().getFocusOwner();
+		if (cil == null || !vidiSe || maFokus() && cil.equals(KlavesnicePopupu.misto(vlastnik, this))) {
+			return;
+		}
+		final Component c = KlavesnicePopupu.najdi(this, cil);
+		if (c == null) {
+			zaostri();
+			return;
+		}
+		posledniZadostOFokus = c;
+		c.requestFocusInWindow();
 	}
 
 	/** Popup se zobrazil znovu (změna velikosti): fokus zmizel spolu s odebraným popupem, píše-li uživatel, vrátí se do pole. */
@@ -337,7 +380,7 @@ public class JMapyPopup extends JPanel {
 
 	/** Klik mimo popup ukončí psaní: pole přijde o fokus a popup se pak zavře odjetím myši jako jindy. */
 	private final java.awt.event.AWTEventListener klikMimo = e -> {
-		if (e.getID() == java.awt.event.MouseEvent.MOUSE_PRESSED && uzivatelPise && !(e.getSource() instanceof Component && SwingUtilities.isDescendingFrom((Component) e.getSource(), this))) {
+		if (e.getID() == java.awt.event.MouseEvent.MOUSE_PRESSED && (uzivatelPise || maFokus()) && !(e.getSource() instanceof Component && SwingUtilities.isDescendingFrom((Component) e.getSource(), this))) {
 			uzivatelPise = false;
 			cekaNaFokus = false;
 			java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().clearFocusOwner();
@@ -678,6 +721,7 @@ public class JMapyPopup extends JPanel {
 		if (rusenaMapa != null && radky.stream().noneMatch(r -> rusenaMapa.equals(r.id) && r.stav == RadekMapy.Stav.STAHUJE)) {
 			rusenaMapa = null;
 		}
+		zapamatujFokus();
 		final Dimension predtim = getPreferredSize();
 		for (final RadekMapy r : radky) {
 			for (final RadekView v : pohledy.getOrDefault(klic(r), Collections.emptyList())) {
@@ -1119,6 +1163,7 @@ public class JMapyPopup extends JPanel {
 	 *            výška, kterou má popup mít i po přestavbě, nebo -1, když se řídí obsahem
 	 */
 	private void sestav(final int vyska) {
+		zapamatujFokus();
 		final Pozice[] pozice = { pozice(slozkaPosuvnik), pozice(mistoPosuvnik), pozice(seznam) };
 		drzenaVyska = vyska;
 		sestavZNovu();
@@ -1253,6 +1298,7 @@ public class JMapyPopup extends JPanel {
 					prepniSlozku(!slozkaZobrazenaOtevrena);
 				}
 			});
+			KlavesnicePopupu.povol(nadpisSlozky, "oddíl:složka", () -> prepniSlozku(!slozkaZobrazenaOtevrena));
 		}
 		oddilSlozka.add(nadpisSlozky, BorderLayout.WEST);
 		final List<RadekMapy> kontrolovatelne = kontrolovatelne(veSlozce);
@@ -1382,7 +1428,7 @@ public class JMapyPopup extends JPanel {
 				}
 				if (u.celek != null) {
 					final int pred = ostatni.getComponentCount();
-					y = radekCelku(ostatni, y, u, false, () -> prepniUzel(u.nazev));
+					y = radekCelku(ostatni, y, u, "země:", false, () -> prepniUzel(u.nazev));
 					hledatelne.add(new RadekHledani(bezDiakritiky(u.celek.nazev), sRegiony ? u.nazev : null, sRegiony, komponentyOd(ostatni, pred)));
 				} else {
 					y = radekZemeBezCelku(ostatni, y, u);
@@ -1737,14 +1783,14 @@ public class JMapyPopup extends JPanel {
 	}
 
 	/** Řádek celé země v obou stromech: s regiony je hlavičkou se šipkou, bez nich je odsazený o šířku šipky, aby názvy zemí lícovaly. */
-	private int radekCelku(final JPanel panel, final int y, final Uzel u, final boolean rozbaleno, final Runnable prepni) {
+	private int radekCelku(final JPanel panel, final int y, final Uzel u, final String misto, final boolean rozbaleno, final Runnable prepni) {
 		radek(panel, y, u.celek);
 		final RadekView v = posledniPohled(u.celek);
 		if (u.regiony.isEmpty()) {
 			v.nazev.setBorder(new EmptyBorder(0, ODSAZENI, 0, 0));
 		} else {
 			u.hlavicka = v.nazev;
-			nastavRozbaleni(v.nazev, rozbaleno, prepni);
+			nastavRozbaleni(v.nazev, misto + u.nazev, rozbaleno, prepni);
 		}
 		pridejVybratCasti(panel, v.popis, u);
 		return y + 1;
@@ -1775,7 +1821,7 @@ public class JMapyPopup extends JPanel {
 		if (prepni == null) {
 			nastavRozbaleni(u, nazev);
 		} else {
-			nastavRozbaleni(nazev, rozbaleno, prepni);
+			nastavRozbaleni(nazev, "stažená země:" + u.nazev, rozbaleno, prepni);
 		}
 		panel.add(nazev, bunka(1, y, 1));
 		final JLabel popis = maly(popisText);
@@ -1827,6 +1873,7 @@ public class JMapyPopup extends JPanel {
 		final JPopupMenu menu = new JPopupMenu();
 		menu.add(vybrat);
 		popis.setComponentPopupMenu(menu);
+		KlavesnicePopupu.povol(popis, "části:" + u.nazev, () -> menu.show(popis, 0, popis.getHeight()));
 	}
 
 	/** Celá země i se staženými mapami leží mimo Evropu. */
@@ -1870,10 +1917,10 @@ public class JMapyPopup extends JPanel {
 
 	/** Popisek země s regiony se chová jako přepínač: šipka a klik rozbalí regiony. */
 	private void nastavRozbaleni(final Uzel uzel, final JLabel popisek) {
-		nastavRozbaleni(popisek, false, () -> prepniUzel(uzel.nazev));
+		nastavRozbaleni(popisek, "země:" + uzel.nazev, false, () -> prepniUzel(uzel.nazev));
 	}
 
-	private static void nastavRozbaleni(final JLabel popisek, final boolean rozbaleno, final Runnable prepni) {
+	private static void nastavRozbaleni(final JLabel popisek, final String misto, final boolean rozbaleno, final Runnable prepni) {
 		popisek.setIcon(new Sipka(rozbaleno));
 		popisek.setIconTextGap(4);
 		popisek.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -1883,6 +1930,7 @@ public class JMapyPopup extends JPanel {
 				prepni.run();
 			}
 		});
+		KlavesnicePopupu.povol(popisek, misto, prepni);
 	}
 
 	/** Od kolika map ve složce je oddíl Ve složce na začátku sbalený. */
@@ -2033,7 +2081,7 @@ public class JMapyPopup extends JPanel {
 			u.regiony.sort((a, b) -> cs.compare(a.nazev, b.nazev));
 			final boolean rozbaleno = rozbaleneSlozka.contains(u.nazev) || zemeSamyRozbalene.contains(u.nazev);
 			if (u.celek != null) {
-				y = radekCelku(panel, y, u, rozbaleno, () -> prepniUzelSlozky(u.nazev));
+				y = radekCelku(panel, y, u, "stažená země:", rozbaleno, () -> prepniUzelSlozky(u.nazev));
 			} else {
 				y = radekZemeBezCelku(panel, y, u, souhrnRegionu(u.regiony.stream().filter(RadekMapy::isVeSlozce).collect(java.util.stream.Collectors.toList())), rozbaleno, () -> prepniUzelSlozky(u.nazev));
 			}
@@ -2113,6 +2161,7 @@ public class JMapyPopup extends JPanel {
 		for (int i = 0; i < VRSTVY.length; i++) {
 			final JPanel bunka = maVrstvy ? bunkaVrstvy(nadRadkem) : prazdnaBunka();
 			vrstvy[i] = maVrstvy ? bunka : null;
+			KlavesnicePopupu.setMisto(bunka, klic(r) + "|" + VRSTVY[i]);
 			final GridBagConstraints cb = bunka(PRVNI_SLOUPEC_VRSTEV + i, y, 1);
 			cb.anchor = GridBagConstraints.WEST;
 			cb.fill = GridBagConstraints.NONE;
@@ -2178,6 +2227,7 @@ public class JMapyPopup extends JPanel {
 				final JButton a = JMapyPopup.this.akce(r, mapaBezi);
 				if (a != null) {
 					a.addMouseListener(nadRadkem);
+					KlavesnicePopupu.setMisto(a, klic(r) + "|mapa");
 					akce.add(a);
 				}
 			}
@@ -2295,6 +2345,9 @@ public class JMapyPopup extends JPanel {
 			for (final Component k : p.getComponents()) {
 				if (k instanceof JComponent) {
 					((JComponent) k).setComponentPopupMenu(menu);
+				}
+				if (k instanceof JLabel) {
+					KlavesnicePopupu.povol((JLabel) k, null, () -> menu.show(k, 0, k.getHeight()));
 				}
 			}
 		}
@@ -2417,6 +2470,7 @@ public class JMapyPopup extends JPanel {
 		obal.setOpaque(false);
 		obal.setPreferredSize(new Dimension(sirka, odkaz(STAHNOUT, e -> {}).getPreferredSize().height));
 		obal.addMouseListener(nadRadkem);
+		KlavesnicePopupu.setMisto(obal, klic(r) + (mapa ? "|mapa" : "|vrstvy"));
 		switch (p.getDruh()) {
 		case TLACITKO: {
 			final JButton b = odkaz(p.getText(), e -> {
@@ -2558,7 +2612,8 @@ public class JMapyPopup extends JPanel {
 		final JButton b = new JButton(text);
 		b.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
 		b.setContentAreaFilled(false);
-		b.setFocusable(false);
+		KlavesnicePopupu.povol(b);
+		KlavesnicePopupu.setMisto(b, "odkaz:" + text);
 		b.setFont(b.getFont().deriveFont(Font.PLAIN, 11f));
 		b.setForeground(ODKAZ);
 		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
