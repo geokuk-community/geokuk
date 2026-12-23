@@ -50,10 +50,18 @@ public final class GpxWpt implements Zaznam {
 	@Override
 	public BodZdroje bod() {
 		if (bod == null) {
-			final Nalez nalez = GEOCACHE_FOUND.equals(sym) ? new Nalez(gpxg.found == null ? "" : gpxg.found) : null;
+			final Nalez nalez = GEOCACHE_FOUND.equals(sym) ? new Nalez(datumNalezu() == null ? "" : datumNalezu()) : null;
 			bod = new BodZdroje(name, jmenoVygenerovane, wgs, urciNazev(), urciVysku(), nalez, zdroj);
 		}
 		return bod;
+	}
+
+	/** Datum nálezu z rozšíření GeoGetu, a když tam není, den z uživatelova logu; null, když není ani jeden. */
+	public String datumNalezu() {
+		if (gpxg.found != null && !gpxg.found.isBlank() || groundspeak == null || groundspeak.denNalezuZLogu == null) {
+			return gpxg.found;
+		}
+		return groundspeak.denNalezuZLogu;
 	}
 
 	private Vyska urciVysku() {

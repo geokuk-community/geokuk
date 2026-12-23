@@ -16,7 +16,7 @@ public class NickEditAction extends DialogOpeningAction0 {
 
 	public NickEditAction() {
 		super("Nastavit nick...");
-		putValue(SHORT_DESCRIPTION, "Nastaví nick, který používáte na geocaching.com. Podle něj se označí vámi založené keše.");
+		putValue(SHORT_DESCRIPTION, "Nastaví nick, který používáte na geocaching.com. Podle něj se označí vámi založené keše a v GPX najdou vaše logy s datem nálezu.");
 		// putValue(MNEMONIC_KEY, KeyEvent.VK_D);
 	}
 

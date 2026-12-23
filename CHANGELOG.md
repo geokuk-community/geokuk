@@ -6,6 +6,8 @@
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, asi nejvýš pětinu paměti programu.
+- GPX z geocaching.com: datum nálezu se načte z vašeho logu, pokud je v souboru.
+  Log se pozná podle nicku nebo čísla v Soubor > Nastavit nick.
 
 ## 6.5.1
 

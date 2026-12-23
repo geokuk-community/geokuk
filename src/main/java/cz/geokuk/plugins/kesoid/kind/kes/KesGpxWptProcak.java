@@ -192,7 +192,7 @@ public class KesGpxWptProcak implements ZaznamProcak {
 		kes.setZnamka(gpxwpt.gpxg.znamka);
 		kes.setBestOf(gpxwpt.gpxg.bestOf);
 		kes.setFavorit(gpxwpt.gpxg.favorites);
-		kes.setFoundTime(gpxwpt.gpxg.found);
+		kes.setFoundTime(gpxwpt.datumNalezu());
 
 		return hotovaKes(kes, gpxwpt.bod(), gpxwpt.groundspeak.type, gpxwpt.groundspeak.name != null ? gpxwpt.groundspeak.name : gpxwpt.name, gpxwpt.gpxg.userTags);
 	}
