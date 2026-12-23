@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Soubor `geohome.ini` v UTF-8 s nečitelným znakem (například useknutý) se
+  čte správně: neztratí se první bod a názvy nejsou zkomolené.
+
 ## 6.5.0
 
 ### Změny
