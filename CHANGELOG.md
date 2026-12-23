@@ -38,6 +38,8 @@
   uložit, poslední změny se zkusí zapsat znovu při ukončení programu.
 - Popisky svislých čar mřížky (stupně i UTM) ukazují souřadnici své čáry,
   ne čáry o jeden krok vedle.
+- Předřadit vybranou cestu v kontextovém menu ukazuje délku úseku, který
+  předřazením opravdu vznikne.
 
 ## 6.5.0
 
