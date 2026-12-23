@@ -34,6 +34,8 @@
 - Přidat do cesty po otevření souboru s cestami už cestu nezdvojí.
 - Když se přepnutí výletu nepovedlo, protože soubor držel jiný program,
   mohla pozdější úprava přepsat výlet, na který se přepínalo.
+- Když programu dojde paměť při ukládání výletu nebo se výlet nepodaří
+  uložit, poslední změny se zkusí zapsat znovu při ukončení programu.
 
 ## 6.5.0
 

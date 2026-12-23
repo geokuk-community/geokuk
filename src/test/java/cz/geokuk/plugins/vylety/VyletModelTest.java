@@ -20,9 +20,22 @@ public class VyletModelTest {
 		volatile List<String> ano = new ArrayList<>(Arrays.asList("GCNEZNAMA", "GC1"));
 		volatile List<String> ne = new ArrayList<>();
 		int zapisu;
+		/** Příští zápis skončí touto chybou. */
+		volatile Throwable chyba;
+
+		@Override
+		public synchronized void aktivujVylet(final String id) {}
 
 		@Override
 		public synchronized void immediatlyZapisVylet(final List<String> ano, final List<String> ne) {
+			final Throwable t = chyba;
+			chyba = null;
+			if (t instanceof Error) {
+				throw (Error) t;
+			}
+			if (t != null) {
+				throw (RuntimeException) t;
+			}
 			this.ano = new ArrayList<>(ano);
 			this.ne = new ArrayList<>(ne);
 			zapisu++;
@@ -40,7 +53,10 @@ public class VyletModelTest {
 	private final Soubory soubory = new Soubory();
 
 	private VyletModel model() {
-		final VyletModel model = new VyletModel();
+		return pripoj(new VyletModel());
+	}
+
+	private VyletModel pripoj(final VyletModel model) {
 		model.inject(soubory);
 		model.inject(event -> {});
 		model.initAfterInject();
@@ -162,5 +178,134 @@ public class VyletModelTest {
 		Thread.sleep(1000);
 		Assert.assertEquals(Collections.singletonList("https://example.test/gc5"), zkopirovano);
 		Assert.assertEquals("žádná chyba kopírování", chybPred, ChybyVDiagnostice.pocet(okolnost));
+	}
+
+	/** Jako v programu: došlá paměť při zápisu vede na ukončení programu z vlákna, ve kterém došla. */
+	@Test(timeout = 60_000)
+	public void dosloPametiPriZapisuVyletSeDopisePriUkonceni() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		final java.util.concurrent.CountDownLatch ukonceno = new java.util.concurrent.CountDownLatch(1);
+		final Thread.UncaughtExceptionHandler puvodni = Thread.getDefaultUncaughtExceptionHandler();
+		Thread.setDefaultUncaughtExceptionHandler((vlakno, t) -> {
+			model.dopisNaDisk();
+			ukonceno.countDown();
+		});
+		try {
+			soubory.chyba = new OutOfMemoryError("Java heap space");
+			model.add(EVylet.ANO, kes("GC6"));
+			ukonceno.await();
+		} finally {
+			Thread.setDefaultUncaughtExceptionHandler(puvodni);
+		}
+		Assert.assertEquals(Arrays.asList("GCNEZNAMA", "GC1", "GC6"), soubory.ano);
+	}
+
+	/** Paměť může dojít i dřív, než se změna předá k zápisu. */
+	@Test
+	public void dosloPametiPredZapisemVyletSeDopisePriUkonceni() throws Exception {
+		final VyletModel model = model();
+		final boolean[] doslo = new boolean[1];
+		final Vylet vylet = new Vylet() {
+			@Override
+			public List<String> kody(final EVylet evyl) {
+				if (!doslo[0]) {
+					doslo[0] = true;
+					throw new OutOfMemoryError("Java heap space");
+				}
+				return super.kody(evyl);
+			}
+		};
+		model.prevezmiNactenyVylet(vylet, 0, 0);
+		Assert.assertThrows(OutOfMemoryError.class, () -> model.add(EVylet.ANO, kes("GC7")));
+		model.dopisNaDisk();
+		Assert.assertEquals(Collections.singletonList("GC7"), soubory.ano);
+	}
+
+	@Test
+	public void nezdarenyZapisSeZkusiZnovuPriUkonceni() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		final int puvodne = ChybyVDiagnostice.pocet("Zápis výletu");
+		soubory.chyba = new IllegalStateException("disk je plný");
+		model.add(EVylet.NE, kes("GC8"));
+		model.dopisNaDisk();
+		Assert.assertTrue(ChybyVDiagnostice.pribude("Zápis výletu", puvodne));
+		Assert.assertEquals(Collections.singletonList("GC8"), soubory.ne);
+	}
+
+	/** Po novém načtení platí soubor, starší nezdařený zápis ho nesmí při ukončení přepsat. */
+	@Test
+	public void nezdarenyZapisNeprepiseNacteny() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		final int puvodne = ChybyVDiagnostice.pocet("Zápis výletu");
+		soubory.chyba = new IllegalStateException("disk je plný");
+		model.add(EVylet.NE, kes("GC8"));
+		dopis(model);
+		Assert.assertTrue(ChybyVDiagnostice.pribude("Zápis výletu", puvodne));
+		model.dopisNaDisk();
+		Assert.assertEquals(Collections.emptyList(), soubory.ne);
+		Assert.assertEquals("nic se nezapsalo", 0, soubory.zapisu);
+	}
+
+	/** Chyba při ukončování se nesmí dostat ven, obsluha výjimek by volala System.exit podruhé. */
+	@Test
+	public void chybaPriDopsaniNezastaviUkonceni() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		final int puvodne = ChybyVDiagnostice.pocet("Zápis výletu");
+		soubory.chyba = new IllegalStateException("disk je plný");
+		model.add(EVylet.NE, kes("GC9"));
+		Assert.assertTrue(ChybyVDiagnostice.pribude("Zápis výletu", puvodne));
+		soubory.chyba = new OutOfMemoryError("Java heap space");
+		model.dopisNaDisk();
+		Assert.assertEquals(0, soubory.zapisu);
+	}
+
+	/** Když zápis nejde předat vláknu, změna se při ukončení dopíše. */
+	@Test
+	public void nepredanyZapisSeDopisePriUkonceni() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		model.dopisNaDisk(); // vlákno zápisu skončilo, další zápis odmítne
+		Assert.assertThrows(java.util.concurrent.RejectedExecutionException.class, () -> model.add(EVylet.NE, kes("GC10")));
+		model.dopisNaDisk();
+		Assert.assertEquals(Collections.singletonList("GC10"), soubory.ne);
+	}
+
+	/** Soubory mezitím mohl změnit GeoGet. */
+	@Test
+	public void povedenyZapisSePriUkonceniNeopakuje() throws Exception {
+		final VyletModel model = model();
+		nacti(model);
+		model.add(EVylet.NE, kes("GC11"));
+		model.dopisNaDisk();
+		Assert.assertEquals(1, soubory.zapisu);
+	}
+
+	/** Program skončí po přepnutí výletu dřív, než se nový výlet načte. */
+	@Test
+	public void nezdarenyZapisNeprepisePrepnutyVylet() throws Exception {
+		final boolean[] prepnuto = new boolean[1];
+		final VyletModel model = pripoj(new VyletModel() {
+			@Override
+			public void startLoadingVylet(final cz.geokuk.plugins.kesoid.KesBag vsechny) {
+				if (!prepnuto[0]) {
+					super.startLoadingVylet(vsechny);
+				}
+			}
+		});
+		nacti(model);
+		final int puvodne = ChybyVDiagnostice.pocet("Zápis výletu");
+		soubory.chyba = new IllegalStateException("disk je plný");
+		model.add(EVylet.NE, kes("GC12"));
+		Assert.assertTrue(ChybyVDiagnostice.pribude("Zápis výletu", puvodne));
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			prepnuto[0] = true;
+			model.aktivovat("jiny");
+			model.dopisNaDisk();
+		});
+		Assert.assertEquals(0, soubory.zapisu);
 	}
 }
