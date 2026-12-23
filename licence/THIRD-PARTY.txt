@@ -28,7 +28,7 @@ oba texty); GeoKuk ho užívá pod GPL 3 a novější.
 
 Logback je nabízen pod EPL 2.0 nebo pod LGPL 2.1; GeoKuk ho užívá
 pod LGPL 2.1.
-Copyright (C) 1999-2025, QOS.ch.
+Copyright (C) 1999-2026, QOS.ch.
 
 mapsforge je pod GNU LGPL verze 3 nebo novější s výjimkou autorů: omezení
 podle §4(d) a §4(e) LGPL 3 se neuplatní (README projektu,
