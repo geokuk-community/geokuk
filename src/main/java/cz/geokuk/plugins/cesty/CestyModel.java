@@ -485,8 +485,8 @@ public class CestyModel extends Model0 {
 			Cesta cesta = doc.findNejblizsiCesta(mouable.getMou());
 			if (cesta == null) {
 				cesta = Cesta.create();
+				updator.xadd(doc, cesta);
 			}
-			updator.xadd(doc, cesta);
 			curta = cesta;
 		}
 		final Bod startPred = getCurta().getStart();
