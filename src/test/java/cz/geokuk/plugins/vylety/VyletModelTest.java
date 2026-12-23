@@ -24,7 +24,7 @@ public class VyletModelTest {
 		volatile Throwable chyba;
 
 		@Override
-		public void aktivujVylet(final String id) {}
+		public synchronized void aktivujVylet(final String id) {}
 
 		@Override
 		public synchronized void immediatlyZapisVylet(final List<String> ano, final List<String> ne) {
