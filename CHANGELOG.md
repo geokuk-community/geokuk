@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy příkazů dálkového ovládání a kreslení cest pod kurzorem.
+
 ## 6.5.0
 
 ### Změny
