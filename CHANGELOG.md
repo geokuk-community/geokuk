@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
+
 ## 6.5.1
 
 ### Opravy

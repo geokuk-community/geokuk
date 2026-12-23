@@ -3,11 +3,14 @@ package cz.geokuk.plugins.kesoid.mapicon;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.framework.Atom;
+import cz.geokuk.util.exception.*;
 
 /** Chybějící vybraná sada ikon nesmí zablokovat načtení ikon ani keší. */
 public class IkonNacitacLoaderTest {
@@ -57,6 +60,35 @@ public class IkonNacitacLoaderTest {
 		for (final String vadna : new String[] { "bez", "neznama", "velikost", "jina", "znaky" }) {
 			Assert.assertFalse(alely, alely.contains(vadna));
 		}
+	}
+
+	/** Uživatel se z hlášení dozví, který soubor se nepoužil a proč. */
+	@Test
+	public void hlaseniJmenujeVadnySoubor() throws Exception {
+		zapis("Moje/skla.txt", "sklo.VSE\n");
+		zapis("Moje/sklo/vrstva/kes_neznama.properties", "class=cz.geokuk.api.mapicon.RoundRectDrawer\n");
+		zapis("Moje/sklo/vrstva/trida.properties", "class=cz.geokuk.Neexistuje\n");
+		zapis("Moje/sklo/vrstva/dobra.properties", "class=cz.geokuk.api.mapicon.RoundRectDrawer\n");
+		final List<String> hlaseni = new ArrayList<>();
+		FExceptionDumper.setExceptionDumper(new ExceptionDumper() {
+			@Override
+			public synchronized AExcId dump(final Throwable t, final EExceptionSeverity s, final String okolnost, final ExceptionDumperRepositorySpi r) {
+				hlaseni.add(okolnost + ": " + t.getMessage());
+				return null;
+			}
+		});
+		final Sada sada;
+		try {
+			sada = nacti("Moje");
+		} finally {
+			FExceptionDumper.setExceptionDumper(null);
+		}
+		final String alely = sada.skloAplikanti.iterator().next().sklo.vrstvy.get(0).getPouziteAlely().toString();
+		Assert.assertTrue(alely, alely.contains("dobra"));
+		Assert.assertFalse(alely, alely.contains("kes"));
+		Assert.assertEquals(hlaseni.toString(), 2, hlaseni.size());
+		Assert.assertTrue(hlaseni.toString(), hlaseni.stream().anyMatch(h -> h.contains("Moje/sklo/vrstva/kes_neznama.properties") && h.contains("'neznama'")));
+		Assert.assertTrue(hlaseni.toString(), hlaseni.stream().anyMatch(h -> h.contains("Moje/sklo/vrstva/trida.properties") && h.contains("cz.geokuk.Neexistuje")));
 	}
 
 	@Test
