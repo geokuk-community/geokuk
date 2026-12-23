@@ -23,13 +23,10 @@ public class Genotyp implements Indexable {
 	/** prechody na jiny genotyp */
 	private final IndexMap<Alela, Genotyp> prechod = new IndexMap<>();
 
-	Genotyp(final Druh druh, final Set<Alela> alely, final int index) {
+	Genotyp(final Druh druh, final Alela[] dna, final int index) {
 		this.druh = druh;
 		this.index = index;
-		dna = new Alela[druh.geny.size()];
-		alely.forEach(alela -> {
-			dna[druh.getLokus(alela.getGen())] = alela;
-		});
+		this.dna = dna;
 	}
 
 	/**
@@ -199,10 +196,6 @@ public class Genotyp implements Indexable {
 	}
 
 
-	private volatile Set<Alela> alely;
-	private int minulyPocetGenu;
-	private PoleAlel poleAlel;
-
 	/**
 	 * @return Sezanm všech alel aktuálně přiřazených ke genu všetně defaultních alel.
 	 * Pokud je přidán do druhu existujícího genotuypu gen, má to vliv na výsledek této funkce, bude vracena jeho defaultní alela.
@@ -210,27 +203,56 @@ public class Genotyp implements Indexable {
 	 * @return
 	 */
 	public Set<Alela> getAlely() {
-		if (alely == null || minulyPocetGenu != druh.geny.size()) {
-			final int genySize = druh.geny.size();
-			final HashSet<Alela> set = new HashSet<Alela>();
-			for (int i = 0; i < genySize; i++) {
-				if (i >= dna.length) { // nemáme takovou explicitní DNA, musí to být výchozky
-					final Gen gen = druh.geny.get(i);
-					set.add(gen.getVychoziAlela());
-				} else {
-					final Alela alela = dna[i];
-					if (alela == null) { // pokud nemám specifickou alelu, tak použiji výchozí svého genu.
-						final Gen gen = druh.geny.get(i);
-						set.add(gen.getVychoziAlela());
-					} else {
-						set.add(alela);
-					}
-				}
-			}
-			alely = set;
-			minulyPocetGenu = druh.geny.size();
+		return new Alely(druh.geny.size());
+	}
+
+	/** Alela na lokusu, výchozí u genu, který v dna není. */
+	private Alela alelaNaLokusu(final int lokus) {
+		final Alela alela = lokus < dna.length ? dna[lokus] : null;
+		return alela == null ? druh.geny.get(lokus).getVychoziAlela() : alela;
+	}
+
+	/** Pohled do dna v pořadí genů; genotypů jsou desetitisíce a množina u každého by zabrala víc než genotyp. */
+	private final class Alely extends AbstractSet<Alela> {
+		private final int pocetGenu;
+
+		Alely(final int pocetGenu) {
+			this.pocetGenu = pocetGenu;
 		}
-		return alely;
+
+		@Override
+		public int size() {
+			return pocetGenu;
+		}
+
+		@Override
+		public boolean contains(final Object o) {
+			if (!(o instanceof Alela alela)) {
+				return false;
+			}
+			final int lokus = druh.getLokus(alela.getGen());
+			return lokus >= 0 && lokus < pocetGenu && alelaNaLokusu(lokus) == alela;
+		}
+
+		@Override
+		public Iterator<Alela> iterator() {
+			return new Iterator<>() {
+				private int lokus;
+
+				@Override
+				public boolean hasNext() {
+					return lokus < pocetGenu;
+				}
+
+				@Override
+				public Alela next() {
+					if (lokus >= pocetGenu) {
+						throw new NoSuchElementException();
+					}
+					return alelaNaLokusu(lokus++);
+				}
+			};
+		}
 	}
 
 
@@ -272,26 +294,9 @@ public class Genotyp implements Indexable {
 	}
 
 	public void countTo(final CitacAlel citacAlel) {
-		final Set<Alela> alely = getAlely();
-		PoleAlel pole = poleAlel;
-		if (pole == null || pole.zdroj != alely) {
-			pole = new PoleAlel(alely);
-			poleAlel = pole;
-		}
-		for (final Alela alela : pole.alely) {
-			assert alela != null;
-			citacAlel.add(alela);
-		}
-	}
-
-	/** Alely z getAlely() jako pole; počítá se pro každý waypoint a průchod HashSetem je pomalý. */
-	private static final class PoleAlel {
-		final Set<Alela> zdroj;
-		final Alela[] alely;
-
-		PoleAlel(final Set<Alela> zdroj) {
-			this.zdroj = zdroj;
-			alely = zdroj.toArray(new Alela[0]);
+		final int pocetGenu = druh.geny.size();
+		for (int lokus = 0; lokus < pocetGenu; lokus++) {
+			citacAlel.add(alelaNaLokusu(lokus));
 		}
 	}
 
