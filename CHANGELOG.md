@@ -1,6 +1,6 @@
 # Změny
 
-## 6.6.0
+## 6.5.1
 
 ### Opravy
 - Když se přepnutí výletu nepovedlo, protože soubor držel jiný program,
