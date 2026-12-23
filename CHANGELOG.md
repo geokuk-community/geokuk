@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Když programu dojde paměť při ukládání výletu nebo se výlet nepodaří
+  uložit, poslední změny se zkusí zapsat znovu při ukončení programu.
+
 ## 6.5.0
 
 ### Změny

@@ -20,11 +20,13 @@ import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Martin Veverka
  *
  */
+@Slf4j
 public class VyletModel extends Model0 {
 
 	private class Worker extends SwingWorker<Void, Void> {
@@ -83,6 +85,11 @@ public class VyletModel extends Model0 {
 		return t;
 	});
 	private final AtomicReference<List<List<String>>> snimekKZapisu = new AtomicReference<>();
+
+	/** Snímek, který se nepodařilo zapsat (i kvůli došlé paměti), nebo null; dopíše se při ukončení programu. */
+	private volatile List<List<String>> nezapsany;
+	/** Na snímek poslední změny nezbyla paměť, pořídí se až při ukončení programu. */
+	private volatile boolean bezSnimku;
 
 	private volatile boolean zapisSelhal;
 
@@ -208,6 +215,9 @@ public class VyletModel extends Model0 {
 		zapisovac.execute(() -> {
 			T vysledek = null;
 			Throwable chyba = null;
+			if (prenacist) {
+				nezapsany = null; // patří výletu, který se opouští, ten nový nesmí přepsat
+			}
 			try {
 				vysledek = uloha.call();
 			} catch (final Exception e) {
@@ -255,7 +265,11 @@ public class VyletModel extends Model0 {
 
 	/** Přečte výlet ze souboru až po dokončení všech zápisů, které před ním čekají. */
 	Vylet nactiPoZapisech(final KesBag vsechny) throws InterruptedException, ExecutionException {
-		return zapisovac.submit(() -> vyletovyZperzistentnovac.immediatlyNactiVylet(vsechny)).get();
+		return zapisovac.submit(() -> {
+			final Vylet nacteny = vyletovyZperzistentnovac.immediatlyNactiVylet(vsechny);
+			nezapsany = null; // od teď platí obsah souboru
+			return nacteny;
+		}).get();
 	}
 
 	void prevezmiNactenyVylet(final Vylet nacteny, final int generace, final int pocetZmenPriStartu) {
@@ -273,6 +287,7 @@ public class VyletModel extends Model0 {
 			odlozene.forEach(zmena -> zmena.accept(nacteny));
 		}
 		setNewVylet(nacteny);
+		bezSnimku = false;
 		if (prepina) {
 			prepina = false;
 			fire(new VyletyZmenenyEvent(this));
@@ -288,19 +303,23 @@ public class VyletModel extends Model0 {
 			return;
 		}
 		pocetZmen++;
-		if (snimekKZapisu.getAndSet(Arrays.asList(vylet.kody(EVylet.ANO), vylet.kody(EVylet.NE))) == null) {
+		bezSnimku = true;
+		final List<List<String>> novy = snimek();
+		final boolean zapisCeka = snimekKZapisu.getAndSet(novy) != null;
+		bezSnimku = false;
+		if (!zapisCeka) {
 			zapisovac.execute(() -> {
 				final List<List<String>> snimek = snimekKZapisu.getAndSet(null);
 				if (snimek != null) {
 					try {
-						vyletovyZperzistentnovac.immediatlyZapisVylet(snimek.get(0), snimek.get(1));
+						zapis(snimek);
 						zapisSelhal = false;
 					} catch (final RuntimeException e) {
 						// Celý výlet se zapíše znovu při další změně, hlásit stačí jednou.
 						if (!zapisSelhal) {
 							zapisSelhal = true;
 							FExceptionDumper.dump(new IOException(e.getMessage() + ": " + e.getCause()
-									+ ". Výlet zůstává v programu a zkusí se uložit znovu při další změně; zkontrolujte, jestli jde do složky zapisovat.", e), EExceptionSeverity.DISPLAY,
+									+ ". Výlet zůstává v programu a zkusí se uložit znovu při další změně nebo při ukončení programu; zkontrolujte, jestli jde do složky zapisovat.", e), EExceptionSeverity.DISPLAY,
 									"Zápis výletu");
 						}
 					}
@@ -309,12 +328,32 @@ public class VyletModel extends Model0 {
 		}
 	}
 
-	private void dopisNaDisk() {
+	private List<List<String>> snimek() {
+		return Arrays.asList(vylet.kody(EVylet.ANO), vylet.kody(EVylet.NE));
+	}
+
+	private void zapis(final List<List<String>> snimek) {
+		nezapsany = snimek;
+		vyletovyZperzistentnovac.immediatlyZapisVylet(snimek.get(0), snimek.get(1));
+		nezapsany = null;
+	}
+
+	/** Při ukončení programu počká na rozepsané zápisy a zkusí znovu ten, který se nepovedl. */
+	void dopisNaDisk() {
 		zapisovac.shutdown();
 		try {
-			zapisovac.awaitTermination(10, TimeUnit.SECONDS);
+			if (!zapisovac.awaitTermination(10, TimeUnit.SECONDS)) {
+				return; // zápis pořád běží, druhý by se s ním překryl
+			}
+			final List<List<String>> snimek = bezSnimku ? snimek() : nezapsany;
+			if (snimek != null) {
+				zapis(snimek);
+			}
 		} catch (final InterruptedException e) {
 			Thread.currentThread().interrupt();
+		} catch (final RuntimeException | Error e) {
+			// Nezachycená chyba by znovu volala System.exit a ukončování by se zaseklo.
+			log.error("Výlet se nepodařilo dopsat při ukončení programu.", e);
 		}
 	}
 
