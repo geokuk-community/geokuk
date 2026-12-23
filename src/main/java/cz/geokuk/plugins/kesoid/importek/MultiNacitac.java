@@ -222,7 +222,12 @@ public class MultiNacitac {
 		// Přání z doby před tímto během platí jen pro něj; klik během běhu zůstane pro další.
 		final boolean hned = nacistHned.getAndSet(false);
 		try {
-			return nactiZmeny(future, genom, hned);
+			final KesBag vysledek = nactiZmeny(future, genom, hned);
+			if (vysledek != null) {
+				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+			}
+			return vysledek;
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
 			nacitace.forEach(Nacitac0::poNacteni);

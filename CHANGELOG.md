@@ -3,9 +3,9 @@
 ## 6.6.0
 
 ### Změny
-- Fotky s GPS se načtou i z HEIC, PNG, WebP a RAW formátů fotoaparátů (CR2,
-  CR3, NEF, ARW, DNG a další). Nezměněné fotky se po dalším spuštění
-  znovu nečtou. Ze zipu se z nových formátů načte jen HEIC.
+- Fotky s GPS se načtou i z HEIC a RAW formátů fotoaparátů (CR2, CR3, NEF,
+  ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
+  spuštění znovu nečtou.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
