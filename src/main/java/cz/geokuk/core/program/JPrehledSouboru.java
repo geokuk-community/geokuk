@@ -210,7 +210,7 @@ public class JPrehledSouboru extends JPanel {
 		pridejJednuPolozkuProCteni(null, tab4, "Cesty: výchozí složka pro ukládání cest", KesoidUmisteniSouboru.CESTY_DIR, true);
 		pridejJednuPolozkuProCteni(null, tab4, "Ikony: vlastní ikony (moje) a ikony od jiných geokolegů (ostatni)", new Filex(KesoidUmisteniSouboru.IKONY_DIR, false, true), true);
 		pridejJednuPolozkuProCteni(null, tab4, "Výlety: keše, které jdeme lovit (lovim.ggt) a na které teď nepůjdeme (tedne.ggt)", new Filex(KesoidUmisteniSouboru.VYLETY_DIR, false, true), true);
-		pridejJednuPolozkuProCteni(null, tab4, "Cache: dlaždice map uložené na disk (lze smazat)", KachleUmisteniSouboru.KACHLE_CACHE_DIR, true);
+		pridejJednuPolozkuProCteni(null, tab4, "Cache: dlaždice map a údaje fotek uložené na disk (lze smazat)", KachleUmisteniSouboru.KACHLE_CACHE_DIR, true);
 		pridejJednuPolozkuProCteni(null, tab4, "Log a chybová hlášení", new Filex(UmisteniProgramu.log(), false, true), true);
 		ukonciPanel(tab1);
 		for (final JComponent sekce : new JComponent[] { sekceGpx, sekceGeoget, sekceGsak, sekceOpensak, sekceFotky }) {

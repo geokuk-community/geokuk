@@ -2,6 +2,7 @@ package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
 import java.sql.*;
+import java.util.*;
 
 import cz.geokuk.core.coordinates.Wgs;
 import lombok.extern.slf4j.Slf4j;
@@ -76,6 +77,44 @@ class IndexFotek {
 			if (++nezapsano >= DAVKA) {
 				spojeni.commit();
 				nezapsano = 0;
+			}
+		} catch (final SQLException e) {
+			selhal(e);
+		}
+	}
+
+	/**
+	 * Smaže údaje fotek, které ze složky zmizely.
+	 *
+	 * @param fotky
+	 *            fotky, které ve složce i v podsložkách jsou
+	 */
+	synchronized void uklid(final File slozka, final Collection<File> fotky) {
+		if (!otevri()) {
+			return;
+		}
+		final Set<String> jsou = new HashSet<>();
+		fotky.forEach(f -> jsou.add(f.getPath()));
+		final String cesta = slozka.getPath();
+		final String zacatek = cesta.endsWith(File.separator) ? cesta : cesta + File.separator;
+		final List<String> zmizele = new ArrayList<>();
+		try (PreparedStatement vse = spojeni.prepareStatement("SELECT cesta FROM fotka WHERE cesta >= ? AND cesta < ?")) {
+			vse.setString(1, zacatek);
+			vse.setString(2, zacatek.substring(0, zacatek.length() - 1) + (char) (File.separatorChar + 1));
+			try (ResultSet rs = vse.executeQuery()) {
+				while (rs.next()) {
+					// Fotka s nevybranou příponou ve složce zůstává.
+					if (!jsou.contains(rs.getString(1)) && !new File(rs.getString(1)).exists()) {
+						zmizele.add(rs.getString(1));
+					}
+				}
+			}
+			try (PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE cesta = ?")) {
+				for (final String zmizela : zmizele) {
+					mazani.setString(1, zmizela);
+					mazani.addBatch();
+				}
+				mazani.executeBatch();
 			}
 		} catch (final SQLException e) {
 			selhal(e);
