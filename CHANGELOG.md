@@ -26,6 +26,8 @@
 - Po odložení poškozené cache dlaždic se občas odložila i nová, zdravá.
 - Vadný soubor ve složce ikon nezastaví načtení ikon ani keší. Vadná ikona se
   vynechá, místo nepoužitelné sady se použije Standard.
+- Zobrazení hintu nezastaví okno, když GeoGet, GSAK nebo OpenSAK do databáze
+  právě zapisuje.
 
 ## 6.5.0
 
