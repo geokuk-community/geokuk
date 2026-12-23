@@ -89,6 +89,19 @@ public class JGeocodingComboBoxTest {
 		assertThat(text()).isEqualTo("Jihlava");
 	}
 
+	/** Než se najde adresa nového místa, zastoupí ji naposledy zvolený druh jména ze souřadnic. */
+	@Test
+	public void adresuZastoupiNaposledyZvoleneJmenoZeSouradnic() {
+		souradnice("wgs 1", "utm 1");
+		nabidka.addPatterns(null, vzory("A22", "Brno"));
+		nabidka.setSelectedIndex(2);
+		assertThat(text()).isEqualTo("utm 1");
+		nabidka.setSelectedIndex(0);
+		assertThat(text()).isEqualTo("Brno");
+		nabidka.addPatterns(vzory("C1-wgs", "wgs 2", "C2-utm", "utm 2"), JGeocodingComboBox.PRAZDNE_GEOTAGGINGG_PATTERNS);
+		assertThat(text()).isEqualTo("utm 2");
+	}
+
 	@Test
 	public void stejnyVzorNicNehlasi() {
 		souradnice("wgs 1", "utm 1");
