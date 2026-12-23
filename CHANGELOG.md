@@ -14,6 +14,8 @@
   nejpozději po minutě.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
   JPG, PNG, TIFF a většina RAW, HEIC, AVIF a WebP ho nemají.
+- Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
+  z vybraných složek a ukáže je na mapě. Platí do ukončení programu.
 
 ## 6.5.1
 

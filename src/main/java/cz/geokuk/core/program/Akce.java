@@ -23,6 +23,7 @@ import cz.geokuk.plugins.cesty.akce.soubor.*;
 import cz.geokuk.plugins.geocoding.GeocodingAdrAction;
 import cz.geokuk.plugins.kesoid.EZobrazeniKesi;
 import cz.geokuk.plugins.kesoid.filtr.FiltrIkonyAction;
+import cz.geokuk.plugins.kesoid.kind.photo.FiltrFotekAction;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 import cz.geokuk.plugins.kesoid.kind.kes.JenDoTerenuUNenalezenychAction;
 import cz.geokuk.plugins.kesoid.kind.kes.JenFinalUNalezenychAction;
@@ -109,6 +110,7 @@ public class Akce {
 	public final JenFinalUNalezenychAction jenFinalUNalezenychAction = new JenFinalUNalezenychAction();
 	public final JenDoTerenuUNenalezenychAction jenDoTerenuUNenalezenychAction = new JenDoTerenuUNenalezenychAction();
 	public final FiltrIkonyAction filtrIkonyAction = new FiltrIkonyAction();
+	public final FiltrFotekAction filtrFotekAction = new FiltrFotekAction();
 
 	public final FenotypIkonyAction fenotypIkonyAction = new FenotypIkonyAction();
 

@@ -9,6 +9,7 @@ import org.junit.*;
 
 import cz.geokuk.core.program.FPref;
 import cz.geokuk.framework.MyPreferences;
+import cz.geokuk.plugins.kesoid.KesoidFilterModel;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 import cz.geokuk.util.file.Filex;
@@ -73,6 +74,15 @@ public class FotkyNastaveniTest {
 		assertThat(ulozenePripony()).isEqualTo("jpg");
 		model.setUmisteniSouboru(nactene);
 		assertThat(ulozenePripony()).isNull();
+	}
+
+	@Test
+	public void implicitniVyberZrusiFiltrFotek() {
+		model.inject(new KesoidFilterModel());
+		model.setFiltrFotek(k -> false);
+		assertThat(model.getFiltrFotek()).isNotNull();
+		model.nastavImplicitniFiltr();
+		assertThat(model.getFiltrFotek()).isNull();
 	}
 
 	@Test

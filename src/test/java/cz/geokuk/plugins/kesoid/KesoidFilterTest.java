@@ -43,6 +43,26 @@ public class KesoidFilterTest {
 		return d;
 	}
 
+	/** Filtr fotek platí současně s podmínkou plánovače challenge, ne místo ní. */
+	@Test
+	public void filtrFotekSePridaKDoplnkovemu() {
+		final KesoidFilterModel model = new KesoidFilterModel();
+		model.setFilterDefinition(definice(false, false));
+		final Map<String, Wpt> podleKodu = new HashMap<>();
+		wpts.forEach(w -> podleKodu.put(w.getName(), w));
+		final Wpt prvni = podleKodu.get("GC1111");
+		final Wpt treti = podleKodu.get("GC3333");
+
+		model.setFiltrFotek(k -> k != prvni.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertTrue(model.createKesoidFilter().isFiltered(treti));
+		model.setDoplnkovyFiltr(k -> k != treti.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(treti));
+		model.setFiltrFotek(null);
+		Assert.assertTrue(model.createKesoidFilter().isFiltered(prvni));
+	}
+
 	@Test
 	public void bezOmezeniJeVidetVse() {
 		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC1111", "PK1111", "GC2222", "FI2222", "PK2222", "GC3333", "GC4444")), zobrazene(definice(false, false)));

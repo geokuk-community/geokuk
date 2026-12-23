@@ -149,6 +149,7 @@ zůstává pevná.
 
 Fotky s GPS ukáže GeoKuk na mapě ze složky `data\gpx` a ze složky, kterou
 nastavíte v Soubor > Umístění souborů v části Fotky, i s podsložkami.
+Kešoidy > Filtr fotek je omezí podle data pořízení a složek.
 
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
