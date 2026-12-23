@@ -38,12 +38,12 @@ public class PrvniStartTest {
 		return new File(tmp.getRoot(), "zaznam.txt");
 	}
 
-	private File verze(final String soubor, final String jmeno, final boolean okno, final int kod) throws Exception {
-		final File jar = new File(tmp.getRoot(), soubor);
+	private File verze(final String nazev, final String jmeno, final boolean okno, final int kod) throws Exception {
+		final File jar = new File(tmp.getRoot(), nazev);
 		final Manifest m = new Manifest();
 		m.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
 		m.getMainAttributes().put(Attributes.Name.MAIN_CLASS, Verze.class.getName());
-		try (JarOutputStream out = new JarOutputStream(new FileOutputStream(jar), m)) {
+		try (OutputStream soubor = new FileOutputStream(jar); JarOutputStream out = new JarOutputStream(soubor, m)) {
 			for (final Class<?> c : new Class<?>[] { Verze.class, Start.class, Start.Vymena.class, Start.ProbihaVymena.class }) {
 				final String cesta = c.getName().replace('.', '/') + ".class";
 				out.putNextEntry(new JarEntry(cesta));
