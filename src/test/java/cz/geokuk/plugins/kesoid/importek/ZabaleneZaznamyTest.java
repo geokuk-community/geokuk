@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.*;
 import java.util.*;
 
@@ -86,6 +87,37 @@ public class ZabaleneZaznamyTest {
 	@Test
 	public void prazdnyZdroj() {
 		Assert.assertFalse(zabal(List.of()).iterator().hasNext());
+	}
+
+	/** Fotka ve složce je samostatný zdroj, ve složce jich můžou být desetitisíce. */
+	@Test
+	public void zdrojSJednimZaznamemAlokujeMalo() {
+		final List<Zaznam> fotka = List.of(new Fotka(bod(), "a/b.jpg"));
+		final List<Zaznam> wpt = List.of(new GsakWpt(bod(), "GC1", "Parking Area", "P"));
+		zabal(fotka);
+		zabal(wpt);
+		final com.sun.management.ThreadMXBean vlakna = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+		final long pred = vlakna.getCurrentThreadAllocatedBytes();
+		for (int i = 0; i < 500; i++) {
+			zabal(fotka);
+			zabal(wpt);
+		}
+		final long naZdroj = (vlakna.getCurrentThreadAllocatedBytes() - pred) / 1000;
+		Assert.assertTrue(naZdroj + " B na zdroj", naZdroj < 10_000);
+	}
+
+	/** Limit paměti počítá i záznamy držené jako objekt a slovník opakovaných textů. */
+	@Test
+	public void velikostZahrnujeObjektyASlovnik() {
+		final ZabaleneZaznamy.Zapis zapis = new ZabaleneZaznamy.Zapis();
+		zapis.pridej(new Fotka(bod(), "a/b.jpg"));
+		Assert.assertTrue("objekt: " + zapis.bajtu(), zapis.bajtu() > 200);
+		final long pred = zapis.bajtu();
+		zapis.pridej(new GsakWpt(bod(), "GC1", "x".repeat(1000), "P"));
+		Assert.assertTrue("slovník: " + (zapis.bajtu() - pred), zapis.bajtu() - pred > 1000);
+		final long celkem = zapis.bajtu();
+		zapis.hotovo();
+		Assert.assertEquals(celkem, zapis.bajtu());
 	}
 
 	private static ZabaleneZaznamy zabal(final List<Zaznam> zaznamy) {

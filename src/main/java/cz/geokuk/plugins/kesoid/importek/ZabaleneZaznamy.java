@@ -54,7 +54,8 @@ final class ZabaleneZaznamy implements Iterable<Zaznam> {
 		private final List<String> slovnik = new ArrayList<>();
 		private final Map<Object, Integer> cislaObjektu = new IdentityHashMap<>();
 		private final List<Object> objekty = new ArrayList<>();
-		private byte[] b = new byte[BLOK];
+		/** Začíná malé a roste, zdrojem je i jediná fotka. */
+		private byte[] b = new byte[64];
 		private int p;
 		private long bajtu;
 
@@ -116,7 +117,9 @@ final class ZabaleneZaznamy implements Iterable<Zaznam> {
 
 		ZabaleneZaznamy hotovo() {
 			if (p > 0) {
-				uzavriBlok(p);
+				bloky.add(Arrays.copyOf(b, p));
+				bajtu += p;
+				p = 0;
 			}
 			b = null;
 			return new ZabaleneZaznamy(bloky, slovnik.toArray(new String[0]), objekty.toArray());
