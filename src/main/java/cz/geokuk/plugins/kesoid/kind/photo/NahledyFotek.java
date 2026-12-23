@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.LongSupplier;
 
 import javax.swing.*;
 
@@ -17,13 +18,25 @@ class NahledyFotek {
 	/** Delší strana náhledu v bodech. */
 	static final int STRANA = 240;
 	static final int V_PAMETI = 50;
+	/** Za jak dlouho se fotka, která nešla přečíst, zkusí znovu; mohl ji držet jiný program nebo byl odpojený disk. */
+	static final long ZNOVU_ZA_MS = 10_000;
 
-	/** Podle cesty; prázdný = náhled z fotky udělat nejde. */
-	private final Map<String, Optional<Icon>> hotove = new LinkedHashMap<>(16, 0.75f, true) {
+	/**
+	 * @param ikona
+	 *            null = náhled z fotky udělat nejde
+	 * @param platiDo
+	 *            čas podle {@link #hodiny}
+	 */
+	private record Nahled(Icon ikona, long platiDo) {}
+
+	LongSupplier hodiny = System::currentTimeMillis;
+
+	/** Podle cesty. */
+	private final Map<String, Nahled> hotove = new LinkedHashMap<>(16, 0.75f, true) {
 		private static final long serialVersionUID = 1L;
 
 		@Override
-		protected boolean removeEldestEntry(final Map.Entry<String, Optional<Icon>> nejstarsi) {
+		protected boolean removeEldestEntry(final Map.Entry<String, Nahled> nejstarsi) {
 			return size() > V_PAMETI;
 		}
 	};
@@ -47,9 +60,9 @@ class NahledyFotek {
 	 *            spustí se ve vlákně Swingu, až náhled bude; tatáž instance se k jedné fotce přidá jen jednou
 	 */
 	synchronized Icon najdi(final Photo fotka, final Runnable poNacteni) {
-		final Optional<Icon> hotovy = hotove.get(fotka.getIdentifier());
-		if (hotovy != null) {
-			return hotovy.orElse(null);
+		final Nahled hotovy = hotove.get(fotka.getIdentifier());
+		if (hotovy != null && hodiny.getAsLong() < hotovy.platiDo) {
+			return hotovy.ikona;
 		}
 		final Set<Runnable> zajemci = cekajici.get(fotka.getIdentifier());
 		if (zajemci != null) {
@@ -72,28 +85,28 @@ class NahledyFotek {
 		synchronized (this) {
 			fotka = fronta.removeLast();
 		}
-		final Icon nahled = nacti(fotka);
+		final Nahled nahled = nacti(fotka);
 		final Set<Runnable> zajemci;
 		synchronized (this) {
-			hotove.put(fotka.getIdentifier(), Optional.ofNullable(nahled));
+			hotove.put(fotka.getIdentifier(), nahled);
 			zajemci = cekajici.remove(fotka.getIdentifier());
 		}
-		if (nahled != null) {
+		if (nahled.ikona != null) {
 			SwingUtilities.invokeLater(() -> zajemci.forEach(Runnable::run));
 		}
 	}
 
-	private static Icon nacti(final Photo fotka) {
+	private Nahled nacti(final Photo fotka) {
 		final File soubor = fotka.getSourceFile();
 		if (soubor == null) {
-			return null;
+			return new Nahled(null, hodiny.getAsLong() + ZNOVU_ZA_MS);
 		}
 		try {
 			final BufferedImage obrazek = ObrazekFotky.nacti(soubor, fotka.getOrientace(), STRANA);
-			return obrazek == null ? null : new ImageIcon(obrazek);
+			return new Nahled(obrazek == null ? null : new ImageIcon(obrazek), Long.MAX_VALUE);
 		} catch (final IOException | RuntimeException | OutOfMemoryError e) {
 			log.warn("Náhled fotky {} nejde udělat: {}", soubor, e.toString());
-			return null;
+			return new Nahled(null, hodiny.getAsLong() + ZNOVU_ZA_MS);
 		}
 	}
 }
