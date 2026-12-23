@@ -4,8 +4,7 @@
 
 ### Opravy
 - Vlastní ikony s krátkým jménem terénu nebo obtížnosti v názvu souboru
-  (například `_ter45` nebo `_dif25`) fungují; jedna taková ikona bránila
-  načtení celé sady ikon.
+  (například `_ter45` nebo `_dif25`) fungují.
 
 ## 6.5.0
 
