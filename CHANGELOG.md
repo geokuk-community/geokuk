@@ -23,6 +23,7 @@
   kvůli ní nepřijde o paměť.
 - Offline mapa na displeji se zvětšením (třeba 200 %) drží v paměti méně
   dlaždic a nezaplní jimi skoro celou paměť programu.
+- Po odložení poškozené cache dlaždic se občas odložila i nová, zdravá.
 
 ## 6.5.0
 
