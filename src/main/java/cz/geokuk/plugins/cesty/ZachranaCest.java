@@ -65,7 +65,7 @@ public class ZachranaCest {
 			// Co už uživatel po startu nakreslil, zůstane.
 			cestyModel.importuj(Collections.singletonList(zachranene));
 		} else {
-			cestyModel.otevri(zachranene);
+			cestyModel.otevriZachranene(zachranene);
 		}
 	}
 

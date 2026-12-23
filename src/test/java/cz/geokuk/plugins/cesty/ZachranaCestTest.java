@@ -44,7 +44,7 @@ public class ZachranaCestTest {
 			}
 
 			@Override
-			public void otevri(final File file) {
+			void otevriZachranene(final File file) {
 				otevrene.add(file);
 			}
 
@@ -147,5 +147,45 @@ public class ZachranaCestTest {
 		slozka = new File(tmp.getRoot(), "chybi");
 		zachrana.nabidni(d -> odpovez(d, true));
 		Assert.assertTrue(dotazy.isEmpty());
+	}
+
+	/** Zachráněné cesty jsou neuložený dokument bez souboru: Uložit se zeptá kam a příští start otevře to, co předtím. */
+	@Test
+	public void zachraneneCestySeOtevrouJakoNeulozene() throws Exception {
+		nakresli("Okruh");
+		zachrana.zachran();
+		final File soubor = ZachranaCest.posledni(slozka, "");
+		final MyPreferences pref = MyPreferences.current().node("test-zachrana-cest");
+		final File vylet = tmp.newFile("Můj výlet.gpx");
+		pref.node(FPref.VYLET_node).putFile(FPref.AKTUALNI_SOUBOR_value, vylet);
+		final CestyModel model = new CestyModel() {
+			@Override
+			protected MyPreferences currPrefe() {
+				return pref;
+			}
+
+			@Override
+			File slozkaCest() {
+				return slozka;
+			}
+		};
+		model.inject((cz.geokuk.framework.EventFirer) event -> {});
+		model.inject(new cz.geokuk.core.coord.PoziceModel() {
+			@Override
+			public void refreshPozice() {}
+		});
+		final CestyOtevriSwingWorker w = new CestyOtevriSwingWorker(new CestyZperzistentnovac(), null, model, soubor, true);
+		javax.swing.SwingUtilities.invokeAndWait(w::execute);
+		w.get();
+		final long konec = System.currentTimeMillis() + 5000;
+		while (model.getDoc().isEmpty() && System.currentTimeMillis() < konec) {
+			javax.swing.SwingUtilities.invokeAndWait(() -> {});
+			Thread.sleep(10);
+		}
+		Assert.assertEquals("Okruh", model.getDoc().getCesty().iterator().next().getNazev());
+		Assert.assertTrue(model.getDoc().isChanged());
+		Assert.assertNull(model.getDoc().getFile());
+		Assert.assertNotEquals("Uložit nenabídne záchranný soubor", soubor, model.getImplicitniVyletNovyFile());
+		Assert.assertEquals(vylet, pref.node(FPref.VYLET_node).getFile(FPref.AKTUALNI_SOUBOR_value, null));
 	}
 }

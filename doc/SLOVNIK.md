@@ -322,7 +322,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Startocíl** | Krajový bod uzavřené cesty, který je startem i cílem. | `Bod.isStartocil` |
 | **Jednobodová cesta** | Cesta s jediným bodem. Maže se akcí „Promazat jednobodové cesty“. | `Cesta` |
 | **Dokument cest** | GPX soubor se všemi cestami, výchozí složka `data/cesty`. V UI a kódu se místy nepřesně nazývá „výlet“. | `Doc` |
-| **Záchrana cest** | Zápis neuložených změn dokumentu cest do samostatného GPX ve složce cest, když programu dojde paměť. Po startu se jednou nabídne k otevření. | `ZachranaCest`, `MyExceptionHandler` |
+| **Záchrana cest** | Zápis neuložených změn dokumentu cest do samostatného GPX ve složce cest, když programu dojde paměť. Po startu se jednou nabídne; otevře se jako neuložený dokument. | `ZachranaCest`, `MyExceptionHandler` |
 | **Zperzistentňovač** | Ukládání a načítání výletu a cest ze souborů. | `VyletovyZperzistentnovac`, `CestyZperzistentnovac` |
 
 ### 3.7 Mapové okno a kresby

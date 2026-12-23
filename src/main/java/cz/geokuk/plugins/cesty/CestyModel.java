@@ -352,6 +352,11 @@ public class CestyModel extends Model0 {
 		wrk.execute();
 	}
 
+	/** Otevře zachráněné cesty jako neuložený dokument cest bez souboru: Uložit se zeptá kam. */
+	void otevriZachranene(final File file) {
+		new CestyOtevriSwingWorker(cestyZperzistentnovac, kesBag, this, file, true).execute();
+	}
+
 	public void pospojujVzdusneUseky(final Cesta cesta) {
 		updator.pospojujVzdusneUseky(cesta);
 		fireCesta();
@@ -666,6 +671,13 @@ public class CestyModel extends Model0 {
 			doc.xadd(cesta);
 		}
 		invalidate(doc);
+		fireCesta();
+	}
+
+	void prevezmiZachranenyDokument(final Doc doc) {
+		invalidate(doc);
+		invalidate(this.doc);
+		this.doc = doc;
 		fireCesta();
 	}
 

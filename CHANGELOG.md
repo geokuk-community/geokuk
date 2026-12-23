@@ -5,7 +5,7 @@
 ### Opravy
 - Když programu dojde paměť, neuložené změny v cestách se před ukončením
   zapíšou do souboru `zachrana-cest-….gpx` ve složce cest a při příštím
-  spuštění je GeoKuk nabídne k otevření.
+  spuštění je GeoKuk nabídne k otevření. Otevřou se jako neuložené.
 
 ## 6.5.0
 
