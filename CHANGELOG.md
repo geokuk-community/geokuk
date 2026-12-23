@@ -57,6 +57,7 @@
   přibalených knihoven.
 - Akce ve workflow jsou připnuté na plné SHA.
 - Repozitář neobsahuje nepoužívané obrázky se starým logem.
+- Testy hlídají i počítání cest v dokumentu s prázdnou cestou.
 
 ## 6.5.0
 

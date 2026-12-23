@@ -279,7 +279,6 @@ public class CestyModelDataTest {
 	}
 
 	/** Prázdnou cestu vyrobí import GGT, ve kterém není žádná načtená keš. */
-	@Ignore("Nález: Doc.getPocetJednobodovychCest padá na prázdné cestě (isJednobodova bez kontroly isEmpty); akce Promazat to volá při každé změně cest")
 	@Test
 	public void pocitaniJednobodovychCestSPrazdnouCestouNepadne() {
 		final Doc doc = new Doc();
