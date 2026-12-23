@@ -409,6 +409,31 @@ public class StartTest {
 		}
 	}
 
+	/** Java musí velikost bloku opravdu použít: dlaždice 512 × 512 bodů se vejde do půlky bloku, a ani u velké paměti nesmí být blok menší. */
+	@Test
+	public void dlazdiceNa200ProcentSeVejdeDoPulkyBloku() throws Exception {
+		for (final int pametMb : new int[] { 256, 1024, 4096, 8192, 8193, 16384 }) {
+			final List<String> prikaz = new ArrayList<>();
+			prikaz.add(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath());
+			prikaz.add("-XX:+UseG1GC");
+			prikaz.add("-Xmx" + pametMb + "m");
+			Start.pridejVelikostBloku(prikaz, pametMb);
+			prikaz.add("-XX:+PrintFlagsFinal");
+			prikaz.add("-version");
+			final Process p = new ProcessBuilder(prikaz).redirectErrorStream(true).start();
+			long blok = 0;
+			try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+				for (String radek = r.readLine(); radek != null; radek = r.readLine()) {
+					if (radek.contains(" G1HeapRegionSize ")) {
+						blok = Long.parseLong(radek.replaceAll("^.*= *(\\d+).*$", "$1"));
+					}
+				}
+			}
+			Assert.assertEquals(0, p.waitFor());
+			Assert.assertTrue(pametMb + " MB: " + blok, blok / 2 > 512 * 512 * 4 + 16);
+		}
+	}
+
 	/** Přepínače, které spouštěč přidá, Java, ve které testy běží, zná; neznámý -XX přepínač by program nespustil. */
 	@Test
 	public void javaPrepinaceVraceniPametiZna() throws Exception {

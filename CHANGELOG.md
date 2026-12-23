@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Offline mapa na displeji se zvětšením 200 % potřebuje při spuštění přes
+  start.jar méně paměti.
+
 ## 6.5.0
 
 ### Změny
