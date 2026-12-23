@@ -279,6 +279,16 @@ public abstract class Nacitac0 {
 
 	abstract boolean umiNacist(ZipEntry zipEntry);
 
+	/**
+	 * Načtení se povedlo; načítač zapomene, co si uložil o souborech, které už nejsou.
+	 *
+	 * @param soubory
+	 *            soubory nalezené ve složkách zdrojů
+	 * @param nedostupne
+	 *            složky, které nešlo přečíst; co v nich je, se neví
+	 */
+	void uklid(final Collection<File> soubory, final Set<File> nedostupne) {}
+
 	/** Načítání skončilo, i zrušené nebo s chybou; načítač uvolní, co si během něj drží. */
 	void poNacteni() {}
 }

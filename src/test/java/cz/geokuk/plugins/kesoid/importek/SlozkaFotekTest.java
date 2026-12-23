@@ -92,7 +92,7 @@ public class SlozkaFotekTest {
 	}
 
 	@Test
-	public void poNacteniSlozkySeZIndexuSmazouZmizeleFotky() throws Exception {
+	public void poRestartuSeZIndexuSmazouZmizeleFotkySlozky() throws Exception {
 		fotka(fotky, "a.nef");
 		final File b = fotka(fotky, "leto/b.nef");
 		nastav(fotky);
@@ -100,8 +100,9 @@ public class SlozkaFotekTest {
 		assertThat(vIndexu()).isEqualTo(2);
 
 		Files.delete(b.toPath());
-		nacitac.nactiHned();
-		nacti();
+		final MultiNacitac poRestartu = new MultiNacitac(ZapojeniIndexuFotekTest.model());
+		poRestartu.setRootDirs(true, kese, null, null, null, null, fotky, PriponyFotek.VYCHOZI, Collections.<File>emptySet());
+		poRestartu.nacti(new CompletableFuture<Void>(), genom);
 		assertThat(vIndexu()).isEqualTo(1);
 	}
 

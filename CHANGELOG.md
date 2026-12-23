@@ -3,9 +3,9 @@
 ## 6.6.0
 
 ### Změny
-- Fotky s GPS se načtou i z HEIC, PNG, WebP a RAW formátů fotoaparátů (CR2,
-  CR3, NEF, ARW, DNG a další). Nezměněné fotky se po dalším spuštění
-  znovu nečtou. Ze zipu se z nových formátů načte jen HEIC.
+- Fotky s GPS se načtou i z HEIC a RAW formátů fotoaparátů (CR2, CR3, NEF,
+  ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
+  spuštění znovu nečtou.
 - Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
   které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
   zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
@@ -13,7 +13,7 @@
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
-  JPG, PNG, TIFF a většina RAW, HEIC, AVIF a WebP ho nemají.
+  JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek a ukáže je na mapě. Platí do ukončení programu.
 
