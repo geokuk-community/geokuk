@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy pomocných tříd pro čas, čítače a texty (`util/lang`).
+
 ## 6.5.0
 
 ### Změny
