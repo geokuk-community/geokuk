@@ -117,4 +117,23 @@ public class VyberZvyrazneniTest {
 		Assert.assertNotNull(p);
 		Assert.assertTrue(VyberZvyrazneni.vyres(p, model, 0, -1).jeNic());
 	}
+
+	@Test
+	public void rovnostZahrnujeIKesPodleKtereSeVybralo() {
+		final VybranaKes kes = new VybranaKes("GC1", 50.1, 14.2, 4, 6);
+		final VyberZvyrazneni sektor = new VyberZvyrazneni(5, null, null);
+		Assert.assertEquals(sektor, new VyberZvyrazneni(5, null, null));
+		Assert.assertEquals(sektor.hashCode(), new VyberZvyrazneni(5, null, null).hashCode());
+		Assert.assertNotEquals(sektor, new VyberZvyrazneni(6, null, null));
+		Assert.assertNotEquals(sektor, new VyberZvyrazneni(5, null, kes));
+		Assert.assertTrue(sektor.maStejnyVyberJako(new VyberZvyrazneni(5, null, kes)));
+		Assert.assertNotEquals(sektor, "5");
+		final VyberZvyrazneni policko = new VyberZvyrazneni(-1, "D2/T3", kes);
+		Assert.assertEquals(policko, new VyberZvyrazneni(-1, "D2/T3", new VybranaKes("GC1", 50.1, 14.2, 4, 6)));
+		Assert.assertNotEquals(policko, new VyberZvyrazneni(-1, "D2/T4", kes));
+		Assert.assertNotEquals(policko, new VyberZvyrazneni(-1, null, kes));
+		Assert.assertEquals(policko.hashCode(), new VyberZvyrazneni(-1, "D2/T3", null).hashCode());
+		Assert.assertNotEquals("štítek je součástí otisku", policko.hashCode(), new VyberZvyrazneni(-1, null, null).hashCode());
+		Assert.assertNotEquals("sektor je součástí otisku", sektor.hashCode(), new VyberZvyrazneni(6, null, null).hashCode());
+	}
 }

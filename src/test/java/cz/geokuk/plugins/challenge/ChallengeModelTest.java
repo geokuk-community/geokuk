@@ -838,4 +838,65 @@ public class ChallengeModelTest {
 		pockejNaEdt();
 		Assert.assertEquals("stejné počty se neohlásí znovu", java.util.Arrays.asList(Druh.ZOBRAZENI), druhy());
 	}
+
+	@Test
+	public void klikMimoZrusiSektorIKandidataAZapamatujeSektor() throws Exception {
+		final Challenge c = model.ulozVlastni(vlastni("Moje"));
+		model.aktivuj(c);
+		model.nastavVysledek(c, sKandidaty(10, 200));
+		pockejNaEdt();
+		model.setVybranySektor(c, 10);
+		model.nastavVybranyKandidat(c, new VybranyKandidat("GC10", 50.1, 14.2, 10, 100));
+		pockejNaEdt();
+		udalosti.clear();
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		pockejNaEdt();
+		Assert.assertEquals(-1, model.vybranySektor(c));
+		Assert.assertNull(model.vybranyKandidat(c));
+		Assert.assertEquals(java.util.Arrays.asList(Druh.KANDIDAT, Druh.POLICKO), druhy());
+		Assert.assertTrue(model.maZapamatovanyVyber(c));
+		Assert.assertEquals("od zapamatovaného sektoru postupují šipky", 10, model.zapamatovanySektor(c));
+		udalosti.clear();
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		pockejNaEdt();
+		Assert.assertEquals("podruhé už není co rušit", Collections.emptyList(), druhy());
+		Assert.assertEquals(10, model.zapamatovanySektor(c));
+	}
+
+	@Test
+	public void klikMimoBezVyberuNicNeohlasi() throws Exception {
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		final Challenge c = model.ulozVlastni(vlastni("Moje"));
+		model.aktivuj(c);
+		model.nastavVysledek(c, sKandidaty(10));
+		pockejNaEdt();
+		udalosti.clear();
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		pockejNaEdt();
+		Assert.assertEquals(Collections.emptyList(), druhy());
+		Assert.assertFalse(model.maZapamatovanyVyber(c));
+	}
+
+	@Test
+	public void kopieVlastniSeUloziAOhlasi() {
+		final Challenge c = model.ulozVlastni(vlastni("Moje"));
+		udalosti.clear();
+		final Challenge kopie = model.kopieVlastni(c);
+		Assert.assertEquals("Moje (kopie)", kopie.nazev());
+		Assert.assertEquals(Collections.singletonList(Druh.DEFINICE), druhy());
+		Assert.assertEquals(2, model.vlastni().size());
+		final ChallengeModel druhy = novyModel(uloziste);
+		druhy.initAfterInject();
+		Assert.assertEquals("kopie přežije nové načtení", 2, druhy.vlastni().size());
+	}
+
+	@Test
+	public void prepinacStitkuSeOhlasiJenPriZmene() {
+		final boolean puvodni = model.isKresliStitky();
+		model.setKresliStitky(puvodni);
+		Assert.assertEquals(Collections.emptyList(), druhy());
+		model.setKresliStitky(!puvodni);
+		Assert.assertEquals(!puvodni, model.isKresliStitky());
+		Assert.assertEquals(Collections.singletonList(Druh.ZOBRAZENI), druhy());
+	}
 }
