@@ -50,6 +50,9 @@
 - Offline mapu jde ve Windows aktualizovat i smazat, i když se podle ní
   předtím hledala trasa úseku po cestě.
 - Zapnutý obrys offline map čte složku map řidčeji, když GeoKuk není aktivní.
+### Vývoj
+- Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
+  nemá výslovně povolené.
 
 ## 6.5.0
 
