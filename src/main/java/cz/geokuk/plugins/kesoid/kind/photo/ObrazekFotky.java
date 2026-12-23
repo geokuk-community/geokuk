@@ -27,7 +27,7 @@ final class ObrazekFotky {
 	/** Kde má RAF velkými bajty zapsaný začátek a délku vloženého JPG. */
 	private static final int RAF_JPG = 84;
 
-	private record Usek(long zacatek, long delka) {}
+	private record CastSouboru(long zacatek, long delka) {}
 
 	private ObrazekFotky() {}
 
@@ -45,9 +45,9 @@ final class ObrazekFotky {
 		}
 		final boolean tif = soubor.getName().toLowerCase(Locale.ROOT).matches(".*\\.tiff?");
 		final BufferedImage obrazek = switch (typ) {
-		case Tiff, Arw, Cr2, Nef, Orf, Rw2 -> tif ? cely(soubor, strana) : vlozeny(soubor, usekyTiff(soubor), strana);
-		case Crx -> vlozeny(soubor, usekyCr3(soubor), strana);
-		case Raf -> vlozeny(soubor, usekyRaf(soubor), strana);
+		case Tiff, Arw, Cr2, Nef, Orf, Rw2 -> tif ? cely(soubor, strana) : vlozeny(soubor, castiTiff(soubor), strana);
+		case Crx -> vlozeny(soubor, castiCr3(soubor), strana);
+		case Raf -> vlozeny(soubor, castiRaf(soubor), strana);
 		default -> cely(soubor, strana);
 		};
 		return obrazek == null ? null : otocAZmensi(obrazek, orientace, strana);
@@ -60,16 +60,16 @@ final class ObrazekFotky {
 	}
 
 	/** Nejmenší z vložených obrázků, který na náhled stačí, jinak největší. */
-	private static BufferedImage vlozeny(final File soubor, final List<Usek> useky, final int strana) throws IOException {
-		useky.sort(Comparator.comparingLong(Usek::delka));
+	private static BufferedImage vlozeny(final File soubor, final List<CastSouboru> casti, final int strana) throws IOException {
+		casti.sort(Comparator.comparingLong(CastSouboru::delka));
 		BufferedImage nejlepsi = null;
 		try (RandomAccessFile f = new RandomAccessFile(soubor, "r")) {
-			for (final Usek u : useky) {
-				if (u.zacatek() < 0 || u.delka() < 4 || u.delka() > NEJDELSI_VLOZENY || u.zacatek() > f.length() - u.delka()) {
+			for (final CastSouboru c : casti) {
+				if (c.zacatek() < 0 || c.delka() < 4 || c.delka() > NEJDELSI_VLOZENY || c.zacatek() > f.length() - c.delka()) {
 					continue;
 				}
-				final byte[] data = new byte[(int) u.delka()];
-				f.seek(u.zacatek());
+				final byte[] data = new byte[(int) c.delka()];
+				f.seek(c.zacatek());
 				f.readFully(data);
 				if ((data[0] & 0xff) != 0xff || (data[1] & 0xff) != 0xd8) {
 					continue;
@@ -111,48 +111,48 @@ final class ObrazekFotky {
 		}
 	}
 
-	private static List<Usek> usekyTiff(final File soubor) throws IOException {
-		final List<Usek> useky = new ArrayList<>();
+	private static List<CastSouboru> castiTiff(final File soubor) throws IOException {
+		final List<CastSouboru> casti = new ArrayList<>();
 		try {
 			for (final ExifDirectoryBase d : ImageMetadataReader.readMetadata(soubor).getDirectoriesOfType(ExifDirectoryBase.class)) {
-				pridej(useky, d, ExifThumbnailDirectory.TAG_THUMBNAIL_OFFSET, ExifThumbnailDirectory.TAG_THUMBNAIL_LENGTH);
-				pridej(useky, d, ExifDirectoryBase.TAG_STRIP_OFFSETS, ExifDirectoryBase.TAG_STRIP_BYTE_COUNTS);
+				pridej(casti, d, ExifThumbnailDirectory.TAG_THUMBNAIL_OFFSET, ExifThumbnailDirectory.TAG_THUMBNAIL_LENGTH);
+				pridej(casti, d, ExifDirectoryBase.TAG_STRIP_OFFSETS, ExifDirectoryBase.TAG_STRIP_BYTE_COUNTS);
 			}
 		} catch (final ImageProcessingException e) {
 			throw new IOException(e);
 		}
-		return useky;
+		return casti;
 	}
 
-	private static void pridej(final List<Usek> useky, final Directory d, final int zacatek, final int delka) {
+	private static void pridej(final List<CastSouboru> casti, final Directory d, final int zacatek, final int delka) {
 		final Long z = d.getLongObject(zacatek);
 		final Long n = d.getLongObject(delka);
 		if (z != null && n != null) {
-			useky.add(new Usek(z, n));
+			casti.add(new CastSouboru(z, n));
 		}
 	}
 
 	/** Část PRVW: délka, typ, 12 bajtů s rozměry, délka JPG a JPG. */
-	private static List<Usek> usekyCr3(final File soubor) throws IOException {
-		final List<Usek> useky = new ArrayList<>();
+	private static List<CastSouboru> castiCr3(final File soubor) throws IOException {
+		final List<CastSouboru> casti = new ArrayList<>();
 		final byte[] zacatek;
 		try (InputStream istm = new FileInputStream(soubor)) {
 			zacatek = istm.readNBytes(HLEDANI_V_CR3);
 		}
 		final int prvw = new String(zacatek, StandardCharsets.ISO_8859_1).indexOf("PRVW");
 		if (prvw >= 0 && prvw + 20 <= zacatek.length) {
-			useky.add(new Usek(prvw + 20, java.nio.ByteBuffer.wrap(zacatek).getInt(prvw + 16)));
+			casti.add(new CastSouboru(prvw + 20, java.nio.ByteBuffer.wrap(zacatek).getInt(prvw + 16)));
 		}
-		return useky;
+		return casti;
 	}
 
-	private static List<Usek> usekyRaf(final File soubor) throws IOException {
-		final List<Usek> useky = new ArrayList<>();
+	private static List<CastSouboru> castiRaf(final File soubor) throws IOException {
+		final List<CastSouboru> casti = new ArrayList<>();
 		try (RandomAccessFile f = new RandomAccessFile(soubor, "r")) {
 			f.seek(RAF_JPG);
-			useky.add(new Usek(f.readInt(), f.readInt()));
+			casti.add(new CastSouboru(f.readInt(), f.readInt()));
 		}
-		return useky;
+		return casti;
 	}
 
 	private static BufferedImage otocAZmensi(final BufferedImage obrazek, final int orientace, final int strana) {
