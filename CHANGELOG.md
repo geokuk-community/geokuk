@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Předřadit vybranou cestu v kontextovém menu ukazuje délku úseku, který
+  předřazením opravdu vznikne.
+
 ## 6.5.0
 
 ### Změny
