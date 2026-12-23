@@ -58,6 +58,8 @@
 - Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
   daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
   Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
+- Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
+  nezůstává v přehledu vidět kus textu „zjišťuje se…“.
 
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
@@ -67,8 +69,6 @@
 - Akce ve workflow jsou připnuté na plné SHA.
 - Repozitář neobsahuje nepoužívané obrázky se starým logem.
 - Testy hlídají i počítání cest v dokumentu s prázdnou cestou.
-- Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
-  nezůstává v přehledu vidět kus textu „zjišťuje se…“.
 
 ## 6.5.0
 
