@@ -2,9 +2,6 @@ package cz.geokuk.plugins.mapy.kachle.podklady;
 
 import java.awt.Image;
 import java.io.File;
-import java.io.FileDescriptor;
-import java.io.FileOutputStream;
-import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,8 +31,7 @@ public final class ZapisDoPlna {
 				spatnych++;
 			}
 		}
-		System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, "UTF-8"));
-		System.out.println(davek < 100 ? "zápis selhal, špatných dlaždic " + spatnych : "zápis neselhal");
+		System.out.println(davek < 100 ? "selhalo, spatnych=" + spatnych : "neselhalo");
 		System.exit(0);
 	}
 
