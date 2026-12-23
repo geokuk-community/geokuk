@@ -52,6 +52,13 @@
 - Offline mapu jde ve Windows aktualizovat i smazat, i když se podle ní
   předtím hledala trasa úseku po cestě.
 - Zapnutý obrys offline map čte složku map řidčeji, když GeoKuk není aktivní.
+- Cesta dokreslená s Ctrl na svůj začátek je hned okruh. Bod nakreslený na
+  bodu jiné cesty se neposouvá spolu s ním.
+- Začátek okruhu se při tažení posouvá plynule s myší, ne po skocích.
+- Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
+  daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
+  Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
+
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
   nemá výslovně povolené.
@@ -60,13 +67,6 @@
 - Akce ve workflow jsou připnuté na plné SHA.
 - Repozitář neobsahuje nepoužívané obrázky se starým logem.
 - Testy hlídají i počítání cest v dokumentu s prázdnou cestou.
-- Cesta dokreslená s Ctrl na svůj začátek je hned okruh. Bod nakreslený na
-  bodu jiné cesty se neposouvá spolu s ním.
-- Začátek okruhu se při tažení posouvá plynule s myší, ne po skocích.
-## 6.5.2
-- Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
-  daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
-  Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
 
 ## 6.5.0
 
