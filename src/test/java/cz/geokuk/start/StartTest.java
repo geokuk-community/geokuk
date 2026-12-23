@@ -34,6 +34,79 @@ public class StartTest {
 	}
 
 	@Test
+	public void kdyzMeniJarJinySpoustecNicNemeni() throws Exception {
+		final File d = tmp.getRoot();
+		zapis(new File(d, "geokuk.jar"), "stary");
+		zapis(new File(d, "geokuk.jar.new"), "novy");
+		final java.nio.channels.FileLock zamek = Start.zamkni(new File(d, "data/" + Start.ZAMEK_VYMENY));
+		try {
+			Assert.assertThrows(IOException.class, () -> Start.vymenJar(d, 100));
+		} finally {
+			zamek.channel().close();
+		}
+		Assert.assertEquals("stary", cti(new File(d, "geokuk.jar")));
+		Assert.assertEquals("novy", cti(new File(d, "geokuk.jar.new")));
+	}
+
+	@Test
+	public void kdyzZamekNejdeOtevritVymeniJarBezNej() throws Exception {
+		final File d = tmp.getRoot();
+		zapis(new File(d, "geokuk.jar"), "stary");
+		zapis(new File(d, "geokuk.jar.new"), "novy");
+		Assert.assertTrue(new File(d, "data/" + Start.ZAMEK_VYMENY).mkdirs());
+		Start.vymenJar(d, 100);
+		Assert.assertEquals("novy", cti(new File(d, "geokuk.jar")));
+		Assert.assertFalse(new File(d, "geokuk.jar.new").exists());
+	}
+
+	@Test
+	public void kdyzZamykaniSelzeNaZamekSeNeceka() throws Exception {
+		final java.nio.channels.FileChannel kanal = java.nio.channels.FileChannel.open(tmp.newFile("zamek").toPath(), java.nio.file.StandardOpenOption.WRITE);
+		kanal.close();
+		Assert.assertTrue("zavřený kanál hlásí chybu", Start.zkusZamknout(kanal));
+	}
+
+	/** První spouštěč už odsunul starý jar do .bak a nový ještě není na místě. */
+	@Test
+	public void uprostredCiziVymenySeZalohaNespusti() throws Exception {
+		final File d = tmp.getRoot();
+		spustitelnyJar(new File(d, "geokuk.jar.bak"));
+		spustitelnyJar(new File(d, "geokuk.jar.new"));
+		final java.nio.channels.FileLock zamek = Start.zamkni(new File(d, "data/" + Start.ZAMEK_VYMENY));
+		try {
+			Assert.assertThrows(Start.ProbihaVymena.class, () -> Start.vyberJar(d, a -> Start.vymenJar(a, 100)));
+			spustitelnyJar(new File(d, "geokuk.jar"));
+			Assert.assertEquals("jar na místě se spustí", new File(d, "geokuk.jar"), Start.vyberJar(d, a -> Start.vymenJar(a, 100)));
+		} finally {
+			zamek.channel().close();
+		}
+	}
+
+	@Test
+	public void druhySpoustecPockaNaVymenu() throws Exception {
+		final File d = tmp.getRoot();
+		spustitelnyJar(new File(d, "geokuk.jar"));
+		final byte[] stary = Files.readAllBytes(new File(d, "geokuk.jar").toPath());
+		zapis(new File(d, "geokuk.jar.new"), "novy");
+		final java.nio.channels.FileLock zamek = Start.zamkni(new File(d, "data/" + Start.ZAMEK_VYMENY));
+		final java.util.concurrent.FutureTask<Void> druhy = new java.util.concurrent.FutureTask<>(() -> {
+			Start.vymenJar(d, 60_000);
+			return null;
+		});
+		new Thread(druhy).start();
+		try {
+			Assert.assertThrows(java.util.concurrent.TimeoutException.class, () -> druhy.get(300, java.util.concurrent.TimeUnit.MILLISECONDS));
+			Files.move(new File(d, "geokuk.jar").toPath(), new File(d, "geokuk.jar.bak").toPath());
+			Files.move(new File(d, "geokuk.jar.new").toPath(), new File(d, "geokuk.jar").toPath());
+		} finally {
+			zamek.channel().close();
+		}
+		druhy.get(60, java.util.concurrent.TimeUnit.SECONDS);
+		Assert.assertEquals("novy", cti(new File(d, "geokuk.jar")));
+		Assert.assertArrayEquals(stary, Files.readAllBytes(new File(d, "geokuk.jar.bak").toPath()));
+	}
+
+	@Test
 	public void bezNovehoJaruNicNemeni() throws Exception {
 		final File d = tmp.getRoot();
 		zapis(new File(d, "geokuk.jar"), "stary");

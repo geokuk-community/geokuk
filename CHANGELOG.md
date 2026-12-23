@@ -42,6 +42,8 @@
   předřazením opravdu vznikne.
 - Po přepnutí na podklad s podrobnějším nebo hrubším měřítkem jde mapu hned
   přiblížit a oddálit i z menu a klávesami Page Up a Page Down.
+- Dvojí spuštění programu při instalaci nové verze: jar mění jen jeden
+  spouštěč, druhý na něj počká.
 
 ## 6.5.0
 
