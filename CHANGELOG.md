@@ -19,6 +19,8 @@
   databáze má zase odpočet.
 - Při současném načítání keší a výpočtu jejich ikon na mapě už nevznikne chyba
   „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
+- Dlaždice mapy větší než 10 MB nebo 2048 × 2048 bodů se odmítne a program
+  kvůli ní nepřijde o paměť.
 
 ## 6.5.0
 
