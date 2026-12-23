@@ -49,7 +49,7 @@ public class Druh implements Indexable {
 		return genotypy.computeIfAbsent(new Dna(dna), k -> new Genotyp(this, dna, genotypy.size()));
 	}
 
-	/** Klíč genotypu nad polem, které drží i genotyp. Gen přidaný do druhu později pole jen prodlouží, na rovnost nemá vliv. */
+	/** Klíč genotypu; gen přidaný do druhu později pole jen prodlouží, na rovnost nemá vliv. */
 	private static final class Dna {
 		private final Alela[] alely;
 

@@ -212,7 +212,7 @@ public class Genotyp implements Indexable {
 		return alela == null ? druh.geny.get(lokus).getVychoziAlela() : alela;
 	}
 
-	/** Pohled do dna v pořadí genů; genotypů jsou desetitisíce a množina u každého by zabrala víc než genotyp. */
+	/** Pohled do DNA; množina u každého z desetitisíců genotypů by zabrala víc než genotyp sám. */
 	private final class Alely extends AbstractSet<Alela> {
 		private final int pocetGenu;
 
