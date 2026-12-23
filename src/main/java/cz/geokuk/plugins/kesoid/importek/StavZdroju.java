@@ -37,10 +37,10 @@ public final class StavZdroju {
 	}
 
 	/**
-	 * Kdy se skupina změněných databází opravdu zkontroluje a načte: až uplyne okno poslední z nich. {@link #ZMENA_ZAPIS}, dokud do některé zapisuje jiný program;
+	 * Kdy se změněné databáze opravdu zkontrolují a načtou: až uplyne okno poslední z nich. {@link #ZMENA_ZAPIS}, dokud do některé zapisuje jiný program;
 	 * {@link #ZMENA_KONTROLA}, když žádná nečeká.
 	 */
-	public long kontrolaSkupiny() {
+	public long kontrolaZmenenych() {
 		long posledni = ZMENA_KONTROLA;
 		for (final long kdy : zmeny.values()) {
 			posledni = Math.max(posledni, kdy);

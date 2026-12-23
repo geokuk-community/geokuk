@@ -655,7 +655,7 @@ public class JPrepinaceZdroju extends JPanel {
 			prvni = false;
 			sb.append(p.getNazev()).append(", ").append(kdy == StavZdroju.ZMENA_ZAPIS ? "zapisuje jiný program"
 					: JTabulkaZdroju.cekaNaDalsi(stav, kdy, ted) ? JTabulkaZdroju.CEKA_NA_DALSI.toLowerCase(Locale.ROOT)
-							: JTabulkaZdroju.KONTROLA_ZMENY.toLowerCase(Locale.ROOT) + " za " + JTabulkaZdroju.odpocet(stav.kontrolaSkupiny(), ted));
+							: JTabulkaZdroju.KONTROLA_ZMENY.toLowerCase(Locale.ROOT) + " za " + JTabulkaZdroju.odpocet(stav.kontrolaZmenenych(), ted));
 		}
 		return sb.append(". " + JTabulkaZdroju.RADA_NACIST_HNED).toString();
 	}
