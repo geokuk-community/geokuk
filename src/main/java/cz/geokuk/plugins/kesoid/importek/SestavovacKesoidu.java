@@ -37,7 +37,7 @@ class SestavovacKesoidu {
 	/** Waypointy sledovaných zdrojů podle souboru, aby šly příště převzít, když zdroj nepůjde přečíst. */
 	private final Map<File, List<Wpt>> wptyPodleZdroje = new HashMap<>();
 	/** Názvy přídavných waypointů (parkoviště, finálka …) se opakují, stejný text se drží jednou. */
-	private final Map<String, String> nazvyPridavnych = new HashMap<>();
+	private final Map<String, Object> nazvyPridavnych = new HashMap<>();
 	/** Ohlášené i převzaté souvislosti tohoto načtení; vyřeší se v {@link #done}. */
 	private final List<OhlasenaSouvislost> ohlaseni = new ArrayList<>();
 	/** Ohlášení sledovaných zdrojů podle souboru, aby šla příště převzít se skupinou nebo se zamčeným zdrojem. */
@@ -477,9 +477,7 @@ class SestavovacKesoidu {
 		public Wpt hotovo() {
 			udaje.hlidej();
 			final Wpt wpt = udaje.vyrob(plugin, kepodr, bod);
-			if (wpt.getNazev() != null) {
-				wpt.setNazev(nazvyPridavnych.computeIfAbsent(wpt.getNazev(), n -> n));
-			}
+			wpt.sdilejNazev(nazvyPridavnych);
 			kesoid.addWpt(wpt);
 			vystav(wpt, bod.zdroj());
 			return wpt;

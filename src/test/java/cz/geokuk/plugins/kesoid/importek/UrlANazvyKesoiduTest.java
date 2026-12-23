@@ -35,6 +35,7 @@ public class UrlANazvyKesoiduTest {
 		for (final Kesoid k : bag.getKesoidy()) {
 			if (k instanceof Kes) {
 				kesi++;
+				Assert.assertSame("kód kešoidu a jméno hlavního waypointu", pole(Kesoid.class, "identifier", k), pole(Wpt.class, "name", k.getMainWpt()));
 				Assert.assertEquals(k.getIdentifier(), odkazy.get(k.getIdentifier()), k.getUrl());
 			}
 		}
@@ -47,7 +48,7 @@ public class UrlANazvyKesoiduTest {
 				pridavnych++;
 				final Wpt prvni = prvniSNazvem.putIfAbsent(w.getNazev(), w);
 				if (prvni != null) {
-					Assert.assertSame(w.getName(), prvni.getNazev(), w.getNazev());
+					Assert.assertSame(w.getName(), pole(Wpt.class, "nazev", prvni), pole(Wpt.class, "nazev", w));
 				}
 			}
 		}
@@ -65,12 +66,15 @@ public class UrlANazvyKesoiduTest {
 		Assert.assertEquals("https://coord.info/GC3CCC", c.getUrl());
 		Assert.assertSame(zbytekUrl(a), zbytekUrl(b));
 		Assert.assertSame(zbytekUrl(c), zbytekUrl(d));
+		final Kes e = kes("GC5EEE", "https://www.geocaching.com/geocache/GC5EEE");
+		Assert.assertEquals("https://www.geocaching.com/geocache/GC5EEE", e.getUrl());
+		Assert.assertSame(zbytekUrl(e), zbytekUrl(kes("GC6FFF", "https://www.geocaching.com/geocache/GC6FFF")));
 	}
 
 	@Test
 	public void ostatniUrlBezeZmeny() throws Exception {
 		for (final String url : new String[] { "http://coord.info/GC9999", "http://coord.info/GC1AAAX", "https://coord.info/", "http://www.geocaching.com/seek/cache_details.aspx?guid=abc",
-				"http://www.waymarking.com/waymarks/WM1", "https://www.geocaching.com/geocache/GC1AAA", "", "GC1AAA" }) {
+				"http://www.waymarking.com/waymarks/WM1", "https://www.geocaching.com/geocache/GC9999", "", "GC1AAA" }) {
 			Assert.assertEquals(url, kes("GC1AAA", url).getUrl());
 		}
 		Assert.assertNull(kes("GC1AAA", null).getUrl());
@@ -95,9 +99,13 @@ public class UrlANazvyKesoiduTest {
 	}
 
 	private static Object zbytekUrl(final Kesoid k) throws Exception {
-		final Field f = Kesoid.class.getDeclaredField("zbytekUrl");
+		return pole(Kesoid.class, "zbytekUrl", k);
+	}
+
+	private static Object pole(final Class<?> trida, final String nazev, final Object o) throws Exception {
+		final Field f = trida.getDeclaredField(nazev);
 		f.setAccessible(true);
-		return f.get(k);
+		return f.get(o);
 	}
 
 	private KesBag nacti() throws Exception {

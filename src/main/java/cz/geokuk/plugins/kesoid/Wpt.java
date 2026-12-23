@@ -11,6 +11,7 @@ import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
 import cz.geokuk.plugins.kesoid.kind.kes.EKesWptType;
 import cz.geokuk.plugins.kesoid.mapicon.Sklivec;
+import cz.geokuk.util.lang.CompactText;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -38,9 +39,9 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	private static int currentSklivecValidityCode;
 
 	/**
-	 * Jmené vejpointu, z GPS tag name
+	 * Jmené vejpointu, z GPS tag name; {@link CompactText}
 	 */
-	private String name;
+	private Object name;
 
 	/**
 	 * symbol waypointu, zároveˇje jeho typem, určuje, co se zobrazí na napě, není to přímo <sym>
@@ -61,9 +62,9 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 
 	private boolean rucnePridany;
 	/**
-	 * Název waypointu, je to nějaký delší název z GPS to bud <cmt> nebo <desc>, podle toho, co tam je
+	 * Název waypointu, je to nějaký delší název z GPS to bud <cmt> nebo <desc>, podle toho, co tam je; {@link CompactText}
 	 */
-	private String nazev;
+	private Object nazev;
 
 	// Podpora vykreslování
 	private Sklivec sklivec;
@@ -178,11 +179,11 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	}
 
 	public String getName() {
-		return name;
+		return CompactText.unpack(name);
 	}
 
 	public String getNazev() {
-		return nazev;
+		return CompactText.unpack(nazev);
 	}
 
 	public Sklivec getSklivec() {
@@ -260,12 +261,19 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	}
 
 	public void setName(final String name) {
-		this.name = name;
+		this.name = CompactText.pack(name);
 	}
 
 	public void setNazev(final String aNazev) {
 		// Je tam strašne moc krátkých názvů jako TrB nebo ZhB
-		nazev = aNazev.length() >= 5 ? aNazev : aNazev.intern();
+		nazev = aNazev.length() >= 5 ? CompactText.pack(aNazev) : aNazev.intern();
+	}
+
+	/** Název, který už v mapě je, se v paměti nedrží podruhé. */
+	public void sdilejNazev(final Map<String, Object> nazvy) {
+		if (nazev != null) {
+			nazev = nazvy.computeIfAbsent(getNazev(), n -> nazev);
+		}
 	}
 
 	/**
@@ -323,7 +331,7 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	 */
 	@Override
 	public String toString() {
-		return "Wpt [name=" + nazev + ", type=" + getType() + ", wgs=" + getWgs() + "] " + getKesoid().getIdentifier();
+		return "Wpt [name=" + getNazev() + ", type=" + getType() + ", wgs=" + getWgs() + "] " + getKesoid().getIdentifier();
 	}
 
 	/**

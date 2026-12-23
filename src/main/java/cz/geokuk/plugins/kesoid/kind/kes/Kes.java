@@ -308,7 +308,7 @@ public class Kes extends Kesoid {
 	 * @param fountTime
 	 */
 	public void setFoundTime(final String fountTime) {
-		iFountTime = fountTime;
+		iFountTime = FString.intern(fountTime);
 	}
 
 	/**
