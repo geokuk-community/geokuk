@@ -134,15 +134,13 @@ public final class VypocetSektoru {
 			if ((++poradi & 0x3FFF) == 0 && zruseno.getAsBoolean()) {
 				return null;
 			}
-			if (!lzePocitat(zdroj, k, ign)) {
+			// Nejdřív poloha: předpočítaná se čte v pořadí keší a většinu keší mimo oblast hned vyřadí.
+			final Klasifikace c = klasifikator.klasifikuj(k);
+			if (!c.jeVOblasti() || !lzePocitat(zdroj, k, ign)) {
 				continue;
 			}
 			if (k.nalezena()) {
 				if (zdroj == ZdrojPravidel.PGC && k.logNaGc() == VstupKes.StavLogu.NE) {
-					continue;
-				}
-				final Klasifikace c = klasifikator.klasifikuj(k);
-				if (!c.jeVOblasti()) {
 					continue;
 				}
 				nalezu++;
@@ -154,11 +152,8 @@ public final class VypocetSektoru {
 					soused.set(c.nejistota() == Klasifikace.NEJISTY_DOLU ? (s + 359) % 360 : (s + 1) % 360);
 				}
 			} else if (!k.vlastni() && !k.neaktivni() && !k.mimoKandidaty()) {
-				final Klasifikace c = klasifikator.klasifikuj(k);
-				if (c.jeVOblasti()) {
-					nenalezene.add(k);
-					nenalezeneKlasifikace.add(c);
-				}
+				nenalezene.add(k);
+				nenalezeneKlasifikace.add(c);
 			}
 		}
 		final BitSet nejiste = new BitSet(360);

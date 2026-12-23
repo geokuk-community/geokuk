@@ -18,6 +18,7 @@ import java.util.function.Consumer;
 import java.util.zip.CRC32;
 
 import cz.geokuk.plugins.challenge.Challenge.ZdrojPravidel;
+import cz.geokuk.plugins.challenge.SouborPredpoctu.Hledani;
 import cz.geokuk.plugins.challenge.SouborPredpoctu.Tabulka;
 import cz.geokuk.plugins.challenge.VypocetSektoru.Klasifikace;
 import cz.geokuk.plugins.challenge.VypocetSektoru.Klasifikator;
@@ -51,7 +52,7 @@ public final class Predpocet {
 	});
 
 	private volatile StavPredpoctu stav = StavPredpoctu.NEBEZI;
-	private volatile Klasifikator predpocitany;
+	private volatile Tabulka predpocitana;
 	private volatile int pocetPrepocitanych;
 	private AtomicBoolean zruseno = new AtomicBoolean();
 	private Future<?> bezi;
@@ -82,10 +83,10 @@ public final class Predpocet {
 		posluchaci.add(posluchac);
 	}
 
-	/** Klasifikátor, který použije předpočítané hodnoty a pro keš, kterou nezná, spočítá polohu přímo; před dokončením předpočtu počítá vždy přímo. */
+	/** Klasifikátor, který použije předpočítané hodnoty a pro keš, kterou nezná, spočítá polohu přímo; před dokončením předpočtu počítá vždy přímo. Patří jednomu průchodu kešemi v jednom vlákně. */
 	public Klasifikator klasifikator() {
-		final Klasifikator p = predpocitany;
-		return p == null ? primy : p;
+		final Tabulka t = predpocitana;
+		return t == null ? primy : zTabulky(t);
 	}
 
 	/** Kolik keší se při posledním běhu muselo spočítat (ostatní byly z uloženého předpočtu). */
@@ -144,6 +145,7 @@ public final class Predpocet {
 			final Path soubor = soubor();
 			final Tabulka stara = SouborPredpoctu.nacti(soubor, klic);
 			final Tabulka nova = new Tabulka((int) Math.min(Integer.MAX_VALUE / 4, celkem));
+			final Hledani hledani = stara == null ? null : new Hledani(stara);
 			int prepocteno = 0;
 			long hotovo = 0;
 			for (final VstupKes k : kese) {
@@ -154,7 +156,7 @@ public final class Predpocet {
 				final long otisk = SouborPredpoctu.otisk(k.id());
 				final int mLat = SouborPredpoctu.mikrostupne(k.lat());
 				final int mLon = SouborPredpoctu.mikrostupne(k.lon());
-				int kod = stara == null ? Tabulka.NENI : stara.najdi(otisk, mLat, mLon);
+				int kod = hledani == null ? Tabulka.NENI : hledani.najdi(otisk, mLat, mLon);
 				if (kod == Tabulka.NENI) {
 					kod = primy.klasifikuj(k).kod();
 					prepocteno++;
@@ -165,7 +167,7 @@ public final class Predpocet {
 				}
 			}
 			final boolean zmena = stara == null || prepocteno > 0 || stara.pocet() != nova.pocet();
-			predpocitany = nacteny(nova);
+			predpocitana = nova;
 			pocetPrepocitanych = prepocteno;
 			if (zmena) {
 				uloz(soubor, nova);
@@ -178,9 +180,10 @@ public final class Predpocet {
 		}
 	}
 
-	private Klasifikator nacteny(final Tabulka tabulka) {
+	private Klasifikator zTabulky(final Tabulka tabulka) {
+		final Hledani hledani = new Hledani(tabulka);
 		return k -> {
-			final int kod = tabulka.najdi(SouborPredpoctu.otisk(k.id()), SouborPredpoctu.mikrostupne(k.lat()), SouborPredpoctu.mikrostupne(k.lon()));
+			final int kod = hledani.najdi(SouborPredpoctu.otisk(k.id()), SouborPredpoctu.mikrostupne(k.lat()), SouborPredpoctu.mikrostupne(k.lon()));
 			return kod == Tabulka.NENI ? primy.klasifikuj(k) : Klasifikace.zKodu((short) kod);
 		};
 	}
