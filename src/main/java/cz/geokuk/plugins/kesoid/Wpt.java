@@ -269,7 +269,7 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 		nazev = aNazev.length() >= 5 ? CompactText.pack(aNazev) : aNazev.intern();
 	}
 
-	/** Název, který už v mapě je, se v paměti nedrží podruhé. */
+	/** Stejný název se v paměti drží jen jednou. */
 	public void sdilejNazev(final Map<String, Object> nazvy) {
 		if (nazev != null) {
 			nazev = nazvy.computeIfAbsent(getNazev(), n -> nazev);

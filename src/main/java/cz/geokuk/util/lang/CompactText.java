@@ -3,12 +3,12 @@ package cz.geokuk.util.lang;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Text držený jako bajty UTF-8. Objekt {@link String} má navíc 24 bajtů hlavičky, u statisíců krátkých textů víc než jejich obsah; {@link String} se skládá až při čtení.
+ * Text držený jako bajty UTF-8; hlavička objektu {@link String} zabere u krátkých textů víc než jejich obsah.
  */
 public final class CompactText {
 
 	private static final int RECENT = 1 << 12;
-	/** Poslední texty podle otisku: stejný text použitý vícekrát po sobě je v paměti jednou. Souběh nevadí, nanejvýš vznikne kopie. */
+	/** Poslední texty podle otisku, aby se stejný text nedržel dvakrát; souběh nanejvýš vytvoří kopii. */
 	private static final Entry[] recent = new Entry[RECENT];
 
 	private record Entry(String text, Object packed) {}
