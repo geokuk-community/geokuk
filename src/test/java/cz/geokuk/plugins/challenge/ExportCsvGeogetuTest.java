@@ -30,7 +30,7 @@ public class ExportCsvGeogetuTest {
 	@Rule
 	public TemporaryFolder tmp = new TemporaryFolder();
 
-	private static VypocetSektoruTest.Kes kes(final String id, final double lat, final double lon) {
+	static VypocetSektoruTest.Kes kes(final String id, final double lat, final double lon) {
 		return new VypocetSektoruTest.Kes(id, lat, lon, false);
 	}
 

@@ -20,6 +20,9 @@ public class JChallengeDialog extends JMyDialog0 {
 
 	private transient ChallengeModel model;
 	private transient PlanovacChallengeSluzba sluzba;
+	/** Hlášky exportu; v testech se dají nahradit. */
+	transient java.util.function.BiConsumer<String, String> oznam = Dlg::info;
+	transient java.util.function.Consumer<String> oznamChybu = Dlg::error;
 	private final DefaultListModel<Challenge> seznamModel = new DefaultListModel<>();
 	private final JList<Challenge> seznam = new JList<Challenge>(seznamModel) {
 		private static final long serialVersionUID = 1L;
@@ -460,10 +463,7 @@ public class JChallengeDialog extends JMyDialog0 {
 			return;
 		}
 		try {
-			final DruhStredu druh = stredSouradnice.isSelected() ? DruhStredu.SOURADNICE : stredListing.isSelected() ? DruhStredu.LISTING : DruhStredu.DOMOV;
-			final Challenge nova = FormularDefinice.sestav(c, nazev.getText(), pravidla.getSelectedIndex() == 0 ? ZdrojPravidel.PGC : ZdrojPravidel.STATOR, druh, souradnice.getText(), kod.getText(),
-					(FormularDefinice.Oblast) oblast.getSelectedItem(), nalezy.getSelectedIndex() == 0 ? ZdrojeNalezu.ZAPNUTE : ZdrojeNalezu.VSECHNY,
-					c.typ() == Challenge.Typ.DT_MATICE ? (Integer) opakovani.getValue() : 1);
+			final Challenge nova = zFormulare(c);
 			Challenge ulozena = c;
 			if (!nova.nazev().trim().equals(c.nazev())) {
 				ulozena = model.prejmenuj(c, nova.nazev());
@@ -476,9 +476,33 @@ public class JChallengeDialog extends JMyDialog0 {
 		}
 	}
 
+	/** Definice podle toho, co je právě ve formuláři; chybný vstup je {@link ChallengeChyba}. */
+	private Challenge zFormulare(final Challenge c) {
+		final DruhStredu druh = stredSouradnice.isSelected() ? DruhStredu.SOURADNICE : stredListing.isSelected() ? DruhStredu.LISTING : DruhStredu.DOMOV;
+		return FormularDefinice.sestav(c, nazev.getText(), pravidla.getSelectedIndex() == 0 ? ZdrojPravidel.PGC : ZdrojPravidel.STATOR, druh, souradnice.getText(), kod.getText(),
+				(FormularDefinice.Oblast) oblast.getSelectedItem(), nalezy.getSelectedIndex() == 0 ? ZdrojeNalezu.ZAPNUTE : ZdrojeNalezu.VSECHNY,
+				c.typ() == Challenge.Typ.DT_MATICE ? (Integer) opakovani.getValue() : 1);
+	}
+
+	/** Exportuje se uložená definice, proto formulář nesmí ukazovat něco jiného. */
+	private boolean jeUlozena(final Challenge c) {
+		if (jeSablona(c) || jeNedostupny(c)) {
+			return true;
+		}
+		try {
+			if (zFormulare(c).equals(c)) {
+				return true;
+			}
+			chyba.setText("Před exportem uložte změny.");
+		} catch (final ChallengeChyba e) {
+			chyba.setText(e.getMessage());
+		}
+		return false;
+	}
+
 	private void exportuj() {
 		final Challenge c = seznam.getSelectedValue();
-		if (c == null || sluzba == null) {
+		if (c == null || sluzba == null || !jeUlozena(c)) {
 			return;
 		}
 		final JFileChooser fc = new JFileChooser();
@@ -497,7 +521,7 @@ public class JChallengeDialog extends JMyDialog0 {
 		return soubor.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".csv") ? soubor : new java.io.File(soubor.getPath() + ".csv");
 	}
 
-	private void exportuj(final Challenge c, final java.io.File soubor) {
+	void exportuj(final Challenge c, final java.io.File soubor) {
 		export.setEnabled(false);
 		chyba.setText(" ");
 		new MySwingWorker0<Integer, Void>() {
@@ -510,12 +534,12 @@ public class JChallengeDialog extends JMyDialog0 {
 			protected void donex() throws Exception {
 				export.setEnabled(true);
 				try {
-					Dlg.info("Počet uložených keší: " + get() + "\n" + soubor + "\n\nV GeoGetu: Nástroje > Nástroje tagů > Import kategorie tagů.", "Export CSV pro GeoGet");
+					oznam.accept("Počet uložených keší: " + get() + "\n" + soubor + "\n\nV GeoGetu: Nástroje > Nástroje tagů > Import kategorie tagů.", "Export CSV pro GeoGet");
 				} catch (final java.util.concurrent.ExecutionException e) {
 					if (e.getCause() instanceof ChallengeChyba) {
 						chyba.setText(e.getCause().getMessage());
 					} else if (e.getCause() instanceof java.io.IOException) {
-						Dlg.error("Soubor " + soubor + " se nepodařilo uložit:\n" + e.getCause().getMessage());
+						oznamChybu.accept("Soubor " + soubor + " se nepodařilo uložit:\n" + e.getCause().getMessage());
 					} else {
 						throw e;
 					}
