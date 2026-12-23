@@ -156,7 +156,7 @@ public final class Start {
 		}
 	}
 
-	private static boolean padlaPredOknem(final Process nova, final File znacka, final long maxMs) throws InterruptedException {
+	static boolean padlaPredOknem(final Process nova, final File znacka, final long maxMs) throws InterruptedException {
 		final long konec = System.nanoTime() + maxMs * 1_000_000;
 		while (znacka.isFile() && System.nanoTime() < konec) {
 			if (nova.waitFor(200, TimeUnit.MILLISECONDS)) {

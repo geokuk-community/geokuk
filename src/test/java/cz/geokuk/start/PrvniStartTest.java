@@ -44,13 +44,8 @@ public class PrvniStartTest {
 		m.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
 		m.getMainAttributes().put(Attributes.Name.MAIN_CLASS, Verze.class.getName());
 		try (OutputStream soubor = new FileOutputStream(jar); JarOutputStream out = new JarOutputStream(soubor, m)) {
-			for (final Class<?> c : new Class<?>[] { Verze.class, Start.class, Start.Vymena.class, Start.ProbihaVymena.class }) {
-				final String cesta = c.getName().replace('.', '/') + ".class";
-				out.putNextEntry(new JarEntry(cesta));
-				try (InputStream in = c.getResourceAsStream("/" + cesta)) {
-					in.transferTo(out);
-				}
-			}
+			pridejTridy(out, Start.class);
+			pridejTridy(out, Verze.class);
 			out.putNextEntry(new JarEntry("verze.properties"));
 			final Properties p = new Properties();
 			p.setProperty("jmeno", jmeno);
@@ -60,6 +55,93 @@ public class PrvniStartTest {
 			p.store(out, null);
 		}
 		return jar;
+	}
+
+	/** Všechny třídy balíku {@code start} z téže složky jako {@code vzor}. */
+	private static void pridejTridy(final JarOutputStream out, final Class<?> vzor) throws Exception {
+		final File slozka = new File(vzor.getProtectionDomain().getCodeSource().getLocation().toURI());
+		for (final File trida : new File(slozka, "cz/geokuk/start").listFiles((d, jmeno) -> jmeno.endsWith(".class"))) {
+			out.putNextEntry(new JarEntry("cz/geokuk/start/" + trida.getName()));
+			Files.copy(trida.toPath(), out);
+		}
+	}
+
+	/** Celý spouštěč ve vlastním procesu: výměna jaru, pád nové verze a návrat předchozí. */
+	@Test(timeout = 120_000)
+	public void spoustecHlidaPrvniStartPoVymene() throws Exception {
+		final byte[] predchozi = Files.readAllBytes(verze(Start.JAR, "predchozi", true, 0).toPath());
+		verze(Start.JAR + ".new", "nova", false, 1);
+		final File spoustec = new File(tmp.getRoot(), "start.jar");
+		final Manifest m = new Manifest();
+		m.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+		m.getMainAttributes().put(Attributes.Name.MAIN_CLASS, Start.class.getName());
+		try (OutputStream soubor = new FileOutputStream(spoustec); JarOutputStream out = new JarOutputStream(soubor, m)) {
+			pridejTridy(out, Start.class);
+		}
+		final Process p = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/java").getPath(), "-Djava.awt.headless=true", "-jar", spoustec.getPath())
+				.redirectErrorStream(true).redirectOutput(new File(tmp.getRoot(), "vystup.txt")).start();
+		try {
+			assertEquals(0, p.waitFor());
+		} finally {
+			p.destroyForcibly();
+		}
+		pockejNaRadky(2);
+		assertEquals(Arrays.asList("nova hlidana=true zaloha=null", "predchozi hlidana=false zaloha=padla"), Files.readAllLines(zaznam().toPath()));
+		assertArrayEquals(predchozi, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertTrue(je(Start.JAR + ".vadny"));
+		assertFalse(je(Start.JAR + ".new"));
+	}
+
+	/** Okno se otevřelo a proces skončil s chybou dřív, než se spouštěč znovu podíval. */
+	@Test
+	public void chybaHnedPoOtevreniOknaNeniPadPriStartu() throws Exception {
+		final File znacka = tmp.newFile("znacka");
+		assertFalse(Start.padlaPredOknem(new SkoncenyProces(znacka::delete), znacka, 60_000));
+		assertTrue(znacka.createNewFile());
+		assertTrue("okno se neotevřelo", Start.padlaPredOknem(new SkoncenyProces(() -> {}), znacka, 60_000));
+	}
+
+	/** Proces, který během čekání skončí s kódem 1. */
+	private static final class SkoncenyProces extends Process {
+		private final Runnable predKoncem;
+
+		SkoncenyProces(final Runnable predKoncem) {
+			this.predKoncem = predKoncem;
+		}
+
+		@Override
+		public boolean waitFor(final long cas, final java.util.concurrent.TimeUnit jednotka) {
+			predKoncem.run();
+			return true;
+		}
+
+		@Override
+		public int waitFor() {
+			return 1;
+		}
+
+		@Override
+		public int exitValue() {
+			return 1;
+		}
+
+		@Override
+		public OutputStream getOutputStream() {
+			return OutputStream.nullOutputStream();
+		}
+
+		@Override
+		public InputStream getInputStream() {
+			return InputStream.nullInputStream();
+		}
+
+		@Override
+		public InputStream getErrorStream() {
+			return InputStream.nullInputStream();
+		}
+
+		@Override
+		public void destroy() {}
 	}
 
 	private void spust() throws Exception {
