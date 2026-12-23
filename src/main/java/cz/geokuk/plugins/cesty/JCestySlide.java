@@ -18,8 +18,12 @@ import cz.geokuk.plugins.cesty.akce.cesta.*;
 import cz.geokuk.plugins.cesty.akce.usek.*;
 import cz.geokuk.plugins.cesty.data.*;
 import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.util.gui.CommandKey;
 
 public class JCestySlide extends JSingleSlide0 {
+
+	/** Klávesa pro kreslení cest: Ctrl, na macOS ⌘ (Ctrl s klikem tam otevírá kontextové menu). */
+	CommandKey klavesaKresleni = CommandKey.CURRENT;
 
 	private class PropojovaciAutomat {
 
@@ -223,7 +227,7 @@ public class JCestySlide extends JSingleSlide0 {
 			}
 		}
 
-		if (SwingUtilities.isLeftMouseButton(e) && e.isControlDown()) {
+		if (SwingUtilities.isLeftMouseButton(e) && klavesaKresleni.isDown(e)) {
 			if (pridavanyBod1 != null && pridavanyBod2 != null) {
 				if (cestyModel.getCurta() != null) {
 					final Bod bod = cestyModel.pridejBodNaKonec(upravenaMys);
@@ -248,7 +252,7 @@ public class JCestySlide extends JSingleSlide0 {
 
 	@Override
 	public void mouseDragged(final MouseEvent e, final MouseGestureContext ctx) {
-		zrusPridavaniBoduKdyzKdyNeniCtrl(e.isControlDown());
+		zrusPridavaniBoduKdyzKdyNeniCtrl(klavesaKresleni.isDown(e));
 		final Mouable mouNovy = getUpravenaMys();
 		if (dragujeme && mouNovy != null) {
 			// TODO Pro ty dole už to nemůže být dragování, ale jen m,ůvoání.
@@ -286,19 +290,19 @@ public class JCestySlide extends JSingleSlide0 {
 
 	@Override
 	public void mouseEntered(final MouseEvent e, final MouseGestureContext ctx) {
-		zrusPridavaniBoduKdyzKdyNeniCtrl(e.isControlDown());
+		zrusPridavaniBoduKdyzKdyNeniCtrl(klavesaKresleni.isDown(e));
 		super.mouseEntered(e, ctx);
 	}
 
 	@Override
 	public void mouseExited(final MouseEvent e, final MouseGestureContext ctx) {
-		zrusPridavaniBoduKdyzKdyNeniCtrl(e.isControlDown());
+		zrusPridavaniBoduKdyzKdyNeniCtrl(klavesaKresleni.isDown(e));
 		super.mouseExited(e, ctx);
 	}
 
 	@Override
 	public void mouseMoved(final MouseEvent e, final MouseGestureContext ctx) {
-		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.isControlDown());
+		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(klavesaKresleni.isDown(e));
 		propojovaciAutmomat.mouseMoved();
 		super.mouseMoved(e, ctx);
 	}
@@ -308,7 +312,7 @@ public class JCestySlide extends JSingleSlide0 {
 	 */
 	@Override
 	public void mousePressed(final MouseEvent e, final MouseGestureContext ctx) {
-		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.isControlDown());
+		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(klavesaKresleni.isDown(e));
 		dragujeme = blizkyBousek != null;
 		oblastCurty = null;
 		if (SwingUtilities.isLeftMouseButton(e)) {

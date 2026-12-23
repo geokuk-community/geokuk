@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- macOS: cesty jde kreslit myší s klávesou ⌘ (Ctrl s klikem tam otevírá
+  kontextové menu) a místo klávesy Insert funguje ⌘+I.
+
 ## 6.5.0
 
 ### Změny
