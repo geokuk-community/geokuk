@@ -134,7 +134,7 @@ public final class PlanovacChallenge {
 		if (planovac.isShutdown()) {
 			return;
 		}
-		generace.incrementAndGet();
+		final long moje = generace.incrementAndGet();
 		final Predpocet p = bezici;
 		if (p != null) {
 			p.zrus();
@@ -142,14 +142,13 @@ public final class PlanovacChallenge {
 		if (naplanovano != null) {
 			naplanovano.cancel(false);
 		}
-		naplanovano = planovac.schedule(() -> SwingUtilities.invokeLater(this::zacniPrepocet), odklad, TimeUnit.MILLISECONDS);
+		naplanovano = planovac.schedule(() -> SwingUtilities.invokeLater(() -> zacniPrepocet(moje)), odklad, TimeUnit.MILLISECONDS);
 	}
 
-	/** Ve vlákně Swingu se přečte stav modelu a výpočet jde na pozadí. */
-	private void zacniPrepocet() {
-		final long moje;
-		synchronized (this) {
-			moje = generace.get();
+	/** Ve vlákně Swingu se přečte stav modelu a výpočet jde na pozadí. Přepočet, který ve frontě Swingu předběhla další změna, se vynechá. */
+	private void zacniPrepocet(final long moje) {
+		if (zastaralo(moje)) {
+			return;
 		}
 		final boolean zapnuto = model.jeZapnuto();
 		final List<Challenge> aktivni = model.aktivni();
@@ -351,15 +350,17 @@ public final class PlanovacChallenge {
 		if (planovac.isShutdown()) {
 			return;
 		}
-		generacePolicek.incrementAndGet();
+		final long moje = generacePolicek.incrementAndGet();
 		if (naplanovanoPolicek != null) {
 			naplanovanoPolicek.cancel(false);
 		}
-		naplanovanoPolicek = planovac.schedule(() -> SwingUtilities.invokeLater(this::zacniPolicka), odklad, TimeUnit.MILLISECONDS);
+		naplanovanoPolicek = planovac.schedule(() -> SwingUtilities.invokeLater(() -> zacniPolicka(moje)), odklad, TimeUnit.MILLISECONDS);
 	}
 
-	private void zacniPolicka() {
-		final long moje = generacePolicek.get();
+	private void zacniPolicka(final long moje) {
+		if (generacePolicek.get() != moje) {
+			return;
+		}
 		final boolean zapnuto = model.jeZapnuto();
 		final List<Challenge> aktivni = model.aktivni();
 		final Collection<? extends VstupKes> data = kese;
