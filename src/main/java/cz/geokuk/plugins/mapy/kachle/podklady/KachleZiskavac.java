@@ -610,7 +610,7 @@ public class KachleZiskavac {
 	private final ScheduledExecutorService tikacVelikostiFront = Executors.newSingleThreadScheduledExecutor();
 	private final KachloDownloader downloader = new KachloDownloader();
 
-	/** Nejméně dlaždic v paměti i při malé haldě. */
+	/** Nejméně dlaždic (256 × 256 bodů) v paměti i při malé haldě. */
 	static final int MIN_KACHLI_V_PAMETI = 300;
 	/** Podíl haldy, který smí zabrat dlaždice v paměti, a jeho horní mez. */
 	private static final double PODIL_HALDY_PRO_KACHLE = 0.25;
@@ -618,15 +618,26 @@ public class KachleZiskavac {
 	/** Dlaždice 256 × 256 bodů po 4 bajtech. */
 	private static final long BAJTU_NA_KACHLI = 256L * 256 * 4;
 
-	/** Kolik dlaždic se drží v paměti: čtvrtina haldy, nejvýš 1 GB, nejméně {@link #MIN_KACHLI_V_PAMETI}. */
+	/** Kolik dlaždic 256 × 256 bodů se vejde do paměti pro dlaždice: čtvrtina haldy, nejvýš 1 GB, nejméně {@link #MIN_KACHLI_V_PAMETI}. */
 	static int maxKachliVPameti(final long maxHaldaBajtu) {
 		final long bajtu = Math.min((long) (maxHaldaBajtu * PODIL_HALDY_PRO_KACHLE), MAX_BAJTU_KACHLI_V_PAMETI);
 		return (int) Math.max(MIN_KACHLI_V_PAMETI, bajtu / BAJTU_NA_KACHLI);
 	}
 
+	/** Kolik kB zabere v paměti obrázek dlaždice; dlaždice offline mapy má na displeji s měřítkem víc bodů. */
+	static int kbNaKachli(final EKaType typ, final double meritkoOfflineMapy) {
+		final long strana = typ.isOffline() ? OfflineRenderer.velikostDlazdice(meritkoOfflineMapy) : OfflineRenderer.VELIKOST_DLAZDICE;
+		return (int) (strana * strana * 4 / 1024);
+	}
+
+	private int vaha(final Ka ka, @SuppressWarnings("unused") final Kachlice kachlice) {
+		return kbNaKachli(ka.getType(), offlineMapy(ka.getType()).getMeritko());
+	}
+
 	private final int maxKachliVPameti = maxKachliVPameti(Runtime.getRuntime().maxMemory());
 
-	private final Cache<Ka, Kachlice> kachlmap = CacheBuilder.newBuilder().maximumSize(maxKachliVPameti).softValues().<Ka, Kachlice>removalListener(oznameni -> {
+	/** Dlaždice v paměti, nejvýš tolik kB, kolik zabere {@link #maxKachliVPameti} dlaždic 256 × 256 bodů. */
+	private final Cache<Ka, Kachlice> kachlmap = CacheBuilder.newBuilder().maximumWeight(maxKachliVPameti * BAJTU_NA_KACHLI / 1024).<Ka, Kachlice>weigher(this::vaha).softValues().removalListener(oznameni -> {
 		pocitKachlice.dec();
 		if (oznameni.getCause() == RemovalCause.COLLECTED) {
 			pocitMemZameteni.inc();

@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Offline mapa na displeji se zvětšením (třeba 200 %) drží v paměti méně
+  dlaždic a nezaplní jimi skoro celou paměť programu.
+
 ## 6.5.0
 
 ### Změny
