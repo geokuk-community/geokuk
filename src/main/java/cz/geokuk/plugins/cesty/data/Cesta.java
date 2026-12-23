@@ -488,9 +488,14 @@ public class Cesta implements Iterable<Bousek0> {
 		cil = null;
 	}
 
+	/** Nový bod této cesty. Z místa, které je bodem cesty, převezme waypoint nebo souřadnice; na původní bod se neváže. */
 	Bod createBod(final Mouable mouable) {
 		obalka = null;
-		return new Bod(this, mouable);
+		Mouable misto = mouable;
+		while (misto instanceof final Bod bod) {
+			misto = bod.getMouable();
+		}
+		return new Bod(this, misto);
 	}
 
 	Usek createUsek() {

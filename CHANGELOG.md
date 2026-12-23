@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Cesta dokreslená s Ctrl na svůj začátek je hned okruh. Bod nakreslený na
+  bodu jiné cesty se neposouvá spolu s ním.
+
 ## 6.5.0
 
 ### Změny
