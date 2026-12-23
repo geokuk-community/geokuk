@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Popisky svislých čar mřížky (stupně i UTM) ukazují souřadnici své čáry,
+  ne čáry o jeden krok vedle.
+
 ## 6.5.0
 
 ### Změny

@@ -96,10 +96,10 @@ public abstract class JMrizka0 extends JSingleSlide0 implements BeanSubtypable {
 					g.drawLine(p.x, p.y, p2.x, p2.y);
 					if (p2.y < 0 && p.y >= 0) { // dobrý čas zobrazit text
 						// g.transform(AffineTransform.getRotateInstance(Math.PI / 1,35));
-						g.drawString(getTextX(x + xkrok), p.x + 3, 35);
+						g.drawString(getTextX(x), p.x + 3, 35);
 					}
 					if (p2.y < getHeight() && p.y >= getHeight()) { // dobrý čas zobrazit text
-						g.drawString(getTextX(x + xkrok), p.x + 3, getHeight() - 10);
+						g.drawString(getTextX(x), p.x + 3, getHeight() - 10);
 					}
 					if (p.x < 0 && p1.x >= 0) { // dobrý čas zobrazit text
 						g.drawString(getTextY(y + ykrok), 7, p.y - 5);
