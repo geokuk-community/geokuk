@@ -73,6 +73,9 @@ public class JCestySlide extends JSingleSlide0 {
 
 	private boolean dragujeme;
 
+	/** Okruh, kterému se právě táhne společný začátek a konec; k sobě samému se nepřichytává. */
+	private Cesta tazenyOkruh;
+
 	/** Nejbližší bod nebo śek cesty ke kurozru myši, pokud nějaký vůbec blízko je */
 	private Bousek0 blizkyBousek;
 
@@ -180,7 +183,7 @@ public class JCestySlide extends JSingleSlide0 {
 			if (cesta == cestyModel.getCurta()) {
 				// continue;
 			}
-			if (cesta.getStart() == null || cesta.getCil() == null) {
+			if (cesta.getStart() == null || cesta.getCil() == null || cesta == tazenyOkruh) {
 				continue;
 			}
 			// TODO -vylet hledat nejbližší cestu a ne libovolnou cestu splňuící podmínky
@@ -310,6 +313,7 @@ public class JCestySlide extends JSingleSlide0 {
 	public void mousePressed(final MouseEvent e, final MouseGestureContext ctx) {
 		zahajCiZrsuPridavaniBoduNaZakladeMyssihoEventu(e.isControlDown());
 		dragujeme = blizkyBousek != null;
+		tazenyOkruh = blizkyBousek instanceof final Bod bod && bod.isStartocil() ? bod.getCesta() : null;
 		oblastCurty = null;
 		if (SwingUtilities.isLeftMouseButton(e)) {
 			if (blizkyBousek != null) {
@@ -328,6 +332,7 @@ public class JCestySlide extends JSingleSlide0 {
 	@Override
 	public void mouseReleased(final MouseEvent e, final MouseGestureContext ctx) {
 		dragujeme = false;
+		tazenyOkruh = null;
 		oblastCurty = null;
 		propojovaciAutmomat.mouseReleased();
 		chain().mouseReleased(e, ctx);

@@ -1,5 +1,10 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Začátek okruhu se při tažení posouvá plynule s myší, ne po skocích.
+
 ## 6.5.0
 
 ### Změny
