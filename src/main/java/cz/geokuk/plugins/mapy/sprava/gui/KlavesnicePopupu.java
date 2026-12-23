@@ -11,13 +11,13 @@ import java.awt.event.FocusEvent;
 import javax.swing.*;
 
 /**
- * Ovládání správce offline map klávesnicí. Prvky jde projít Tabem a použít mezerníkem nebo Enterem; klik myší jim fokus nedá, takže se popup s myší zavírá jako dosud.
+ * Ovládání správce offline map klávesnicí. Prvky jde projít Tabem a použít mezerníkem nebo Enterem; klik myší jim fokus nedá, aby se popup zavřel po odjetí myši.
  */
 final class KlavesnicePopupu {
 
 	private static final String OVLADATELNY = "geokuk.klavesnice";
-	/** Jméno místa v popupu; přestavba prvek vymění, místo zůstane. */
-	private static final String MISTO = "geokuk.misto";
+	/** Označení prvku; přestavba prvek vymění, nový má stejné označení. */
+	private static final String OZNACENI = "geokuk.oznaceni";
 	private static final String[] KLAVESY = { "SPACE", "ENTER" };
 
 	private KlavesnicePopupu() {}
@@ -37,9 +37,9 @@ final class KlavesnicePopupu {
 		});
 	}
 
-	/** Popisek, který se chová jako tlačítko; {@code misto} může být null, když ho má předek. Zaostřený má barvu výběru. */
-	static void povol(final JLabel popisek, final String misto, final Runnable akce) {
-		setMisto(popisek, misto);
+	/** Popisek, který se chová jako tlačítko; {@code oznaceni} může být null, když ho má předek. Zaostřený má barvu výběru. */
+	static void povol(final JLabel popisek, final String oznaceni, final Runnable akce) {
+		setOznaceni(popisek, oznaceni);
 		popisek.putClientProperty(OVLADATELNY, true);
 		popisek.setFocusable(true);
 		for (final String k : KLAVESY) {
@@ -75,41 +75,41 @@ final class KlavesnicePopupu {
 		});
 	}
 
-	static void setMisto(final JComponent c, final String misto) {
-		c.putClientProperty(MISTO, misto);
+	static void setOznaceni(final JComponent c, final String oznaceni) {
+		c.putClientProperty(OZNACENI, oznaceni);
 	}
 
-	/** Místo prvku: jméno nejvzdálenějšího pojmenovaného předka pod {@code koren}, jinak jeho vlastní; null u nepojmenovaného. */
-	static String misto(final Component c, final Container koren) {
-		String misto = null;
+	/** Označení nejvzdálenějšího označeného předka pod {@code koren}, jinak vlastní; null u neoznačeného prvku. */
+	static String oznaceni(final Component c, final Container koren) {
+		String oznaceni = null;
 		for (Component k = c; k != null && k != koren; k = k.getParent()) {
-			final Object m = k instanceof JComponent ? ((JComponent) k).getClientProperty(MISTO) : null;
+			final Object m = k instanceof JComponent ? ((JComponent) k).getClientProperty(OZNACENI) : null;
 			if (m != null) {
-				misto = (String) m;
+				oznaceni = (String) m;
 			}
 		}
-		return misto;
+		return oznaceni;
 	}
 
-	/** Prvek na daném místě, který jde ovládat; když tam žádný není, jiný ve stejném řádku mapy, jinak null. */
-	static Component najdi(final Container koren, final String misto) {
-		final Component presne = prvni(koren, koren, misto, false);
-		final int radek = misto.lastIndexOf('|');
-		return presne != null || radek < 0 ? presne : prvni(koren, koren, misto.substring(0, radek + 1), true);
+	/** Prvek s daným označením, který jde ovládat; když žádný není, jiný ve stejném řádku mapy, jinak null. */
+	static Component najdi(final Container koren, final String oznaceni) {
+		final Component presne = prvni(koren, koren, oznaceni, false);
+		final int radek = oznaceni.lastIndexOf('|');
+		return presne != null || radek < 0 ? presne : prvni(koren, koren, oznaceni.substring(0, radek + 1), true);
 	}
 
-	private static Component prvni(final Container kde, final Container koren, final String misto, final boolean zacatek) {
+	private static Component prvni(final Container kde, final Container koren, final String oznaceni, final boolean zacatek) {
 		for (final Component c : kde.getComponents()) {
 			if (!c.isVisible()) {
 				continue;
 			}
 			if (c instanceof JComponent && c.isEnabled() && ((JComponent) c).getClientProperty(OVLADATELNY) != null) {
-				final String m = misto(c, koren);
-				if (m != null && (zacatek ? m.startsWith(misto) : m.equals(misto))) {
+				final String m = oznaceni(c, koren);
+				if (m != null && (zacatek ? m.startsWith(oznaceni) : m.equals(oznaceni))) {
 					return c;
 				}
 			}
-			final Component v = c instanceof Container ? prvni((Container) c, koren, misto, zacatek) : null;
+			final Component v = c instanceof Container ? prvni((Container) c, koren, oznaceni, zacatek) : null;
 			if (v != null) {
 				return v;
 			}

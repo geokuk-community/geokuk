@@ -119,7 +119,7 @@ public class JMapyPopupKlavesniceTest {
 			SwingUtilities.invokeAndWait(() -> {
 				final Component cil = p[0].posledniZadostOFokus;
 				Assert.assertNotNull("fokus se vrací", cil);
-				Assert.assertTrue(KlavesnicePopupu.misto(cil, p[0]), KlavesnicePopupu.misto(cil, p[0]).startsWith("europe/slovakia|"));
+				Assert.assertTrue(KlavesnicePopupu.oznaceni(cil, p[0]), KlavesnicePopupu.oznaceni(cil, p[0]).startsWith("europe/slovakia|"));
 				Assert.assertTrue(cil.isEnabled() && cil.isShowing());
 			});
 		} finally {

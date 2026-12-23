@@ -342,12 +342,12 @@ public class JMapyPopup extends JPanel {
 	/** Prvek popupu, který má dostat fokus zpátky po přestavbě; null, když se nic nevrací. */
 	private String cilFokusu;
 
-	/** Volá se před změnou obsahu: má-li fokus prvek, který se vymění za nový, dostane ho po změně nový prvek na stejném místě. */
+	/** Volá se před změnou obsahu: má-li fokus prvek, který se vymění za nový, dostane ho po změně nový prvek se stejným označením. */
 	private void zapamatujFokus() {
 		if (cilFokusu != null || uzivatelPise || !maFokus()) {
 			return;
 		}
-		cilFokusu = KlavesnicePopupu.misto(spravceFokusu.get().getFocusOwner(), this);
+		cilFokusu = KlavesnicePopupu.oznaceni(spravceFokusu.get().getFocusOwner(), this);
 		if (cilFokusu != null) {
 			SwingUtilities.invokeLater(this::vratFokus);
 		}
@@ -357,7 +357,7 @@ public class JMapyPopup extends JPanel {
 		final String cil = cilFokusu;
 		cilFokusu = null;
 		final Component vlastnik = spravceFokusu.get().getFocusOwner();
-		if (cil == null || !vidiSe || maFokus() && cil.equals(KlavesnicePopupu.misto(vlastnik, this))) {
+		if (cil == null || !vidiSe || maFokus() && cil.equals(KlavesnicePopupu.oznaceni(vlastnik, this))) {
 			return;
 		}
 		final Component c = KlavesnicePopupu.najdi(this, cil);
@@ -1783,14 +1783,14 @@ public class JMapyPopup extends JPanel {
 	}
 
 	/** Řádek celé země v obou stromech: s regiony je hlavičkou se šipkou, bez nich je odsazený o šířku šipky, aby názvy zemí lícovaly. */
-	private int radekCelku(final JPanel panel, final int y, final Uzel u, final String misto, final boolean rozbaleno, final Runnable prepni) {
+	private int radekCelku(final JPanel panel, final int y, final Uzel u, final String oznaceni, final boolean rozbaleno, final Runnable prepni) {
 		radek(panel, y, u.celek);
 		final RadekView v = posledniPohled(u.celek);
 		if (u.regiony.isEmpty()) {
 			v.nazev.setBorder(new EmptyBorder(0, ODSAZENI, 0, 0));
 		} else {
 			u.hlavicka = v.nazev;
-			nastavRozbaleni(v.nazev, misto + u.nazev, rozbaleno, prepni);
+			nastavRozbaleni(v.nazev, oznaceni + u.nazev, rozbaleno, prepni);
 		}
 		pridejVybratCasti(panel, v.popis, u);
 		return y + 1;
@@ -1920,7 +1920,7 @@ public class JMapyPopup extends JPanel {
 		nastavRozbaleni(popisek, "země:" + uzel.nazev, false, () -> prepniUzel(uzel.nazev));
 	}
 
-	private static void nastavRozbaleni(final JLabel popisek, final String misto, final boolean rozbaleno, final Runnable prepni) {
+	private static void nastavRozbaleni(final JLabel popisek, final String oznaceni, final boolean rozbaleno, final Runnable prepni) {
 		popisek.setIcon(new Sipka(rozbaleno));
 		popisek.setIconTextGap(4);
 		popisek.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -1930,7 +1930,7 @@ public class JMapyPopup extends JPanel {
 				prepni.run();
 			}
 		});
-		KlavesnicePopupu.povol(popisek, misto, prepni);
+		KlavesnicePopupu.povol(popisek, oznaceni, prepni);
 	}
 
 	/** Od kolika map ve složce je oddíl Ve složce na začátku sbalený. */
@@ -2161,7 +2161,7 @@ public class JMapyPopup extends JPanel {
 		for (int i = 0; i < VRSTVY.length; i++) {
 			final JPanel bunka = maVrstvy ? bunkaVrstvy(nadRadkem) : prazdnaBunka();
 			vrstvy[i] = maVrstvy ? bunka : null;
-			KlavesnicePopupu.setMisto(bunka, klic(r) + "|" + VRSTVY[i]);
+			KlavesnicePopupu.setOznaceni(bunka, klic(r) + "|" + VRSTVY[i]);
 			final GridBagConstraints cb = bunka(PRVNI_SLOUPEC_VRSTEV + i, y, 1);
 			cb.anchor = GridBagConstraints.WEST;
 			cb.fill = GridBagConstraints.NONE;
@@ -2227,7 +2227,7 @@ public class JMapyPopup extends JPanel {
 				final JButton a = JMapyPopup.this.akce(r, mapaBezi);
 				if (a != null) {
 					a.addMouseListener(nadRadkem);
-					KlavesnicePopupu.setMisto(a, klic(r) + "|mapa");
+					KlavesnicePopupu.setOznaceni(a, klic(r) + "|mapa");
 					akce.add(a);
 				}
 			}
@@ -2470,7 +2470,7 @@ public class JMapyPopup extends JPanel {
 		obal.setOpaque(false);
 		obal.setPreferredSize(new Dimension(sirka, odkaz(STAHNOUT, e -> {}).getPreferredSize().height));
 		obal.addMouseListener(nadRadkem);
-		KlavesnicePopupu.setMisto(obal, klic(r) + (mapa ? "|mapa" : "|vrstvy"));
+		KlavesnicePopupu.setOznaceni(obal, klic(r) + (mapa ? "|mapa" : "|vrstvy"));
 		switch (p.getDruh()) {
 		case TLACITKO: {
 			final JButton b = odkaz(p.getText(), e -> {
@@ -2613,7 +2613,7 @@ public class JMapyPopup extends JPanel {
 		b.setBorder(BorderFactory.createEmptyBorder(1, 2, 1, 2));
 		b.setContentAreaFilled(false);
 		KlavesnicePopupu.povol(b);
-		KlavesnicePopupu.setMisto(b, "odkaz:" + text);
+		KlavesnicePopupu.setOznaceni(b, "odkaz:" + text);
 		b.setFont(b.getFont().deriveFont(Font.PLAIN, 11f));
 		b.setForeground(ODKAZ);
 		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
