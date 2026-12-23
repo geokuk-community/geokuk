@@ -110,9 +110,13 @@ public class MrizkaKresleniTest {
 	private static double hodnota(final String popisek) {
 		final Matcher m = Pattern.compile("(-?)(\\d+)(?:°([\\d.]+)(?:'(\\d+)\")?)?").matcher(popisek);
 		assertTrue(popisek, m.matches());
-		final double minuty = m.group(3) == null ? 0 : Double.parseDouble(m.group(3));
-		final double vteriny = m.group(4) == null ? 0 : Double.parseDouble(m.group(4));
-		return (m.group(1).isEmpty() ? 1 : -1) * (Double.parseDouble(m.group(2)) + minuty * MINUTA + vteriny * VTERINA);
+		try {
+			final double minuty = m.group(3) == null ? 0 : Double.parseDouble(m.group(3));
+			final double vteriny = m.group(4) == null ? 0 : Double.parseDouble(m.group(4));
+			return (m.group(1).isEmpty() ? 1 : -1) * (Double.parseDouble(m.group(2)) + minuty * MINUTA + vteriny * VTERINA);
+		} catch (final NumberFormatException e) {
+			throw new AssertionError(popisek, e);
+		}
 	}
 
 	/**
