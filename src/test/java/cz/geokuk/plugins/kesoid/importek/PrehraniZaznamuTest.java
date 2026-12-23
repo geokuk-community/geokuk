@@ -281,6 +281,17 @@ public class PrehraniZaznamuTest {
 		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak, opensak)), zaznamy.soubory());
 	}
 
+	/** Záznamy uvolněné až během načítání přestanou zabírat místo v limitu, jakmile se na ně sáhne. */
+	@Test
+	public void uvolneneZaznamyPriCteniVratiMistoVLimitu() {
+		final ZaznamyZdroju zaznamy = new ZaznamyZdroju(3 * ZaznamyZdroju.BAJTU_ZAZNAMU);
+		zapamatuj(zaznamy, geoget, 2);
+		zaznamy.zdroje.get(geoget).zaznamy.clear();
+		Assert.assertNull(zaznamy.get(geoget, ""));
+		zapamatuj(zaznamy, gsak, 3);
+		Assert.assertEquals(Collections.singleton(gsak), zaznamy.soubory());
+	}
+
 	@Test
 	public void zruseneNacitaniPrehravaniUkonci() throws Exception {
 		final KesoidImportBuilder builder = new KesoidImportBuilder(genom, nick, new ProgressModel(), new KesoidPluginManager());
