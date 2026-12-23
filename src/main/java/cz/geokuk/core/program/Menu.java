@@ -128,7 +128,7 @@ public class Menu extends MenuStrujce {
 	private void sestavSubmenuChallenge() {
 		final JMenu hlavni = menu;
 		final JMenu challenge = new JMenu("Plánovač challenge");
-		challenge.setToolTipText("Ukáže, které sektory nebo políčka challenge vám chybí, a na mapě keše, které je doplní.");
+		challenge.setToolTipText("Ukáže, co vám do challenge chybí, a na mapě keše, které to doplní.");
 		hlavni.add(challenge);
 		menu = challenge;
 		item(akce.challengeZapnoutAction);

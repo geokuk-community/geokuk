@@ -841,4 +841,38 @@ public class ChallengeModelTest {
 		pockejNaEdt();
 		Assert.assertEquals("stejné počty se neohlásí znovu", java.util.Arrays.asList(Druh.ZOBRAZENI), druhy());
 	}
+
+	@Test
+	public void kalendarPriStartuUrciVlastnostJinakVychoziStav() {
+		final String pred = System.getProperty("geokuk.kalendar");
+		try {
+			System.clearProperty("geokuk.kalendar");
+			Assert.assertEquals(ChallengeModel.KALENDAR_VE_VYCHOZIM_STAVU, ChallengeModel.kalendarPriStartu());
+			System.setProperty("geokuk.kalendar", "true");
+			Assert.assertTrue(ChallengeModel.kalendarPriStartu());
+			System.setProperty("geokuk.kalendar", "false");
+			Assert.assertFalse(ChallengeModel.kalendarPriStartu());
+		} finally {
+			if (pred == null) {
+				System.clearProperty("geokuk.kalendar");
+			} else {
+				System.setProperty("geokuk.kalendar", pred);
+			}
+		}
+	}
+
+	/** Kalendář splněný celý rok nemá co vybírat ani filtrovat. */
+	@Test
+	public void splnenyKalendar() throws Exception {
+		model.setKalendarVUi(true);
+		final Challenge kal = Sablony.kalendar();
+		model.setZapnuto(true);
+		model.aktivuj(kal);
+		model.nastavVysledekPolicek(kal, new VysledekPolicek(365, Collections.<String> emptyList(), Collections.<KandidatPolicka> emptyList()));
+		pockejNaEdt();
+		Assert.assertEquals(0, model.pocetChybejicich(kal));
+		Assert.assertNull(model.dalsiPolicko(kal, true));
+		Assert.assertFalse(ChallengeAkce.jeKamPosunout(model, true));
+		Assert.assertEquals(0, FiltrKandidatu.pro(model, kal).pocet());
+	}
 }

@@ -106,7 +106,7 @@ public class Inicializator {
 		bb.registerSigleton(new OnofflineModel());
 		bb.registerSigleton(new GeocodingModel());
 		final ChallengeModel challengeModel = new ChallengeModel();
-		challengeModel.setKalendarVUi(Boolean.getBoolean("geokuk.kalendar"));
+		challengeModel.setKalendarVUi(ChallengeModel.kalendarPriStartu());
 		bb.registerSigleton(challengeModel);
 		bb.registerSigleton(new PlanovacChallengeSluzba());
 		bb.registerSigleton(new DoplnekDetailuSektoru());

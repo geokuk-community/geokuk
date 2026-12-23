@@ -932,6 +932,15 @@ public class ChallengeModel extends Model0 {
 		return null;
 	}
 
+	/** Nabízí se kalendář v rozhraní? Jediné místo, kde se zapíná všem. */
+	static final boolean KALENDAR_VE_VYCHOZIM_STAVU = false;
+
+	/** Stav kalendáře při startu programu; výchozí stav změní vlastnost Javy {@code geokuk.kalendar} (true nebo false). */
+	public static boolean kalendarPriStartu() {
+		final String hodnota = System.getProperty("geokuk.kalendar");
+		return hodnota == null ? KALENDAR_VE_VYCHOZIM_STAVU : Boolean.parseBoolean(hodnota);
+	}
+
 	/** Vypnutý kalendář se v rozhraní neukazuje (pruh, popup, šablona a nabídka v dialogu), i když je uložený a aktivní z dřívějška. */
 	private volatile boolean kalendarVUi;
 

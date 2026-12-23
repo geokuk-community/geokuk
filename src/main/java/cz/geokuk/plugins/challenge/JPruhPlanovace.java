@@ -94,7 +94,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		odznak.setToolTipText(popisChybejicich(Challenge.Typ.SEKTORY_360));
 		kandidati.setToolTipText(popisKandidatu(Challenge.Typ.SEKTORY_360));
 		sektory.setToolTipText("Sektory na mapě: prstenec, klín sektoru vybraného kandidáta a čára k němu");
-		stitky.setToolTipText("Štítky na mapě: u kandidátů, keší vybraného sektoru nebo políčka a u středu");
+		stitky.setToolTipText("Štítky na mapě: u kandidátů, keší z výběru v plánovači a u středu");
 		chip.setToolTipText("Vybrat challenge");
 		sektory.setSelected(true);
 		stitky.setSelected(true);
@@ -216,7 +216,7 @@ public class JPruhPlanovace extends JSlide0 implements AfterInjectInit {
 		return typ == Challenge.Typ.SEKTORY_360;
 	}
 
-	static final String TIP_UCHYTU_ZAPNOUT = "<html><b>Plánovač challenge</b> – zapnout<br>Ukáže, které sektory nebo políčka challenge vám chybí,<br>a na mapě keše, které je doplní. Menu Kešoidy › Plánovač challenge.</html>";
+	static final String TIP_UCHYTU_ZAPNOUT = "<html><b>Plánovač challenge</b> – zapnout<br>Ukáže, co vám do challenge chybí,<br>a na mapě keše, které to doplní. Menu Kešoidy › Plánovač challenge.</html>";
 	static final String TIP_UCHYTU_VYPNOUT = "<html><b>Plánovač challenge</b> – vypnout</html>";
 
 	/** Kolik políček challenge má: 360 sektorů, u políček podle výsledku. */
