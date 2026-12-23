@@ -54,6 +54,12 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          # Vlastní cache se všemi pluginy; ta z jobu Build nemá failsafe a dependency a Maven Central jejich stahování někdy odmítne (429).
+          cache-dependency-path: ${{ runner.os == 'Linux' && format('pom.xml{0}.github/workflows/smoke.yml', fromJSON('"\n"')) || 'pom.xml' }}
+
+      - name: Plugin dependency do cache pro měření výkonu
+        if: runner.os == 'Linux'
+        run: ./mvnw -B -q org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile=target/cp.txt
 
       - name: Smoke test
         if: runner.os == 'Linux'
