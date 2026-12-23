@@ -67,6 +67,8 @@
 - Akce ve workflow jsou připnuté na plné SHA.
 - Repozitář neobsahuje nepoužívané obrázky se starým logem.
 - Testy hlídají i počítání cest v dokumentu s prázdnou cestou.
+- Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
+  nezůstává v přehledu vidět kus textu „zjišťuje se…“.
 
 ## 6.5.0
 
