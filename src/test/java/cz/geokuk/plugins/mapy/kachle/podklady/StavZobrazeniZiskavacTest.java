@@ -26,6 +26,7 @@ public class StavZobrazeniZiskavacTest {
 	private final AtomicInteger ulozeni = new AtomicInteger();
 	private final AtomicInteger cteni = new AtomicInteger();
 	private boolean ukladat = true;
+	private boolean chybaCteni;
 
 	private KachleZiskavac ziskavac(final File slozka, final Set<Ka> vCache) {
 		return ziskavac(new KachleManager() {
@@ -48,6 +49,9 @@ public class StavZobrazeniZiskavacTest {
 			@Override
 			public byte[] nactiBajty(final Ka ki, final String typ) {
 				cteni.incrementAndGet();
+				if (chybaCteni) {
+					throw new IllegalStateException("cache nejde číst");
+				}
 				return vCache.contains(ki) && typ.equals(ki.typToString()) ? (ki.getLoc().getFromSzUnsignedX() + "/" + ki.getLoc().getFromSzUnsignedY()).getBytes() : null;
 			}
 
@@ -182,5 +186,49 @@ public class StavZobrazeniZiskavacTest {
 		assertFalse("po chybě se dočasný soubor uklidí", docasny.exists());
 		z.dopisNaDisk();
 		assertEquals(1, StavZobrazeni.nacti(s).zaznamy.size());
+	}
+
+	/** Zápis při ukončení běží mimo plánovač, chyba by z něj vyletěla. */
+	@Test
+	public void chybaCteniZCacheZapisOdlozi() throws Exception {
+		final File s = tmp.newFolder();
+		final List<Ka> podklad = Collections.singletonList(ka(EKaType.TURIST_M, 10, 20));
+		final KachleZiskavac z = ziskavac(s, new HashSet<>(podklad));
+		z.zapamatujZobrazeni(0, podklad, "TURIST_M", 14, 1, 2);
+		chybaCteni = true;
+		z.zapisStavZobrazeni();
+		assertEquals(1, cteni.get());
+		assertFalse(new File(s, StavZobrazeni.SOUBOR).exists());
+		chybaCteni = false;
+		z.dopisNaDisk();
+		assertEquals(1, StavZobrazeni.nacti(s).zaznamy.size());
+	}
+
+	@Test
+	public void behemDavkyStahovaniSeNezapisuje() throws Exception {
+		final File s = tmp.newFolder();
+		final List<Ka> podklad = Collections.singletonList(ka(EKaType.TURIST_M, 10, 20));
+		final KachleZiskavac z = ziskavac(s, new HashSet<>(podklad));
+		final boolean[] davka = { true };
+		z.getOfflineMapy().setDavka(() -> davka[0]);
+		z.zapamatujZobrazeni(0, podklad, "TURIST_M", 14, 1, 2);
+		z.zapisStavZobrazeni();
+		assertEquals(0, cteni.get());
+		davka[0] = false;
+		z.zapisStavZobrazeni();
+		assertEquals(1, StavZobrazeni.nacti(s).zaznamy.size());
+	}
+
+	@Test
+	public void zapisujeSeNejvysJednouZaMinutu() throws Exception {
+		final File s = tmp.newFolder();
+		final KachleZiskavac z = ziskavac(s, new HashSet<>());
+		z.zapamatujZobrazeni(0, Collections.singletonList(ka(EKaType.TURIST_M, 10, 20)), "TURIST_M", 14, 1, 2);
+		final long prvni = z.zaKolikSeZapiseStav();
+		assertTrue("první zápis brzy po ustálení: " + prvni, prvni > 0 && prvni <= KachleZiskavac.STAV_PO_USTALENI_MS);
+		z.zapisStavZobrazeni();
+		z.zapamatujZobrazeni(0, Collections.singletonList(ka(EKaType.TURIST_M, 11, 20)), "TURIST_M", 14, 1, 2);
+		final long dalsi = z.zaKolikSeZapiseStav();
+		assertTrue("další až za minutu: " + dalsi, dalsi > KachleZiskavac.STAV_NEJCASTEJI_MS / 2 && dalsi <= KachleZiskavac.STAV_NEJCASTEJI_MS);
 	}
 }

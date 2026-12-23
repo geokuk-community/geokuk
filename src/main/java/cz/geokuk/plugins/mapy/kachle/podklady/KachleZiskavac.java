@@ -779,6 +779,13 @@ public class KachleZiskavac {
 		}
 	}
 
+	/** Za kolik ms se stav zapíše; -1, když zápis naplánovaný není. */
+	long zaKolikSeZapiseStav() {
+		synchronized (posledniVyrez) {
+			return naplanovanyStav == null || naplanovanyStav.isDone() ? -1 : naplanovanyStav.getDelay(TimeUnit.MILLISECONDS);
+		}
+	}
+
 	/** Zapíše stav posledního zobrazení, když se od posledního zápisu výřez změnil; nic nemaže ani nezapisuje do cache dlaždic. */
 	void zapisStavZobrazeni() {
 		final StavZobrazeni.Hlavicka h;
@@ -810,16 +817,16 @@ public class KachleZiskavac {
 			final long zacatek = System.nanoTime();
 			final List<StavZobrazeni.Zaznam> zaznamy = new ArrayList<>();
 			long bajtu = 0;
-			for (final Ka ka : dlazdice) {
-				final String typ = typVCache(ka);
-				final byte[] data = typ == null ? null : km.nactiBajty(ka, typ);
-				if (data != null && data.length > 0) {
-					final KaLoc loc = ka.getLoc();
-					zaznamy.add(new StavZobrazeni.Zaznam(ka.getType().name(), loc.getMoumer(), loc.getFromSzUnsignedX(), loc.getFromSzUnsignedY(), typ, data));
-					bajtu += data.length;
-				}
-			}
 			try {
+				for (final Ka ka : dlazdice) {
+					final String typ = typVCache(ka);
+					final byte[] data = typ == null ? null : km.nactiBajty(ka, typ);
+					if (data != null && data.length > 0) {
+						final KaLoc loc = ka.getLoc();
+						zaznamy.add(new StavZobrazeni.Zaznam(ka.getType().name(), loc.getMoumer(), loc.getFromSzUnsignedX(), loc.getFromSzUnsignedY(), typ, data));
+						bajtu += data.length;
+					}
+				}
 				final int zapsano = StavZobrazeni.zapis(km.slozka(), h, zaznamy);
 				pocitStavZapsano.inc();
 				log.debug("Stav zobrazení: zapsáno {} z {} dlaždic, {} kB, {} ms", zapsano, dlazdice.size(), bajtu / 1024, (System.nanoTime() - zacatek) / 1_000_000);
