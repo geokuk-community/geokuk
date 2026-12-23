@@ -32,7 +32,8 @@ reports and suggestions are welcome in
 ## Co je nového ve verzi 6.6
 
 - **Fotky:** vlastní zdroj Fotky se složkou podle vašeho výběru, formáty
-  HEIC, PNG, WebP, AVIF a RAW, náhled a čas pořízení v bublině a v detailu.
+  HEIC, AVIF a RAW, náhled a čas pořízení v bublině a v detailu, filtr podle
+  data a složek, barva ikony podle složky.
   Podrobnosti jsou v oddílu [Fotky](#fotky).
 - **Plánovač challenge:** směry 360° jde uložit do CSV, viz
   [Plánovač challenge](#plánovač-challenge).
@@ -216,17 +217,21 @@ jde vybrat, které soubory se z ní načtou.
 
 | Formát | Přípony | Náhled |
 |---|---|---|
-| JPG, PNG, TIFF | `jpg`, `jpeg`, `png`, `tif`, `tiff` | ano |
+| JPG, TIFF | `jpg`, `jpeg`, `tif`, `tiff` | ano |
 | RAW z fotoaparátů | `cr2`, `cr3`, `nef`, `arw`, `dng` a další | většinou |
-| HEIC, AVIF, WebP | `heic`, `heif`, `avif`, `webp` | ne |
+| HEIC, AVIF | `heic`, `heif`, `avif` | ne |
 
 Bublina na mapě a detail ukazují čas pořízení a náhled. Přidanou nebo
 smazanou fotku GeoKuk pozná do 5 sekund, i když je na pozadí. Když fotek
 kopírujete víc, načtou se najednou, až přestanou přibývat, nejpozději po
 minutě.
 
+Kešoidy > Filtr fotek zobrazí jen fotky z vybraných složek nebo pořízené
+v zadaném období. Fotky z různých složek mají na mapě různou barvu, RAW
+a JPG téhož snímku jsou jedna fotka.
+
 Zipy čte GeoKuk jen ve složce `data\gpx`: z fotek v nich načte `jpg`,
-`jpeg`, `heic`, `heif`, `tif` a `raw`, bez náhledu.
+`tif` a `raw`, bez náhledu.
 
 ## Turistické známky
 
