@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Změny
+- Offline mapa se při velkém přiblížení vykresluje rychleji (místa s hodně
+  názvy ulic asi o desetinu).
+
 ## 6.5.0
 
 ### Změny
