@@ -15,6 +15,8 @@
 
 ### Opravy
 - Změněný soubor nebo databáze se načte, i když je jiná databáze zamčená.
+- Když databázi keší právě drží zálohování nebo antivir a nejde přečíst, keše
+  z ní zůstanou na mapě a změny se načtou po uvolnění.
 - Načíst hned platí jen pro změny, které právě čekají. Pozdější zápis do
   databáze má zase odpočet.
 - Při současném načítání keší a výpočtu jejich ikon na mapě už nevznikne chyba
