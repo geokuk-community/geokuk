@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.util.List;
 import java.util.Set;
 
 import javax.swing.Icon;
@@ -17,6 +18,7 @@ public class PhotoPlugin implements KesoidPlugin {
 	public static final Kepodr PHOTO = Kepodr.of("photo");
 
 	private final NahledyFotek nahledy = new NahledyFotek();
+	private final List<Object> singletony = List.of(new BarvySlozek());
 
 	@Override
 	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
@@ -34,6 +36,11 @@ public class PhotoPlugin implements KesoidPlugin {
 		return nahledy.najdi((Photo) wpt.getKesoid(), poNacteni);
 	}
 
+
+	@Override
+	public List<Object> singletony() {
+		return singletony;
+	}
 
 	@Override
 	public Set<Kepodr> getKepodrs() {

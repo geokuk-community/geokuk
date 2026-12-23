@@ -7,7 +7,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.*;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -37,6 +36,7 @@ public class JFiltrFotek extends JPanel {
 	private KesoidModel kesoidModel;
 	private VyrezModel vyrezModel;
 	private List<Photo> fotky = List.of();
+	private Map<String, Color> barvy = Map.of();
 	/** Pole se plní z filtru, ne od uživatele. */
 	private boolean plnim;
 
@@ -49,9 +49,7 @@ public class JFiltrFotek extends JPanel {
 		pridejPole(datum, "do:", jDo);
 		add(datum, BorderLayout.NORTH);
 
-		final DefaultTreeCellRenderer vzhled = new DefaultTreeCellRenderer();
-		vzhled.setLeafIcon(vzhled.getDefaultClosedIcon());
-		jSlozky.setCellRenderer(vzhled);
+		jSlozky.setCellRenderer(new Vzhled());
 		jSlozky.getSelectionModel().setSelectionMode(TreeSelectionModel.DISCONTIGUOUS_TREE_SELECTION);
 		jSlozky.setToolTipText("Zobrazí fotky z vybraných složek i jejich podsložek. Víc složek vyberete s klávesou Ctrl.");
 		jSlozky.getSelectionModel().addTreeSelectionListener(e -> pouzij());
@@ -71,6 +69,48 @@ public class JFiltrFotek extends JPanel {
 		jVse.addActionListener(e -> kesoidModel.setFiltrFotek(null));
 		jNaMape.setToolTipText("Zobrazí měřítko a výřez mapy tak, aby na mapě byly všechny vyhovující fotky.");
 		jNaMape.addActionListener(e -> ukazNaMape());
+	}
+
+	/** Složka s vlastními fotkami má před názvem barvu, kterou mají její ikony na mapě. */
+	private class Vzhled extends DefaultTreeCellRenderer {
+		private static final long serialVersionUID = 1L;
+
+		Vzhled() {
+			setLeafIcon(getDefaultClosedIcon());
+		}
+
+		@Override
+		public Component getTreeCellRendererComponent(final JTree strom, final Object uzel, final boolean vybrany, final boolean rozbaleny, final boolean list, final int radek,
+				final boolean fokus) {
+			super.getTreeCellRendererComponent(strom, uzel, vybrany, rozbaleny, list, radek, fokus);
+			final Color barva = ((DefaultMutableTreeNode) uzel).getUserObject() instanceof final SlozkaVeStromu s ? barvy.get(s.cesta()) : null;
+			if (barva != null) {
+				setIcon(new Ctverecek(barva));
+			}
+			return this;
+		}
+	}
+
+	record Ctverecek(Color barva) implements Icon {
+		private static final int STRANA = 14;
+
+		@Override
+		public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
+			g.setColor(barva);
+			g.fillRect(x + 1, y + 1, STRANA - 2, STRANA - 2);
+			g.setColor(Color.DARK_GRAY);
+			g.drawRect(x + 1, y + 1, STRANA - 3, STRANA - 3);
+		}
+
+		@Override
+		public int getIconWidth() {
+			return STRANA;
+		}
+
+		@Override
+		public int getIconHeight() {
+			return STRANA;
+		}
 	}
 
 	private void pridejPole(final JPanel panel, final String popis, final JTextField pole) {
@@ -105,7 +145,8 @@ public class JFiltrFotek extends JPanel {
 	}
 
 	public void onEvent(final KeskyNactenyEvent event) {
-		fotky = event.getVsechny().getKesoidy().stream().filter(Photo.class::isInstance).map(Photo.class::cast).collect(Collectors.toList());
+		fotky = BarvySlozek.fotky(event.getVsechny());
+		barvy = BarvySlozek.prirad(fotky);
 		final DefaultMutableTreeNode koren = new DefaultMutableTreeNode("Všechny fotky (" + fotky.size() + ")");
 		SlozkaVeStromu.strom(fotky).forEach(s -> koren.add(uzel(s)));
 		plnim = true;

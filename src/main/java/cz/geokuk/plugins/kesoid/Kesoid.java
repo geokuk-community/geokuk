@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.awt.Color;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -166,6 +167,11 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 			}
 		}
 		return adresy;
+	}
+
+	/** Barva, která na mapě odliší skupinu kešoidů stejného druhu; null = ikona beze změny. */
+	public Color getBarvaSkupiny() {
+		return null;
 	}
 
 	public EKesVztah getVztah() {

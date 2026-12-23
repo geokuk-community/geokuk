@@ -16,6 +16,8 @@
   JPG, PNG, TIFF a většina RAW, HEIC, AVIF a WebP ho nemají.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek a ukáže je na mapě. Platí do ukončení programu.
+- Fotky z různých složek mají na mapě různou barvu ikony, stejnou jako složka
+  v okně Filtr fotek. Barev je osm, při víc složkách se opakují.
 
 ## 6.5.1
 

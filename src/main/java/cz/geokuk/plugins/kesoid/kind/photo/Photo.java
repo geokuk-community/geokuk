@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.awt.Color;
 import java.io.File;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -24,6 +25,9 @@ public class Photo extends Kesoid {
 	private static final DateTimeFormatter CAS_EXIF = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
 	private static final DateTimeFormatter CAS_UI = DateTimeFormatter.ofPattern("d. M. yyyy H:mm");
 
+	/** Mění se po načtení ve vlákně Swingu, čte ji i vlákno, které připravuje ikony. */
+	private volatile Color barvaSkupiny;
+
 	/** Místní čas pořízení, null = fotka ho nemá nebo je neplatný. */
 	private LocalDateTime porizeno;
 
@@ -47,6 +51,15 @@ public class Photo extends Kesoid {
 	/** Čas pořízení pro uživatele, nebo null. */
 	String casPorizeni() {
 		return porizeno == null ? null : CAS_UI.format(porizeno);
+	}
+
+	@Override
+	public Color getBarvaSkupiny() {
+		return barvaSkupiny;
+	}
+
+	void setBarvaSkupiny(final Color barvaSkupiny) {
+		this.barvaSkupiny = barvaSkupiny;
 	}
 
 	LocalDate denPorizeni() {
