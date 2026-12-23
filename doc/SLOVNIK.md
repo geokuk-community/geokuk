@@ -341,6 +341,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Stav vrstev kruhů** | Evidence, které zapnuté vrstvy kruhů (zvýrazňovací, v metrech, obsazenost) se nekreslí a proč; ve stavovém řádku štítek „Kruhy skryté“ nebo „Kruhy omezené“. | `StavVrstevModel`, `VrstvaNadMapou`, `DuvodNekresleni` |
 | **Obsazenost** | Kruhy o poloměru 161 m kolem **obsazujících waypointů** (final, stage multiny, tradiční keš, ne archivované): oblasti obsazené kešemi. | `JObsazenost`, `Wpt.obsazujeOblast()` |
 | **Malovadlo** | Kreslení cest. | `Malovadlo` |
+| **Úvodní obrázek** | Obrázek zobrazený při spuštění, než se otevře první okno. Na hlavním monitoru ho kreslí Java podle manifestu `geokuk.jar`. Když bylo okno naposledy na vedlejším monitoru, ukáže ho tam program sám. | `UvodniObrazek`, `Start` |
 | **Stavový řádek** | Souřadnice myši, počty kešoidů, vzdálenost a azimut od pozice, jméno aktivního výletu a počty v něm, soubor a počty cest, přepínače zdrojů keší, blok Mapy, štítky kruhů a plánovače. | `JStatusBar`, `JPrepinaceZdroju`, `JBlokMap`, `JPopisekVyletu` |
 | **Krátká zpráva (toast)** | Zpráva uprostřed dole nad měřítkem, která se po klávesové zkratce na chvíli ukáže s názvem akce a stavem („Kruhy v metrech – Zapnuto, 100 m“). Myš ani klávesy nezachytává. | `JToast`, `ToastModel`, `ToastEvent`, `ZpravyZkratek` |
 

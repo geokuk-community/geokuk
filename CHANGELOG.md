@@ -4,7 +4,7 @@
 
 ### Opravy
 - Úvodní obrázek se při spuštění přes start.jar ukáže na monitoru, na kterém
-  bylo okno programu naposledy. Dosud byl vždy na hlavním monitoru.
+  bylo okno programu naposledy.
 
 ## 6.5.0
 
