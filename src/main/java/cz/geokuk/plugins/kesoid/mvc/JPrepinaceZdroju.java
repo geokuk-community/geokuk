@@ -49,6 +49,8 @@ public class JPrepinaceZdroju extends JPanel {
 	private final Map<TypZdroje, JButton> zaskrtavatka = new EnumMap<>(TypZdroje.class);
 	private final Map<TypZdroje, JLabel> ikony = new EnumMap<>(TypZdroje.class);
 	private final Map<TypZdroje, JLabel> nazvy = new EnumMap<>(TypZdroje.class);
+	/** V úsporné podobě skryté, zůstává jen půlka mezery u ikony. */
+	private final List<Component> leveMezery = new ArrayList<>();
 	private final Map<TypZdroje, JPanel> bunky = new EnumMap<>(TypZdroje.class);
 	private final PopupNadBlokem popup = new PopupNadBlokem(this, this::prizpusob);
 
@@ -181,7 +183,9 @@ public class JPrepinaceZdroju extends JPanel {
 			final JPanel bunka = new JPanel();
 			bunka.setLayout(new BoxLayout(bunka, BoxLayout.X_AXIS));
 			bunka.setOpaque(false);
-			bunka.add(Box.createHorizontalStrut(MEZERA_BUNEK / 2));
+			final Component levaMezera = Box.createHorizontalStrut(MEZERA_BUNEK / 2);
+			leveMezery.add(levaMezera);
+			bunka.add(levaMezera);
 			bunka.add(zaskrtavatko);
 			bunka.add(Box.createHorizontalStrut(2));
 			bunka.add(nazev);
@@ -457,12 +461,12 @@ public class JPrepinaceZdroju extends JPanel {
 		return usporny;
 	}
 
-	/** Šířka, kterou zabírají popisek a názvy zdrojů, když jsou vidět. */
+	/** O kolik je úsporná podoba užší: popisek, názvy zdrojů a část mezer mezi nimi. */
 	public int sirkaNazvu() {
 		int sirka = popisek.getPreferredSize().width;
 		for (final Map.Entry<TypZdroje, JLabel> e : nazvy.entrySet()) {
 			if (bunky.get(e.getKey()).isVisible()) {
-				sirka += e.getValue().getPreferredSize().width;
+				sirka += e.getValue().getPreferredSize().width + MEZERA_BUNEK / 2;
 			}
 		}
 		return sirka;
@@ -474,6 +478,9 @@ public class JPrepinaceZdroju extends JPanel {
 		final boolean kompaktni = sirka < PRAH_KOMPAKTNI || usporny;
 		boolean zmena = popisek.isVisible() == usporny;
 		popisek.setVisible(!usporny);
+		for (final Component m : leveMezery) {
+			m.setVisible(!usporny);
+		}
 		for (final JLabel n : nazvy.values()) {
 			zmena |= n.isVisible() == kompaktni;
 			n.setVisible(!kompaktni);

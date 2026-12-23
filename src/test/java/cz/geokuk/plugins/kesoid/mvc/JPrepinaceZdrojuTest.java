@@ -518,4 +518,16 @@ public class JPrepinaceZdrojuTest {
 		});
 		Assert.assertEquals("rozměr bloku se nemění", pred, rozmer(StavZdroju.PRAZDNY));
 	}
+
+	/** Stavový řádek vybírá podobu podle této šířky, musí sedět i na skryté typy. */
+	@Test
+	public void usporaOdpovidaSkutecneSirce() {
+		final JPrepinaceZdroju p = new JPrepinaceZdroju();
+		final int plna = p.getPreferredSize().width;
+		final int uspora = p.sirkaNazvu();
+		p.setUsporny(true);
+		p.revalidate();
+		Assert.assertEquals(plna - uspora, p.getPreferredSize().width);
+		Assert.assertEquals(uspora, p.sirkaNazvu());
+	}
 }
