@@ -136,12 +136,44 @@ final class VyletyUlozisko {
 		final File puvodni = slozkaVyletu(index.aktivni);
 		kopiruj(ano, new File(puvodni, ano.getName()));
 		kopiruj(ne, new File(puvodni, ne.getName()));
-		BezpecnyZapis.zapisText(zurnal, StandardCharsets.UTF_8, out -> out.println(id));
-		kopiruj(cilAno, ano);
-		kopiruj(cilNe, ne);
-		index.aktivni = id;
-		zapisIndex(index);
+		final String puvodniId = index.aktivni;
+		zapisZurnal(id);
+		try {
+			kopiruj(cilAno, ano);
+			kopiruj(cilNe, ne);
+			index.aktivni = id;
+			zapisIndex(index);
+		} catch (final IOException e) {
+			vratPuvodni(puvodniId, e);
+			throw e;
+		}
 		Files.delete(zurnal.toPath());
+	}
+
+	/** Po nezdařené aktivaci je v okně programu pořád původní výlet; kdyby se dokončila později, jeho úpravy by přepsaly jiný výlet. */
+	private void vratPuvodni(final String puvodniId, final IOException chyba) {
+		try {
+			vratSoubor(new File(slozkaVyletu(puvodniId), ano.getName()), ano);
+			vratSoubor(new File(slozkaVyletu(puvodniId), ne.getName()), ne);
+			Files.delete(zurnal.toPath());
+		} catch (final IOException e) {
+			chyba.addSuppressed(e);
+			try {
+				zapisZurnal(puvodniId);
+			} catch (final IOException e2) {
+				chyba.addSuppressed(e2);
+			}
+		}
+	}
+
+	private static void vratSoubor(final File zdroj, final File cil) throws IOException {
+		if (!Arrays.equals(bajty(zdroj), bajty(cil))) {
+			kopiruj(zdroj, cil);
+		}
+	}
+
+	private void zapisZurnal(final String id) throws IOException {
+		BezpecnyZapis.zapisText(zurnal, StandardCharsets.UTF_8, out -> out.println(id));
 	}
 
 	void prejmenuj(final String id, final String jmeno) throws IOException {
@@ -326,8 +358,13 @@ final class VyletyUlozisko {
 		return kody;
 	}
 
+	/** Chybějící soubor je totéž co prázdný. */
+	private static byte[] bajty(final File soubor) throws IOException {
+		return soubor.isFile() ? Files.readAllBytes(soubor.toPath()) : new byte[0];
+	}
+
 	private static void kopiruj(final File zdroj, final File cil) throws IOException {
-		final byte[] obsah = zdroj.isFile() ? Files.readAllBytes(zdroj.toPath()) : new byte[0];
+		final byte[] obsah = bajty(zdroj);
 		BezpecnyZapis.zapis(cil, out -> out.write(obsah));
 	}
 

@@ -32,6 +32,8 @@
   zapíšou do souboru `zachrana-cest-….gpx` ve složce cest a při příštím
   spuštění je GeoKuk nabídne k otevření. Otevřou se jako neuložené.
 - Přidat do cesty po otevření souboru s cestami už cestu nezdvojí.
+- Když se přepnutí výletu nepovedlo, protože soubor držel jiný program,
+  mohla pozdější úprava přepsat výlet, na který se přepínalo.
 
 ## 6.5.0
 
