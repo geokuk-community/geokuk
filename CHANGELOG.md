@@ -13,7 +13,7 @@
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
-  JPG, PNG, TIFF a většina RAW, HEIC, AVIF a WebP ho nemají.
+  JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 
 ## 6.5.1
 
