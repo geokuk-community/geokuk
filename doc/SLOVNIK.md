@@ -317,6 +317,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Segment** | Souvislá část cesty mezi vzdušnými úseky, v GPX `trkseg`. | `Bod.isNaHraniciSegmentu` |
 | **Bousek** | Bod nebo úsek (bod + úsek), společný předek. | `Bousek0` |
 | **Blízký bousek** | Bod nebo úsek do 7 px od kurzoru, na který míří myš a kontextové menu. | `JCestySlide.blizkyBousek` |
+| **Kreslení cesty** | Přidávání bodů cesty klikáním do mapy s klávesou Ctrl, na macOS ⌘ (Ctrl s klikem tam otevírá kontextové menu). Od posledního bodu vede čára k myši. | `JCestySlide.klavesaKresleni`, `CommandKey` |
 | **Krajový bod** | Počáteční nebo koncový bod cesty. | `Bod.isKrajovy` |
 | **Uzavřená (kruhová) cesta** | Cesta, jejíž první a poslední bod leží na stejném místě. | `Cesta.isKruh` |
 | **Startocíl** | Krajový bod uzavřené cesty, který je startem i cílem. | `Bod.isStartocil` |
@@ -416,6 +417,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | `framework/Dlg` | Dialogy ano/ne, chyba, info, přepsat soubor. |
 | `framework/NabidkyPoStartu` | Okna, která program otevře sám (nová verze, doporučení optimalizace, průvodce map, zástupce): po jednom, až není otevřené modální ani blokující okno, a po pauze 3 s. |
 | `util/gui`: `CornerLayoutManager`, `ERoh` | Layout: podklad přes celou plochu a komponenty v rozích. |
+| `util/gui/CommandKey` | Klávesa držená při práci s myší podle systému: Ctrl, na macOS ⌘. |
 | `util/exception`: `AExcId`, `FExceptionDumper`, `JErrorDialog` | Výjimky s identifikátorem, dump do složky `data/log/chyby`, dialog „Přehled problémů“. |
 | `core/program/JServiceFrame` | Servisní okno s počítadly (menu „Servis…“). |
 | `core/lookandfeel`, `LafSupport` | Volba vzhledu Swingu a tématu (menu „Skin“). |

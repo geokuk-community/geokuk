@@ -5,11 +5,11 @@ import java.awt.event.KeyEvent;
 
 import javax.swing.KeyStroke;
 
-/** The modifier key for actions with the mouse: Ctrl, or Cmd on macOS, where Ctrl with a click opens the context menu. */
+/** Klávesa držená při práci s myší: Ctrl, na macOS ⌘, protože Ctrl s klikem tam otevírá kontextové menu. */
 public enum CommandKey {
 	CTRL(KeyEvent.VK_CONTROL, InputEvent.CTRL_DOWN_MASK), CMD(KeyEvent.VK_META, InputEvent.META_DOWN_MASK);
 
-	/** The key of the system the program runs on. */
+	/** Klávesa systému, na kterém program běží. */
 	public static final CommandKey CURRENT = of(System.getProperty("os.name", ""));
 
 	private final int keyCode;
@@ -24,17 +24,17 @@ public enum CommandKey {
 		return osName.startsWith("Mac") ? CMD : CTRL;
 	}
 
-	/** Whether the key was held during the event. */
+	/** Jestli byla klávesa při události stisknutá. */
 	public boolean isDown(final InputEvent e) {
 		return (e.getModifiersEx() & mask) != 0;
 	}
 
-	/** Whether the event is a press or release of the key itself. */
+	/** Jestli jde o stisk nebo puštění této klávesy. */
 	public boolean isKey(final KeyEvent e) {
 		return e.getKeyCode() == keyCode;
 	}
 
-	/** The shortcut for inserting: Insert, or Cmd+I on macOS, since keyboards of Mac have no Insert. */
+	/** Zkratka pro vložení: Insert, na macOS ⌘+I, protože klávesnice Macu Insert nemá. */
 	public KeyStroke insertShortcut() {
 		return this == CMD ? KeyStroke.getKeyStroke(KeyEvent.VK_I, mask) : KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, 0);
 	}
