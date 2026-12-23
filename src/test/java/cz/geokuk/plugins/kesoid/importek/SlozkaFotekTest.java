@@ -125,6 +125,35 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("b.dng");
 	}
 
+	/** Ve složce GPX je každý soubor samostatný zdroj, po změně jednoho z dvojice se musí přečíst oba. */
+	@Test
+	public void rawAJpgJsouJednaFotkaIPoZmeneJednohoZNich() throws Exception {
+		for (final File slozka : new File[] { fotky, kese }) {
+			nastav(fotky);
+			fotka(slozka, "jina.nef");
+			fotka(slozka, "a.nef");
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "jina.nef");
+
+			final File jpg = fotka(slozka, "a.jpg");
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.jpg", "jina.nef");
+
+			zapis(slozka, "a.nef", VzorkyFotek.tiff(200));
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.jpg", "jina.nef");
+
+			Files.delete(jpg.toPath());
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "jina.nef");
+
+			Files.delete(new File(slozka, "a.nef").toPath());
+			Files.delete(new File(slozka, "jina.nef").toPath());
+			nacitac.nactiHned();
+			nacti();
+		}
+	}
+
 	/** Složka uvnitř složky GPX, nad ní i stejná: žádná fotka dvakrát, soubory GPX zůstanou. */
 	@Test
 	public void prekryvSeSlozkouGpx() throws Exception {

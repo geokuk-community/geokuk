@@ -18,6 +18,8 @@
   z vybraných složek a ukáže je na mapě. Platí do ukončení programu.
 - Fotky z různých složek mají na mapě různou barvu ikony, stejnou jako složka
   v okně Filtr fotek. Barev je osm, při víc složkách se opakují.
+- RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
+  fotka. Zobrazí se JPG, RAW je uvedený v detailu.
 
 ## 6.5.1
 

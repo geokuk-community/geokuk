@@ -1,12 +1,16 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import javax.swing.JLabel;
 import javax.swing.SwingConstants;
 
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 
-/** Náhled a čas pořízení vybrané fotky. */
+/** Náhled, čas pořízení a soubory RAW vybrané fotky. */
 class JPhotoDetail extends JKesoidDetail0 {
 
 	private static final long serialVersionUID = 1L;
@@ -26,8 +30,13 @@ class JPhotoDetail extends JKesoidDetail0 {
 	@Override
 	public void napln(final Wpt wpt) {
 		fotka = (Photo) wpt.getKesoid();
-		jFotka.setText(fotka.casPorizeni());
+		jFotka.setText(popis(fotka));
 		ukazNahled();
+	}
+
+	private static String popis(final Photo fotka) {
+		final String raw = fotka.getRaw().isEmpty() ? null : "RAW: " + String.join(", ", fotka.getRaw());
+		return Stream.of(fotka.casPorizeni(), raw).filter(Objects::nonNull).collect(Collectors.joining(" · "));
 	}
 
 	private void ukazNahled() {
