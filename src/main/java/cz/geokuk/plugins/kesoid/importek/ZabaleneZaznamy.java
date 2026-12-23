@@ -166,6 +166,7 @@ final class ZabaleneZaznamy implements Iterable<Zaznam> {
 				slovo(s.difficulty);
 				slovo(s.container);
 				text(s.shortDescription, null);
+				slovo(s.denNalezuZLogu);
 			}
 		}
 
@@ -444,6 +445,7 @@ final class ZabaleneZaznamy implements Iterable<Zaznam> {
 				s.difficulty = slovo();
 				s.container = slovo();
 				s.shortDescription = text(null);
+				s.denNalezuZLogu = slovo();
 				w.groundspeak = s;
 			}
 			return w;
