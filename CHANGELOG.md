@@ -44,6 +44,9 @@
   přiblížit a oddálit i z menu a klávesami Page Up a Page Down.
 - Dvojí spuštění programu při instalaci nové verze: jar mění jen jeden
   spouštěč, druhý na něj počká.
+- Když nová verze po aktualizaci spadne dřív, než otevře okno, spouštěč vrátí
+  předchozí verzi a spustí ji. GeoKuk to napíše. Vadná verze zůstane jako
+  `geokuk.jar.vadny`. Data a nastavení se nevracejí.
 
 ## 6.5.0
 

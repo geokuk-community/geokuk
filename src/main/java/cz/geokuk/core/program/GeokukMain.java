@@ -38,7 +38,12 @@ public class GeokukMain {
 
 	public static void main(final String[] args) {
 		cz.geokuk.plugins.mapy.kachle.podklady.KachloDownloader.nastavMaxSpojeni();
-		new GeokukMain().execute(args);
+		try {
+			new GeokukMain().execute(args);
+		} catch (final RuntimeException | Error e) {
+			ukonciPrvniStart(e);
+			throw e;
+		}
 	}
 
 	/** Hláška druhé instance vždy nahoře: jinak se na Windows otevře za oknem běžícího GeoKuku a proces čeká na OK, které nikdo nevidí. */
@@ -77,7 +82,7 @@ public class GeokukMain {
 		log.info("Default character encoding: {}", Charset.defaultCharset());
 		final String zaloha = System.getProperty(Start.ZALOHA);
 		if (zaloha != null) {
-			log.warn("Spouštěč spustil zálohu geokuk.jar.bak, důvod: {}", zaloha);
+			log.warn("Spouštěč spustil předchozí verzi, důvod: {}", zaloha);
 		}
 		nastavSkin();
 		Thread.setDefaultUncaughtExceptionHandler(new MyExceptionHandler());
@@ -86,28 +91,49 @@ public class GeokukMain {
 		final boolean vyvojoveOvladani = DalkoveOvladani.vyvojovaZParametru(args);
 
 		SwingUtilities.invokeLater(() -> {
-			Diagnostika.znackaStartu("začátek inicializace na EDT");
-			final Inicializator inicializator = new Inicializator();
-			inicializator.inicializace();
-			Diagnostika.znackaStartu("modely inicializovány");
-			final JMainFrame mainFrame = new JMainFrame();
-			inicializator.setMainFrame(mainFrame);
-			mainFrame.init();
-			Diagnostika.znackaStartu("okno sestaveno");
-			mainFrame.setVisible(true);
-			Diagnostika.znackaStartu("okno zobrazeno");
-			// Okno se nejdřív vykreslí, dialogy a zbytek startu jsou až v dalších událostech.
-			SwingUtilities.invokeLater(() -> {
-				final String varovani = Nastaveni.prevzitVarovani();
-				if (varovani != null) {
-					Dlg.error(varovani);
-				}
-				if (zaloha != null) {
-					Dlg.upozorneni(textZalohy());
-				}
-				SwingUtilities.invokeLater(() -> dokonciStart(inicializator, portOvladani, vyvojoveOvladani));
-			});
+			try {
+				otevriOkno(zaloha, portOvladani, vyvojoveOvladani);
+			} catch (final RuntimeException | Error e) {
+				ukonciPrvniStart(e);
+				throw e;
+			}
 		});
+	}
+
+	private void otevriOkno(final String zaloha, final Integer portOvladani, final boolean vyvojoveOvladani) {
+		Diagnostika.znackaStartu("začátek inicializace na EDT");
+		final Inicializator inicializator = new Inicializator();
+		inicializator.inicializace();
+		Diagnostika.znackaStartu("modely inicializovány");
+		final JMainFrame mainFrame = new JMainFrame();
+		inicializator.setMainFrame(mainFrame);
+		mainFrame.init();
+		Diagnostika.znackaStartu("okno sestaveno");
+		mainFrame.setVisible(true);
+		Start.oknoOtevreno();
+		Diagnostika.znackaStartu("okno zobrazeno");
+		// Okno se nejdřív vykreslí, dialogy a zbytek startu jsou až v dalších událostech.
+		SwingUtilities.invokeLater(() -> {
+			final String varovani = Nastaveni.prevzitVarovani();
+			if (varovani != null) {
+				Dlg.error(varovani);
+			}
+			if (zaloha != null) {
+				Dlg.upozorneni(textZalohy(zaloha));
+			}
+			SwingUtilities.invokeLater(() -> dokonciStart(inicializator, portOvladani, vyvojoveOvladani));
+		});
+	}
+
+	/** Nová verze, která při prvním startu spadne, skončí s chybou a spouštěč vrátí předchozí. Jindy nedělá nic. */
+	private static void ukonciPrvniStart(final Throwable t) {
+		if (Start.jePrvniStart()) {
+			try {
+				FExceptionDumper.dump(t, EExceptionSeverity.CATCHE, "Start nové verze");
+			} finally {
+				System.exit(1);
+			}
+		}
 	}
 
 	private void dokonciStart(final Inicializator inicializator, final Integer portOvladani, final boolean vyvojoveOvladani) {
@@ -137,7 +163,11 @@ public class GeokukMain {
 	}
 
 	/** Hláška pro uživatele, když spouštěč spustil předchozí verzi ze zálohy. */
-	static String textZalohy() {
+	static String textZalohy(final String duvod) {
+		if (Start.ZALOHA_PADLA.equals(duvod)) {
+			return "Nová verze GeoKuku se při startu ukončila s chybou, proto se vrátila předchozí verze. Můžete s ní normálně pracovat.\n"
+					+ "Chybu prosím nahlaste přes Nápověda > Zadat problém. S aktualizací počkejte na další verzi.";
+		}
 		return "Novou verzi GeoKuku se nepodařilo správně nainstalovat, proto se spustila předchozí verze. Můžete s ní normálně pracovat.\n"
 				+ "Novou verzi nainstalujte znovu přes Nápověda > Zkontrolovat aktualizace.\n"
 				+ "Když to nepomůže, stáhněte " + UmisteniProgramu.balik() + " s programem z " + FConst.WEB_PAGE_URL + "/releases/latest a " + UmisteniProgramu.jakNovyBalik()
