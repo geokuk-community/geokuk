@@ -587,7 +587,7 @@ Na tento kód nenavazujte, nebo ho při úpravách dokončete či odstraňte.
 - **Profily nastavení**: `PreferencesProfileChangedEvent` se nikdy nevysílá.
 - **Mrtvé třídy a pole**: `Imagant.computeInsets`, `KesoidModel.jmenaAlelNaToolbaru` (ukládá se, nikdo nečte). `Gpxg.czkraj`/`czokres` se načítají, ale používají se jen do otisku zdroje (`KliceZdroje`).
 - **Duplicity**: čtení formátu GGT je dvakrát (`Ggt` a `VyletPul`), předání kešoidů do GeoGetu přes schránku také dvakrát (`VyletPresClipboardDoGeogetuAction`, `CestyPresClipboardDoGeogetuAction`).
-- **Challenge kalendář**: typ `Challenge.Typ.KALENDAR` a `VypocetKalendare` existují, v UI je ale vypnutý (`ChallengeModel.setKalendarVUi` volají jen testy). Volba `ZdrojeNalezu.VSECHNY` je zatím bez účinku.
+- **Challenge kalendář**: typ `Challenge.Typ.KALENDAR` a `VypocetKalendare` existují, v UI je ale vypnutý (`ChallengeModel.setKalendarVUi` volají jen testy). Hodnota `ZdrojeNalezu.VSECHNY` je bez účinku a v dialogu ji nejde zvolit; uložená v definici zůstává.
 - **Porušení vrstev**: `framework/PodkladMapSpecificModel0` a `JPresCelePrekryvnik` závisí na doméně, `api/mapicon/Imagant` na `plugins.kesoid`, a `KeFile`, `DirScanner`, `Root` leží v `util/file`, ačkoli je používá jen import kešoidů. Ve forku přibylo: `framework` → `core.napoveda` (`NapovedaAction`, `JPresCelePrekryvnik`) a `core.profile` (`MyPreferences`), `util/file/Filex` → `core.program.FConst`, `util/exception` → `core.napoveda.Diagnostika`, `core.program.UmisteniProgramu` a `PametProgramuAction`, `core/ovladani` a `core/napoveda` → `plugins`, `plugins/mapy` → `plugins/challenge` a `plugins.kesoid.mvc.KesoidModel`. Odkladiště `plugins/kesoid/mvc` narostlo z 36 na 54 souborů.
 
 ---
