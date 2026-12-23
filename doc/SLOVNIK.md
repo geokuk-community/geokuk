@@ -365,7 +365,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), kalendář (nález v každém dni roku; v UI zatím vypnutý). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
 | **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
 | **Katalog 360°** | Soubor `katalog-360.json` s kódem, názvem, středem a oblastí challenge 360°; z každé položky je šablona. | `Katalog360` |
-| **Střed** | Bod, od kterého se u 360° měří azimut: domov, zadané souřadnice, nebo souřadnice keše podle kódu (listing; keš, která není v datech, má střed z katalogu 360°). Není to střed výřezu. | `Challenge.Stred`, `Challenge.DruhStredu` |
+| **Střed** | Bod, od kterého se u 360° měří azimut: domov, zadané souřadnice, nebo souřadnice keše podle kódu (listing; keš z katalogu 360° má střed z katalogu, i když je v načtených datech). Není to střed výřezu. | `Challenge.Stred`, `Challenge.DruhStredu` |
 | **Oblast** | Území, ve kterém se počítají nálezy a kandidáti (stát, sjednocení okresů). Hranice jsou ve zdrojích programu. | `Oblast`, `OblastPolygony`, `PoskytovatelOblasti`, `FormatOblasti`, `FormatRuian` |
 | **Pravidla** | Podle čeho se počítá: Project-GC (koule, bez Lab keší), nebo Stator (elipsoid WGS84, včetně Lab keší). | `Challenge.ZdrojPravidel`, `PravidlaTypu`, `Geodezie` |
 | **Sektor** | Jeden stupeň azimutu od středu (0 až 359). Je splněný, chybějící, nebo **nejistý** (azimut keše leží příliš blízko hranice stupně). | `VysledekSektoru`, `GeometrieSektoru` |
