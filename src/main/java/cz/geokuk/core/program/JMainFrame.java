@@ -33,6 +33,8 @@ import cz.geokuk.util.gui.ERoh;
 public class JMainFrame extends JFrame implements SlideListProvider {
 
 	private static final long serialVersionUID = 1L;
+	/** Velikosti ikony okna; systém si vybere nejbližší pro titulek, hlavní panel a přepínač oken. */
+	static final int[] VELIKOSTI_IKON = { 16, 32, 48, 64, 128, 256 };
 	private JStatusBar statusbar;
 	private JToolBar toolBar;
 	private Factory factory;

@@ -57,7 +57,7 @@ public class PredehrevaniStartuTest {
 	public void ikonyOknaMajiVsechnyVelikosti() {
 		PredehrevaniStartu.predehrejFormatyAIkony();
 		final List<java.awt.Image> ikony = PredehrevaniStartu.ikonyOkna();
-		assertEquals(java.util.Arrays.asList(32, 16, 48, 64, 128, 256), ikony.stream().map(i -> i.getWidth(null)).collect(java.util.stream.Collectors.toList()));
+		assertEquals(java.util.Arrays.stream(JMainFrame.VELIKOSTI_IKON).boxed().collect(java.util.stream.Collectors.toList()), ikony.stream().map(i -> i.getWidth(null)).collect(java.util.stream.Collectors.toList()));
 		org.junit.Assert.assertSame("druhé volání nic nečte", ikony, PredehrevaniStartu.ikonyOkna());
 	}
 

@@ -31,8 +31,6 @@ final class PredehrevaniStartu {
 	static final String ZNAKY = " 0123456789%.,:;-+/()[]°×–…„“\"'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 			+ "ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž";
 
-	private static final int[] VELIKOSTI_IKONY = { 32, 16, 48, 64, 128, 256 };
-
 	private static final FutureTask<List<Image>> IKONY_OKNA = new FutureTask<>(PredehrevaniStartu::nactiIkonyOkna);
 
 	private PredehrevaniStartu() {
@@ -40,7 +38,7 @@ final class PredehrevaniStartu {
 
 	private static List<Image> nactiIkonyOkna() {
 		final List<Image> ikony = new ArrayList<>();
-		for (final int v : VELIKOSTI_IKONY) {
+		for (final int v : JMainFrame.VELIKOSTI_IKON) {
 			ikony.add(ImageLoader.seekResImage("geokuk" + v + ".png", v, v));
 		}
 		return ikony;
