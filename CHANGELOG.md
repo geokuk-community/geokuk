@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Offline mapy: když se stahuje vrstva jednoho regionu, řádek celé země už
+  neukazuje „Stahuje se“. Průběh je vidět jen u vrstvy.
+
 ## 6.5.0
 
 ### Změny
