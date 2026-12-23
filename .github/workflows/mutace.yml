@@ -49,6 +49,7 @@ jobs:
           TESTY: ${{ inputs.testy }}
           VYNECHANE: ${{ inputs.vynechane || '*JBlokMapTest*,*Smoke*' }}
           MATICE: ${{ inputs.matice || 'false' }}
+        # MACOS_FOCUS nastavuje java.awt.headless=true a testy s okny by se přeskočily.
         run: |
           xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B test-compile \
             org.pitest:pitest-maven:${PITEST_VERSION}:mutationCoverage \
@@ -58,6 +59,7 @@ jobs:
             -DfullMutationMatrix="$MATICE" \
             -DoutputFormats=HTML,XML,CSV \
             -DtimestampedReports=false \
+            -Dfeatures=-MACOS_FOCUS \
             -Dthreads=2
 
       - name: Souhrn
