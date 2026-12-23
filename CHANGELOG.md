@@ -63,6 +63,10 @@
 - Cesta dokreslená s Ctrl na svůj začátek je hned okruh. Bod nakreslený na
   bodu jiné cesty se neposouvá spolu s ním.
 - Začátek okruhu se při tažení posouvá plynule s myší, ne po skocích.
+## 6.5.2
+- Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
+  daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
+  Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
 
 ## 6.5.0
 
