@@ -464,16 +464,82 @@ public class JPrepinaceZdrojuTest {
 		Assert.assertSame(IkonyZdroju.hodiny(), blok.getIkona(TypZdroje.GEOGET).getIcon());
 		Assert.assertTrue(blok.beziOdpocet());
 		naEdt(() -> {
-			final JLabel c = blok.getIkona(TypZdroje.GEOGET);
-			final java.awt.event.MouseEvent e = new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 3, 3, 1, false, java.awt.event.MouseEvent.BUTTON1);
-			for (final java.awt.event.MouseListener l : c.getMouseListeners()) {
-				l.mouseClicked(e);
-			}
+			klikni(blok.getIkona(TypZdroje.GEOGET));
+			Assert.assertEquals(java.util.Collections.singletonList("nactiHned"), ovladani.volani);
+			klikni(blok.getNazev(TypZdroje.GSAK));
+			Assert.assertEquals("typ bez hodin na klik nereaguje", java.util.Collections.singletonList("nactiHned"), ovladani.volani);
+			// Najetí na název vysune tabulku, klik ji nezavře ani neotevře jinou.
+			otevri(blok.getNazev(TypZdroje.GEOGET));
+			klikni(blok.getNazev(TypZdroje.GEOGET));
+			Assert.assertEquals(java.util.Arrays.asList("nactiHned", "nactiHned"), ovladani.volani);
+			Assert.assertSame(blok.getObsahDetailu(TypZdroje.GEOGET), blok.viditelny());
 		});
-		Assert.assertEquals(java.util.Collections.singletonList("nactiHned"), ovladani.volani);
 		data.registr.setZmeny(java.util.Collections.<File, Long>emptyMap());
 		naEdt(() -> blok.obnov(data.snimek()));
 		Assert.assertFalse("bez hodin se odpočet zastaví", blok.beziOdpocet());
+	}
+
+	/** Změny načte jen jeden klik levým tlačítkem; ruka je jen u typu s hodinami. */
+	@Test
+	public void hodinyReagujiJenNaJedenLevyKlik() throws Exception {
+		final File cesko = data.snimek().getPolozky(TypZdroje.GEOGET).get(0).getSoubor();
+		data.registr.setZmeny(java.util.Collections.singletonMap(cesko, System.currentTimeMillis() + 12_000));
+		naEdt(() -> {
+			blok.obnov(data.snimek());
+			for (final JComponent c : Arrays.asList(blok.getIkona(TypZdroje.GEOGET), blok.getNazev(TypZdroje.GEOGET))) {
+				Assert.assertEquals(Cursor.HAND_CURSOR, c.getCursor().getType());
+				klikni(c, java.awt.event.MouseEvent.BUTTON3, 1);
+				klikni(c, java.awt.event.MouseEvent.BUTTON1, 2);
+			}
+			for (final JComponent c : Arrays.asList(blok.getIkona(TypZdroje.GSAK), blok.getNazev(TypZdroje.GSAK))) {
+				Assert.assertEquals(Cursor.DEFAULT_CURSOR, c.getCursor().getType());
+				klikni(c);
+			}
+			Assert.assertEquals(java.util.Collections.emptyList(), ovladani.volani);
+		});
+		data.registr.setZmeny(java.util.Collections.<File, Long>emptyMap());
+		naEdt(() -> {
+			blok.obnov(data.snimek());
+			Assert.assertSame(IkonyZdroju.pro(StavZdroje.NACTENO), blok.getIkona(TypZdroje.GEOGET).getIcon());
+			Assert.assertEquals(Cursor.DEFAULT_CURSOR, blok.getIkona(TypZdroje.GEOGET).getCursor().getType());
+			Assert.assertEquals(Cursor.DEFAULT_CURSOR, blok.getNazev(TypZdroje.GEOGET).getCursor().getType());
+		});
+	}
+
+	/** Chyba má přednost: klik na ikonu ukáže důvod, i když jiná databáze typu čeká na kontrolu. */
+	@Test
+	public void klikNaIkonuChybyUkazeDuvod() throws Exception {
+		final List<cz.geokuk.plugins.kesoid.importek.StavPolozky> databaze = data.snimek().getPolozky(TypZdroje.GEOGET);
+		data.registr.chyba(data.registr.getGenerace(), databaze.get(0).getSoubor(), "Vadná databáze");
+		data.registr.setZmeny(java.util.Collections.singletonMap(databaze.get(1).getSoubor(), System.currentTimeMillis() + 12_000));
+		final int[] ukazano = new int[1];
+		naEdt(() -> {
+			blok.obnov(data.snimek());
+			final Timer zavirac = new Timer(50, e -> {
+				for (final Window w : okno.getOwnedWindows()) {
+					if (w instanceof JDialog && w.isVisible()) {
+						ukazano[0]++;
+						w.dispose();
+					}
+				}
+			});
+			zavirac.start();
+			klikni(blok.getIkona(TypZdroje.GEOGET));
+			zavirac.stop();
+		});
+		Assert.assertEquals(1, ukazano[0]);
+		Assert.assertEquals(java.util.Collections.emptyList(), ovladani.volani);
+	}
+
+	private static void klikni(final JComponent c) {
+		klikni(c, java.awt.event.MouseEvent.BUTTON1, 1);
+	}
+
+	private static void klikni(final JComponent c, final int tlacitko, final int pocet) {
+		final java.awt.event.MouseEvent e = new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 3, 3, pocet, false, tlacitko);
+		for (final java.awt.event.MouseListener l : c.getMouseListeners()) {
+			l.mouseClicked(e);
+		}
 	}
 
 	@Test
