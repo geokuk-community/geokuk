@@ -100,6 +100,33 @@ public class IndexFotekTest {
 	}
 
 	@Test
+	public void poZavreniJeSouborVolny() throws Exception {
+		final IndexFotek index = new IndexFotek(soubor);
+		index.uloz(new IndexFotek.Klic("a", 1, 2), UdajeFotky.ZADNE);
+		index.zavri();
+		final File otevrene = new File("/proc/self/fd");
+		if (otevrene.isDirectory()) {
+			for (final File f : otevrene.listFiles()) {
+				assertThat(f.getCanonicalPath()).isNotEqualTo(soubor.getCanonicalPath());
+			}
+		}
+		Files.delete(soubor.toPath());
+	}
+
+	/** Při pádu programu uprostřed velké složky se neztratí všechno. */
+	@Test
+	public void plnaDavkaSeZapiseHned() throws Exception {
+		final IndexFotek index = new IndexFotek(soubor);
+		for (int i = 0; i < IndexFotek.DAVKA + 1; i++) {
+			index.uloz(new IndexFotek.Klic("f" + i, 1, 2), UdajeFotky.ZADNE);
+		}
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT count(*) FROM fotka")) {
+			assertThat(rs.getInt(1)).isEqualTo(IndexFotek.DAVKA);
+		}
+		index.zavri();
+	}
+
+	@Test
 	public void poskozenyIndexSeZaloziZnovu() throws Exception {
 		assertThat(soubor.getParentFile().mkdirs()).isTrue();
 		Files.write(soubor.toPath(), "tohle není databáze, jen dlouhý text ".repeat(50).getBytes(StandardCharsets.UTF_8));
