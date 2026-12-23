@@ -148,7 +148,7 @@ public class ZamcenaDatabazeNezdrziTest {
 		return model;
 	}
 
-	private static void zalozGeoget(final File db) throws SQLException {
+	static void zalozGeoget(final File db) throws SQLException {
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
 			s.execute("CREATE TABLE geocache (id TEXT, x REAL, y REAL, name TEXT, author TEXT, cachetype TEXT, cachesize TEXT, difficulty TEXT, terrain TEXT,"
 					+ " cachestatus INTEGER, gs_ownerid INTEGER, dthidden INTEGER, country TEXT, state TEXT, dtfound INTEGER)");
