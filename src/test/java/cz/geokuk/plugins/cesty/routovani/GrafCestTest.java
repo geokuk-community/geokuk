@@ -157,7 +157,7 @@ public class GrafCestTest {
 		for (final int cil : new int[] { n * n - 1, n - 1, n * (n - 1), n * n / 2 + n / 2 }) {
 			final int[] trasa = graf.najdiCestu(prichyt(graf, LAT, LON), prichyt(graf, LAT + cil / n * krok, LON + cil % n * krok), () -> false);
 			double cena = 0;
-			for (int i = 2; i < trasa.length; i += 2) {
+			for (int i = 2; i + 1 < trasa.length; i += 2) {
 				if (trasa[i] != trasa[i - 2] || trasa[i + 1] != trasa[i - 1]) {
 					cena += ceny.get(Arrays.toString(new int[] { trasa[i - 2], trasa[i - 1], trasa[i], trasa[i + 1] }));
 				}
