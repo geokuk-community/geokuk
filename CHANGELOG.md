@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy popisků keší v mapě (vzory, nastavení a jeho uložení) a práce s texty
+  (hledání bez diakritiky, jména souborů, vložení do HTML).
+
 ## 6.5.0
 
 ### Změny
