@@ -875,4 +875,20 @@ public class ChallengeModelTest {
 		Assert.assertFalse(ChallengeAkce.jeKamPosunout(model, true));
 		Assert.assertEquals(0, FiltrKandidatu.pro(model, kal).pocet());
 	}
+
+	/** Vypínač se nastavuje před načtením nastavení i za běhu; pokaždé rozhodne, jestli je kalendář mezi šablonami. */
+	@Test
+	public void vypinacKalendareRozhodneOSablone() {
+		for (final boolean zapnuty : new boolean[] { true, false }) {
+			final ChallengeModel m = new ChallengeModel();
+			m.inject(event -> {});
+			final NastaveniChallengeTest.MapoveUloziste u = new NastaveniChallengeTest.MapoveUloziste();
+			m.setUloziste(() -> u);
+			m.setKalendarVUi(zapnuty);
+			m.initAfterInject();
+			Assert.assertEquals("po načtení nastavení", zapnuty, m.sablony().contains(Sablony.kalendar()));
+			m.setKalendarVUi(!zapnuty);
+			Assert.assertEquals("za běhu", !zapnuty, m.sablony().contains(Sablony.kalendar()));
+		}
+	}
 }
