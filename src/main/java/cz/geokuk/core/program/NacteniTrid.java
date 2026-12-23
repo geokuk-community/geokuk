@@ -10,7 +10,7 @@ import java.util.List;
  * aktualizaci.
  * <p>
  * Třídy se jen načtou, jejich statická inicializace se nespouští, takže nehrozí uváznutí s EDT. Seznam vyrábí {@code vykon/seznam_trid.py}; zastaralý seznam nevadí, chybějící
- * třída se přeskočí a neuvedená se načte jako dosud.
+ * třída se přeskočí a neuvedená se načte, až bude potřeba.
  */
 final class NacteniTrid {
 
