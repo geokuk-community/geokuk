@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Mapy se nezdržují, když do stejné cache dlaždic zrovna zapisuje jiný program:
+  čtení dlaždice čeká nejdéle čtvrt sekundy, pak se dlaždice stáhne.
+
 ## 6.5.0
 
 ### Změny

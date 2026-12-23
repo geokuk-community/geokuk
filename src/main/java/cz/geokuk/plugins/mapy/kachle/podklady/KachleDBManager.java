@@ -219,12 +219,21 @@ class KachleDBManager implements KachleManager {
 		return data;
 	}
 
+	/** Jak dlouho čtení nejdéle čeká, než jiný program dokončí zápis do cache. */
+	static final int CEKANI_CTENI_MS = 250;
+
+	/** Zkouší zámek po několika milisekundách, výchozí čekání SqlJet až po 100 ms. */
+	private static final ISqlJetBusyHandler CEKANI_CTENI = new SqlJetTimeoutBusyHandler(CEKANI_CTENI_MS);
+
 	/** Čtecí transakce blokuje zápis, proto se v ní jen přečtou bajty a obrázek se dekóduje až po ní. */
 	private byte[] nactiData(final SqlJetDb database, final Ka ki, final String typ, final boolean obrazek) {
 		ISqlJetCursor cursor = null;
 		boolean vadne = false;
+		// Zápis na témže spojení si musí nechat výchozí čekání, proto se zkracuje jen na dobu čtení.
+		final ISqlJetBusyHandler cekaniZapisu = database.getBusyHandler();
 
 		try {
+			database.setBusyHandler(CEKANI_CTENI);
 			final ISqlJetTable table = database.getTable(TABLE_NAME);
 			database.beginTransaction(SqlJetTransactionMode.READ_ONLY);
 			cursor = table.lookup(table.getPrimaryKeyIndexName(), ki.getLoc().getFromSzUnsignedX(), ki.getLoc().getFromSzUnsignedY(), ki.getLoc().getMoumer(), typ);
@@ -245,6 +254,7 @@ class KachleDBManager implements KachleManager {
 			vadne = true;
 			throw new RuntimeException(e);
 		} finally {
+			database.setBusyHandler(cekaniZapisu);
 			if (cursor != null) {
 				try {
 					cursor.close();
