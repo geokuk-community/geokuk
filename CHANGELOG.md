@@ -49,6 +49,7 @@
   `geokuk.jar.vadny`. Data a nastavení se nevracejí.
 - Offline mapu jde ve Windows aktualizovat i smazat, i když se podle ní
   předtím hledala trasa úseku po cestě.
+- Zapnutý obrys offline map čte složku map řidčeji, když GeoKuk není aktivní.
 
 ## 6.5.0
 
