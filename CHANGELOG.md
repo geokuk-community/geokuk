@@ -4,7 +4,7 @@
 
 ### Změny
 - Velké databáze GeoGetu, GSAKu a OpenSAKu se načítají rychleji na
-  počítačích se 2 a více jádry (GSAK s 200 000 kešemi asi o pětinu).
+  počítačích se 2 a více jádry.
 
 ## 6.5.0
 
