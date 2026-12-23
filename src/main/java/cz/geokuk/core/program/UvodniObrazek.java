@@ -24,7 +24,7 @@ final class UvodniObrazek {
 
 	private static final String OBRAZEK = "img/geokuk400.jpg";
 	/** Naposledy uložená hodnota; okno se při tažení hlásí mnohokrát za sekundu. */
-	private static String ulozeno;
+	static String ulozeno;
 	private static final long NEJDELSI_CEKANI_MS = 500;
 	private static volatile Thread priprava;
 
@@ -48,12 +48,20 @@ final class UvodniObrazek {
 		return monitor.equals(hlavni) ? "" : (int) monitor.getCenterX() + "," + (int) monitor.getCenterY();
 	}
 
-	/** Poloha obrázku uprostřed monitoru s daným bodem; když ten monitor už není, uprostřed prvního (hlavního). */
+	/** Poloha obrázku uprostřed monitoru s daným bodem; když ten monitor už není nebo je poloha vadná, uprostřed prvního (hlavního). */
 	static Rectangle umisteni(final String stred, final List<Rectangle> monitory, final Dimension obrazek) {
-		final String[] xy = stred.split(",");
-		final Point bod = new Point(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
-		final Rectangle m = monitory.stream().filter(r -> r.contains(bod)).findFirst().orElse(monitory.get(0));
+		final Point bod = bod(stred);
+		final Rectangle m = monitory.stream().filter(r -> bod != null && r.contains(bod)).findFirst().orElse(monitory.get(0));
 		return new Rectangle(m.x + (m.width - obrazek.width) / 2, m.y + (m.height - obrazek.height) / 2, obrazek.width, obrazek.height);
+	}
+
+	private static Point bod(final String stred) {
+		final String[] xy = stred.split(",");
+		try {
+			return xy.length == 2 ? new Point(Integer.parseInt(xy[0]), Integer.parseInt(xy[1])) : null;
+		} catch (final NumberFormatException e) {
+			return null; // vlastnost zadaná ručně, spouštěč předává jen dvě celá čísla
+		}
 	}
 
 	/** Ukáže obrázek, když o něj spouštěč požádal; zavře se s prvním dalším oknem, stejně jako obrázek z manifestu. */
