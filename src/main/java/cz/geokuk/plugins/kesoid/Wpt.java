@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import cz.geokuk.core.coordinates.*;
 import cz.geokuk.plugins.kesoid.data.EKesoidKind;
@@ -11,8 +12,6 @@ import cz.geokuk.plugins.kesoid.genetika.Genotyp;
 import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
 import cz.geokuk.plugins.kesoid.kind.kes.EKesWptType;
 import cz.geokuk.plugins.kesoid.mapicon.Sklivec;
-import lombok.Getter;
-import lombok.Setter;
 
 public class Wpt extends Weikoid0 implements Uchopenec {
 
@@ -41,11 +40,6 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	 * Jmené vejpointu, z GPS tag name
 	 */
 	private String name;
-
-	/**
-	 * symbol waypointu, zároveˇje jeho typem, určuje, co se zobrazí na napě, není to přímo <sym>
-	 */
-	private String sym;
 
 	/** Nadmořská výška, která se čte z databáze až při prvním dotazu. */
 	public static final int VYSKA_NENACTENA = Integer.MIN_VALUE;
@@ -76,18 +70,29 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 
 	private int yy = -1;
 
-	private EZOrder zorder = EZOrder.OTHER;
-
 	private Genotyp genotyp;
 
-	/** Plugin pomocí něhož byl waypoint stvořen. Použije se při
-	 * pro polymorfismus chování různých kešoidů */
-	@Setter
-	private KesoidPlugin kesoidPlugin;
+	private Spolecne spolecne = Spolecne.VYCHOZI;
 
-	/** Poddruh kešoidu */
-	@Getter @Setter
-	private Kepodr kepodr;
+	/**
+	 * Údaje, které mají v celém bagu jen desítky různých kombinací. Waypointů jsou statisíce, proto drží jen odkaz na společnou instanci.
+	 *
+	 * @param sym
+	 *            symbol waypointu, zároveň je jeho typem, určuje, co se zobrazí na mapě, není to přímo <sym>
+	 * @param kesoidPlugin
+	 *            plugin, pomocí něhož byl waypoint stvořen, pro polymorfismus chování různých kešoidů
+	 * @param kepodr
+	 *            poddruh kešoidu
+	 */
+	private record Spolecne(String sym, EZOrder zorder, KesoidPlugin kesoidPlugin, Kepodr kepodr) {
+		private static final Map<Spolecne, Spolecne> INSTANCE = new ConcurrentHashMap<>();
+		private static final Spolecne VYCHOZI = new Spolecne(null, EZOrder.OTHER, null, null);
+
+		Spolecne sdilena() {
+			final Spolecne znama = INSTANCE.putIfAbsent(this, this);
+			return znama == null ? this : znama;
+		}
+	}
 
 	public static void invalidateAllSklivec() {
 		currentSklivecValidityCode++;
@@ -193,13 +198,13 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	}
 
 	public String getSym() {
-		return sym;
+		return spolecne.sym;
 	}
 
 	// private Genotyp __;
 
 	public EKesWptType getType() {
-		return EKesWptType.decode(sym);
+		return EKesWptType.decode(spolecne.sym);
 	}
 
 	/**
@@ -213,7 +218,7 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	 * @return the zorder
 	 */
 	public EZOrder getZorder() {
-		return zorder;
+		return spolecne.zorder;
 	}
 
 	public boolean hasEmptyCoords() {
@@ -248,7 +253,7 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 		}
 		final EKesWptType type = getType();
 		// pravidlo 161 m je pravidlo geocaching.com, tradiční keš jiného systému ve výlevce oblast neobsazuje
-		return type == EKesWptType.FINAL_LOCATION || type == EKesWptType.STAGES_OF_A_MULTICACHE || TRADITIONAL_CACHE.equals(sym) && getKesoid().getKesoidKind() == EKesoidKind.KES;
+		return type == EKesWptType.FINAL_LOCATION || type == EKesWptType.STAGES_OF_A_MULTICACHE || TRADITIONAL_CACHE.equals(spolecne.sym) && getKesoid().getKesoidKind() == EKesoidKind.KES;
 	}
 
 	/**
@@ -286,7 +291,7 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 		if (adjustedSym == null) {
 			adjustedSym = sym;
 		}
-		this.sym = adjustedSym == null ? "unknown_sym" : adjustedSym.intern();
+		spolecne = new Spolecne(adjustedSym == null ? "unknown_sym" : adjustedSym.intern(), spolecne.zorder, spolecne.kesoidPlugin, spolecne.kepodr).sdilena();
 	}
 
 	/**
@@ -303,7 +308,7 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	 *            the zorder to set
 	 */
 	public void setZorder(final EZOrder zorder) {
-		this.zorder = zorder;
+		spolecne = new Spolecne(spolecne.sym, zorder, spolecne.kesoidPlugin, spolecne.kepodr).sdilena();
 	}
 
 	public String textToolTipu() {
@@ -341,14 +346,26 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 
 	/** Plugin, nebo null, když ho waypoint nemá (testy, rozestavěný waypoint). */
 	public KesoidPlugin getKesoidPluginNeboNull() {
-		return kesoidPlugin;
+		return spolecne.kesoidPlugin;
+	}
+
+	public void setKesoidPlugin(final KesoidPlugin kesoidPlugin) {
+		spolecne = new Spolecne(spolecne.sym, spolecne.zorder, kesoidPlugin, spolecne.kepodr).sdilena();
+	}
+
+	public Kepodr getKepodr() {
+		return spolecne.kepodr;
+	}
+
+	public void setKepodr(final Kepodr kepodr) {
+		spolecne = new Spolecne(spolecne.sym, spolecne.zorder, spolecne.kesoidPlugin, kepodr).sdilena();
 	}
 
 	public KesoidPlugin getKesoidPlugin() {
-		if (kesoidPlugin == null) {
+		if (spolecne.kesoidPlugin == null) {
 			throw new NullPointerException(this.getNazev() + " nemá kesoidPlugin");
 		}
-		return kesoidPlugin;
+		return spolecne.kesoidPlugin;
 	}
 
 
