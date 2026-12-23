@@ -46,6 +46,26 @@ public class SoubehGenotypuTest {
 		Assert.assertSame(druhy, druh.genotyp(Collections.singleton(genom.ALELA_own)));
 	}
 
+	/** Pole přechodů roste, nový přechod se proto ukládá celý pod zámkem druhu; uložený se čte bez zámku. */
+	@Test
+	public void novyPrechodCekaNaZamekDruhu() throws Exception {
+		final Druh druh = genom.UNIVERZALNI_DRUH;
+		final Genotyp vychozi = druh.genotypVychozi();
+		final Genotyp ulozeny = vychozi.with(genom.ALELA_fnd);
+		final FutureTask<Genotyp> novy = new FutureTask<>(() -> vychozi.with(genom.ALELA_own));
+		final Thread vlakno = new Thread(novy, "nový přechod");
+		synchronized (druh) {
+			Assert.assertSame(ulozeny, vlakna.submit(() -> vychozi.with(genom.ALELA_fnd)).get(10, TimeUnit.SECONDS));
+			vlakno.start();
+			for (int i = 0; i < 1000 && vlakno.getState() != Thread.State.BLOCKED; i++) {
+				Thread.sleep(10);
+			}
+			final StackTraceElement ceka = vlakno.getStackTrace()[0];
+			Assert.assertEquals("na zámek se čeká před výpočtem i uložením přechodu", "Genotyp.with", ceka.getClassName().replaceAll(".*\\.", "") + "." + ceka.getMethodName());
+		}
+		Assert.assertSame(druh.genotyp(Collections.singleton(genom.ALELA_own)), novy.get(10, TimeUnit.SECONDS));
+	}
+
 	@Test
 	public void stejneAlelyDajiVeVsechVlaknechTentyzGenotyp() throws Exception {
 		for (int kolo = 0; kolo < 300; kolo++) {
