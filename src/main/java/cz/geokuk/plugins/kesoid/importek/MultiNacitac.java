@@ -259,7 +259,16 @@ public class MultiNacitac {
 		// Přání z doby před tímto během platí jen pro něj; klik během běhu zůstane pro další.
 		final boolean hned = nacistHned.getAndSet(false);
 		try {
-			return nactiZmeny(future, genom, hned);
+			final KesBag vysledek = nactiZmeny(future, genom, hned);
+			if (vysledek != null) {
+				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
+				final SlozkaFotek slozka = slozkaFotek;
+				if (slozka != null) {
+					soubory.addAll(slozka.fotky);
+				}
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+			}
+			return vysledek;
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
 			nacitace.forEach(Nacitac0::poNacteni);
@@ -1369,7 +1378,7 @@ public class MultiNacitac {
 		if (!nacitat || slozka == null) {
 			return Collections.emptyList();
 		}
-		final NacitacImageMetadata nacitac = nacitace.stream().filter(NacitacImageMetadata.class::isInstance).map(NacitacImageMetadata.class::cast).findFirst().orElseThrow();
+		final Nacitac0 nacitac = nacitace.stream().filter(NacitacImageMetadata.class::isInstance).findFirst().orElseThrow();
 		final List<String> neprectene = new ArrayList<>();
 		final String popis = popisPrubehu(kefile, null);
 		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, kefile.getFile().getPath());
@@ -1392,7 +1401,6 @@ public class MultiNacitac {
 				}
 				prubeh.incProgress();
 			}
-			nacitac.uklidIndex(kefile.getFile(), slozka.fotky);
 		} finally {
 			Nacitac0.setPopisPrubehu(null);
 			prubeh.finish();
