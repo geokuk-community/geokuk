@@ -13,6 +13,7 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import cz.geokuk.plugins.kesoid.importek.StavPolozky;
+import cz.geokuk.plugins.kesoid.importek.StavZdroje;
 import cz.geokuk.plugins.kesoid.importek.StavZdroju;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 
@@ -99,7 +100,7 @@ public class JTabulkaZdrojuTest {
 		t.obnov(data.snimek());
 		Assert.assertEquals("Detekována změna", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje. Kliknutím načíst hned.", tooltip(t, TypZdroje.GSAK, "Domov.db3"));
-		Assert.assertEquals("Čeká na další databázi ve skupině", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Čeká na další změněnou databázi", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
 		Assert.assertEquals("Databáze se změnila. Zkontroluje se spolu s ostatními změněnými databázemi. Kliknutím načíst hned.", tooltip(t, TypZdroje.GEOGET, "Cesko.db3"));
 		Assert.assertTrue(t.nabiziNacistHned());
 		Assert.assertTrue(t.ukazujeOddelovacNactiHned());
@@ -130,6 +131,47 @@ public class JTabulkaZdrojuTest {
 		Assert.assertEquals(Collections.singletonList("nactiHned"), ovladani.volani);
 		klik(t, radek(t, TypZdroje.GEOGET, null), JTabulkaZdroju.SL_STAV, 0);
 		Assert.assertEquals(Arrays.asList("nactiHned", "nactiHned"), ovladani.volani);
+	}
+
+	/** Buňka Stav kreslí stejnou ikonu jako stavový řádek, ruka je jen nad hodinami. */
+	@Test
+	public void bunkaStavKresliIkonuZdrojeARukuJenNadHodinami() {
+		final JTabulkaZdroju t = tabulka(null);
+		final Map<File, Long> zmeny = new HashMap<>();
+		zmeny.put(new File("/data/" + TypZdroje.GEOGET + "/Cesko.db3"), System.currentTimeMillis() + 75_000L);
+		zmeny.put(new File("/data/" + TypZdroje.OPENSAK + "/opensak.db"), StavZdroju.ZMENA_KONTROLA);
+		data.registr.setZmeny(zmeny);
+		data.registr.setProblemySlozek(data.registr.getGenerace(), Collections.singletonMap(TypZdroje.GSAK, "Ve složce nejsou databáze .db3."));
+		t.obnov(data.snimek());
+		Assert.assertSame(IkonyZdroju.hodiny(), ikonaStavu(t, TypZdroje.GEOGET, null));
+		Assert.assertSame(IkonyZdroju.hodiny(), ikonaStavu(t, TypZdroje.GEOGET, "Cesko.db3"));
+		Assert.assertSame(IkonyZdroju.pro(StavZdroje.NACTENO), ikonaStavu(t, TypZdroje.GEOGET, "Slovensko.db3"));
+		Assert.assertSame(IkonyZdroju.pro(StavZdroje.NACITA_SE), ikonaStavu(t, TypZdroje.OPENSAK, "opensak.db"));
+		Assert.assertSame(IkonyZdroju.pro(StavZdroje.CHYBA), ikonaStavu(t, TypZdroje.GSAK, null));
+
+		Assert.assertEquals(java.awt.Cursor.HAND_CURSOR, kurzor(t, radek(t, TypZdroje.GEOGET, "Cesko.db3"), JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals(java.awt.Cursor.DEFAULT_CURSOR, kurzor(t, radek(t, TypZdroje.GEOGET, "Cesko.db3"), JTabulkaZdroju.SL_ZDROJ));
+		Assert.assertEquals(java.awt.Cursor.HAND_CURSOR, kurzor(t, radek(t, TypZdroje.GEOGET, null), JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals(java.awt.Cursor.DEFAULT_CURSOR, kurzor(t, radek(t, TypZdroje.GEOGET, "Slovensko.db3"), JTabulkaZdroju.SL_STAV));
+	}
+
+	private Icon ikonaStavu(final JTabulkaZdroju t, final TypZdroje typ, final String nazev) {
+		final JTable tab = t.getTabulka();
+		final int r = radek(t, typ, nazev);
+		final int c = tab.convertColumnIndexToView(JTabulkaZdroju.SL_STAV);
+		return ((JLabel) tab.prepareRenderer(tab.getCellRenderer(r, c), r, c)).getIcon();
+	}
+
+	private static int kurzor(final JTabulkaZdroju t, final int r, final int sloupec) {
+		final JTable tab = t.getTabulka();
+		tab.setSize(700, 400);
+		tab.doLayout();
+		final java.awt.Rectangle bunka = tab.getCellRect(r, tab.convertColumnIndexToView(sloupec), true);
+		final MouseEvent e = new MouseEvent(tab, MouseEvent.MOUSE_MOVED, 0, 0, bunka.x + 5, bunka.y + 5, 0, false);
+		for (final java.awt.event.MouseMotionListener l : tab.getMouseMotionListeners()) {
+			l.mouseMoved(e);
+		}
+		return tab.getCursor().getType();
 	}
 
 	@Test

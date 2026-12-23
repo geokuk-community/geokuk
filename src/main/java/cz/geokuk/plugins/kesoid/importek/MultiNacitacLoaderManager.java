@@ -78,9 +78,9 @@ public class MultiNacitacLoaderManager {
 		return vysledek;
 	}
 
-	/** Uplynulo okno po zápisu všech změněných databází, skupina se může načíst. */
+	/** Uplynulo okno po zápisu všech změněných databází, můžou se načíst. */
 	static boolean kontrolaVTerminu(final StavZdroju stav, final long ted) {
-		final long kontrola = stav.kontrolaSkupiny();
+		final long kontrola = stav.kontrolaZmenenych();
 		return kontrola != StavZdroju.ZMENA_KONTROLA && ted >= kontrola;
 	}
 
