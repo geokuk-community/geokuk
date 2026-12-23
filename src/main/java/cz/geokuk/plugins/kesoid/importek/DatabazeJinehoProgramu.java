@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.Future;
@@ -221,7 +222,17 @@ final class DatabazeJinehoProgramu {
 			Files.newByteChannel(soubor.toPath()).close();
 			return false;
 		} catch (final IOException e) {
-			return e.getClass() == FileSystemException.class;
+			return e.getClass() == FileSystemException.class && maCitelneVlastnosti(soubor);
+		}
+	}
+
+	/** Držený soubor má dál velikost a čas změny; na odpojeném disku nejde zjistit ani to a je to chyba, ne zámek. */
+	private static boolean maCitelneVlastnosti(final File soubor) {
+		try {
+			Files.readAttributes(soubor.toPath(), BasicFileAttributes.class);
+			return true;
+		} catch (final IOException e) {
+			return false;
 		}
 	}
 

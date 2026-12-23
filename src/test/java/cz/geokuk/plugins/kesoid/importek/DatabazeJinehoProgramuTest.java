@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.io.IOException;
 import java.sql.*;
 
 import org.junit.*;
@@ -159,6 +160,18 @@ public class DatabazeJinehoProgramuTest {
 	public void zamcenaDatabazeGsakuJmenemSlozky() {
 		Assert.assertTrue(new DatabazeJinehoProgramu.Zamcena(new File("/data/gsak/data/Default/sqlite.db3"), null).getMessage().startsWith("Databáze \"Default\" je zamčená"));
 		Assert.assertTrue(new DatabazeJinehoProgramu.Zamcena(new File("/data/geoget/Germany.db3"), null).getMessage().startsWith("Databáze \"Germany.db3\" je zamčená"));
+	}
+
+	/** Odkaz v kruhu skončí stejnou obecnou výjimkou jako držený soubor, ale nejdou z něj zjistit ani vlastnosti. */
+	@Test
+	public void souborBezCitelnychVlastnostiNedrziJinyProces() throws Exception {
+		final java.nio.file.Path odkaz = tmp.getRoot().toPath().resolve("kruh.db3");
+		try {
+			java.nio.file.Files.createSymbolicLink(odkaz, odkaz);
+		} catch (final IOException | UnsupportedOperationException e) {
+			Assume.assumeNoException("symbolický odkaz nejde založit", e);
+		}
+		Assert.assertFalse(DatabazeJinehoProgramu.drziJinyProces(odkaz.toFile()));
 	}
 
 	/** Jen sdílení souboru se řeší čekáním; chybějící soubor a běžně čitelná databáze ne. */
