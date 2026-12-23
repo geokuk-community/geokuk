@@ -7,7 +7,7 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.*;
 
 import javax.swing.*;
 
@@ -71,6 +71,47 @@ public class NahledyFotekTest {
 		assertThat(nahledy.najdi(fotka, poNacteni)).isSameAs(nahled);
 		nahledy.zapomen();
 		assertThat(nahledy.najdi(fotka, poNacteni)).isNull();
+	}
+
+	/** Fotka na odpojeném disku dostane náhled i bez nového načtení keší. */
+	@Test
+	public void nedostupnaFotkaSeZaChviliZkusiZnovu() throws Exception {
+		zkusiSeZnovu(false);
+	}
+
+	/** Rozepsanou nebo zamčenou fotku zatím nejde přečíst. */
+	@Test
+	public void neprectenaFotkaSeZaChviliZkusiZnovu() throws Exception {
+		zkusiSeZnovu(true);
+	}
+
+	private void zkusiSeZnovu(final boolean slozkaMistoSouboru) throws Exception {
+		final Photo fotka = fotka("a.png");
+		final Photo dalsi = fotka("b.png");
+		final java.nio.file.Path soubor = new File(fotka.getIdentifier()).toPath();
+		final byte[] obsah = Files.readAllBytes(soubor);
+		Files.delete(soubor);
+		if (slozkaMistoSouboru) {
+			Files.createDirectory(soubor);
+		}
+		final AtomicLong ted = new AtomicLong(1_000);
+		nahledy.hodiny = ted::get;
+		assertThat(nahledy.najdi(fotka, () -> {})).isNull();
+		cekej(() -> nahledy.najdi(dalsi, () -> {}) != null);
+
+		Files.deleteIfExists(soubor);
+		Files.write(soubor, obsah);
+		ted.addAndGet(NahledyFotek.ZNOVU_ZA_MS - 1);
+		final CompletableFuture<Void> nacteno = new CompletableFuture<>();
+		assertThat(nahledy.najdi(fotka, () -> nacteno.complete(null))).isNull();
+		final Photo treti = fotka("c.png");
+		cekej(() -> nahledy.najdi(treti, () -> {}) != null);
+		assertThat(nacteno.isDone()).isFalse();
+
+		ted.incrementAndGet();
+		assertThat(nahledy.najdi(fotka, () -> nacteno.complete(null))).isNull();
+		nacteno.get(20, TimeUnit.SECONDS);
+		assertThat(nahledy.najdi(fotka, () -> {})).isNotNull();
 	}
 
 	/** Při rychlém přejíždění myší přijde na řadu nejdřív naposledy žádaná fotka. */

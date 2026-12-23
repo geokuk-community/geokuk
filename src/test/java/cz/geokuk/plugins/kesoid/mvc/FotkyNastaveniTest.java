@@ -3,7 +3,7 @@ package cz.geokuk.plugins.kesoid.mvc;
 import static com.google.common.truth.Truth.assertThat;
 
 import java.io.File;
-import java.util.Set;
+import java.util.*;
 
 import org.junit.*;
 
@@ -18,6 +18,7 @@ import cz.geokuk.util.file.Filex;
 public class FotkyNastaveniTest {
 
 	private final MyPreferences koren = MyPreferences.current().node("test-fotky-nastaveni");
+	private final List<Object> udalosti = new ArrayList<>();
 	private final KesoidModel model = new KesoidModel() {
 		@Override
 		protected MyPreferences currPrefe() {
@@ -25,7 +26,9 @@ public class FotkyNastaveniTest {
 		}
 
 		@Override
-		public void fire(final cz.geokuk.framework.Event0<?> event) {}
+		public void fire(final cz.geokuk.framework.Event0<?> event) {
+			udalosti.add(event);
+		}
 
 		@Override
 		public void startIkonLoad(final boolean prenacti) {}
@@ -77,12 +80,14 @@ public class FotkyNastaveniTest {
 	}
 
 	@Test
-	public void implicitniVyberZrusiFiltrFotek() {
+	public void implicitniVyberZrusiFiltrFotekAOznamiTo() {
 		model.inject(new KesoidFilterModel());
 		model.setFiltrFotek(k -> false);
 		assertThat(model.getFiltrFotek()).isNotNull();
+		udalosti.clear();
 		model.nastavImplicitniFiltr();
 		assertThat(model.getFiltrFotek()).isNull();
+		assertThat((Iterable<Object>) udalosti).isNotEmpty();
 	}
 
 	@Test
