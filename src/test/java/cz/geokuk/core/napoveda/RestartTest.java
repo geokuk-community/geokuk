@@ -88,7 +88,8 @@ public class RestartTest {
 			manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, hlavni);
 		}
 		final String cesta = trida.getName().replace('.', '/') + ".class";
-		try (JarOutputStream out = new JarOutputStream(new FileOutputStream(new File(program, jmeno)), manifest); InputStream in = trida.getClassLoader().getResourceAsStream(cesta)) {
+		try (OutputStream soubor = new FileOutputStream(new File(program, jmeno)); JarOutputStream out = new JarOutputStream(soubor, manifest);
+				InputStream in = trida.getClassLoader().getResourceAsStream(cesta)) {
 			out.putNextEntry(new JarEntry(cesta));
 			in.transferTo(out);
 		}
