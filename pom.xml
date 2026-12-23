@@ -97,8 +97,10 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.5.4</version>
 				<configuration>
+					<!-- Třídy testů běží souběžně ve více procesech, každý má vlastní datovou složku. -->
+					<forkCount>${geokuk.testy.procesu}</forkCount>
 					<systemPropertyVariables>
-						<geokuk.data>${project.build.directory}/test-data</geokuk.data>
+						<geokuk.data>${project.build.directory}/test-data/${surefire.forkNumber}</geokuk.data>
 						<geokuk.detekceZdroju>false</geokuk.detekceZdroju>
 						<geokuk.oknoZapisuMs>0</geokuk.oknoZapisuMs>
 						<geokuk.oknoPoDlouheSeriiMs>0</geokuk.oknoPoDlouheSeriiMs>
@@ -311,6 +313,7 @@
 		</profile>
 	</profiles>
 	<properties>
+		<geokuk.testy.procesu>4</geokuk.testy.procesu>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<geokuk.version>${project.version}</geokuk.version>
 		<geokuk.commit></geokuk.commit>

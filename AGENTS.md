@@ -25,7 +25,7 @@ java -Xmx2g -jar target/geokuk-6.5.0.jar  # spuštění
 
 - Překládá se s `--release 21`, program běží na Javě 21 a novější. API a jazyk Javy 21 (recordy, `switch` výrazy, textové bloky, `var`…) používat lze, novější ne.
 - Varování překladače sestavení shodí (`failOnWarning`), stejně jako nový nález SpotBugs (výjimky a základ jsou ve složce `spotbugs/`) a nezachycená výjimka v testu.
-- Testy: JUnit 4, Truth a Mockito, `src/test/java`. Testovací data v `testData/`. Testy běží nad datovou složkou `target/test-data` (vlastnost `geokuk.data`).
+- Testy: JUnit 4, Truth a Mockito, `src/test/java`. Testovací data v `testData/`. Třídy testů běží souběžně ve 4 procesech (`-Dgeokuk.testy.procesu=1` je pustí po jedné), každý proces má datovou složku `target/test-data/<číslo procesu>` (vlastnost `geokuk.data`). Test proto nesmí spoléhat na pevný port ani na soubor společný s jinou třídou.
 - Smoke test celého programu (`./mvnw -B -P smoke verify`) potřebuje displej, viz `README.md`, oddíl Build.
 - Kód používá **Lombok** (`@Data`, `@Slf4j`…). IDE potřebuje Lombok plugin.
 - Program si vše ukládá do složky `data` vedle jaru (při spuštění z `target/` tedy do `target/data`, kterou `clean` smaže). Vydává se jako `geokuk.jar`, spouštěč `start.jar` a zip pro Windows s Javou.
