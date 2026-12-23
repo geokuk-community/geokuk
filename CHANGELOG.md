@@ -24,6 +24,8 @@
 - Offline mapa na displeji se zvětšením (třeba 200 %) drží v paměti méně
   dlaždic a nezaplní jimi skoro celou paměť programu.
 - Po odložení poškozené cache dlaždic se občas odložila i nová, zdravá.
+- Vadný soubor ve složce ikon nezastaví načtení ikon ani keší. Vadná ikona se
+  vynechá, místo nepoužitelné sady se použije Standard.
 
 ## 6.5.0
 

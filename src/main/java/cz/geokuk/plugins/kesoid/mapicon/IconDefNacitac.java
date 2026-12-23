@@ -49,7 +49,8 @@ public class IconDefNacitac {
 	public IconDef loadIconDef(final ImageProvider imageProvider) {
 		try {
 			return load(imageProvider);
-		} catch (final IOException e) {
+		} catch (final IOException | RuntimeException | LinkageError e) {
+			// Vadná ikona nesmí zastavit načtení sady, bez ní by se nenačetly ani keše.
 			FExceptionDumper.dump(e, EExceptionSeverity.WORKARROUND, "Načtení obrázku ikony");
 			log.error("Selhalo čtení obrázku ikony, tak obrázek nemůžeme použít", e);
 			return null;

@@ -57,14 +57,31 @@ public class IkonNacitacLoader {
 		}
 		lastScan = mf;
 
-		final IkonBag ikonBag = sestav(mf, jmenoSady, zvyrazneni);
-		if (ikonBag != null || ASada.STANDARD.equals(jmenoSady)) {
+		final IkonBag ikonBag = zkusSestavit(mf, jmenoSady, zvyrazneni);
+		if (ikonBag != null) {
 			return ikonBag;
 		}
 		// Bez sady ikon se nenačtou ani keše, proto raději standardní sada než nic.
-		FExceptionDumper.dump(new IOException("Sada ikon \"" + jmenoSady.name() + "\" nebyla nalezena nebo je neúplná (chybí v ní soubor skla.txt). Použije se sada Standard."),
+		FExceptionDumper.dump(new IOException("Sada ikon \"" + jmenoSady.name() + "\" nebyla nalezena nebo je vadná (chybí v ní soubor skla.txt nebo v něm není žádné použitelné sklo). Použije se sada Standard."),
 				EExceptionSeverity.DISPLAY, "Sada ikon " + jmenoSady);
-		return sestav(mf, ASada.STANDARD, zvyrazneni);
+		final IkonBag standard = ASada.STANDARD.equals(jmenoSady) ? null : zkusSestavit(mf, ASada.STANDARD, zvyrazneni);
+		if (standard != null) {
+			return standard;
+		}
+		// Sadu Standard můžou soubory ze složek ikon překrýt, vestavěná je vždy v pořádku.
+		final MultiFolder vestavene = new MultiFolder();
+		vestavene.addResourceTree();
+		return sestav(vestavene, ASada.STANDARD, zvyrazneni);
+	}
+
+	/** Null, když sada chybí nebo ji nejde sestavit. */
+	private IkonBag zkusSestavit(final MultiFolder mf, final ASada jmenoSady, final Zvyrazneni zvyrazneni) {
+		try {
+			return sestav(mf, jmenoSady, zvyrazneni);
+		} catch (final IOException | RuntimeException e) {
+			FExceptionDumper.dump(e, EExceptionSeverity.WORKARROUND, "Sestavení sady ikon " + jmenoSady);
+			return null;
+		}
 	}
 
 	IkonBag sestav(final MultiFolder mf, final ASada jmenoSady, final Zvyrazneni zvyrazneni) throws IOException {
@@ -103,7 +120,7 @@ public class IkonNacitacLoader {
 							throw new IOException("Neznámý formát obrázku");
 						}
 						icon = new ImageIcon(obrazek);
-					} catch (final IOException e) {
+					} catch (final IOException | RuntimeException e) {
 						FExceptionDumper.dump(e, EExceptionSeverity.WORKARROUND, "Načtení ikony ze sady: " + node.getData().url);
 					}
 				}
