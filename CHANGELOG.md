@@ -7,7 +7,7 @@
   spouštěč, druhý na něj počká.
 - Když nová verze po aktualizaci spadne dřív, než otevře okno, spouštěč vrátí
   předchozí verzi a spustí ji. GeoKuk to napíše. Vadná verze zůstane jako
-  `geokuk.jar.vadny`. Data a nastavení se nemění.
+  `geokuk.jar.vadny`. Data a nastavení se nevracejí.
 
 ## 6.5.0
 
