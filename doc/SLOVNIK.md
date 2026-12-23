@@ -182,7 +182,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Kanceler** | Zrušení požadavku na kachli, která mezitím opustila výřez. | `Kanceler` |
 | **Zástupná kachle** | Obrázek zobrazený místo chybějící kachle (offline, chyba stažení). | `KachloDownloader.EPraznyObrazek` |
 | **Ukládanec** | Kachle ve frontě na uložení na disk. | `Ukladanec` |
-| **Offliner** | Hromadné stažení kachlí oblasti pro offline použití (Mapy > Postahovat dlaždice…). U podkladů, jejichž provozovatel to zakazuje, je vypnutý. | `JKachleOflinerDialog`, `KachleOflinerAction`, `DavkaStahovani`, `EKaType.SERVERY_BEZ_HROMADNEHO_STAHOVANI` |
+| **Offliner** | Hromadné stažení kachlí oblasti pro offline použití (Mapy > Postahovat dlaždice…). Jde jen u podkladů, které ho mají výslovně povolené, a nikdy ze serverů, jejichž provozovatel ho zakazuje. | `JKachleOflinerDialog`, `KachleOflinerAction`, `DavkaStahovani`, `EKaType.isHromadneStahovaniPovoleno()`, `EKaType.SERVERY_BEZ_HROMADNEHO_STAHOVANI` |
 | **Online/offline režim** | Zda smí aplikace na síť. Řídí stahování kachlí, geocoding i kontrolu aktualizací. S offline mapou nesouvisí. | `OnofflineModel` |
 | **Render** | Export výřezu mapy do souboru: obrázek, KMZ (Google Earth), OziExplorer, tisk. | `core/render` |
 | **Rendrovadlo** | Jádro renderování do obrázku. | `Rendrovadlo` |
