@@ -3,7 +3,7 @@
 ## 6.5.1
 
 ### Opravy
-- Přidat do cesty po otevření výletu už cestu ve výletu nezdvojí.
+- Přidat do cesty po otevření souboru s cestami už cestu nezdvojí.
 
 ## 6.5.0
 

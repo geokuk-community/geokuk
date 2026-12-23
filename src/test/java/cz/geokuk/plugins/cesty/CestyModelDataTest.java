@@ -137,9 +137,9 @@ public class CestyModelDataTest {
 		otevreny.kontrolaKonzistence();
 	}
 
-	/** Po otevření výletu není žádná cesta vybraná, bod se přidá do nejbližší. */
+	/** Po otevření souboru s cestami není žádná cesta vybraná, bod se přidá do nejbližší. */
 	@Test
-	public void bodPridanyPoOtevreniVyletuCestuNezdvoji() throws Exception {
+	public void bodPridanyPoOtevreniSouboruCestuNezdvoji() throws Exception {
 		final Doc doc = new Doc();
 		cesta(doc, "Daleká", new Wgs(49.0, 16.0), new Wgs(49.01, 16.0));
 		final Cesta blizka = cesta(doc, "Blízká", A, B);
@@ -161,7 +161,7 @@ public class CestyModelDataTest {
 	}
 
 	@Test
-	public void bodPridanyDoPrazdnehoVyletuZaloziCestu() {
+	public void bodPridanyDoPrazdnehoDokumentuZaloziCestu() {
 		model.addToVylet(A.toMou());
 		Assert.assertEquals(1, model.getDoc().getPocetCest());
 		shoda(Collections.singletonList(A), body(model.getDoc().getPrvniCesta()));
