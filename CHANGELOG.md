@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy pojmenovaných výletů, stahování a katalogu offline map a jejich témat
+  v krajních případech.
+
 ## 6.5.0
 
 ### Změny
