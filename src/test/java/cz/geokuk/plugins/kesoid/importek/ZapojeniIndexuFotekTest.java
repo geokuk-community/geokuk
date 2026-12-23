@@ -42,6 +42,25 @@ public class ZapojeniIndexuFotekTest {
 		Assert.assertEquals(VzorkyFotek.LON, wpts.get(0).getWgs().lon, 1e-5);
 	}
 
+	@Test
+	public void smazanaFotkaPoRestartuZmiziZIndexu() throws Exception {
+		final File zustane = tmp.newFile("a.nef");
+		final File smazana = tmp.newFile("b.nef");
+		Files.write(zustane.toPath(), VzorkyFotek.tiff(100));
+		Files.write(smazana.toPath(), VzorkyFotek.tiff(100));
+		nacti(new Genom());
+		final IndexFotek index = new IndexFotek(KesoidUmisteniSouboru.INDEX_FOTEK);
+		final IndexFotek.Klic klic = IndexFotek.Klic.z(smazana);
+		assertThat(index.najdi(klic)).isNotNull();
+		index.zavri();
+
+		Files.delete(smazana.toPath());
+		nacti(new Genom());
+		assertThat(index.najdi(klic)).isNull();
+		assertThat(index.najdi(IndexFotek.Klic.z(zustane))).isNotNull();
+		index.zavri();
+	}
+
 	/** Načtení s novým načítačem, jako po restartu programu. */
 	private KesBag nacti(final Genom genom) throws Exception {
 		final MultiNacitac nacitac = new MultiNacitac(model());

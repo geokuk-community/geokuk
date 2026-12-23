@@ -72,10 +72,10 @@ public class FormatyFotekTest {
 	}
 
 	@Test
-	public void vZipuSeNectouRawFotoaparatu() {
+	public void vZipuSeCtouJenZakladniFormaty() {
 		final NacitacImageMetadata nacitac = new NacitacImageMetadata();
 		assertThat(NacitacImageMetadata.PRIPONY.stream().filter(p -> nacitac.umiNacist(new ZipEntry("výlet/IMG." + p))).collect(Collectors.toList()))
-				.containsExactly("jpg", "jpeg", "heic", "heif", "tif", "raw");
+				.containsExactly("jpg", "tif", "raw");
 		assertThat(nacitac.umiNacist(new ZipEntry("IMG.JPG"))).isTrue();
 	}
 
@@ -91,7 +91,7 @@ public class FormatyFotekTest {
 	@Test
 	public void skenNajdeFotkyVPodslozkachPodlePripony() throws Exception {
 		final File podslozka = tmp.newFolder("2026", "leto");
-		for (final String jmeno : new String[] { "a.JPG", "b.jpeg", "c.HEIC", "d.CR2", "e.cr3", "f.nef", "g.dng", "h.xmp", "i.mov" }) {
+		for (final String jmeno : new String[] { "a.JPG", "b.jpeg", "c.HEIC", "d.CR2", "e.cr3", "f.nef", "g.dng", "h.xmp", "i.mov", "j.png", "k.webp" }) {
 			assertThat(new File(podslozka, jmeno).createNewFile()).isTrue();
 		}
 		final DirScanner ds = new DirScanner();

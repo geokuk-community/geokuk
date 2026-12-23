@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.sql.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import cz.geokuk.core.coordinates.Wgs;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,7 @@ class IndexFotek {
 	private PreparedStatement hledani;
 	private PreparedStatement zapis;
 	private int nezapsano;
+	private boolean uklizeno;
 	/** Do konce tohoto načítání se index nepoužije. */
 	private boolean nejde;
 
@@ -84,38 +86,34 @@ class IndexFotek {
 	}
 
 	/**
-	 * Smaže údaje fotek, které ze složky zmizely.
+	 * Smaže údaje fotek, které už na disku nejsou. Stačí jednou za běh programu.
 	 *
-	 * @param fotky
-	 *            fotky, které ve složce i v podsložkách jsou
+	 * @param nalezene
+	 *            soubory, které na disku určitě jsou
+	 * @param nedostupne
+	 *            složky, které teď nejde přečíst; údaje fotek v nich zůstanou
 	 */
-	synchronized void uklid(final File slozka, final Collection<File> fotky) {
-		if (!otevri()) {
+	synchronized void uklid(final Collection<File> nalezene, final Set<File> nedostupne) {
+		if (uklizeno || !soubor.isFile() || !otevri()) {
 			return;
 		}
-		final Set<String> jsou = new HashSet<>();
-		fotky.forEach(f -> jsou.add(f.getPath()));
-		final String cesta = slozka.getPath();
-		final String zacatek = cesta.endsWith(File.separator) ? cesta : cesta + File.separator;
+		uklizeno = true;
+		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
 		final List<String> zmizele = new ArrayList<>();
-		try (PreparedStatement vse = spojeni.prepareStatement("SELECT cesta FROM fotka WHERE cesta >= ? AND cesta < ?")) {
-			vse.setString(1, zacatek);
-			vse.setString(2, zacatek.substring(0, zacatek.length() - 1) + (char) (File.separatorChar + 1));
-			try (ResultSet rs = vse.executeQuery()) {
+		try (Statement vse = spojeni.createStatement(); PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE cesta = ?")) {
+			try (ResultSet rs = vse.executeQuery("SELECT cesta FROM fotka")) {
 				while (rs.next()) {
-					// Fotka s nevybranou příponou ve složce zůstává.
-					if (!jsou.contains(rs.getString(1)) && !new File(rs.getString(1)).exists()) {
-						zmizele.add(rs.getString(1));
+					final String cesta = rs.getString(1);
+					if (!jsou.contains(cesta) && nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists()) {
+						zmizele.add(cesta);
 					}
 				}
 			}
-			try (PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE cesta = ?")) {
-				for (final String zmizela : zmizele) {
-					mazani.setString(1, zmizela);
-					mazani.addBatch();
-				}
-				mazani.executeBatch();
+			for (final String cesta : zmizele) {
+				mazani.setString(1, cesta);
+				mazani.addBatch();
 			}
+			mazani.executeBatch();
 		} catch (final SQLException e) {
 			selhal(e);
 		}
