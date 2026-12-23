@@ -379,11 +379,11 @@ public class JMapyPopup extends JPanel {
 	}
 
 	/** Klik mimo popup ukončí psaní: pole přijde o fokus a popup se pak zavře odjetím myši jako jindy. */
-	private final java.awt.event.AWTEventListener klikMimo = e -> {
+	final java.awt.event.AWTEventListener klikMimo = e -> {
 		if (e.getID() == java.awt.event.MouseEvent.MOUSE_PRESSED && (uzivatelPise || maFokus()) && !(e.getSource() instanceof Component && SwingUtilities.isDescendingFrom((Component) e.getSource(), this))) {
 			uzivatelPise = false;
 			cekaNaFokus = false;
-			java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().clearFocusOwner();
+			spravceFokusu.get().clearFocusOwner();
 		}
 	};
 

@@ -2,6 +2,7 @@ package cz.geokuk.plugins.mapy.sprava.gui;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseEvent;
 import java.util.*;
 import java.util.List;
 
@@ -88,6 +89,36 @@ public class JMapyPopupKlavesniceTest {
 			}
 		}
 		return false;
+	}
+
+	/** Bez ukončení fokusu by popup po kliknutí do mapy zůstal otevřený i po odjetí myši. */
+	@Test
+	public void klikMimoPopupUkonciFokus() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			final JMapyPopup p = popup();
+			final Component[] vlastnik = { KlavesnicePopupu.najdi(p, "země:Německo") };
+			final KeyboardFocusManager spravce = new DefaultKeyboardFocusManager() {
+				@Override
+				public Component getFocusOwner() {
+					return vlastnik[0];
+				}
+
+				@Override
+				public void clearFocusOwner() {
+					vlastnik[0] = null;
+				}
+			};
+			p.spravceFokusu = () -> spravce;
+			klik(p, vlastnik[0]);
+			Assert.assertTrue("klik v popupu fokus nechá", p.isHledaniAktivni());
+			klik(p, new JPanel());
+			Assert.assertNull(vlastnik[0]);
+			Assert.assertFalse("popup jde zavřít odjetím myši", p.isHledaniAktivni());
+		});
+	}
+
+	private static void klik(final JMapyPopup p, final Component kam) {
+		p.klikMimo.eventDispatched(new MouseEvent(kam, MouseEvent.MOUSE_PRESSED, 0, 0, 1, 1, 1, false));
 	}
 
 	/** Skutečné okno: po spuštění stahování se tlačítka řádku vymění a fokus přejde na nové ve stejném řádku, ne do hlavního okna. */
