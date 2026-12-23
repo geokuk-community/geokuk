@@ -16,9 +16,9 @@ public class CompactTextTest {
 
 	@Test
 	public void stejnyTextPoSobeJeVPametiJednou() {
-		final Object prvni = CompactText.pack(new String("Parkoviště"));
+		final Object prvni = CompactText.pack("Parko".concat("viště"));
 		CompactText.pack("GC1234");
-		Assert.assertSame(prvni, CompactText.pack(new String("Parkoviště")));
+		Assert.assertSame(prvni, CompactText.pack("Parko".concat("viště")));
 	}
 
 	/** Dva texty se stejným otiskem se v posledních textech nesmí zaměnit. */
