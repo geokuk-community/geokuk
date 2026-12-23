@@ -1,6 +1,6 @@
 # Změny
 
-## 6.5.1
+## 6.6.0
 
 ### Změny
 - Velké databáze GeoGetu, GSAKu a OpenSAKu se načítají rychleji na
