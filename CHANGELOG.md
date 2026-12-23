@@ -1,5 +1,10 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Po odložení poškozené cache dlaždic se občas odložila i nová, zdravá.
+
 ## 6.5.0
 
 ### Změny
