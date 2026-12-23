@@ -55,6 +55,7 @@
   nemá výslovně povolené.
 - Spustitelný jar neobsahuje deskriptory modulů (`module-info.class`)
   přibalených knihoven.
+- Akce ve workflow jsou připnuté na plné SHA.
 
 ## 6.5.0
 

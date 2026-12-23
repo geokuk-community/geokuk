@@ -24,10 +24,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: JDK 21 (Temurin)
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
@@ -75,7 +75,7 @@ jobs:
 
       - name: Pokrytí, SpotBugs a rozdíly snímků jako artefakt
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pokryti-a-spotbugs
           path: |
@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Jar jako artefakt
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: geokuk-jar
           path: |
@@ -97,10 +97,10 @@ jobs:
   testy-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: JDK 21 (Temurin)
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
@@ -114,7 +114,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
             distribuce/windows
@@ -126,13 +126,13 @@ jobs:
 
       # Přibalená Java: vždy poslední vydaná Temurin 21, ne starší z cache runneru.
       - name: JDK 21 (Temurin)
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
           check-latest: true
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: geokuk-jar
 
@@ -165,13 +165,13 @@ jobs:
 
       - name: Logy zkoušky zipu
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: zkouska-zipu
           path: ${{ runner.temp }}/zkouska-zipu/*/GeoKuk/data/log/
 
       - name: Zip jako artefakt
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: geokuk-windows
           path: GeoKuk-windows.zip
@@ -184,7 +184,7 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -201,7 +201,7 @@ jobs:
     needs: build
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
             distribuce/macos
@@ -216,7 +216,7 @@ jobs:
       # Přibalená Java: vždy poslední vydaná Temurin 21, ne starší z cache runneru.
       - name: JDK 21 pro Intel (Temurin)
         id: jdk-x64
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
@@ -225,14 +225,14 @@ jobs:
 
       - name: JDK 21 pro Apple Silicon (Temurin)
         id: jdk-arm64
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
           architecture: aarch64
           check-latest: true
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: geokuk-jar
 
@@ -253,7 +253,7 @@ jobs:
 
       - name: Logy zkoušky dmg
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: zkouska-dmg
           path: |
@@ -262,7 +262,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Dmg jako artefakt
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: geokuk-macos
           path: GeoKuk-macos.dmg
@@ -286,7 +286,7 @@ jobs:
           SPUSTIL: ${{ github.triggering_actor }}
         run: echo "### Vydání ${TAG#v} (spustil $SPUSTIL)" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
             CHANGELOG.md
@@ -294,15 +294,15 @@ jobs:
             src/main/resources/cz/geokuk/core/napoveda/podpis/
           sparse-checkout-cone-mode: false
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: geokuk-jar
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: geokuk-windows
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: geokuk-macos
 
@@ -335,7 +335,7 @@ jobs:
             || { echo "::error::Podpis neodpovídá veřejnému klíči $ID v programu."; exit 1; }
           sha256sum -c SHA256SUMS
 
-      - uses: actions/attest-build-provenance@v4
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
             geokuk.jar
