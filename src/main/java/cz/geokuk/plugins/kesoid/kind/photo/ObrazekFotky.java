@@ -17,7 +17,7 @@ import com.drew.metadata.exif.ExifDirectoryBase;
 import com.drew.metadata.exif.ExifThumbnailDirectory;
 
 /**
- * Zmenšený obrázek ze souboru fotky. JPG, PNG a TIFF se zmenšují při čtení, z RAW se bere vložený náhled JPG. HEIC, AVIF a WebP Java číst neumí.
+ * Zmenšený obrázek ze souboru fotky. JPG a TIFF se zmenšují při čtení, z RAW se bere vložený náhled JPG. HEIC a AVIF Java číst neumí.
  */
 final class ObrazekFotky {
 
