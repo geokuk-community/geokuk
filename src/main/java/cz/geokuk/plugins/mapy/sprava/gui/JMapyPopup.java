@@ -289,6 +289,7 @@ public class JMapyPopup extends JPanel {
 		pozornost.clear();
 		slozkaSamaOtevrena = false;
 		zemeSamyRozbalene.clear();
+		zemeSamyRozbalene.addAll(zemeNovejsi);
 		uzivatelPise = false;
 		cekaNaFokus = false;
 		hledat.setText("");
@@ -986,7 +987,7 @@ public class JMapyPopup extends JPanel {
 			if (r.zkontrolovano != null && (nejnovejsi == null || r.zkontrolovano.isAfter(nejnovejsi))) {
 				nejnovejsi = r.zkontrolovano;
 			}
-			novejsich += r.stav == RadekMapy.Stav.NOVEJSI ? 1 : 0;
+			novejsich += r.celkovyStav() == RadekMapy.Stav.NOVEJSI ? 1 : 0;
 			selhala |= r.chyba != null;
 		}
 		if (nejnovejsi == null) {
@@ -1901,6 +1902,10 @@ public class JMapyPopup extends JPanel {
 	private final Set<String> pozornost = new HashSet<>();
 	private boolean slozkaSamaOtevrena;
 	private final Set<String> zemeSamyRozbalene = new HashSet<>();
+	/** Řádky s novějšími daty, které už svou zemi rozbalily; přežijí zavření popupu, aby se sbalená země znovu rozbalila až při nové změně stavu. */
+	private final Set<String> novejsiZnamy = new HashSet<>();
+	/** Země rozbalené kvůli novějším datům; zůstanou rozbalené i po zavření popupu, dokud je uživatel nesbalí. */
+	private final Set<String> zemeNovejsi = new HashSet<>();
 
 	/** Stahuje se mapa nebo její vrstva, nebo se něco nepovedlo: takový řádek sám rozbalí oddíl i svou zemi, dokud je uživatel nesbalí. */
 	private static boolean vyzadujePozornost(final RadekMapy r) {
@@ -1909,7 +1914,7 @@ public class JMapyPopup extends JPanel {
 		return s == RadekMapy.Stav.STAHUJE && !r.kontroluje || s == RadekMapy.Stav.CHYBA;
 	}
 
-	/** Nový řádek se stahováním nebo chybou (i chyba po stahování) rozbalí oddíl i svou zemi; volbu uživatele to nemění. */
+	/** Nový řádek se stahováním nebo chybou (i chyba po stahování) nebo nově s novějšími daty rozbalí oddíl i svou zemi; volbu uživatele to nemění. */
 	private void zaznamenejPozornost(final List<RadekMapy> veSlozce) {
 		for (final RadekMapy r : veSlozce) {
 			if (vyzadujePozornost(r) && pozornost.add(klic(r) + "|" + r.celkovyStav())) {
@@ -1919,6 +1924,26 @@ public class JMapyPopup extends JPanel {
 				}
 			}
 		}
+		final Set<String> novejsi = new HashSet<>();
+		final Set<String> zemeSNovejsimi = new HashSet<>();
+		for (final RadekMapy r : veSlozce) {
+			if (r.celkovyStav() == RadekMapy.Stav.NOVEJSI) {
+				novejsi.add(klic(r));
+				if (r.skupina != null) {
+					zemeSNovejsimi.add(r.skupina);
+				}
+				if (!novejsiZnamy.contains(klic(r))) {
+					slozkaSamaOtevrena = true;
+					if (r.skupina != null) {
+						zemeSamyRozbalene.add(r.skupina);
+						zemeNovejsi.add(r.skupina);
+					}
+				}
+			}
+		}
+		novejsiZnamy.retainAll(novejsi);
+		novejsiZnamy.addAll(novejsi);
+		zemeNovejsi.retainAll(zemeSNovejsimi);
 	}
 
 	private boolean jeSlozkaOtevrena(final int pocetMap) {
@@ -1942,6 +1967,7 @@ public class JMapyPopup extends JPanel {
 	/** Klik na zemi ve složce rozbalí nebo sbalí její stažené regiony. */
 	void prepniUzelSlozky(final String nazev) {
 		final boolean byla = rozbaleneSlozka.remove(nazev);
+		zemeNovejsi.remove(nazev);
 		if (!zemeSamyRozbalene.remove(nazev) && !byla) {
 			rozbaleneSlozka.add(nazev);
 		}

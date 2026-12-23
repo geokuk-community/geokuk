@@ -1,5 +1,12 @@
 # Změny
 
+## 6.5.2
+
+### Opravy
+- Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
+  daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
+  Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
+
 ## 6.5.0
 
 ### Změny
