@@ -23,9 +23,7 @@ public class JToastTest {
 
 		@Override
 		public void repaint(final long tm, final int x, final int y, final int width, final int height) {
-			if (prekresleno != null) {
-				prekresleno.add(new Rectangle(x, y, width, height));
-			}
+			prekresleno.add(new Rectangle(x, y, width, height));
 		}
 	}
 
