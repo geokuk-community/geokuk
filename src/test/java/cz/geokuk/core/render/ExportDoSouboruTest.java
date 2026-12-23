@@ -141,7 +141,12 @@ public class ExportDoSouboruTest {
 	}
 
 	private static double cislo(final Element prvek, final String jmeno) {
-		return Double.parseDouble(text(prvek, jmeno));
+		final String cislo = text(prvek, jmeno);
+		try {
+			return Double.parseDouble(cislo);
+		} catch (final NumberFormatException e) {
+			throw new AssertionError(jmeno + " není číslo: " + cislo, e);
+		}
 	}
 
 	private static String text(final Element prvek, final String jmeno) {

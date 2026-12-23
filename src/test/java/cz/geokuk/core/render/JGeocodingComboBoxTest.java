@@ -20,7 +20,7 @@ public class JGeocodingComboBoxTest {
 
 	private static SortedMap<String, String> vzory(final String... klicAText) {
 		final SortedMap<String, String> vzory = new TreeMap<>();
-		for (int i = 0; i < klicAText.length; i += 2) {
+		for (int i = 0; i + 1 < klicAText.length; i += 2) {
 			vzory.put(klicAText[i], klicAText[i + 1]);
 		}
 		return vzory;
