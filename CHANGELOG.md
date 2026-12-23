@@ -26,7 +26,7 @@
   je GeoKuk na pozadí.
 - Když se změní víc databází, odpočet v přehledu zdrojů i ve stavovém řádku
   ukazuje, kdy se opravdu načtou; ty, které už jen čekají na ostatní, mají
-  „Čeká na další databázi ve skupině“.
+  „Čeká na další změněnou databázi“.
 - Změněné databáze načte hned i klik na název typu ve stavovém řádku, vedle
   hodin a na stav s hodinami v přehledu zdrojů.
 - Přehled zdrojů ukazuje u databáze i jejího typu stejnou ikonu jako stavový

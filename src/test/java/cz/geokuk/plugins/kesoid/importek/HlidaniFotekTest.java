@@ -47,7 +47,7 @@ public class HlidaniFotekTest {
 	}
 
 	private long kontrola() {
-		return nacitac.getRegistr().getSnimek().kontrolaSkupiny();
+		return nacitac.getRegistr().getSnimek().kontrolaZmenenych();
 	}
 
 	@Test

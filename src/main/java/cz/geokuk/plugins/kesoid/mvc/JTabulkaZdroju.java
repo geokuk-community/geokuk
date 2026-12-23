@@ -279,15 +279,15 @@ public class JTabulkaZdroju extends JPanel {
 		if (kdy == StavZdroju.ZMENA_KONTROLA) {
 			return KONTROLA_ZMENY;
 		}
-		return cekaNaDalsi(stav, kdy, hodiny.getAsLong()) ? CEKA_NA_DALSI : KONTROLA_ZMENY + " za " + odpocet(stav.kontrolaSkupiny());
+		return cekaNaDalsi(stav, kdy, hodiny.getAsLong()) ? CEKA_NA_DALSI : KONTROLA_ZMENY + " za " + odpocet(stav.kontrolaZmenenych());
 	}
 
 	/**
 	 * Databázi už okno po zápisu uplynulo, nebo do jiné ze změněných databází pořád zapisuje jiný program: načte se až s ní a vlastní odpočet nemá.
 	 */
 	static boolean cekaNaDalsi(final StavZdroju stav, final long kdy, final long ted) {
-		final long skupina = stav.kontrolaSkupiny();
-		return kdy != skupina && (kdy <= ted || skupina == StavZdroju.ZMENA_ZAPIS);
+		final long spolecna = stav.kontrolaZmenenych();
+		return kdy != spolecna && (kdy <= ted || spolecna == StavZdroju.ZMENA_ZAPIS);
 	}
 
 	/** Bod je v buňce Stav s hodinami (změna databáze čeká na kontrolu); klik na ni změny načte hned. */
@@ -313,7 +313,7 @@ public class JTabulkaZdroju extends JPanel {
 		if (cekaNaDalsi(stav, kdy, hodiny.getAsLong())) {
 			return "Databáze se změnila. Zkontroluje se spolu s ostatními změněnými databázemi. " + RADA_NACIST_HNED;
 		}
-		return "Databáze se změnila. Za " + odpocet(stav.kontrolaSkupiny()) + " se zkontroluje, a pokud se liší obsah, načte se znovu. " + RADA_NACIST_HNED;
+		return "Databáze se změnila. Za " + odpocet(stav.kontrolaZmenenych()) + " se zkontroluje, a pokud se liší obsah, načte se znovu. " + RADA_NACIST_HNED;
 	}
 
 	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst. */
@@ -338,7 +338,7 @@ public class JTabulkaZdroju extends JPanel {
 
 	static final String DETEKOVANA_ZMENA = "Detekována změna";
 	static final String KONTROLA_ZMENY = "Kontrola změny";
-	static final String CEKA_NA_DALSI = "Čeká na další databázi ve skupině";
+	static final String CEKA_NA_DALSI = "Čeká na další změněnou databázi";
 	static final String RADA_NACIST_HNED = "Kliknutím načíst hned.";
 
 	boolean animuje() {
