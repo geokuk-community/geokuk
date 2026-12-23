@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Po přepnutí na podklad s podrobnějším nebo hrubším měřítkem jde mapu hned
+  přiblížit a oddálit i z menu a klávesami Page Up a Page Down.
+
 ## 6.5.0
 
 ### Změny
