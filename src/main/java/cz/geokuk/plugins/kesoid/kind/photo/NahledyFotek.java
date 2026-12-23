@@ -46,7 +46,7 @@ class NahledyFotek {
 
 	NahledyFotek() {
 		vlakno = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> {
-			final Thread t = new Thread(r, "Nahledy fotek");
+			final Thread t = new Thread(r, "Náhledy fotek");
 			t.setDaemon(true);
 			return t;
 		});
