@@ -1,6 +1,6 @@
 # Změny
 
-## 6.5.1
+## 6.6.0
 
 ### Změny
 - Offline mapa se při velkém přiblížení vykresluje rychleji (místa s hodně
