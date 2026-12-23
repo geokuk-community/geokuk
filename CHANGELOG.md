@@ -1,6 +1,6 @@
 # Změny
 
-## 6.6.0
+## 6.5.1
 
 ### Opravy
 - Přidat do cesty po otevření výletu už cestu ve výletu nezdvojí.
