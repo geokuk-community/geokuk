@@ -53,6 +53,8 @@
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
   nemá výslovně povolené.
+- Spustitelný jar neobsahuje deskriptory modulů (`module-info.class`)
+  přibalených knihoven.
 
 ## 6.5.0
 
