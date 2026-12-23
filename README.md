@@ -29,6 +29,22 @@ The user interface and documentation are in Czech. Downloads are in
 reports and suggestions are welcome in
 [Issues](https://github.com/geokuk-community/geokuk/issues).
 
+## Co je nového ve verzi 6.6
+
+- **Fotky:** vlastní zdroj Fotky se složkou podle vašeho výběru, formáty
+  HEIC, PNG, WebP, AVIF a RAW, náhled a čas pořízení v bublině a v detailu.
+  Podrobnosti jsou v oddílu [Fotky](#fotky).
+- **Plánovač challenge:** směry 360° jde uložit do CSV, viz
+  [Plánovač challenge](#plánovač-challenge).
+- **Databáze keší:** po změně databáze GeoGetu, GSAKu nebo OpenSAKu se
+  přečte jen ta změněná.
+- **GPX z geocaching.com:** datum nálezu se načte z vašeho logu, pokud
+  v souboru je.
+- **Hledání keší:** sloupec Stav ukazuje nedostupné a archivované keše,
+  výsledky jde řadit kliknutím na záhlaví sloupce.
+
+Všechny změny jsou v [CHANGELOGu](CHANGELOG.md).
+
 ## Stažení
 
 Aktuální verze je v [Releases](https://github.com/geokuk-community/geokuk/releases).
@@ -36,6 +52,16 @@ GeoKuk se neinstaluje: rozbalí se do složky (na Macu se přetáhne) a spoušt�
 co si program ukládá, je ve složce `data` vedle něj, takže rozhoduje jen to,
 odkud ho spustíte. Složku s programem můžete přesunout nebo zkopírovat
 i s daty a nastavením.
+
+### Požadavky
+
+| Systém | Co je potřeba | Soubor ke stažení |
+|---|---|---|
+| Windows | 64bitový systém, Java je přibalená | `GeoKuk-windows.zip` |
+| macOS | macOS 11 nebo novější, Apple Silicon i Intel, Java je přibalená | `GeoKuk-macos.dmg` |
+| Linux | Java 21 nebo novější | `geokuk.jar` |
+
+Internet je potřeba pro online mapy, stažení offline map a hledání adresy.
 
 ### Windows
 
