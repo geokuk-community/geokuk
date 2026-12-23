@@ -278,6 +278,81 @@ public class JPrehledSouboruTest {
 		return vysledek;
 	}
 
+	/** Dvě vadné složky se ohlásí najednou a chybějící složka se kvůli nim nezaloží. */
+	@Test
+	public void vadneSlozkySeOhlasiNajednouANicSeNezalozi() throws Exception {
+		final File koren = tmp.newFolder();
+		final File soubor = new File(koren, "soubor");
+		Assert.assertTrue(soubor.createNewFile());
+		final File chybejici = new File(koren, "kese");
+		final List<String> volani = new ArrayList<>();
+		final JPrehledSouboru panel = panelSeSlozkami(chybejici, new File(koren, "neni-geoget"), soubor, volani);
+
+		final JPrehledSouboru.YNejdeTo e = Assert.assertThrows(JPrehledSouboru.YNejdeTo.class, panel::uloz);
+
+		Assert.assertEquals(e.getMessage(), 2, e.getMessage().split("\n").length);
+		Assert.assertTrue(e.getMessage(), e.getMessage().contains("neni-geoget"));
+		Assert.assertTrue(e.getMessage(), e.getMessage().contains(soubor.getPath()));
+		Assert.assertFalse("chybějící složka se nezakládá", chybejici.exists());
+		Assert.assertEquals(Collections.emptyList(), volani);
+	}
+
+	/** Složka a její nadřazená složka chybějí obě; druhá vznikne už se založením první. */
+	@Test
+	public void chybejiciSlozkySeZaloziIKdyzJsouVSobe() throws Exception {
+		final File koren = tmp.newFolder();
+		final File kmz = new File(koren, "vystup");
+		final File kese = new File(kmz, "kese");
+		final List<String> volani = new ArrayList<>();
+		final JPrehledSouboru panel = panelSeSlozkami(kese, koren, kmz, volani);
+
+		panel.uloz();
+
+		Assert.assertTrue(kese.isDirectory());
+		Assert.assertEquals(Arrays.asList("složky", "render", "mapy"), volani);
+	}
+
+	private JPrehledSouboru panelSeSlozkami(final File kese, final File geoget, final File kmz, final List<String> volani) throws Exception {
+		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		panel.inject(new KesoidModel() {
+			@Override
+			public void setGsakParametryNacitani(final GsakParametryNacitani g) {}
+
+			@Override
+			public void setUmisteniSouboru(final KesoidUmisteniSouboru u) {
+				volani.add("složky");
+			}
+		});
+		panel.inject(new RenderModel() {
+			@Override
+			public void setUmisteniSouboru(final RenderUmisteniSouboru u) {
+				volani.add("render");
+			}
+		});
+		panel.inject(new KachleModel() {
+			@Override
+			public void setUmisteniSouboru(final KachleUmisteniSouboru k) {
+				volani.add("mapy");
+			}
+		});
+		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
+		u.setKesDir(new Filex(kese, false, true));
+		u.setGeogetDataDir(new Filex(geoget, false, true));
+		u.setGsakDataDir(slozka("gsak4"));
+		u.setOpensakDataDir(slozka("opensak4"));
+		panel.onEvent(new KesoidUmisteniSouboruChangedEvent(u));
+		final RenderUmisteniSouboru r = new RenderUmisteniSouboru();
+		r.setOziDir(slozka("ozi4"));
+		r.setKmzDir(new Filex(kmz, false, true));
+		r.setPictureDir(slozka("obrazky4"));
+		panel.onEvent(new RenderUmisteniSouboruChangedEvent(r));
+		final KachleUmisteniSouboru k = new KachleUmisteniSouboru();
+		k.setKachleCacheDir(KachleUmisteniSouboru.KACHLE_CACHE_DIR);
+		k.setOfflineMapyDir(slozka("mapy4"));
+		panel.onEvent(new KachleUmisteniSouboruChangedEvent(k));
+		return panel;
+	}
+
 	/** Uložit prověřuje složky mimo EDT: tlačítko je mezitím zakázané a vidět „Kontroluji složky…“, pak se nastavení uloží. */
 	@Test(timeout = 20_000)
 	public void ulozitProverujeSlozkyMimoEdt() throws Exception {

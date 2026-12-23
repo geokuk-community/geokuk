@@ -118,6 +118,14 @@ public class JJedenSouborPanel extends JPanel implements DocumentListener {
 
 	/** Prověří, případně založí složku; sahá na disk, volá se mimo EDT. */
 	void prover(final Filex f) throws YNejdeTo {
+		final File chybejici = over(f);
+		if (chybejici != null) {
+			zaloz(chybejici);
+		}
+	}
+
+	/** Prověří složku a nic na disku nemění; sahá na disk, volá se mimo EDT. Vrátí složku, kterou je potřeba založit, jinak null. */
+	File over(final Filex f) throws YNejdeTo {
 		File dir = f.getEffectiveFile();
 		log.debug("Prověřuji soubor: " + dir);
 		if (!jenAdresare) {
@@ -125,21 +133,33 @@ public class JJedenSouborPanel extends JPanel implements DocumentListener {
 		}
 		// Neaktivní složku (třeba GSAK u toho, kdo ho nemá) zakládat nemá smysl.
 		if (!f.isActive()) {
-			return;
+			return null;
 		}
 		final File slozka = dir;
 		final StavSlozky stav = sLimitem(() -> kontrola.apply(slozka), slozka);
 		if (stav == StavSlozky.CITELNA) {
-			return;
+			return null;
 		}
 		if (!zakladat) {
 			final String co = label.endsWith(".") ? label.substring(0, label.length() - 1) : label;
 			throw new JPrehledSouboru.YNejdeTo(co + ": \"" + dir + "\" " + (stav == StavSlozky.JINA ? "není čitelná složka." : "neexistuje nebo není dostupná.")
 					+ " Opravte cestu, nebo zrušte \"Aktivní\".");
 		}
-		if (!sLimitem(slozka::mkdirs, slozka)) {
-			throw new JPrehledSouboru.YNejdeTo("Složku \"" + dir + "\" se nepodařilo vytvořit pro \"" + label + "\"");
+		if (stav == StavSlozky.JINA) {
+			throw nejdeVytvorit(slozka);
 		}
+		return slozka;
+	}
+
+	/** Založí složku; mezitím mohla vzniknout kvůli jinému panelu. */
+	void zaloz(final File slozka) throws YNejdeTo {
+		if (!sLimitem(() -> slozka.mkdirs() || slozka.isDirectory(), slozka)) {
+			throw nejdeVytvorit(slozka);
+		}
+	}
+
+	private YNejdeTo nejdeVytvorit(final File slozka) {
+		return new YNejdeTo("Složku \"" + slozka + "\" se nepodařilo vytvořit pro \"" + label + "\"");
 	}
 
 	enum StavSlozky {

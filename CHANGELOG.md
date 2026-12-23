@@ -1,5 +1,11 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící
+  složky založí, až když jsou ostatní v pořádku.
+
 ## 6.5.0
 
 ### Změny
