@@ -17,6 +17,8 @@
 - Změněný soubor nebo databáze se načte, i když je jiná databáze zamčená.
 - Načíst hned platí jen pro změny, které právě čekají. Pozdější zápis do
   databáze má zase odpočet.
+- Při současném načítání keší a výpočtu jejich ikon na mapě už nevznikne chyba
+  „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
 
 ## 6.5.0
 
