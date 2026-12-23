@@ -408,7 +408,7 @@ public class KachleCacheOdolnostTest {
 					System.getProperty("java.class.path"), ZapisDoPlna.class.getName(), slozka.getPath()).redirectErrorStream(true).start();
 			final String vystup = new String(proces.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 			assertEquals(vystup, 0, proces.waitFor());
-			assertTrue(vystup, vystup.contains("zápis selhal, špatných dlaždic 0"));
+			assertTrue(vystup, vystup.contains("selhalo, spatnych=0"));
 
 			otevri();
 			for (int i = 0; i < 100 * ZapisDoPlna.DAVKA; i++) {
