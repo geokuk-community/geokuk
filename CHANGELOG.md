@@ -21,6 +21,8 @@
   „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
 - Dlaždice mapy větší než 10 MB nebo 2048 × 2048 bodů se odmítne a program
   kvůli ní nepřijde o paměť.
+- Offline mapa na displeji se zvětšením (třeba 200 %) drží v paměti méně
+  dlaždic a nezaplní jimi skoro celou paměť programu.
 
 ## 6.5.0
 
