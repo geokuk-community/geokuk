@@ -36,6 +36,8 @@
   mohla pozdější úprava přepsat výlet, na který se přepínalo.
 - Když programu dojde paměť při ukládání výletu nebo se výlet nepodaří
   uložit, poslední změny se zkusí zapsat znovu při ukončení programu.
+- Popisky svislých čar mřížky (stupně i UTM) ukazují souřadnici své čáry,
+  ne čáry o jeden krok vedle.
 
 ## 6.5.0
 
