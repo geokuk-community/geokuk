@@ -1,5 +1,10 @@
 # Změny
 
+## 6.6.0
+
+### Vývoj
+- Testy rozložení hlavního okna, menu a drobných prvků oken (`util/gui`).
+
 ## 6.5.0
 
 ### Změny
