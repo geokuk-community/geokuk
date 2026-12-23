@@ -75,14 +75,14 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	private Spolecne spolecne = Spolecne.VYCHOZI;
 
 	/**
-	 * Údaje, které mají v celém bagu jen desítky různých kombinací. Waypointů jsou statisíce, proto drží jen odkaz na společnou instanci.
+	 * Údaje, které mají v celém bagu jen desítky různých kombinací, waypoint proto drží jen odkaz na společnou instanci.
 	 *
 	 * @param sym
 	 *            symbol waypointu, zároveň je jeho typem, určuje, co se zobrazí na mapě, není to přímo <sym>
 	 * @param kesoidPlugin
 	 *            plugin, pomocí něhož byl waypoint stvořen, pro polymorfismus chování různých kešoidů
 	 * @param kepodr
-	 *            poddruh kešoidu
+	 *            druh popisky
 	 */
 	private record Spolecne(String sym, EZOrder zorder, KesoidPlugin kesoidPlugin, Kepodr kepodr) {
 		private static final Map<Spolecne, Spolecne> INSTANCE = new ConcurrentHashMap<>();
