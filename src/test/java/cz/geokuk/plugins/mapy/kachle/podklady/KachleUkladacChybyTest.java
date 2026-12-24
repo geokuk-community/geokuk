@@ -1,9 +1,11 @@
 package cz.geokuk.plugins.mapy.kachle.podklady;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.awt.Image;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -86,6 +88,43 @@ public class KachleUkladacChybyTest {
 		});
 		ziskavac.ukladac.zaplanujUlozeni(new Ukladanec(KACHLE, new byte[0], null));
 		pockejNaChybu("Naplánované ukládání dlaždic na disk selhalo");
+	}
+
+	/** Stahování při ukončování programu ještě dobíhá: dlaždice po uzavření zápisu se zahodí bez chyby, dřívější se zapíšou. */
+	@Test(timeout = 30000)
+	public void dlazdicePoUkonceniZapisuSeZahodiBezChyby() {
+		final List<Integer> zapsano = new CopyOnWriteArrayList<>();
+		final KachleZiskavac ziskavac = new KachleZiskavac();
+		ziskavac.inject(new KachleModel() {
+			@Override
+			public boolean isUkladatMapyNaDisk() {
+				return true;
+			}
+		});
+		ziskavac.setKachleManager(new KachleManager() {
+			@Override
+			public boolean exists(final Ka ki) {
+				return false;
+			}
+
+			@Override
+			public Image load(final Ka ki) {
+				return null;
+			}
+
+			@Override
+			public boolean save(final Collection<ItemToSave> itemsToSave) {
+				zapsano.add(itemsToSave.size());
+				return true;
+			}
+		});
+		ziskavac.ukladac.zaplanujUlozeni(new Ukladanec(KACHLE, new byte[0], null));
+		ziskavac.dopisNaDisk();
+		assertEquals(Collections.singletonList(1), zapsano);
+		ziskavac.ukladac.zaplanujUlozeni(new Ukladanec(KACHLE, new byte[0], null));
+		ziskavac.dopisNaDisk();
+		ziskavac.predotevriCache();
+		assertEquals(Collections.singletonList(1), zapsano);
 	}
 
 	private void pockejNaChybu(final String zprava) throws InterruptedException {

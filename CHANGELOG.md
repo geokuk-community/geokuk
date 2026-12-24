@@ -67,6 +67,8 @@
 - Offline mapy: do zbývající velikosti vrstev celé země se nepočítají
   regiony, které mají staženou starší verzi vrstvy.
 - Tmavý vzhled Charcoal: verze programu vpravo nahoře je čitelná.
+- Když GeoKuk skončí uprostřed stahování mapy, do logu se nezapisují chyby
+  ukládání dlaždic.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
