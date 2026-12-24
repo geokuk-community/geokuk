@@ -146,6 +146,8 @@
 - Test tisku mapy na náhradní tiskárnu: papírové měřítko, umístění na stránce,
   zrušení a chyba tisku.
 - Knihovny pro log: logback 1.5.38 a SLF4J 2.0.17.
+- Testy souřadnicových mřížek: hustota, poloha a síla čar, popisky, zapínání
+  z menu a uložené nastavení.
 
 ### Nové
 - Správce offline map jde ovládat klávesnicí: Tab přechází mezi odkazy,
