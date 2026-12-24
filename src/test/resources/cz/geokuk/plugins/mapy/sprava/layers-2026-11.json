@@ -1,0 +1,320 @@
+{
+ "version": 1,
+ "generated": "2026-11-21T13:34:30Z",
+ "sources": [
+  "https://github.com/geokuk-community/geokuk-maps/releases/download/"
+ ],
+ "layers": [
+  {
+   "id": "contours/europe/czech-republic",
+   "type": "contours",
+   "region": "europe/czech-republic",
+   "format": "map",
+   "name": "Contour lines – Czech Republic (10 m)",
+   "files": [
+    {
+     "name": "europe_czech-republic.contours.map",
+     "path": "europe/czech-republic.contours.map",
+     "url": "layers-2026-10e/europe_czech-republic.contours.map",
+     "size": 87556651,
+     "sha256": "ead1ef841dff452bc47e50ebad17b0be03ff370067c6be85ea86f0fdb0080a6a",
+     "date": "2026-10-19T02:09:22Z"
+    }
+   ],
+   "size": 87556651,
+   "dataDate": "2022-05-09",
+   "produced": "2026-10-19T02:09:22Z",
+   "dataSource": "ČÚZK DMR 4G; Copernicus GLO-30 DEM (AWS Open Data) outside the Czech Republic",
+   "zoom": {
+    "min": 12,
+    "max": 21
+   },
+   "contourInterval": 10,
+   "coverage": {
+    "bbox": [
+     48.5429,
+     12.0848,
+     51.0643,
+     18.8632
+    ],
+    "poly": "layers-2026-10e/europe_czech-republic.poly"
+   },
+   "license": "CC BY 4.0 (ČÚZK); Copernicus COP-DEM-GLO-30-F",
+   "attribution": "Contours: Zdroj: ČÚZK, CC BY 4.0; Copernicus DEM GLO-30 © DLR/Airbus, ESA",
+   "attributionFull": "Zdroj: ČÚZK, CC BY 4.0. Copernicus: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+   "note": "Contours of the Czech Republic come from the ČÚZK DMR 4G terrain model (bare ground).",
+   "licenseText": "Data: Digital Terrain Model of the Czech Republic 4th generation (DMR 4G), Source: ČÚZK, CC BY 4.0\n\nZdroj: ČÚZK, CC BY 4.0. The data were converted to a 1 arc-second grid and, outside the Czech Republic and where DMR 4G has no data, completed from Copernicus DEM GLO-30.\nhttps://creativecommons.org/licenses/by/4.0/\nhttps://geoportal.cuzk.gov.cz\n\nData: Copernicus DEM GLO-30, European Union and ESA (license COP-DEM-GLO-30-F)\n\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.\n\nThe organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.\n\nThis layer does not imply endorsement by ESA, Copernicus or Airbus. Anyone who redistributes this layer must comply with the same terms.\nhttps://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+  },
+  {
+   "id": "contours/europe/norway",
+   "type": "contours",
+   "region": "europe/norway",
+   "format": "map",
+   "name": "Contour lines – Norway (10 m)",
+   "files": [
+    {
+     "name": "europe_norway.contours.1.map",
+     "path": "europe/norway.contours.1.map",
+     "url": "layers-2026-10e/europe_norway.contours.1.map",
+     "size": 673516543,
+     "sha256": "a7d94f2f56f482734e812950419061788f3e7340abd8a322e431105670c4b173",
+     "date": "2026-10-18T22:56:48Z"
+    },
+    {
+     "name": "europe_norway.contours.2.map",
+     "path": "europe/norway.contours.2.map",
+     "url": "layers-2026-10e/europe_norway.contours.2.map",
+     "size": 339564039,
+     "sha256": "d087bdd32f5fa0dceac0d341d186a1586e32fe5bca7dec36af4e23870763f2a6",
+     "date": "2026-10-18T22:38:58Z"
+    },
+    {
+     "name": "europe_norway.contours.3.map",
+     "path": "europe/norway.contours.3.map",
+     "url": "layers-2026-10e/europe_norway.contours.3.map",
+     "size": 125361248,
+     "sha256": "3c0ced0561bf7eca9db6fec53ad09d8365b177633ae8244568926153ddf8db9c",
+     "date": "2026-10-18T22:07:56Z"
+    },
+    {
+     "name": "europe_norway.contours.4.map",
+     "path": "europe/norway.contours.4.map",
+     "url": "layers-2026-10e/europe_norway.contours.4.map",
+     "size": 30035690,
+     "sha256": "6b984d866ad6762edba2e5207602c65057bf09f96f8584fd7b6e974f20f19f80",
+     "date": "2026-10-18T21:59:58Z"
+    }
+   ],
+   "size": 1168477520,
+   "dataDate": "2022-05-09",
+   "produced": "2026-10-18T21:59:58Z",
+   "dataSource": "Copernicus GLO-30 DEM (AWS Open Data)",
+   "zoom": {
+    "min": 12,
+    "max": 21
+   },
+   "contourInterval": 10,
+   "coverage": {
+    "bbox": [
+     57.5532,
+     -11.368,
+     81.052,
+     35.5271
+    ],
+    "poly": "layers-2026-10e/europe_norway.poly"
+   },
+   "license": "Copernicus COP-DEM-GLO-30-F",
+   "attribution": "Contours: Copernicus DEM GLO-30 © DLR/Airbus, ESA",
+   "attributionFull": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.",
+   "note": "Copernicus DEM is a surface model (includes buildings and forest canopy).",
+   "licenseText": "Data: Copernicus DEM GLO-30, European Union and ESA (license COP-DEM-GLO-30-F)\n\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.\n\nThe organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.\n\nThis layer does not imply endorsement by ESA, Copernicus or Airbus. Anyone who redistributes this layer must comply with the same terms.\nhttps://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+  },
+  {
+   "id": "contours/europe/slovakia",
+   "type": "contours",
+   "region": "europe/slovakia",
+   "format": "map",
+   "name": "Contour lines – Slovakia (10 m)",
+   "files": [
+    {
+     "name": "europe_slovakia.contours.map",
+     "path": "europe/slovakia.contours.map",
+     "url": "layers-2026-10e/europe_slovakia.contours.map",
+     "size": 119019578,
+     "sha256": "c30a0d8211027c31c9af75716f32b94e9ad885626e56670e5d17afa900fb19ea",
+     "date": "2026-10-18T22:25:23Z"
+    }
+   ],
+   "size": 119019578,
+   "dataDate": "2022-05-09",
+   "produced": "2026-10-18T22:25:23Z",
+   "dataSource": "Copernicus GLO-30 DEM (AWS Open Data)",
+   "zoom": {
+    "min": 12,
+    "max": 21
+   },
+   "contourInterval": 10,
+   "coverage": {
+    "bbox": [
+     47.7265,
+     16.8307,
+     49.6186,
+     22.5705
+    ],
+    "poly": "layers-2026-10e/europe_slovakia.poly"
+   },
+   "license": "Copernicus COP-DEM-GLO-30-F",
+   "attribution": "Contours: Copernicus DEM GLO-30 © DLR/Airbus, ESA",
+   "attributionFull": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.",
+   "note": "Copernicus DEM is a surface model (includes buildings and forest canopy).",
+   "licenseText": "Data: Copernicus DEM GLO-30, European Union and ESA (license COP-DEM-GLO-30-F)\n\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.\n\nThe organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.\n\nThis layer does not imply endorsement by ESA, Copernicus or Airbus. Anyone who redistributes this layer must comply with the same terms.\nhttps://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+  },
+  {
+   "id": "dem/europe/czech-republic",
+   "type": "dem",
+   "region": "europe/czech-republic",
+   "format": "hgt-zip",
+   "name": "Hillshade elevation data – Czech Republic (HGT 1\")",
+   "files": [
+    {
+     "name": "europe_czech-republic.dem.zip",
+     "path": "europe/czech-republic.dem.zip",
+     "url": "layers-2026-10e/europe_czech-republic.dem.zip",
+     "size": 197866586,
+     "sha256": "c4099dbacef6accbfa9b3415f471322dcda4c4bdc0692f3468b020e3421ead2e",
+     "date": "2026-10-19T01:52:49Z"
+    }
+   ],
+   "size": 197866586,
+   "dataDate": "2022-05-09",
+   "produced": "2026-10-19T01:52:49Z",
+   "dataSource": "ČÚZK DMR 4G; Copernicus GLO-30 DEM (AWS Open Data copernicus-dem-30m) outside the Czech Republic",
+   "coverage": {
+    "bbox": [
+     48.5429,
+     12.0848,
+     51.0643,
+     18.8632
+    ],
+    "poly": "layers-2026-10e/europe_czech-republic.poly"
+   },
+   "license": "CC BY 4.0 (ČÚZK); Copernicus COP-DEM-GLO-30-F",
+   "attribution": "Elevation: Zdroj: ČÚZK, CC BY 4.0; Copernicus DEM GLO-30 © DLR/Airbus, ESA",
+   "attributionFull": "Zdroj: ČÚZK, CC BY 4.0. Copernicus: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+   "licenseText": "Data: Digital Terrain Model of the Czech Republic 4th generation (DMR 4G), Source: ČÚZK, CC BY 4.0\n\nZdroj: ČÚZK, CC BY 4.0. The data were converted to a 1 arc-second grid and, outside the Czech Republic and where DMR 4G has no data, completed from Copernicus DEM GLO-30.\nhttps://creativecommons.org/licenses/by/4.0/\nhttps://geoportal.cuzk.gov.cz\n\nData: Copernicus DEM GLO-30, European Union and ESA (license COP-DEM-GLO-30-F)\n\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.\n\nThe organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.\n\nThis layer does not imply endorsement by ESA, Copernicus or Airbus. Anyone who redistributes this layer must comply with the same terms.\nhttps://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+  },
+  {
+   "id": "dem/europe/slovakia",
+   "type": "dem",
+   "region": "europe/slovakia",
+   "format": "hgt-zip",
+   "name": "Hillshade elevation data – Slovakia (HGT 1\")",
+   "files": [
+    {
+     "name": "europe_slovakia.dem.zip",
+     "path": "europe/slovakia.dem.zip",
+     "url": "layers-2026-10e/europe_slovakia.dem.zip",
+     "size": 180667859,
+     "sha256": "be520cf2ed869e1f18a611cc8e9957cffd6edd352f33a3f5715b68abdaec7dc8",
+     "date": "2026-10-18T23:11:58Z"
+    }
+   ],
+   "size": 180667859,
+   "dataDate": "2022-05-09",
+   "produced": "2026-10-18T23:11:58Z",
+   "dataSource": "Copernicus GLO-30 DEM (AWS Open Data copernicus-dem-30m)",
+   "coverage": {
+    "bbox": [
+     47.7265,
+     16.8307,
+     49.6186,
+     22.5705
+    ],
+    "poly": "layers-2026-10e/europe_slovakia.poly"
+   },
+   "license": "Copernicus COP-DEM-GLO-30-F",
+   "attribution": "Elevation: Copernicus DEM GLO-30 © DLR/Airbus, ESA",
+   "attributionFull": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.",
+   "licenseText": "Data: Copernicus DEM GLO-30, European Union and ESA (license COP-DEM-GLO-30-F)\n\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.\n\nThe organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.\n\nThis layer does not imply endorsement by ESA, Copernicus or Airbus. Anyone who redistributes this layer must comply with the same terms.\nhttps://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+  },
+  {
+   "id": "routes/europe/czech-republic",
+   "type": "routes",
+   "region": "europe/czech-republic",
+   "format": "map",
+   "name": "Hiking, cycling and MTB routes – Czech Republic",
+   "files": [
+    {
+     "name": "europe_czech-republic.routes.map",
+     "path": "europe/czech-republic.routes.map",
+     "url": "layers-2026-10/europe_czech-republic.routes.map",
+     "size": 21712033,
+     "sha256": "3db15d4b12b0e65b5eb97b8b5e0e371eb82b3881e424035ab7cb923ec19ab07b",
+     "date": "2026-10-16T06:08:44Z"
+    }
+   ],
+   "size": 21712033,
+   "dataDate": "2026-10-15",
+   "produced": "2026-10-16T06:08:44Z",
+   "dataSource": "Geofabrik europe/czech-republic-latest.osm.pbf (2026-10-15T20:21:00Z)",
+   "zoom": {
+    "min": 0,
+    "max": 21
+   },
+   "coverage": {
+    "bbox": [
+     48.5429,
+     12.0848,
+     51.0643,
+     18.8632
+    ],
+    "poly": "layers-2026-10/europe_czech-republic.poly"
+   },
+   "license": "ODbL 1.0",
+   "attribution": "© OpenStreetMap contributors",
+   "theme": "routes",
+   "licenseText": "Data: OpenStreetMap, modified (derived) database\nLicense: Open Database License (ODbL) 1.0\nAttribution: © OpenStreetMap contributors\nhttps://www.openstreetmap.org/copyright"
+  },
+  {
+   "id": "tourist/europe/czech-republic",
+   "type": "tourist",
+   "region": "europe/czech-republic",
+   "format": "map",
+   "name": "Routes and outdoor features – Czech Republic",
+   "files": [
+    {
+     "name": "europe_czech-republic.tourist.map",
+     "path": "europe/czech-republic.tourist.map",
+     "url": "layers-2026-11/europe_czech-republic.tourist.map",
+     "size": 45535013,
+     "sha256": "0713b57f1348d2147a2b081b55695a16957ed596c359379f09707b16182e496c",
+     "date": "2026-11-21T12:36:21Z"
+    }
+   ],
+   "size": 45535013,
+   "dataDate": "2026-11-16",
+   "produced": "2026-11-21T12:36:21Z",
+   "dataSource": "OpenStreetMap planet-261116.osm.pbf (AWS Open Data), extract europe/czech-republic (2026-11-16T00:00:00Z)",
+   "zoom": {
+    "min": 0,
+    "max": 21
+   },
+   "coverage": {
+    "bbox": [
+     48.5429,
+     12.0848,
+     51.0643,
+     18.8632
+    ],
+    "poly": "layers-2026-11/europe_czech-republic.poly"
+   },
+   "license": "ODbL 1.0",
+   "attribution": "© OpenStreetMap contributors",
+   "theme": "tourist",
+   "licenseText": "Data: OpenStreetMap, modified (derived) database\nLicense: Open Database License (ODbL) 1.0\nAttribution: © OpenStreetMap contributors\nhttps://www.openstreetmap.org/copyright"
+  }
+ ],
+ "themes": [
+  {
+   "id": "theme/geokuk",
+   "name": "GeoKuk",
+   "for": "geokuk-maps",
+   "layers": [
+    "tourist",
+    "contours"
+   ],
+   "files": [
+    {
+     "name": "GeoKuk-tema.zip",
+     "url": "layers-2026-11/GeoKuk-tema.zip",
+     "size": 174618,
+     "sha256": "7f84c999b69c5d8ee7b0dc3d291bf0ff9f68b261c171d00d289f1867d3d4a06d",
+     "date": "2026-11-23"
+    }
+   ],
+   "geokukVersion": "6.5.0-beta.36",
+   "geokuk": "v6.5.0-beta.36",
+   "source": "https://github.com/geokuk-community/geokuk/releases/tag/v6.5.0-beta.36"
+  }
+ ]
+}

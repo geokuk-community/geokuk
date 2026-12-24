@@ -399,6 +399,7 @@ public class StahovacVrstevTest {
 		s = stahni(v, new AtomicBoolean());
 		assertEquals(s.toString(), Faze.CHYBA, s.getFaze());
 		assertTrue(s.getChyba(), s.getChyba().contains("nejde nahradit"));
+		assertFalse("název vrstvy v katalogu je anglicky, do hlášky nepatří: " + s.getChyba(), s.getChyba().contains(v.getNazev()));
 		assertTrue("výměna selhala", staraVrstvaZustala());
 	}
 
