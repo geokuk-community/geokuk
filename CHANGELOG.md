@@ -62,6 +62,8 @@
   start.jar), po startu na to jednou upozorní a poradí, jak ji zvýšit.
 - Informace pro hlášení chyby uvádějí, jestli byl program spuštěný přes
   start.jar.
+- Offline mapa se při velkém přiblížení vykresluje rychleji (místa s hodně
+  názvy ulic asi o desetinu).
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
