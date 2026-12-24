@@ -104,7 +104,7 @@ public class VyletModel extends Model0 {
 
 	public VyletModel() {
 		// Konec programu volá System.exit, rozepsaný výlet by se jinak ztratil.
-		Runtime.getRuntime().addShutdownHook(new Thread(this::dopisNaDisk, "Dopsání výletu"));
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> dopisNaDisk(10_000), "Dopsání výletu"));
 	}
 
 	public void add(final EVylet evyl, final Kesoid kes) {
@@ -349,9 +349,14 @@ public class VyletModel extends Model0 {
 
 	/** Při ukončení programu počká na rozepsané zápisy a zkusí znovu ten, který se nepovedl. */
 	void dopisNaDisk() {
+		dopisNaDisk(10_000);
+	}
+
+	void dopisNaDisk(final long nejdeleMs) {
 		zapisovac.shutdown();
 		try {
-			if (!zapisovac.awaitTermination(10, TimeUnit.SECONDS)) {
+			if (!zapisovac.awaitTermination(nejdeleMs, TimeUnit.MILLISECONDS)) {
+				log.warn("Zápis výletu se do ukončení programu nestihl.");
 				return; // zápis pořád běží, druhý by se s ním překryl
 			}
 			final List<List<String>> nepredany = snimekKZapisu.getAndSet(null); // předání vláknu selhalo, je novější než nezapsaný

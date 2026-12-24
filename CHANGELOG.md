@@ -79,6 +79,8 @@
 - Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
   i u dlaždic, které se předtím zobrazovaly na mapě.
 - Krátká zpráva na mapě při prvním zobrazení překresluje jen svou oblast.
+- Zrušený nebo nepovedený export do KMZ po sobě ve Windows nenechá neúplný
+  soubor.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
