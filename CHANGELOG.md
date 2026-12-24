@@ -92,6 +92,8 @@
 - Hláška, že starou verzi vrstvy nejde nahradit, neobsahuje anglický název
   vrstvy.
 - Přesně svislý nebo vodorovný úsek cesty jde myší trefit po celé délce.
+- Vlastní ikona pro tři a více hodnot jedné vlastnosti (například
+  _large_hugex_other.png) už nezpůsobí chybu při kreslení keší.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
