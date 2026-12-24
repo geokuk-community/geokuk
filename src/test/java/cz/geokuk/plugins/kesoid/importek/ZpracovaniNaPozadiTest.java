@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
 import java.io.File;
@@ -161,6 +162,48 @@ public class ZpracovaniNaPozadiTest {
 		});
 		vstup.close();
 		assertThat(cil.jmena).isEmpty();
+	}
+
+	/** Chybu z předané dávky vyhodí už další plná dávka, zbytek databáze se nečte zbytečně. */
+	@Test(timeout = 60_000)
+	public void zavaznaChybaZastaviCteniPriDalsiDavce() {
+		for (final boolean naPozadi : new boolean[] { true, false }) {
+			final Cil cil = new Cil();
+			final OutOfMemoryError chyba = new OutOfMemoryError("zkouška");
+			cil.chyby.put("W0", chyba);
+			try (ZpracovaniNaPozadi vstup = new ZpracovaniNaPozadi(cil, DAVKA, naPozadi)) {
+				pridej(vstup, 0, DAVKA);
+				vstup.vygenerujJmeno(); // počká, až pomocné vlákno dávku zpracuje
+				assertSame(chyba, assertThrows(OutOfMemoryError.class, () -> pridej(vstup, DAVKA, 2 * DAVKA)));
+			}
+			assertThat(cil.jmena).isEmpty();
+		}
+	}
+
+	/** Chyba v poslední neúplné dávce se vyhodí při dokončení. */
+	@Test(timeout = 60_000)
+	public void zavaznaChybaVPosledniDavceSeVyhodiPriDokonceni() {
+		for (final boolean naPozadi : new boolean[] { true, false }) {
+			final Cil cil = new Cil();
+			final OutOfMemoryError chyba = new OutOfMemoryError("zkouška");
+			cil.chyby.put("W" + DAVKA, chyba);
+			try (ZpracovaniNaPozadi vstup = new ZpracovaniNaPozadi(cil, DAVKA, naPozadi)) {
+				pridej(vstup, 0, DAVKA + 2);
+				assertSame(chyba, assertThrows(OutOfMemoryError.class, () -> vstup.dokonci(new Preskocene("waypoint"))));
+			}
+			assertThat(cil.jmena).hasSize(DAVKA);
+		}
+	}
+
+	@Test(timeout = 60_000)
+	public void bezVlaknaSePlnaDavkaZpracujeHned() {
+		final Cil cil = new Cil();
+		try (ZpracovaniNaPozadi vstup = new ZpracovaniNaPozadi(cil, DAVKA, false)) {
+			pridej(vstup, 0, DAVKA - 1);
+			assertThat(cil.jmena).isEmpty();
+			pridej(vstup, DAVKA - 1, DAVKA);
+			assertThat(cil.jmena).hasSize(DAVKA);
+		}
 	}
 
 	/** Jméno vydá cílový vstup až po všech dřívějších záznamech, jako bez pomocného vlákna. */
