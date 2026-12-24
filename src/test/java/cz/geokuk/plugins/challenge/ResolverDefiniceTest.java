@@ -71,11 +71,21 @@ public class ResolverDefiniceTest {
 
 	@Test
 	public void listingBereSouradniceKesePodleKodu() {
-		kese.put("GC4PCQB", new VypocetSektoruTest.Kes("GC4PCQB", 49.8, 15.4, false));
-		final Vyreseno v = vyres(definice(Stred.listing("GC4PCQB"), OblastDef.zadna()));
+		kese.put("GC4455Y", new VypocetSektoruTest.Kes("GC4455Y", 49.8, 15.4, false));
+		final Vyreseno v = vyres(definice(Stred.listing("GC4455Y"), OblastDef.zadna()));
 		Assert.assertTrue(v.jeUplne());
 		Assert.assertEquals(49.8, v.lat, 0);
 		Assert.assertEquals(15.4, v.lon, 0);
+	}
+
+	/** Opravené souřadnice načtené keše nesmí posunout střed challenge. */
+	@Test
+	public void stredZKataloguMaPrednostPredNactenouKesi() {
+		kese.put("GC4PCQB", new VypocetSektoruTest.Kes("GC4PCQB", 49.8, 15.4, false));
+		final Vyreseno v = vyres(definice(Stred.listing("GC4PCQB"), OblastDef.zadna()));
+		Assert.assertTrue(v.jeUplne());
+		Assert.assertEquals(49.743750, v.lat, 0);
+		Assert.assertEquals(15.338633, v.lon, 0);
 	}
 
 	@Test

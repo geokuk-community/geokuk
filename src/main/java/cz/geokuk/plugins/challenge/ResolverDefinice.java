@@ -54,7 +54,7 @@ final class ResolverDefinice {
 
 	/**
 	 * @param najdiListing
-	 *            keš podle kódu v načtených datech (výchozí bod listingu je její souřadnice); když v nich není, vezme se střed z {@link Katalog360}
+	 *            keš podle kódu v načtených datech (střed je její souřadnice); použije se jen pro kód, který není v {@link Katalog360}
 	 */
 	Vyreseno vyres(final Challenge c, final Function<String, Optional<? extends VstupKes>> najdiListing) {
 		final double lat;
@@ -73,13 +73,14 @@ final class ResolverDefinice {
 			lon = c.stred().lon();
 			break;
 		default:
-			final Optional<? extends VstupKes> k = najdiListing.apply(c.stred().kodListingu());
-			final Katalog360.Polozka p = k.isPresent() ? null : Katalog360.najdi(c.stred().kodListingu());
+			// Katalog má přednost: načtená keš může mít opravené souřadnice a sektory by vyšly jinak.
+			final Katalog360.Polozka p = Katalog360.najdi(c.stred().kodListingu());
 			if (p != null) {
 				lat = p.lat;
 				lon = p.lon;
 				break;
 			}
+			final Optional<? extends VstupKes> k = najdiListing.apply(c.stred().kodListingu());
 			if (!k.isPresent()) {
 				return Vyreseno.neuplne("Keš " + c.stred().kodListingu() + " (střed challenge) není v načtených datech.");
 			}

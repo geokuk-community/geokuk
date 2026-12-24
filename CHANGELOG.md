@@ -37,8 +37,8 @@
 - Plánovač challenge: jako kandidáti na chybějící sektor nebo políčko D/T se
   nenabízejí ani mega eventy, oslavy a Block Party Geocaching HQ a keš v sídle
   Geocaching HQ. Nálezy se počítají dál.
-- Plánovač challenge: šablony 360° GC4PCQB a GC56R49 fungují, i když keš se
-  středem challenge není v načtených datech.
+- Plánovač challenge: šablony 360° GC4PCQB a GC56R49 mají pevný střed,
+  fungují tedy i bez načtené keše a její opravené souřadnice ho neposunou.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
