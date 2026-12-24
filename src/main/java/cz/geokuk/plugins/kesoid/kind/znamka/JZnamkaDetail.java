@@ -18,7 +18,8 @@ import cz.geokuk.util.lang.FString;
  * bez souřadnic nebo bez id). Místa na mapě jsou kešoidy a ukazuje je oddíl Souvisí detailu keše. Číslo, název a odkaz na oficiální stránky ukazuje společná část
  * karty.
  * <p>
- * Karta kontejner nerozšiřuje (viz {@link JKartaZnamek0}), delší texty zkrátí (popis zalomí) a celé je ukáže v tooltipu.
+ * Karta kontejner nerozšiřuje (viz {@link JKartaZnamek0}), delší texty zkrátí (popis a názvy prodejních míst s adresou zalomí) a celé je ukáže v
+ * tooltipu.
  */
 public class JZnamkaDetail extends JKartaZnamek0 {
 
@@ -26,6 +27,10 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 
 	private static final int RADKU_POPISU = 3;
 	private static final int MAX_MIST = 3;
+	/** Název prodejního místa obsahuje adresu; zalomí se nejvýš na tolik řádků. */
+	private static final int RADKU_MISTA = 5;
+	/** Mezera mezi názvem místa a odkazem „web“. */
+	private static final int MEZERA_PRED_WEBEM = 6;
 
 	private final JCitelnyPopisek jStav = new JCitelnyPopisek(null);
 	private final JLabel jZeme = new JZkratitelnyPopisek();
@@ -130,17 +135,39 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		return !m.systemove() && m.id() > 0 && z.jeMistoNaMape(m.id());
 	}
 
-	private static JComponent misto(final ZnamkaZFeedu.MistoZFeedu m) {
-		final JLabel nazev = new JZkratitelnyPopisek();
+	/** Řádek prodejního místa. Dlouhý název (s adresou) se zalomí do šířky karty, aby byla adresa vidět celá. */
+	private JComponent misto(final ZnamkaZFeedu.MistoZFeedu m) {
+		final JLabel nazev = new JLabel();
 		normalne(nazev);
-		nazev.setText(m.nazev());
-		nazev.setToolTipText(m.nazev());
-		final Box radek = odsazenyRadek(nazev);
-		if (jeWebovyOdkaz(m.web())) {
-			radek.add(Box.createHorizontalStrut(6));
-			radek.add(odkazovyPopisek("web", m.web()));
+		final JLabel web = jeWebovyOdkaz(m.web()) ? odkazovyPopisek("web", m.web()) : null;
+		int sirkaNazvu = sirka() - ODSAZENI;
+		if (web != null) {
+			sirkaNazvu -= MEZERA_PRED_WEBEM + web.getPreferredSize().width;
 		}
+		nazev.setText(zalomenyText(m.nazev(), nazev.getFontMetrics(nazev.getFont()), sirkaNazvu, RADKU_MISTA));
+		nazev.setToolTipText(m.nazev());
+		nazev.setAlignmentY(Component.TOP_ALIGNMENT);
+		final Box radek = odsazenyRadek(nazev);
+		if (web != null) {
+			radek.add(Box.createHorizontalStrut(MEZERA_PRED_WEBEM));
+			web.setAlignmentY(Component.TOP_ALIGNMENT);
+			radek.add(web);
+		}
+		radek.add(Box.createHorizontalGlue());
 		return radek;
+	}
+
+	/** Text, který se vejde na řádek, beze změny; delší zalomený po slovech do HTML s řádky oddělenými {@code <br>}. */
+	static String zalomenyText(final String text, final FontMetrics fm, final int sirka, final int maxRadku) {
+		if (text == null || fm.stringWidth(text) <= sirka) {
+			return text;
+		}
+		final List<String> radky = zalom(text.strip(), fm, sirka, maxRadku);
+		final StringBuilder sb = new StringBuilder("<html>");
+		for (int i = 0; i < radky.size(); i++) {
+			sb.append(i == 0 ? "" : "<br>").append(FString.html(radky.get(i)));
+		}
+		return sb.toString();
 	}
 
 	private void odkaz(final String text, final String url) {

@@ -66,6 +66,8 @@
 - Najdi keš: při rychlém psaní do pole hledání už nezůstane výsledek pro
   starší, kratší text (například jen pro první znak). Platí výsledek pro
   text, který je v poli.
+- Detail turistické známky: dlouhý název prodejního místa s adresou se
+  zalomí na víc řádků, adresa už není useknutá.
 
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
