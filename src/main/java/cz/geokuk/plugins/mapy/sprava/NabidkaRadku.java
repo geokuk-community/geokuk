@@ -148,7 +148,8 @@ public final class NabidkaRadku {
 		}
 		final List<Bunka> vse = new ArrayList<>(vrstvy);
 		vse.add(0, m);
-		final Bunka bezi = vse.stream().filter(b -> b.getStav() == StavBunky.STAHUJE).findFirst().orElse(null);
+		// Vrstvu jednoho regionu nestahuje řádek celé země: průběh souhrnu je v buňce vrstvy, tlačítka zůstanou.
+		final Bunka bezi = vse.stream().filter(b -> b.getStav() == StavBunky.STAHUJE && !b.isSouhrn()).findFirst().orElse(null);
 		if (bezi != null) {
 			final String text = bezi.isOveruje() ? "Ověřuji " + procenta(bezi) : "Stahuje se " + procenta(bezi);
 			final Pozice p = new Pozice(Druh.PRUBEH, text, null, 0, null, false);
@@ -180,23 +181,30 @@ public final class NabidkaRadku {
 		}
 		final List<Bunka> vse = new ArrayList<>(vrstvy);
 		vse.add(0, m);
-		final boolean chybi = vse.stream().anyMatch(b -> b.getStav() == StavBunky.KE_STAZENI || b.getStav() == StavBunky.CHYBA);
+		final boolean chybi = vse.stream().anyMatch(NabidkaRadku::chybi);
 		final boolean novejsi = vse.stream().anyMatch(b -> b.getStav() == StavBunky.NOVEJSI);
+		// Dokud se stahuje vrstva některého regionu, dávka celé země by ji zařadila podruhé.
+		final Okolnosti okVrstev = vrstvy.stream().anyMatch(b -> b.getStav() == StavBunky.STAHUJE) ? new Okolnosti(ok.volneMisto, ok.bezici, true) : ok;
 		if (!chybi && !novejsi) {
 			return new Pozice(Druh.HOTOVO, "✔ Mapa i vrstvy stažené", null, 0, null, false);
 		}
 		if (chybi) {
-			final long velikost = vse.stream().filter(b -> b.getStav() == StavBunky.KE_STAZENI || b.getStav() == StavBunky.CHYBA).mapToLong(PomocnikVelikosti::zbyva).sum();
-			return tlacitko(m.getStav() == StavBunky.STAZENO ? "Stáhnout vrstvy" : "Stáhnout mapu a vrstvy", velikost, seznam(vse, Rezim.STAHNOUT), Rezim.STAHNOUT, true, ok);
+			final long velikost = vse.stream().filter(NabidkaRadku::chybi).mapToLong(PomocnikVelikosti::zbyva).sum();
+			return tlacitko(m.getStav() == StavBunky.STAZENO ? "Stáhnout vrstvy" : "Stáhnout mapu a vrstvy", velikost, seznam(vse, Rezim.STAHNOUT), Rezim.STAHNOUT, true, okVrstev);
 		}
 		final long velikost = vse.stream().filter(b -> b.getStav() == StavBunky.NOVEJSI).mapToLong(b -> Math.max(0, b.getVelikost())).sum();
-		return tlacitko("Aktualizovat mapu a vrstvy", velikost, seznam(vse, Rezim.AKTUALIZOVAT), Rezim.STAHNOUT_A_AKTUALIZOVAT, true, ok);
+		return tlacitko("Aktualizovat mapu a vrstvy", velikost, seznam(vse, Rezim.AKTUALIZOVAT), Rezim.STAHNOUT_A_AKTUALIZOVAT, true, okVrstev);
+	}
+
+	/** Není stažené celé; souhrn regionů i tehdy, když se některý právě stahuje. */
+	private static boolean chybi(final Bunka b) {
+		return b.getStav() == StavBunky.KE_STAZENI || b.getStav() == StavBunky.CHYBA || b.getStav() == StavBunky.STAHUJE;
 	}
 
 	private static String seznam(final List<Bunka> vse, final Rezim rezim) {
 		final List<String> casti = new ArrayList<>();
 		for (final Bunka b : vse) {
-			final boolean bere = rezim == Rezim.AKTUALIZOVAT ? b.getStav() == StavBunky.NOVEJSI : b.getStav() == StavBunky.KE_STAZENI || b.getStav() == StavBunky.CHYBA;
+			final boolean bere = rezim == Rezim.AKTUALIZOVAT ? b.getStav() == StavBunky.NOVEJSI : chybi(b);
 			if (bere) {
 				casti.add(nazev(b.getCast()) + (b.getVelikost() > 0 ? " " + velikost(b.getVelikost()) : ""));
 			}

@@ -203,6 +203,22 @@ public class MatriceMapTest {
 		assertEquals("mapa celku + vrstvy regionů", mapa + 40_000_000L, n.getVrstvy().getVelikost());
 	}
 
+	/** Stahuje se vrstva jednoho regionu: řádek celé země nic nestahuje, tlačítka zůstanou a dávku pustí až po dokončení. */
+	@Test
+	public void stahovaniVrstvyRegionuNeniStahovaniCelku() {
+		final java.util.List<MatriceMap.Radek> matice = MatriceMap.sestav(KatalogMap.vestaveny(), StavMapy::novy, VrstvyProGui.katalogSpanelsko(),
+				v -> VrstvyProGui.stav(v, StavVrstvy.Mistni.NEMAME, v.getId().contains("andalucia") ? StavMapy.Faze.STAHUJE : StavMapy.Faze.NIC, 0, null));
+		final MatriceMap.Radek spanelsko = matice.stream().filter(r -> r.getKlic().equals("europe/spain")).findFirst().get();
+		assertEquals("průběh je v buňce vrstvy", MatriceMap.StavBunky.STAHUJE, spanelsko.getBunkaNabidky(MatriceMap.Cast.TRASY).getStav());
+		final NabidkaRadku n = NabidkaRadku.pro(spanelsko, new NabidkaRadku.Okolnosti(-1, null));
+		assertEquals(NabidkaRadku.Druh.TLACITKO, n.getMapa().getDruh());
+		assertTrue("samotnou mapu stáhnout jde", n.getMapa().isPovoleno());
+		assertEquals(NabidkaRadku.Druh.TLACITKO, n.getVrstvy().getDruh());
+		assertEquals("dávka by vrstvu zařadila podruhé", NabidkaRadku.AZ_SE_DOKONCI, n.getVrstvy().getTooltip());
+		assertEquals(false, n.getVrstvy().isPovoleno());
+		assertEquals("mapa celku + vrstvy regionů", KatalogMap.vestaveny().podleId("europe/spain").get().getPribliznaVelikost() + 40_000_000L, n.getVrstvy().getVelikost());
+	}
+
 	/** Regiony vrstvy nemají: druhé tlačítko u celé země není. */
 	@Test
 	public void celekBezVrstevRegionuNemaDruheTlacitko() {
