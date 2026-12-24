@@ -22,8 +22,17 @@ public class HledaciSluzba {
 			this.refreshor = refreshor;
 		}
 
-		void finish(final VysledekHledani<T> vysledekHledani) {
-			map.remove(refreshor);
+		/**
+		 * Výsledek hledání předá refreshoru, jen když je hledání pro něj stále to poslední spuštěné. Hledání, které už doběhlo, ale jeho dokončení
+		 * ještě čeká na EDT, nejde zrušit; nesmí pak doručit zastaralý výsledek ani odebrat z mapy novější hledání, které by jinak nešlo zrušit.
+		 */
+		void finish(final HledaciRunnableSwingWorker<T> hledani, final VysledekHledani<T> vysledekHledani) {
+			synchronized (HledaciSluzba.this) {
+				if (map.get(refreshor) != hledani) {
+					return; // zastaralé hledání, už běží nebo doběhlo novější
+				}
+				map.remove(refreshor);
+			}
 			if (vysledekHledani != null) { // poslat dál, jen když nebyl kancel
 				refreshor.refreshVysledekHledani(vysledekHledani);
 			}
