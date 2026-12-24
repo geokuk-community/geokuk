@@ -37,19 +37,14 @@ public final class FormatRuian {
 
 	/** Přečte všechny oblasti souboru podle kódu; chybný nebo příliš velký soubor je {@link IOException}. */
 	public static Map<String, OblastPolygony> nacti(final Reader reader) throws IOException {
-		final BufferedReader r = new BufferedReader(reader);
+		final Radky r = new Radky(reader);
 		final Map<String, List<Okraj>> okruhy = new LinkedHashMap<>();
 		String verze = null;
 		String kod = null;
 		List<Okraj> aktualni = null;
-		long znaku = 0;
 		int cislo = 0;
-		for (String radek = r.readLine(); radek != null; radek = r.readLine()) {
+		for (String radek = r.dalsi(); radek != null; radek = r.dalsi()) {
 			cislo++;
-			znaku += radek.length() + 1L;
-			if (znaku > NEJVIC_ZNAKU) {
-				throw new IOException("Soubor oblastí je příliš velký");
-			}
 			if (radek.length() > NEJDELSI_RADEK && !radek.startsWith("#")) {
 				throw new IOException("Příliš dlouhý řádek " + cislo);
 			}
@@ -125,13 +120,35 @@ public final class FormatRuian {
 		}
 	}
 
-	private static Okraj nactiOkruh(final BufferedReader r, final int n) throws IOException {
+	/** Řádky souboru, dohromady nejvýš {@link #NEJVIC_ZNAKU} znaků. */
+	private static final class Radky {
+		private final BufferedReader reader;
+		private long znaku;
+
+		Radky(final Reader reader) {
+			this.reader = new BufferedReader(reader);
+		}
+
+		/** Další řádek, na konci souboru null. */
+		String dalsi() throws IOException {
+			final String radek = reader.readLine();
+			if (radek != null) {
+				znaku += radek.length() + 1L;
+				if (znaku > NEJVIC_ZNAKU) {
+					throw new IOException("Soubor oblastí je příliš velký");
+				}
+			}
+			return radek;
+		}
+	}
+
+	private static Okraj nactiOkruh(final Radky r, final int n) throws IOException {
 		final double[] lat = new double[n];
 		final double[] lon = new double[n];
 		long x = 0;
 		long y = 0;
 		for (int i = 0; i < n; i++) {
-			final String radek = r.readLine();
+			final String radek = r.dalsi();
 			if (radek == null || radek.length() > NEJDELSI_RADEK) {
 				throw new IOException("Okruh je kratší, než hlásí, nebo má příliš dlouhý řádek");
 			}

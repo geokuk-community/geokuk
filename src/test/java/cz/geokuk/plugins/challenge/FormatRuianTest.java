@@ -220,15 +220,14 @@ public class FormatRuianTest {
 	public void souborPresneNaLimituVelikostiSeNacteJedenZnakNavicNe() throws Exception {
 		final String zaklad = HLAVICKA + CTVEREC;
 		final StringBuilder b = new StringBuilder(zaklad);
-		// Do limitu se počítají řádky mimo body okruhů; komentář může být delší než řádek dat.
-		final int bodyOkruhu = "1400000 5000000\n100000 0\n0 100000\n-100000 0\n".length();
-		final int zbyva = FormatRuian.NEJVIC_ZNAKU - (zaklad.length() - bodyOkruhu) - 1;
+		// Komentář může být delší než řádek dat.
+		final int zbyva = FormatRuian.NEJVIC_ZNAKU - zaklad.length() - 1;
 		b.append('#');
 		for (int i = 1; i < zbyva; i++) {
 			b.append('x');
 		}
 		b.append('\n');
-		Assert.assertEquals(FormatRuian.NEJVIC_ZNAKU + bodyOkruhu, b.length());
+		Assert.assertEquals(FormatRuian.NEJVIC_ZNAKU, b.length());
 		Assert.assertEquals(1, nacti(b.toString()).size());
 		odmitne(b.insert(zaklad.length() + 1, 'x').toString(), "velký");
 	}

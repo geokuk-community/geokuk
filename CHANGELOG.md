@@ -81,6 +81,8 @@
 - Krátká zpráva na mapě při prvním zobrazení překresluje jen svou oblast.
 - Zrušený nebo nepovedený export do KMZ po sobě ve Windows nenechá neúplný
   soubor.
+- Dva spuštěné GeoKuky si navzájem nesmažou rozepsaný soubor při stahování
+  turistických známek.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

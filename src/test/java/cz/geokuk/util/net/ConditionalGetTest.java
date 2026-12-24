@@ -10,7 +10,9 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.GZIPOutputStream;
 
@@ -216,8 +218,18 @@ public class ConditionalGetTest {
 		final Path cil = tmp.getRoot().toPath().resolve("feed.xml");
 		final Path stary = tmp.getRoot().toPath().resolve("feed.xml.123.tmp");
 		Files.writeString(stary, "zbytek");
+		Files.setLastModifiedTime(stary, FileTime.from(Instant.now().minus(Duration.ofHours(2))));
 		get().fetch(uri("/feed.xml"), null, cil);
 		assertThat(Files.exists(stary)).isFalse();
+	}
+
+	@Test
+	public void cerstvyDocasnySouborJineInstanceZustane() throws Exception {
+		final Path cil = tmp.getRoot().toPath().resolve("feed.xml");
+		final Path cizi = tmp.getRoot().toPath().resolve("feed.xml.456.tmp");
+		Files.writeString(cizi, "rozepsáno");
+		get().fetch(uri("/feed.xml"), null, cil);
+		assertThat(Files.exists(cizi)).isTrue();
 	}
 
 	@Test

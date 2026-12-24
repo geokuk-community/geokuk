@@ -318,10 +318,10 @@ class KachleDBManager implements KachleManager {
 	/** Dlaždice se mažou po dávkách, aby mezitím šlo zapisovat nové. */
 	private static final int DAVKA_MAZANI = 1000;
 
-	/** Rozhoduje o smazání řádku cache. */
 	/** Návratová hodnota úklidu offline dlaždic, který se nedokončil a má se zopakovat. */
 	static final int NEDOKONCENO = -1;
 
+	/** Rozhoduje o smazání řádku cache. */
 	private interface NaSmazani {
 		boolean smazat(int x, int y, int z, String typ);
 	}

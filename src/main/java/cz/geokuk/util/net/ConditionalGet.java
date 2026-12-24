@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -24,6 +25,8 @@ public final class ConditionalGet {
 	private static final int MAX_REDIRECTS = 5;
 	private static final int MOVE_ATTEMPTS = 5;
 	private static final String TMP_SUFFIX = ".tmp";
+	/** No download takes this long; a younger temporary file may belong to another running process. */
+	private static final Duration TMP_MAX_AGE = Duration.ofHours(1);
 
 	/** Outcome of {@link ConditionalGet#fetch}. */
 	public sealed interface Result {}
@@ -122,15 +125,18 @@ public final class ConditionalGet {
 		}
 	}
 
-	/** Temporary files left behind by a killed process. */
+	/** Deletes temporary files left behind by a killed process. */
 	private static void deleteStaleTemporaries(final Path dir, final String prefix) {
 		try (DirectoryStream<Path> files = Files.newDirectoryStream(dir, path -> {
 			final Path n = path.getFileName();
 			return n != null && n.toString().startsWith(prefix) && n.toString().endsWith(TMP_SUFFIX);
 		})) {
+			final Instant limit = Instant.now().minus(TMP_MAX_AGE);
 			for (final Path f : files) {
 				try {
-					Files.deleteIfExists(f);
+					if (Files.getLastModifiedTime(f).toInstant().isBefore(limit)) {
+						Files.deleteIfExists(f);
+					}
 				} catch (final IOException e) {
 					// Maybe another download in progress; it will clean up itself.
 				}
