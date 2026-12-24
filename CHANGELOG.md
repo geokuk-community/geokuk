@@ -96,6 +96,8 @@
   _large_hugex_other.png) už nezpůsobí chybu při kreslení keší.
 - Offline mapy: když se stahuje vrstva jednoho regionu, průběh ukazuje
   jen vrstva, ne řádek celé země.
+- macOS: cesty jde kreslit myší s klávesou ⌘ (Ctrl s klikem tam otevírá
+  kontextové menu) a místo klávesy Insert funguje ⌘+I.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
