@@ -4,11 +4,13 @@ import static com.google.common.truth.Truth.assertThat;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 import org.junit.Test;
 
@@ -51,10 +53,25 @@ public class JZnamkaDetailMistaTest {
 		});
 	}
 
-	/** Dlouhý název místa s adresou se zalomí do šířky karty, nic z něj se neusekne (adresa na konci názvu). */
+	/**
+	 * Dlouhý název místa s adresou se zalomí do šířky karty, nic z něj se neusekne (adresa na konci názvu). Zkouší se i široké písmo, protože šířka
+	 * textu závisí na písmech systému.
+	 */
 	@Test
 	public void dlouhaAdresaMistaSeNeusekne() throws Exception {
 		final String nazev = "Turistické informační centrum Staroměstská radnice, Staroměstské náměstí 1, Celetná 18, Praha 1 - Staré Město";
+		final Font vychozi = UIManager.getFont("Label.font");
+		try {
+			for (final Font pismo : new Font[] { vychozi, new Font("DejaVu Sans", Font.PLAIN, vychozi.getSize()) }) {
+				UIManager.put("Label.font", pismo);
+				dlouhaAdresaMistaSeNeusekne(nazev);
+			}
+		} finally {
+			UIManager.put("Label.font", vychozi);
+		}
+	}
+
+	private static void dlouhaAdresaMistaSeNeusekne(final String nazev) throws Exception {
 		for (final String web : new String[] { null, "https://example.test/infocentrum" }) {
 			SwingUtilities.invokeAndWait(() -> {
 				final JZnamkaDetail karta = new JZnamkaDetail();

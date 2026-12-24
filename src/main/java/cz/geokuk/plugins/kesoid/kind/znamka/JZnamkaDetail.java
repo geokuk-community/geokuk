@@ -28,7 +28,7 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 	private static final int RADKU_POPISU = 3;
 	private static final int MAX_MIST = 3;
 	/** Název prodejního místa obsahuje adresu; zalomí se nejvýš na tolik řádků. */
-	private static final int RADKU_MISTA = 3;
+	private static final int RADKU_MISTA = 5;
 	/** Mezera mezi názvem místa a odkazem „web“. */
 	private static final int MEZERA_PRED_WEBEM = 6;
 
