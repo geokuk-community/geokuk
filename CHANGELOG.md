@@ -127,6 +127,10 @@
 - Testy popisků keší v mapě (vzory, nastavení a jeho uložení) a práce s texty
   (hledání bez diakritiky, jména souborů, vložení do HTML).
 
+### Nové
+- Správce offline map jde ovládat klávesnicí: Tab přechází mezi odkazy,
+  políčky a zeměmi, mezerník nebo Enter je použije.
+
 ## 6.5.1
 
 ### Změny
