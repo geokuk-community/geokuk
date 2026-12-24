@@ -587,7 +587,7 @@ public class MultiNacitac {
 					registr.zacina(generace, soubor);
 					ProgressModel.setSledovacPostupu(procent -> registr.postup(generace, soubor, procent));
 				}
-				final List<Zaznam> zaznamy = cist ? zaznamyKPrehrani(file) : null;
+				final ZabaleneZaznamy zaznamy = cist ? zaznamyKPrehrani(file) : null;
 				final List<String> chyby;
 				if (zaznamy != null) {
 					cteni.prehrane.add(soubor);
@@ -644,8 +644,8 @@ public class MultiNacitac {
 	}
 
 	/** Záznamy nezměněného zdroje z paměti; null, když se má číst soubor. Zamčená databáze se čte, aby se zámek ohlásil. */
-	private List<Zaznam> zaznamyKPrehrani(final KeFile f) {
-		final List<Zaznam> zaznamy = zaznamyZdroju.get(f.getFile(), otisk(f.getFile()));
+	private ZabaleneZaznamy zaznamyKPrehrani(final KeFile f) {
+		final ZabaleneZaznamy zaznamy = zaznamyZdroju.get(f.getFile(), otisk(f.getFile()));
 		return zaznamy == null || typ(f) != TypZdroje.GPX && DatabazeJinehoProgramu.jeZamcena(f.getFile()) ? null : zaznamy;
 	}
 
