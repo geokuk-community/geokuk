@@ -78,6 +78,7 @@
   ukládání dlaždic.
 - Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
   i u dlaždic, které se předtím zobrazovaly na mapě.
+- Krátká zpráva na mapě při prvním zobrazení překresluje jen svou oblast.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
