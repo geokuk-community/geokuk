@@ -39,7 +39,7 @@ public class OpensakPouziteSloupceTest {
 				final File db = new File(tmp.getRoot(), tabulka.getKey() + "-" + sloupec + ".db");
 				OpensakTestDb.zaloz(db, OpensakTestDb.verze());
 				OpensakDbLoaderTest.naplnKese(db);
-				try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+				try (Connection c = OpensakTestDb.otevri(db); Statement s = c.createStatement()) {
 					s.execute("ALTER TABLE " + tabulka.getKey() + " DROP COLUMN " + sloupec);
 				}
 				List<String> vysledek;

@@ -415,7 +415,7 @@ public class OpensakDbLoaderTest {
 	}
 
 	private static void sql(final File db, final String... prikazy) throws SQLException {
-		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+		try (Connection c = OpensakTestDb.otevri(db); Statement s = c.createStatement()) {
 			for (final String p : prikazy) {
 				s.execute(p);
 			}
