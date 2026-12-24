@@ -1,5 +1,12 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Když soubor výletu držel jiný program, okno výletů skončilo chybou a do
+  restartu se už neotevřelo. Teď ukáže, že výlety nejde načíst, a po
+  uvolnění souboru se otevře normálně.
+
 ## 6.5.0
 
 ### Změny
