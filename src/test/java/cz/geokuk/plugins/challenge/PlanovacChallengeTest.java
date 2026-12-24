@@ -1050,6 +1050,41 @@ public class PlanovacChallengeTest {
 		Assert.assertEquals("po zavření se nic nepublikuje", 1, vysledkuDt("DT"));
 	}
 
+	/** Přepočet, který už čeká ve frontě Swingu, nahradí další změna; výsledek se nespočítá dvakrát. */
+	@Test
+	public void zmenaPriCekaniVeFronteSwinguSpocitaVysledekJednou() throws Exception {
+		napojNaModel();
+		final Challenge c = dtChallenge("DT");
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			planovac.keseNacteny(dtData());
+			spi(400);
+			model.aktivuj(c);
+			model.setZapnuto(true);
+		});
+		pockej(() -> model.vysledekPolicek(c) != null, "první výsledek");
+		Thread.sleep(500);
+		Assert.assertEquals("po načtení a zapnutí", 1, vysledkuDt("DT"));
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			stredMapy = new Wgs(LAT + 0.05, LON);
+			planovac.stredMapyZmenen();
+			spi(400);
+			stredMapy = new Wgs(LAT + 0.10, LON);
+			planovac.stredMapyZmenen();
+		});
+		pockej(() -> vysledkuDt("DT") >= 2, "výsledek po posunech");
+		Thread.sleep(500);
+		Assert.assertEquals("po dvou posunech", 2, vysledkuDt("DT"));
+	}
+
+	/** Zdrží vlákno Swingu déle, než je odklad přepočtu. */
+	private static void spi(final long ms) {
+		try {
+			Thread.sleep(ms);
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	@Test
 	public void prahPosunuStreduJeDvaKilometry() throws Exception {
 		napojNaModel();
