@@ -401,6 +401,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | **Soubor nastavení** | `data/nastaveni.xml` ve formátu exportu Java Preferences. Při prvním spuštění se jednou převezme nastavení starší verze z registru nebo ze souboru `geokuk-preferences.xml`. | `Nastaveni`, `SouborovePreferences` |
 | **Značka kořene** | `${GeoKuk}` na začátku uložené cesty: cesta uvnitř složky programu, která se při přesunu složky posune s ní. | `MyPreferences.ZNACKA_KORENE`, `Filex` |
 | **Spouštěč** | `start.jar`: nainstaluje staženou novou verzi, zvolí paměť a spustí `geokuk.jar`. Když nová verze při prvním startu spadne dřív, než otevře okno, vrátí předchozí. Nesmí používat žádné jiné třídy programu. | `start/Start`, `Cds`, `Restart`, `PametProgramuAction` |
+| **Seznam tříd pro start** | Třídy, které potřebuje okno při startu (`start-tridy.txt`). Program je načítá na vlastním vlákně souběžně se stavbou okna. Vyrábí ho `vykon/seznam_trid.py`. | `NacteniTrid` |
 | **Kontrola aktualizací** | Dotaz na GitHub Releases forku; nová verze se stáhne a nainstaluje při příštím spuštění. | `ZkontrolovatAktualizaceSwingWorker`, `StahnoutAktualizaciSwingWorker`, `FConst.LATEST_RELEASE_API_URL` |
 | **Beta kanál** | Nabízení testovacích verzí (Nápověda > Nabízet testovací verze). | `BetaKanalAction` |
 | **Informace pro hlášení chyby** | Text s verzí, prostředím, posledními událostmi a výkonem kreslení (Nápověda > Zadat problém); jde poslat do issue na GitHubu. V kódu „diagnostika“. | `Diagnostika`, `DiagnostikaAction`, `ZadatProblemAction`, `Vykon` |

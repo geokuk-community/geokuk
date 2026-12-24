@@ -46,6 +46,8 @@
   připraví až po zobrazení okna nebo při prvním otevření.
 - Start: ikony okna, číselné formáty a písmo měřítka se připraví vedle, okno
   na ně při sestavování nečeká.
+- Start: třídy programu se načítají souběžně s přípravou okna. Zrychlí to
+  spuštění samotného geokuk.jar a první start po aktualizaci.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

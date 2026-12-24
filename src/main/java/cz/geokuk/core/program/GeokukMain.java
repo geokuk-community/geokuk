@@ -37,6 +37,9 @@ public class GeokukMain {
 	private static FileLock zamek;
 
 	public static void main(final String[] args) {
+		if (!Boolean.getBoolean(NacteniTrid.VYPNUTO)) {
+			NacteniTrid.spust();
+		}
 		cz.geokuk.plugins.mapy.kachle.podklady.KachloDownloader.nastavMaxSpojeni();
 		try {
 			new GeokukMain().execute(args);
