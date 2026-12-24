@@ -221,6 +221,7 @@ public class Menu extends MenuStrujce {
 		// ////////////////////////////// keškový filtr
 		item(akce.kesoidyOnoffAction);
 		item(akce.filtrIkonyAction);
+		item(akce.filtrFotekAction);
 		final javax.swing.JToggleButton kesoidyTlacitko = new javax.swing.JToggleButton(new cz.geokuk.plugins.kesoid.OkoKesoiduIkona());
 		kesoidyTlacitko.setFocusable(false);
 		akce.kesoidyOnoffAction.join(kesoidyTlacitko);

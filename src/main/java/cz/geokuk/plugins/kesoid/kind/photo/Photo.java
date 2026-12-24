@@ -2,6 +2,7 @@ package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.io.File;
 import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -23,25 +24,43 @@ public class Photo extends Kesoid {
 	private static final DateTimeFormatter CAS_EXIF = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
 	private static final DateTimeFormatter CAS_UI = DateTimeFormatter.ofPattern("d. M. yyyy H:mm");
 
-	/** Čas pořízení tak, jak je v EXIF, nebo null. */
-	@Setter(AccessLevel.PACKAGE)
-	private String porizeno;
+	/** Místní čas pořízení, null = fotka ho nemá nebo je neplatný. */
+	private LocalDateTime porizeno;
 
 	/** Otočení podle EXIF (1 až 8), 0 = neuvedené. */
 	@Getter(AccessLevel.PACKAGE)
 	@Setter(AccessLevel.PACKAGE)
 	private int orientace;
 
-	/** Místní čas pořízení pro uživatele, null = fotka ho nemá nebo je neplatný. */
-	String casPorizeni() {
-		if (porizeno == null) {
-			return null;
-		}
+	/**
+	 * @param casExif
+	 *            čas tak, jak je v EXIF, nebo null
+	 */
+	void setPorizeno(final String casExif) {
 		try {
-			return CAS_UI.format(LocalDateTime.parse(porizeno.trim(), CAS_EXIF));
+			porizeno = casExif == null ? null : LocalDateTime.parse(casExif.trim(), CAS_EXIF);
 		} catch (final DateTimeException e) {
-			return null;
+			porizeno = null;
 		}
+	}
+
+	/** Čas pořízení pro uživatele, nebo null. */
+	String casPorizeni() {
+		return porizeno == null ? null : CAS_UI.format(porizeno);
+	}
+
+	LocalDate denPorizeni() {
+		return porizeno == null ? null : porizeno.toLocalDate();
+	}
+
+	/** Složka fotky; u fotky v zipu cesta k zipu a složka uvnitř. */
+	String slozka() {
+		final String cesta = getIdentifier();
+		int konec = cesta.length() - 1;
+		while (konec > 0 && !SlozkaVeStromu.jeOddelovac(cesta.charAt(konec))) {
+			konec--;
+		}
+		return cesta.substring(0, Math.max(konec, 0));
 	}
 
 	@Override

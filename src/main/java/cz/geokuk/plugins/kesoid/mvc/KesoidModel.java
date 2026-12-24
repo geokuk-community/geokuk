@@ -423,8 +423,9 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		}
 	}
 
-	/** Vrátí filtr i skryté typy keší na výchozí hodnoty. */
+	/** Vrátí filtr, filtr fotek i skryté typy keší na výchozí hodnoty. */
 	public void nastavImplicitniFiltr() {
+		filter.setFiltrFotek(null);
 		setDefinition(new FilterDefinition());
 		setJmenaNechtenychAlel(VYCHOZI_NECHTENE_ALELY);
 	}
@@ -759,6 +760,20 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		}
 		filter.setDoplnkovyFiltr(doplnkovyFiltr);
 		spustFiltrovani();
+	}
+
+	/** Které fotky se zobrazí, null = všechny. */
+	public java.util.function.Predicate<Kesoid> getFiltrFotek() {
+		return filter.getFiltrFotek();
+	}
+
+	/** Platí do ukončení programu, neukládá se. */
+	public void setFiltrFotek(final java.util.function.Predicate<Kesoid> filtrFotek) {
+		if (Objects.equals(filtrFotek, filter.getFiltrFotek())) {
+			return;
+		}
+		filter.setFiltrFotek(filtrFotek);
+		fajruj();
 	}
 
 	public void spustFiltrovani() {

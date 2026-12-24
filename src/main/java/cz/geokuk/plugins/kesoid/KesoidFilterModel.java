@@ -14,12 +14,27 @@ public class KesoidFilterModel {
 	/** Další podmínka přidaná ke všem ostatním; null = žádná. */
 	private volatile Predicate<Kesoid> doplnkovyFiltr;
 
+	/** Které fotky se zobrazí; null = všechny. */
+	private volatile Predicate<Kesoid> filtrFotek;
+
 	private VyletModel vyletModel;
 
 	public KesoidFilterModel() {}
 
 	KesoidFilter createKesoidFilter() {
-		return new KesoidFilter(filterDefinition, jmenaNechtenychAlel, vyletModel).doplnkovy(doplnkovyFiltr);
+		return new KesoidFilter(filterDefinition, jmenaNechtenychAlel, vyletModel).doplnkovy(zaroven(doplnkovyFiltr, filtrFotek));
+	}
+
+	private static Predicate<Kesoid> zaroven(final Predicate<Kesoid> a, final Predicate<Kesoid> b) {
+		return a == null ? b : b == null ? a : a.and(b);
+	}
+
+	public Predicate<Kesoid> getFiltrFotek() {
+		return filtrFotek;
+	}
+
+	public void setFiltrFotek(final Predicate<Kesoid> filtrFotek) {
+		this.filtrFotek = filtrFotek;
 	}
 
 	public Predicate<Kesoid> getDoplnkovyFiltr() {

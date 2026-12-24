@@ -21,6 +21,8 @@
 - Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
   které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
   zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
+- Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
+  z vybraných složek a ukáže je na mapě. Platí do ukončení programu.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
