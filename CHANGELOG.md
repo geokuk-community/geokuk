@@ -63,6 +63,9 @@
 - Když soubor výletu držel jiný program, okno výletů skončilo chybou a do
   restartu se už neotevřelo. Teď ukáže, že výlety nejde načíst, a po
   uvolnění souboru se otevře normálně.
+- Když přepnutí výletu nejde, protože soubor výletu drží jiný program, přijde
+  jen hláška, že výlety nelze zpracovat, a zůstane původní výlet. Přehled
+  problémů s neošetřenou chybou se už neotevře.
 - Najdi keš: při rychlém psaní do pole hledání už nezůstane výsledek pro
   starší, kratší text (například jen pro první znak). Platí výsledek pro
   text, který je v poli.

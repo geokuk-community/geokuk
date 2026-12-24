@@ -98,6 +98,8 @@ public class VyletModel extends Model0 {
 	private KesBag posledniVsechny;
 	private int pocetZmen;
 	private int generaceNacitani;
+	/** Načítání po nezdařené operaci s výlety; chybu té operace už uživatel viděl. */
+	private int generacePoChybe = -1;
 	private volatile boolean prepina;
 
 	public VyletModel() {
@@ -197,11 +199,13 @@ public class VyletModel extends Model0 {
 		return prepina;
 	}
 
-	void nacitaniSelhalo(final int generace) {
+	/** Vrací false, když chybu hlásit nemá: načítalo se po operaci, jejíž chyba už se ukázala, a v programu zůstává původní výlet. */
+	boolean nacitaniSelhalo(final int generace) {
 		if (generace == generaceNacitani && prepina) {
 			prepina = false;
 			fire(new VyletyZmenenyEvent(this));
 		}
+		return generace != generacePoChybe;
 	}
 
 	/** Operace s výlety jdou za rozepsanými zápisy. */
@@ -230,6 +234,9 @@ public class VyletModel extends Model0 {
 			SwingUtilities.invokeLater(() -> {
 				if (prenacist) {
 					startLoadingVylet(posledniVsechny);
+					if (ch != null) {
+						generacePoChybe = generaceNacitani;
+					}
 				}
 				fire(new VyletyZmenenyEvent(this));
 				if (ch == null) {
