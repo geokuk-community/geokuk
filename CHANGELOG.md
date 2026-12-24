@@ -23,6 +23,8 @@
   novou verzi odmítne, na nové ji stáhne a restartuje se. Téma offline mapy,
   cesta, zdroje kešoidů a výlet přitom zůstanou a stáhne se katalog vrstev.
 - Testy ukládání nastavení, filtru keší, přehledu zdrojů a stromu složek ikon.
+- Testy podpisu vydání, popisu nové verze, porovnání verzí Javy a upozornění na
+  synchronizovanou složku.
 
 ## 6.5.1
 

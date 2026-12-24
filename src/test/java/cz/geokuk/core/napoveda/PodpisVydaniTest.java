@@ -1,6 +1,7 @@
 package cz.geokuk.core.napoveda;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.*;
@@ -202,6 +203,26 @@ public class PodpisVydaniTest {
 		Assert.assertEquals(PodpisVydani.ZNAME_KLICE.length, klice.size());
 		for (final PublicKey k : klice.values()) {
 			Assert.assertEquals("EC", k.getAlgorithm());
+		}
+	}
+
+	@Test
+	public void poznamkyPrazdneRadkyABinarniZapis() throws Exception {
+		final String soucet = "60267e8360078e37cf70b34e320bbd6a9fed1f886c259834c7384910c8b57a4a";
+		final byte[] s = ("# Poznámka bez hlavičky\r\n# verze: 6.5.1\r\n\r\n# klic: test\r\n" + soucet.toUpperCase() + " *GeoKuk windows.zip\r\n").getBytes(StandardCharsets.UTF_8);
+		Assert.assertEquals("součet malými písmeny", Collections.singletonMap("GeoKuk windows.zip", soucet), PodpisVydani.over(s, podepis(s, PAR.getPrivate()), "6.5.1", klice()));
+	}
+
+	@Test
+	public void chybejiciSoucty() {
+		Assert.assertThrows(PodpisVydani.YNeplatnyPodpis.class, () -> PodpisVydani.over(null, new byte[] { 1 }, "6.5.1", klice()));
+	}
+
+	@Test
+	public void neplatnyPem() {
+		for (final String pem : new String[] { "", "-----BEGIN PUBLIC KEY-----\nAAAA\n", "-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\n",
+				"-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n", "-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----\n" }) {
+			Assert.assertThrows(pem, IOException.class, () -> PodpisVydani.klic(pem));
 		}
 	}
 }

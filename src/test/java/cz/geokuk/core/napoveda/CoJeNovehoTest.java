@@ -158,4 +158,31 @@ public class CoJeNovehoTest {
 			Assert.assertTrue(e.getMessage(), e.getMessage().contains("příliš velká"));
 		}
 	}
+
+	@Test
+	public void odstavceSeznamyANadpisy() {
+		Assert.assertEquals("<p>První řádek odstavce.</p><p>Druhý odstavec</p>", CoJeNoveho.naHtml("První řádek\nodstavce.\n\nDruhý odstavec"));
+		Assert.assertEquals("<p>Úvod</p><ul><li>a</li><li>b</li></ul><p>Závěr</p>", CoJeNoveho.naHtml("Úvod\n- a\n* b\nZávěr"));
+		Assert.assertEquals("odrážky oddělené prázdným řádkem jsou jeden seznam", "<ul><li>a</li><li>b</li></ul>", CoJeNoveho.naHtml("- a\n\n- b"));
+		Assert.assertEquals("<p>Text</p><h3>Velký</h3><h4>Malý</h4>", CoJeNoveho.naHtml("Text\n# Velký\n#### Malý"));
+		Assert.assertEquals("bez mezery to nadpis není", "<p>#980 opraveno</p>", CoJeNoveho.naHtml("#980 opraveno"));
+		Assert.assertEquals("", CoJeNoveho.naHtml(""));
+	}
+
+	@Test
+	public void htmlMaNadpisKazdeVerze() {
+		Assert.assertEquals("<html><body><h2>6.5.0</h2><ul><li>6.5.0</li></ul><h2>&lt;6.4&gt;</h2><ul><li>&lt;6.4&gt;</li></ul></body></html>",
+				CoJeNoveho.html(vydani("6.5.0", "<6.4>")));
+	}
+
+	/** Pořadí vydání na GitHubu se řídí datem, opravná verze starší řady může být výš než novější. */
+	@Test
+	public void verzeSeSeradiOdNejnovejsi() {
+		Assert.assertEquals(Arrays.asList("6.5.1", "6.5.0", "6.4.10", "6.4.9"), verze(CoJeNoveho.mezi(vydani("6.4.10", "6.5.1", "6.4.9", "6.5.0"), "6.4.0", "6.5.1", false)));
+	}
+
+	@Test
+	public void neplatnePolozkyZGitHubuSePreskoci() throws IOException {
+		Assert.assertEquals(Collections.singletonList("6.5.0"), verze(CoJeNoveho.zGitHubu("[5,{\"body\":\"bez verze\"},{\"tag_name\":7},{\"tag_name\":\"v6.5.0\"}]")));
+	}
 }
