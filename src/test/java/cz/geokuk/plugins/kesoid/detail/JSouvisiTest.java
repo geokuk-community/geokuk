@@ -208,6 +208,48 @@ public class JSouvisiTest {
 		}
 	}
 
+	/**
+	 * Známka prodávaná na třech místech, první má krátký název a další dva se zalomí (RC16, TZ1363, TZ3612): seznam ukáže všechny tři bez posuvníku. JList
+	 * by výšku spočítal jako trojnásobek prvního řádku.
+	 */
+	@Test
+	public void zalomeneRadkyBezPosuvniku() throws Exception {
+		final String adresa = "Informační centrum, náměstí Svobody 1, Horní Dolní, vchod z ulice Dlouhá vedle radnice a pošty";
+		final Znamka z = SouvislostiProTesty.znamka("TZ1363", "No. 1363 Mlýn", 0, 50, 15);
+		final Souvislosti sv = Souvislosti.z(List.of(SouvislostiProTesty.prodej(SouvislostiProTesty.misto("TZP1", "Chata", 50, 15), z),
+				SouvislostiProTesty.prodej(SouvislostiProTesty.misto("TZP2", "Za " + adresa, 50, 15), z),
+				SouvislostiProTesty.prodej(SouvislostiProTesty.misto("TZP3", "Zz " + adresa, 50, 15), z)));
+		naEdt(() -> {
+			final JSouvisi o = new JSouvisi(k -> {});
+			o.napln(z, sv, null, k -> true);
+			final JList<JSouvisi.Radek> l = o.seznamy().get(0);
+			assertThat(l.getModel().getSize()).isEqualTo(3);
+			assertThat(l.getModel().getElementAt(0).text()).doesNotContain("<br>");
+			assertThat(l.getModel().getElementAt(1).text()).contains("<br>");
+			assertThat(l.getPreferredScrollableViewportSize().height).isEqualTo(l.getPreferredSize().height);
+		});
+	}
+
+	/** Delší seznam než MAX_RADKU se posouvá, okno ukáže právě prvních MAX_RADKU řádků i se zalomenými. */
+	@Test
+	public void dlouhySeznamSeZalomenymiUkazeMaxRadku() throws Exception {
+		final String adresa = "Informační centrum, náměstí Svobody 1, Horní Dolní, vchod z ulice Dlouhá vedle radnice a pošty";
+		final Znamka z = SouvislostiProTesty.znamka("TZ1363", "No. 1363 Mlýn", 0, 50, 15);
+		final List<Souvislost> mnoho = new ArrayList<>();
+		mnoho.add(SouvislostiProTesty.prodej(SouvislostiProTesty.misto("TZP0", "A", 50, 15), z));
+		for (int i = 1; i < 10; i++) {
+			mnoho.add(SouvislostiProTesty.prodej(SouvislostiProTesty.misto("TZP" + i, "B" + i + " " + adresa, 50, 15), z));
+		}
+		naEdt(() -> {
+			final JSouvisi o = new JSouvisi(k -> {});
+			o.napln(z, Souvislosti.z(mnoho), null, k -> true);
+			final JList<JSouvisi.Radek> l = o.seznamy().get(0);
+			final Rectangle sest = l.getCellBounds(0, JSouvisi.MAX_RADKU - 1);
+			assertThat(l.getPreferredScrollableViewportSize().height).isEqualTo(sest.y + sest.height + l.getInsets().bottom);
+			assertThat(l.getPreferredScrollableViewportSize().height).isLessThan(l.getPreferredSize().height);
+		});
+	}
+
 	/** Rozvržení celého stromu komponent bez okna. */
 	private static void rozvrhni(final Container c) {
 		c.doLayout();
