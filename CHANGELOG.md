@@ -111,6 +111,8 @@
   čte správně: neztratí se první bod a názvy nejsou zkomolené.
 - Vlastní ikony s krátkým jménem terénu nebo obtížnosti v názvu souboru
   (například `_ter45` nebo `_dif25`) fungují.
+- Nejmenší nabízená velikost dlaždice KMZ (10 px) skončila chybou.
+  Nejmenší je teď 20 px.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
