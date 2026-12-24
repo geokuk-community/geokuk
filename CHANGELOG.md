@@ -22,6 +22,7 @@
 - Zkouška přechodu ověřuje i aktualizaci přímo z programu 6.4.3: na starší Javě
   novou verzi odmítne, na nové ji stáhne a restartuje se. Téma offline mapy,
   cesta, zdroje kešoidů a výlet přitom zůstanou a stáhne se katalog vrstev.
+- Testy ukládání nastavení, filtru keší, přehledu zdrojů a stromu složek ikon.
 
 ## 6.5.1
 
