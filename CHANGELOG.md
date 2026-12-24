@@ -4,7 +4,8 @@
 
 ### Opravy
 - Detail turistické známky: dlouhý název prodejního místa s adresou se
-  zalomí na víc řádků, adresa už není useknutá.
+  zalomí na víc řádků, adresa už není useknutá. Platí pro seznam míst
+  mimo mapu i pro seznam „Prodává se v“ v oddílu Souvisí.
 
 ## 6.5.0
 

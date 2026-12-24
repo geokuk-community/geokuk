@@ -5,6 +5,7 @@ import static com.google.common.truth.Truth.assertThat;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Font;
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,7 +83,16 @@ public class JZnamkaDetailMistaTest {
 				assertThat(misto).isNotNull();
 				assertThat(misto.getText().replace("<html>", "").replace("<br>", " ")).isEqualTo(nazev);
 				assertThat(misto.getWidth()).isAtLeast(misto.getPreferredSize().width);
-				assertThat(karta.getWidth()).isAtMost(karta.sirka());
+				// Šířka karty je vždy nejvýš sirka() (getPreferredSize ji ořízne); hlídá se pravý okraj popisku i odkazu „web“ vůči kartě.
+				final Rectangle r = SwingUtilities.convertRectangle(misto.getParent(), misto.getBounds(), karta);
+				assertThat(r.x + r.width).isAtMost(karta.getWidth());
+				if (web != null) {
+					final JLabel odkaz = popisekSTextem(karta, "web");
+					assertThat(odkaz).isNotNull();
+					final Rectangle o = SwingUtilities.convertRectangle(odkaz.getParent(), odkaz.getBounds(), karta);
+					assertThat(o.x).isAtLeast(r.x + r.width);
+					assertThat(o.x + odkaz.getPreferredSize().width).isAtMost(karta.getWidth());
+				}
 			});
 		}
 	}
@@ -104,6 +114,21 @@ public class JZnamkaDetailMistaTest {
 			}
 			if (k instanceof final Container sub) {
 				final JLabel l = popisekSTooltipem(sub, tooltip);
+				if (l != null) {
+					return l;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static JLabel popisekSTextem(final Container c, final String text) {
+		for (final Component k : c.getComponents()) {
+			if (k instanceof final JLabel l && text.equals(l.getText())) {
+				return l;
+			}
+			if (k instanceof final Container sub) {
+				final JLabel l = popisekSTextem(sub, text);
 				if (l != null) {
 					return l;
 				}

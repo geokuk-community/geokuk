@@ -2,6 +2,9 @@ package cz.geokuk.plugins.kesoid.detail;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Font;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.InvocationTargetException;
@@ -156,6 +159,63 @@ public class JSouvisiTest {
 			}
 		});
 		assertThat(prechody).isEmpty();
+	}
+
+	/**
+	 * Prodejní místo na mapě s dlouhou adresou v názvu: řádek seznamu „Prodává se v“ se zalomí do šířky oddílu a nic z něj se neusekne (RC16, Karolinum). Zkouší
+	 * se výchozí i široké písmo, protože šířka textu závisí na písmech systému. Hlídá se pravý okraj řádku vůči oddílu, ne šířka oddílu (ta je vždy nejvýš jeho
+	 * vlastní šířka).
+	 */
+	@Test
+	public void dlouhaAdresaMistaSeVSeznamuNeusekne() throws Exception {
+		final String nazev = "Knihkupectví Karolinum, Celetná 18, Praha 1 - Staré Město, vchod z průchodu u Ovocného trhu naproti Stavovskému divadlu";
+		final ProdejniMisto dlouhe = SouvislostiProTesty.misto("TZP293994", nazev, 50.087, 14.424);
+		final Znamka z = SouvislostiProTesty.znamka("TZ293", "No. 293 Karolinum", 0, 50.087, 14.424);
+		final Souvislosti sv = Souvislosti.z(List.of(SouvislostiProTesty.prodej(dlouhe, z)));
+		final String[] klice = { "Label.font", "List.font", "Panel.font" };
+		final Font[] puvodni = new Font[klice.length];
+		for (int i = 0; i < klice.length; i++) {
+			puvodni[i] = UIManager.getFont(klice[i]);
+		}
+		try {
+			for (final Font pismo : new Font[] { puvodni[1], new Font("DejaVu Sans", Font.PLAIN, puvodni[1].getSize()) }) {
+				for (final String k : klice) {
+					UIManager.put(k, pismo);
+				}
+				naEdt(() -> {
+					final JSouvisi o = new JSouvisi(k -> {});
+					o.napln(z, sv, null, k -> true);
+					assertThat(o.nadpisy()).containsExactly("Prodává se v (1):");
+					o.setSize(o.getPreferredSize());
+					rozvrhni(o);
+					final JList<JSouvisi.Radek> l = o.seznamy().get(0);
+					final String text = l.getModel().getElementAt(0).text();
+					assertThat(text).contains("<br>");
+					assertThat(text.replace("<html>", "").replace("<br>", " ")).isEqualTo("TZP293994 " + nazev);
+					assertThat(text.split("<br>").length).isAtMost(JSouvisi.RADKU_POLOZKY);
+					final Component bunka = l.getCellRenderer().getListCellRendererComponent(l, l.getModel().getElementAt(0), 0, false, false);
+					final Rectangle r = SwingUtilities.convertRectangle(l, l.getCellBounds(0, 0), o);
+					final int pravyOkrajViditelny = SwingUtilities.convertRectangle(l, l.getVisibleRect(), o).x + l.getVisibleRect().width;
+					assertThat(bunka.getPreferredSize().width).isAtMost(r.width);
+					assertThat(r.x + bunka.getPreferredSize().width).isAtMost(pravyOkrajViditelny);
+					assertThat(pravyOkrajViditelny).isAtMost(o.getWidth());
+				});
+			}
+		} finally {
+			for (int i = 0; i < klice.length; i++) {
+				UIManager.put(klice[i], puvodni[i]);
+			}
+		}
+	}
+
+	/** Rozvržení celého stromu komponent bez okna. */
+	private static void rozvrhni(final Container c) {
+		c.doLayout();
+		for (final Component k : c.getComponents()) {
+			if (k instanceof final Container sub) {
+				rozvrhni(sub);
+			}
+		}
 	}
 
 	static void naEdt(final Runnable r) throws Exception {

@@ -11,6 +11,7 @@ import javax.swing.*;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.JCitelnyPopisek;
 import cz.geokuk.plugins.kesoid.importek.ZnamkaZFeedu;
+import cz.geokuk.util.gui.ZalomeniTextu;
 import cz.geokuk.util.lang.FString;
 
 /**
@@ -181,45 +182,8 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		jOdkazy.add(odkazovyPopisek(text, url));
 	}
 
-	/**
-	 * Text zalomený po slovech do nejvýš {@code maxRadku} řádků širokých nejvýš {@code sirka} pixelů. Co se nevejde, nahradí výpustka na konci posledního
-	 * řádku. Slovo delší než řádek se rozdělí.
-	 */
+	/** Text zalomený po slovech do nejvýš {@code maxRadku} řádků širokých nejvýš {@code sirka} pixelů, viz {@link ZalomeniTextu#zalom}. */
 	static List<String> zalom(final String text, final FontMetrics fm, final int sirka, final int maxRadku) {
-		final List<String> radky = new ArrayList<>();
-		final String[] slova = text.split("\\s+");
-		String radek = "";
-		int i = 0;
-		while (i < slova.length && radky.size() < maxRadku) {
-			final String slovo = slova[i];
-			final String zkusmo = radek.isEmpty() ? slovo : radek + " " + slovo;
-			if (fm.stringWidth(zkusmo) <= sirka) {
-				radek = zkusmo;
-				i++;
-			} else if (radek.isEmpty()) {
-				// Slovo samo je delší než řádek: na řádek se vejde jen jeho začátek.
-				int n = slovo.length() - 1;
-				while (n > 1 && fm.stringWidth(slovo.substring(0, n)) > sirka) {
-					n--;
-				}
-				radky.add(slovo.substring(0, n));
-				slova[i] = slovo.substring(n);
-			} else {
-				radky.add(radek);
-				radek = "";
-			}
-		}
-		if (!radek.isEmpty()) {
-			radky.add(radek);
-		}
-		if (i < slova.length) {
-			// Zbyl text: poslední řádek zkrátit tak, aby se za něj vešla výpustka.
-			String posledni = radky.get(radky.size() - 1);
-			while (!posledni.isEmpty() && fm.stringWidth(posledni + " …") > sirka) {
-				posledni = posledni.substring(0, posledni.length() - 1);
-			}
-			radky.set(radky.size() - 1, posledni.stripTrailing() + " …");
-		}
-		return radky;
+		return ZalomeniTextu.zalom(text, fm, sirka, maxRadku);
 	}
 }
