@@ -42,10 +42,8 @@ public class PopupNadBlokemCasovacTest {
 			};
 			SwingUtilities.invokeAndWait(() -> popup.naCil(obsah, vadneUkazani, System.currentTimeMillis()));
 			assertTrue("popup se poprvé otevírá", prvni.await(10, TimeUnit.SECONDS));
-			Thread.sleep(200);
 			SwingUtilities.invokeAndWait(() -> popup.naCil(obsah, vadneUkazani, System.currentTimeMillis()));
 			assertTrue("po chybě obsahu se popup otevírá znovu, časovač tiká", druhy.await(10, TimeUnit.SECONDS));
-			Thread.sleep(200);
 			SwingUtilities.invokeAndWait(() -> popup.naCil(obsah, vadneUkazani, System.currentTimeMillis()));
 			assertTrue("i potřetí", treti.await(10, TimeUnit.SECONDS));
 			SwingUtilities.invokeAndWait(() -> {});
