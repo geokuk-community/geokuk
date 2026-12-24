@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.util.*;
 
 import org.junit.Assert;
@@ -14,6 +15,7 @@ import cz.geokuk.plugins.kesoid.Wpt.EZOrder;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.kind.kes.*;
 import cz.geokuk.plugins.kesoid.sestaveni.*;
+import cz.geokuk.util.lang.CompactText;
 
 /** Sestavení kešoidů: sémantika builderu před a po hotovo(), pořadí waypointů, zdroje a nálezy duplicit. */
 public class SestavovacKesoiduTest {
@@ -143,12 +145,19 @@ public class SestavovacKesoiduTest {
 	}
 
 	@Test
-	public void stejneNazvyPridavnychWaypointuSeSdileji() {
+	public void stejneNazvyPridavnychWaypointuSeSdileji() throws Exception {
 		final KesoidBuilder<Kes> a = builder.kesoid(kes("GC1"), KesPlugin.KES, bod("GC1", 50));
 		a.hotovo();
 		final Wpt p1 = a.waypoint(KesPlugin.KESADWPT, bod("PK1", 50.1)).nazev(new String("Parkoviště u lesa")).hotovo();
+		// Sdílení nesmí stát jen na posledních textech.
+		for (int i = 0; i < 50_000; i++) {
+			CompactText.pack("jiný " + i);
+		}
 		final Wpt p2 = a.waypoint(KesPlugin.KESADWPT, bod("PK2", 50.1)).nazev(new String("Parkoviště u lesa")).hotovo();
-		Assert.assertSame(p1.getNazev(), p2.getNazev());
+		final Field nazev = Wpt.class.getDeclaredField("nazev");
+		nazev.setAccessible(true);
+		Assert.assertEquals("Parkoviště u lesa", p2.getNazev());
+		Assert.assertSame(nazev.get(p1), nazev.get(p2));
 	}
 
 	@Test
