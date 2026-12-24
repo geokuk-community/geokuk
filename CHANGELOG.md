@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Když obsah popupu ve stavovém řádku (zdroje, mapy, výlety) skončil chybou,
+  popupy se po najetí myší do restartu už neotevřely. Teď se chyba nahlásí
+  jednou a popupy se dál otevírají.
+
 ## 6.5.1
 
 ### Změny
