@@ -29,6 +29,8 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 	private EProcakResult zFotky(final Fotka fotka) {
 		final Photo photo = new Photo();
 		photo.setIdentifier(fotka.cesta());
+		photo.setPorizeno(fotka.porizeno());
+		photo.setOrientace(fotka.orientace());
 		builder.kesoid(photo, PhotoPlugin.PHOTO, fotka.bod())
 				.jmeno(fotka.jmenoSouboru())
 				.sym(SYM)

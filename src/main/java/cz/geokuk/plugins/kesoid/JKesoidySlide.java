@@ -20,6 +20,7 @@ import cz.geokuk.plugins.cesty.CestyModel;
 import cz.geokuk.plugins.cesty.akce.OdebratZCestyAction;
 import cz.geokuk.plugins.cesty.akce.PridatDoCestyAction;
 import cz.geokuk.plugins.kesoid.genetika.*;
+import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
 import cz.geokuk.plugins.kesoid.mapicon.*;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.vylety.*;
@@ -167,6 +168,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	static final int ZOOM_IKON = 13;
 	/** Od tohoto zoomu výš popisek a zvýraznění keše pod myší. */
 	static final int ZOOM_POPISKU = 8;
+	/** O kolik bodů pod středem waypointu je bublina s obrázkem, která se nevejde nad něj; aby nezakryla ikonu. */
+	private static final int ODSTUP_BUBLINY_DOLU = 20;
 
 	private final Tecky tecky = new Tecky();
 	private EZobrazeniKesi zobrazeni = EZobrazeniKesi.AUTOMATICKY;
@@ -192,6 +195,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	private Wpt wptPodMysi;
 
 	private final JLabel jakoTooltip = new JLabel();
+	private final Runnable obnovBublinu = this::obnovBublinu;
 
 	/** Čte ho i vlákno Paintovani. */
 	private volatile IkonBag ikonBag;
@@ -222,6 +226,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		setOpaque(false);
 
 		jakoTooltip.setVisible(false);
+		jakoTooltip.setHorizontalTextPosition(SwingConstants.CENTER);
+		jakoTooltip.setVerticalTextPosition(SwingConstants.BOTTOM);
 		add(jakoTooltip);
 
 		repaint();
@@ -382,12 +388,22 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		if (wptPodMysi != null) {
 			// setCursor(cursor);
 			jakoTooltip.setText(wptPodMysi.textToolTipu());
+			final KesoidPlugin plugin = wptPodMysi.getKesoidPluginNeboNull();
+			final Icon obrazek = plugin == null ? null : plugin.obrazekBubliny(wptPodMysi, obnovBublinu);
+			jakoTooltip.setIcon(obrazek);
 			jakoTooltip.setOpaque(true);
 			jakoTooltip.setBackground(Color.WHITE);
 			jakoTooltip.setSize(jakoTooltip.getPreferredSize());
 
 			final Point p = getSoord().transform(wptPodMysi.getWgs().toMou());
+			final int podWaypointem = p.y + ODSTUP_BUBLINY_DOLU;
 			p.y -= jakoTooltip.getHeight();
+			if (obrazek != null) {
+				if (p.y < 0) {
+					p.y = podWaypointem;
+				}
+				p.x = Math.max(0, Math.min(p.x, getWidth() - jakoTooltip.getWidth()));
+			}
 			jakoTooltip.setLocation(p);
 			jakoTooltip.setVisible(true);
 			// System.out.println("TEXTIK ZDE: " + p);
@@ -397,6 +413,13 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		}
 		// setToolTipText();
 
+	}
+
+	/** Do bubliny pod myší doplní obrázek, který se mezitím načetl. */
+	private void obnovBublinu() {
+		if (jakoTooltip.isVisible() && posledniBodMysi != null) {
+			vyberPodMysi(posledniBodMysi);
+		}
 	}
 
 	@Override

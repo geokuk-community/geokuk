@@ -3,8 +3,11 @@ package cz.geokuk.plugins.kesoid.kind;
 import java.util.List;
 import java.util.Set;
 
+import javax.swing.Icon;
+
 import cz.geokuk.plugins.kesoid.Kepodr;
 import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
@@ -49,6 +52,16 @@ public interface KesoidPlugin {
 	 * Krátký stav kešoidu do seznamů souvisejících (oddíl Souvisí v detailu keše), například „Mám“ u známky; null = jen ikona a název. Ve vlákně Swingu.
 	 */
 	default String popisStavu(final Kesoid kesoid) {
+		return null;
+	}
+
+	/**
+	 * Obrázek do bubliny waypointu na mapě; null = žádný nebo ještě není načtený. Volá se ve vlákně Swingu při každém pohybu myši, nesmí číst z disku.
+	 *
+	 * @param poNacteni
+	 *            spustí se ve vlákně Swingu, až bude obrázek načtený
+	 */
+	default Icon obrazekBubliny(final Wpt wpt, final Runnable poNacteni) {
 		return null;
 	}
 

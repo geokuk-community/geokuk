@@ -16,6 +16,8 @@
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
+- Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
+  JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
