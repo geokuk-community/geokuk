@@ -50,8 +50,11 @@ public class VyletLoadSwingWorker extends MySwingWorker0<Vylet, Void> {
 		try {
 			result = get();
 		} catch (final ExecutionException | InterruptedException | RuntimeException e) {
-			vyletModel.nacitaniSelhalo(generace);
-			throw e;
+			if (vyletModel.nacitaniSelhalo(generace)) {
+				throw e;
+			}
+			log.warn("Výlet se po nezdařené operaci s výlety nenačetl, zůstává původní.", e);
+			return;
 		}
 		if (result == null) {
 			vyletModel.nacitaniSelhalo(generace);

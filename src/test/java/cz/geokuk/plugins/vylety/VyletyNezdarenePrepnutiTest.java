@@ -3,12 +3,18 @@ package cz.geokuk.plugins.vylety;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.FileSystemException;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.swing.SwingUtilities;
 
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
+import cz.geokuk.plugins.kesoid.KesBag;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.util.file.Filex;
@@ -24,6 +30,8 @@ public class VyletyNezdarenePrepnutiTest {
 	private File ne;
 	private VyletovyZperzistentnovac soubory;
 	private String sumava;
+	/** Ve Windows jde soubor, který drží jiný program, ani přečíst. */
+	private volatile boolean cteniSelze;
 
 	@Before
 	public void setUp() throws Exception {
@@ -32,7 +40,15 @@ public class VyletyNezdarenePrepnutiTest {
 		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
 		umisteni.setAnoGgtFile(new Filex(ano, false, true));
 		umisteni.setNeGgtFile(new Filex(ne, false, true));
-		soubory = new VyletovyZperzistentnovac();
+		soubory = new VyletovyZperzistentnovac() {
+			@Override
+			public Vylet immediatlyNactiVylet(final KesBag vsechny) {
+				if (cteniSelze) {
+					throw new RuntimeException(new FileSystemException(ne.getPath(), null, "Proces nemá přístup k souboru, neboť jej využívá jiný proces."));
+				}
+				return super.immediatlyNactiVylet(vsechny);
+			}
+		};
 		soubory.inject(new KesoidModel() {
 			@Override
 			public KesoidUmisteniSouboru getUmisteniSouboru() {
@@ -123,5 +139,51 @@ public class VyletyNezdarenePrepnutiTest {
 		soubory.immediatlyNactiVylet(null);
 		Assert.assertEquals(Collections.singletonList("GC1"), radky(ano));
 		overPuvodniVylet();
+	}
+
+	/** Výlet se po nezdařeném přepnutí načítá znovu ze stejného zamčeného souboru; chyba se ukáže jen jednou, u přepnutí. */
+	@Test
+	public void nacteniPoNezdarenemPrepnutiNehlasiDruhouChybu() throws Exception {
+		final VyletModel model = new VyletModel();
+		model.inject(soubory);
+		model.inject(event -> {});
+		model.initAfterInject();
+		model.prevezmiNactenyVylet(model.nactiPoZapisech(null), 0, 0);
+
+		final List<Throwable> nezachycene = Collections.synchronizedList(new ArrayList<>());
+		final Thread.UncaughtExceptionHandler puvodni = Thread.getDefaultUncaughtExceptionHandler();
+		Thread.setDefaultUncaughtExceptionHandler((vlakno, t) -> nezachycene.add(t));
+		try {
+			ZamceneSoubory.zamkni(ne::equals);
+			cteniSelze = true;
+			try {
+				model.aktivovat(sumava).get();
+				Assert.fail("přepnutí má selhat");
+			} catch (final ExecutionException e) {
+				Assert.assertTrue(e.getCause().getMessage(), e.getCause().getMessage().startsWith("Výlety nelze zpracovat:"));
+			}
+			for (int i = 0; i < 200 && model.isPrepina(); i++) {
+				Thread.sleep(50);
+			}
+			SwingUtilities.invokeAndWait(() -> {});
+		} finally {
+			Thread.setDefaultUncaughtExceptionHandler(puvodni);
+		}
+		Assert.assertEquals("chyba opětovného načtení se nehlásí jako neošetřená", Collections.emptyList(), nezachycene);
+		Assert.assertFalse("úpravy výletu se zase povolí", model.isPrepina());
+		Assert.assertEquals("v programu zůstává původní výlet", Collections.singletonList("GC1"), model.vyletKody(EVylet.ANO));
+		Assert.assertEquals(Collections.singletonList("GC9"), model.vyletKody(EVylet.NE));
+		Assert.assertEquals(Collections.singletonList("GC1"), radky(ano));
+		Assert.assertEquals(Collections.singletonList("GC9"), radky(ne));
+
+		cteniSelze = false;
+		ZamceneSoubory.odemkni();
+		final Kes kes = new Kes();
+		kes.setIdentifier("GC2");
+		SwingUtilities.invokeAndWait(() -> model.add(EVylet.ANO, kes));
+		model.nactiPoZapisech(null);
+		Assert.assertEquals("úprava patří původnímu výletu", Arrays.asList("GC1", "GC2"), radky(ano));
+		Assert.assertEquals(Collections.singletonList("GCS1"), radky(ulozeny(sumava, "lovim.ggt")));
+		Assert.assertEquals(Collections.singletonList("GCS2"), radky(ulozeny(sumava, "tedne.ggt")));
 	}
 }
