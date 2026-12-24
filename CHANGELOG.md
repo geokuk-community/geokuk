@@ -9,6 +9,7 @@
   říká, že po změně datové složky jsou blokované všechny databáze.
 - Složka se stovkami a tisíci souborů GPX nebo fotek se načte rychleji
   (1000 fotek za 4 s místo 7 s).
+- Databáze OpenSAKu s mnoha waypointy se načte o něco rychleji.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

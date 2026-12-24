@@ -76,10 +76,11 @@ public class OpensakDbLoader extends Nacitac0 {
 			if (verze > OVERENA_VERZE_SCHEMATU) {
 				log.info("Databáze OpenSAKu {} má schéma {}, GeoKuk je ověřený do verze {}.", file, verze, OVERENA_VERZE_SCHEMATU);
 			}
-			final int pocet = count(statement, "SELECT count(*) FROM caches") * PROGRESS_VAHA_CACHES + count(statement, "SELECT count(*) FROM waypoints") * PROGRESS_VAHA_WAYPOINTS;
+			final int waypointu = count(statement, "SELECT count(*) FROM waypoints");
+			final int pocet = count(statement, "SELECT count(*) FROM caches") * PROGRESS_VAHA_CACHES + waypointu * PROGRESS_VAHA_WAYPOINTS;
 			final Progressor progressor = zahajPrubeh(aProgressModel, pocet, file.toString());
 			loadCaches(file, statement, builder, future, progressor, datumNalezuPouzitelny(statement, file));
-			loadWaypoints(statement, builder, future, progressor);
+			loadWaypoints(statement, waypointu, builder, future, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
 			throw new IOException("Databázi OpenSAKu nejde přečíst", e);
@@ -230,7 +231,7 @@ public class OpensakDbLoader extends Nacitac0 {
 		preskocene.ohlasVetsinuKesi(citac, file, "OpenSAKu");
 	}
 
-	private void loadWaypoints(final Statement statement, final IImportBuilder builder, final Future<?> future, final Progressor progressor) throws SQLException {
+	private void loadWaypoints(final Statement statement, final int vDatabazi, final IImportBuilder builder, final Future<?> future, final Progressor progressor) throws SQLException {
 		final Preskocene preskocene = new Preskocene("waypoint");
 		final String sPolohou = "waypoints.latitude IS NOT NULL AND waypoints.longitude IS NOT NULL AND NOT (waypoints.latitude = 0 AND waypoints.longitude = 0)";
 		final List<String> vyrazy = new ArrayList<>();
@@ -239,14 +240,10 @@ public class OpensakDbLoader extends Nacitac0 {
 		final String[] jmenaTextu = { "parent", "prefix", "wp_type", "name", "wp_code", "description" };
 		final String dotaz = "SELECT caches.gc_code as parent, " + DatabazeJinehoProgramu.vyber(statement, "waypoints", SLOUPCE_WAYPOINTS) + ", " + SpojeneTexty.vyraz(vyrazy)
 				+ " FROM waypoints JOIN caches ON caches.id = waypoints.cache_id WHERE " + sPolohou + " ORDER BY waypoints.cache_id, waypoints.id";
-		final int bezPolohy = count(statement, "SELECT count(*) FROM waypoints WHERE NOT (" + sPolohou + ")");
-		final int bezKese = count(statement, "SELECT count(*) FROM waypoints WHERE " + sPolohou + " AND cache_id NOT IN (SELECT id FROM caches)");
-		if (bezPolohy + bezKese > 0) {
-			log.info("Z OpenSAKu vynecháno {} waypointů bez polohy (nebo na 0, 0) a {} waypointů bez keše", bezPolohy, bezKese);
-		}
 		final Set<String> kodyVKesi = new HashSet<>();
 		String predchoziParent = null;
 		int citac = 0;
+		int precteno = 0;
 		try (ResultSet rs = statement.executeQuery(dotaz)) {
 			final SpojeneTexty texty = SpojeneTexty.posledniSloupec(rs, jmenaTextu);
 			while (rs.next()) {
@@ -254,6 +251,7 @@ public class OpensakDbLoader extends Nacitac0 {
 					return;
 				}
 				progressor.addProgress(PROGRESS_VAHA_WAYPOINTS);
+				precteno++;
 				texty.nacti(rs);
 				final String parent = texty.get("parent");
 				if (!parent.equals(predchoziParent)) {
@@ -269,6 +267,9 @@ public class OpensakDbLoader extends Nacitac0 {
 				} catch (final RuntimeException e) {
 					preskocene.preskoc(parent, e);
 				}
+			}
+			if (vDatabazi > precteno) {
+				log.info("Z OpenSAKu vynecháno {} waypointů bez polohy (nebo na 0, 0) nebo bez keše", vDatabazi - precteno);
 			}
 		} finally {
 			preskocene.ohlas();
