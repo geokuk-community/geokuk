@@ -389,6 +389,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | **Prstenec sektorů** | Kresba na mapě u 360°: kružnice kolem středu se stavem sektorů, klín vybraného sektoru a čára ke kandidátovi. | `JPlanovacPodKeskami`, `TvarPlanovace` |
 | **Štítek kandidáta** | Text u keše na mapě s číslem sektoru nebo políčkem D/T. | `StitekKese`, `JPlanovacNadKeskami`, `ZvyrazneniKese` |
 | **Posun výběru, skok** | ◀ ▶ (Shift+← a Shift+→) posouvají výběr na předchozí a další chybějící sektor nebo políčko. Ctrl+Shift+šipka skočí na nejbližšího kandidáta ve směru šipky. | `PosunVyberu`, `ChallengeDalsiAction`, `ChallengePredchoziAction`, `SkokVeSmeru`, `ChallengeSkokAction` |
+| **Export CSV pro GeoGet** | Soubor se sektorem každé keše oblasti (`GCkód;"NNN"`), který GeoGet importuje jako kategorii tagů. | `ExportCsvGeogetu` |
 | **Předpočet** | Výpočet polohy keší vůči středu a oblasti na pozadí, uložený do souboru v podsložce `challenge` složky cache. | `Predpocet`, `SouborPredpoctu`, `StavPredpoctu`, `PlanovacChallenge` |
 
 ### 3.10 Provoz programu

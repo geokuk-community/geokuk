@@ -39,6 +39,9 @@
   Geocaching HQ. Nálezy se počítají dál.
 - Plánovač challenge: šablony 360° GC4PCQB a GC56R49 mají pevný střed,
   fungují tedy i bez načtené keše a její opravené souřadnice ho neposunou.
+- Plánovač challenge: u 360° jde v nastavení plánovače uložit směr od středu
+  ke každé keši v oblasti do CSV (Export CSV pro GeoGet…). GeoGet soubor
+  importuje jako kategorii tagů.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

@@ -510,6 +510,22 @@ public final class PlanovacChallenge {
 		return k;
 	}
 
+	/**
+	 * Uloží sektory keší challenge 360° do CSV pro GeoGet, viz {@link ExportCsvGeogetu}; challenge nemusí být zapnutá. Prochází všechny keše, volat mimo vlákno Swingu. Vrací
+	 * počet zapsaných keší; když export nejde spočítat, je to {@link ChallengeChyba} s důvodem.
+	 */
+	int exportujCsv(final Challenge c, final Path soubor) throws java.io.IOException {
+		final Collection<? extends VstupKes> data = kese;
+		if (data == null) {
+			throw new ChallengeChyba("Keše ještě nejsou načtené.");
+		}
+		final Vyreseno v = resolver.vyres(c, kod -> najdi(data, kod));
+		if (!v.jeUplne()) {
+			throw new ChallengeChyba(v.duvod);
+		}
+		return ExportCsvGeogetu.zapis(soubor, v.lat, v.lon, v.oblast, data);
+	}
+
 	/** Zastaví plánovač a uvolní paměť předpočtu. */
 	public synchronized void zavri() {
 		generace.incrementAndGet();
