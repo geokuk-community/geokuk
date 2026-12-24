@@ -189,7 +189,7 @@ public class MigraceUlozeniTest {
 
 	// ---- Přeskočené definice
 
-	/** Definice bez povinného údaje, se středem mimo rozsah a s názvem šablony se nenačtou, ale uložení je nesmaže. */
+	/** Definice bez povinného údaje a se středem mimo rozsah se nenačtou, ale uložení je nesmaže. Definice s názvem šablony se načte jako „název (vlastní)“. */
 	@Test
 	public void preskoceneDefinicePrezijiUlozeniBezeZmeny() {
 		beta32(STARY_PRAHA, true);
@@ -199,7 +199,6 @@ public class MigraceUlozeniTest {
 		definice(4, "Střed mimo", Typ.SEKTORY_360, "SOURADNICE", null);
 		uloziste.put("definice.7.4.stred.lat", "99");
 		uloziste.put("definice.7.4.stred.lon", "14");
-		definice(5, Sablony.NAZEV_PRAHA, Typ.SEKTORY_360, "DOMOV", null);
 		final Map<String, String> pred = sada("definice.7.");
 		final ChallengeModel m = model();
 		final int vlastnich = m.vlastni().size();

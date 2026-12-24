@@ -117,11 +117,11 @@ public class ExportCsvGeogetuTest {
 		final PlanovacChallenge planovac = planovac();
 		try {
 			final Path soubor = tmp.getRoot().toPath().resolve("x.csv");
-			final Challenge c = definice(Stred.listing("GC4PCQB"), OblastDef.zadna(), ZdrojPravidel.PGC);
+			final Challenge c = definice(Stred.listing("GC9ZZZZ"), OblastDef.zadna(), ZdrojPravidel.PGC);
 			Assert.assertTrue(duvod(planovac, c, soubor).contains("nejsou načtené"));
 			planovac.keseNacteny(Collections.singletonList(kes("GC1", 50, 14)));
-			Assert.assertTrue(duvod(planovac, c, soubor).contains("GC4PCQB"));
-			planovac.keseNacteny(Collections.singletonList(kes("GC4PCQB", LAT, LON)));
+			Assert.assertTrue(duvod(planovac, c, soubor).contains("GC9ZZZZ"));
+			planovac.keseNacteny(Collections.singletonList(kes("GC9ZZZZ", LAT, LON)));
 			Assert.assertTrue(duvod(planovac, c, soubor).contains("žádná načtená keš"));
 			Assert.assertFalse(Files.exists(soubor));
 		} finally {
