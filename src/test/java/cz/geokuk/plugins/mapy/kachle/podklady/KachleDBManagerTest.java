@@ -19,6 +19,7 @@ import org.tmatesoft.sqljet.core.SqlJetTransactionMode;
 import org.tmatesoft.sqljet.core.table.ISqlJetCursor;
 import org.tmatesoft.sqljet.core.table.ISqlJetTable;
 import org.tmatesoft.sqljet.core.table.SqlJetDb;
+import org.tmatesoft.sqljet.core.table.SqlJetDefaultBusyHandler;
 
 import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.coordinates.Wgs;
@@ -674,7 +675,14 @@ public class KachleDBManagerTest {
 			}
 			final SqlJetDb spojeni = manager.connections.values().iterator().next();
 			final int chybPred = ChybyVDiagnostice.pocet("Nepodařilo se");
-			Assert.assertNull("zamčená cache = dlaždice není v cache", manager.load(kachle(2)));
+			final long zacatek = System.nanoTime();
+			for (int i = 0; i < 4; i++) {
+				Assert.assertNull("zamčená cache = dlaždice není v cache", manager.load(kachle(2)));
+			}
+			final long trvalo = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - zacatek);
+			Assert.assertTrue("na krátký zápis jiného programu se čeká: " + trvalo + " ms", trvalo >= 4 * 200);
+			Assert.assertTrue("na dlouhý zámek se nečeká: " + trvalo + " ms", trvalo < 4 * 750);
+			Assert.assertTrue("zápis si nechá výchozí čekání", spojeni.getBusyHandler() instanceof SqlJetDefaultBusyHandler);
 			Assert.assertEquals("zámek se nehlásí jako chyba", chybPred, ChybyVDiagnostice.pocet("Nepodařilo se"));
 			Assert.assertTrue("spojení se nezahodí", manager.connections.containsValue(spojeni));
 		} finally {

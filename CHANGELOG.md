@@ -72,6 +72,8 @@
   objeví po stažení souboru.
 - Offline mapa na displeji se zvětšením 200 % potřebuje při spuštění přes
   start.jar méně paměti.
+- Mapy se nezdržují, když do stejné cache dlaždic zrovna zapisuje jiný program:
+  čtení dlaždice čeká nejdéle čtvrt sekundy, pak se dlaždice stáhne.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
