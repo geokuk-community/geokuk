@@ -26,6 +26,8 @@
 - Testy podpisu vydání, popisu nové verze, porovnání verzí Javy a upozornění na
   synchronizovanou složku.
 - Testy výřezu mapy, převodu souřadnic a úprav cest.
+- Testy úprav cest, hledání trasy po cestách, nastavení exportu a napojení plánovače
+  challenge.
 
 ## 6.5.1
 
