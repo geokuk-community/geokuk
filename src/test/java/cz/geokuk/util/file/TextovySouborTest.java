@@ -3,6 +3,7 @@ package cz.geokuk.util.file;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 
 import org.junit.Assert;
 import org.junit.Rule;
@@ -27,6 +28,13 @@ public class TextovySouborTest {
 	@Test
 	public void bomSeVynecha() {
 		Assert.assertEquals("GC1", TextovySoubor.dekoduj("﻿GC1".getBytes(StandardCharsets.UTF_8)));
+	}
+
+	/** Soubor useknutý uprostřed znaku: značka BOM na začátku platí dál a čitelný zbytek zůstane. */
+	@Test
+	public void sBomJeUtf8IKdyzKonecNeniPlatny() {
+		final byte[] cely = "\uFEFF50.1 14.4 Domov Jiř".getBytes(StandardCharsets.UTF_8);
+		Assert.assertEquals("50.1 14.4 Domov Ji\uFFFD", TextovySoubor.dekoduj(Arrays.copyOf(cely, cely.length - 1)));
 	}
 
 	@Test

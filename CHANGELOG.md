@@ -105,6 +105,8 @@
 - Po restartu (nová verze, změna paměti nebo zobrazení programu) běží GeoKuk
   se stejnými parametry, takže zůstane zapnuté i `--ovladani`. Parametr
   `--reset` se neopakuje.
+- Soubor `geohome.ini` v UTF-8 s nečitelným znakem (například useknutý) se
+  čte správně: neztratí se první bod a názvy nejsou zkomolené.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
