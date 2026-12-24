@@ -13,6 +13,9 @@
   téma offline map a databáze GeoGetu, GSAKu a OpenSAKu.
 - Když Build nebo Smoke po sloučení do `main` neprojde, založí se issue
   s odkazem na běh a se seznamem sloučených změn. Po nápravě se samo zavře.
+- Testy míst, která mutační testy našly bez kontroly: instalace a porovnání
+  nové verze, odebrání a odložení nastavení, navázání stahování map a vrstev,
+  spouštěč a uložení challenge.
 
 ## 6.5.1
 

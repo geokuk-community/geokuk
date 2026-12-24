@@ -838,4 +838,19 @@ public class ChallengeModelTest {
 		pockejNaEdt();
 		Assert.assertEquals("stejné počty se neohlásí znovu", java.util.Arrays.asList(Druh.ZOBRAZENI), druhy());
 	}
+
+	@Test
+	public void noveNacteniNenechaStavAVysledky() throws Exception {
+		final Challenge moje = model.ulozVlastni(vlastni("Moje"));
+		model.aktivuj(moje);
+		model.nastavVysledek(moje, vysledek(10));
+		model.nastavStavPredpoctu(moje, new StavPredpoctu(StavPredpoctu.Faze.POCITA, 5, 10, null));
+		pockejNaEdt();
+		Assert.assertNotNull(model.vysledek(moje));
+		Assert.assertEquals(StavPredpoctu.Faze.POCITA, model.stavPredpoctu(moje).faze());
+		model.reloadPreferences();
+		Assert.assertEquals("definice zůstala", 1, model.vlastni().size());
+		Assert.assertNull(model.vysledek(moje));
+		Assert.assertEquals(StavPredpoctu.Faze.NEBEZI, model.stavPredpoctu(moje).faze());
+	}
 }

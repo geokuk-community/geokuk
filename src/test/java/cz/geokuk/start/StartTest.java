@@ -177,6 +177,18 @@ public class StartTest {
 	}
 
 	@Test
+	public void hodnotaZNastaveniKteraNeniJeNull() throws Exception {
+		Assert.assertNull("bez souboru", Start.hodnotaZNastaveni(new File(tmp.getRoot(), "neni.xml"), "pametMb"));
+		final File n = nastaveni("<entry key=\"pametMb\" value=\"2048\"/>");
+		Assert.assertEquals("2048", Start.hodnotaZNastaveni(n, "pametMb"));
+		Assert.assertNull("bez klíče", Start.hodnotaZNastaveni(n, "direct3d"));
+		zapis(n, "<preferences><root type=\"user\"><map/></root></preferences>");
+		Assert.assertNull("bez uzlu", Start.hodnotaZNastaveni(n, "pametMb"));
+		zapis(n, "<preferences><root");
+		Assert.assertNull("poškozený soubor", Start.hodnotaZNastaveni(n, "pametMb"));
+	}
+
+	@Test
 	public void korenNadSlozkouProgram() throws Exception {
 		final File program = tmp.newFolder("GeoKuk", "program");
 		zapis(new File(program, "start.jar"), "start");
@@ -498,5 +510,17 @@ public class StartTest {
 			}
 		}
 		Assert.assertEquals(vystup.toString(), 0, p.waitFor());
+	}
+
+	/** Zápis jde jen do složky; chybějící složku vytvoří, soubor na jejím místě ne. */
+	@Test
+	public void lzeZapsatJenDoSlozky() throws Exception {
+		final File nova = new File(tmp.getRoot(), "nova/pod");
+		Assert.assertTrue(Start.lzeZapsat(nova));
+		Assert.assertTrue(nova.isDirectory());
+		Assert.assertEquals("zkušební soubor po sobě smaže", 0, nova.list().length);
+		final File soubor = tmp.newFile("soubor");
+		Assert.assertFalse(Start.lzeZapsat(soubor));
+		Assert.assertFalse(Start.lzeZapsat(new File(soubor, "pod")));
 	}
 }
