@@ -7,6 +7,10 @@
   ke každé keši v oblasti do CSV (Export CSV pro GeoGet…). GeoGet soubor
   importuje jako kategorii tagů.
 
+### Opravy
+- Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
+  z listingu, ne na opravených (Final Location) souřadnicích načtené keše.
+
 ## 6.5.0
 
 ### Změny

@@ -114,6 +114,22 @@ public final class KesVstup implements VstupKes, VstupDT, VstupKalendar {
 		return hlavni.getWgs().lon;
 	}
 
+	/** Úvodní waypoint keše je bod z listingu; hlavní waypoint bývá Final Location s opravenými souřadnicemi. */
+	@Override
+	public double latListingu() {
+		return listing().getWgs().lat;
+	}
+
+	@Override
+	public double lonListingu() {
+		return listing().getWgs().lon;
+	}
+
+	private Wpt listing() {
+		final Wpt w = kesoid.getFirstWpt();
+		return w == null || w.hasEmptyCoords() ? hlavni : w;
+	}
+
 	@Override
 	public boolean nalezena() {
 		return kesoid.getVztah() == EKesVztah.FOUND;
