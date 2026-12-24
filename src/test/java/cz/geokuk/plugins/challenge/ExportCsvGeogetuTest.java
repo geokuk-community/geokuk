@@ -21,6 +21,9 @@ import cz.geokuk.plugins.challenge.Challenge.Typ;
 import cz.geokuk.plugins.challenge.Challenge.ZdrojPravidel;
 import cz.geokuk.plugins.challenge.OblastPolygony.Cast;
 import cz.geokuk.plugins.challenge.OblastPolygony.Okraj;
+import cz.geokuk.plugins.kesoid.EKesVztah;
+import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
 public class ExportCsvGeogetuTest {
 
@@ -97,6 +100,35 @@ public class ExportCsvGeogetuTest {
 			Assert.assertEquals(1, planovac.exportujCsv(definice(Stred.listing("GC4PCQB"), OblastDef.stat("cz"), ZdrojPravidel.STATOR), soubor));
 			final int sektor = Geodezie.sektor(Geodezie.azimutKoule(LAT, LON, bod[0], bod[1]));
 			Assert.assertEquals(String.format("GC2;\"%03d\"\r\n", sektor), new String(Files.readAllBytes(soubor), StandardCharsets.UTF_8));
+		} finally {
+			planovac.zavri();
+		}
+	}
+
+	/** Střed z listingu je na původních souřadnicích keše, ne na opravených (hlavní waypoint je pak Final Location); RC16 L-030. */
+	@Test
+	public void stredZListinguJeNaPuvodnichSouradnicich() throws Exception {
+		final Kes stred = new Kes();
+		stred.setIdentifier("GC4PCQB");
+		stred.setVztahx(EKesVztah.NORMAL);
+		final Wpt listing = new Wpt();
+		listing.setWgs(new Wgs(LAT, LON));
+		listing.setSym("Unknown Cache");
+		stred.addWpt(listing);
+		final Wpt finalka = new Wpt();
+		finalka.setWgs(new Wgs(LAT, LON + 1));
+		finalka.setSym("Final Location");
+		stred.addWpt(finalka);
+		stred.setMainWpt(finalka);
+
+		final PlanovacChallenge planovac = planovac();
+		try {
+			// Keš na sever od listingu, ale na severozápad od finálky.
+			planovac.keseNacteny(Arrays.<VstupKes> asList(KesVstup.z(stred), kes("GC2", LAT + 0.5, LON)));
+			final Path soubor = tmp.getRoot().toPath().resolve("360CZ.csv");
+			planovac.exportujCsv(definice(Stred.listing("GC4PCQB"), OblastDef.zadna(), ZdrojPravidel.PGC), soubor);
+			final String csv = new String(Files.readAllBytes(soubor), StandardCharsets.UTF_8);
+			Assert.assertTrue(csv, csv.contains("GC2;\"000\"\r\n"));
 		} finally {
 			planovac.zavri();
 		}

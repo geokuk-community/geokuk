@@ -116,6 +116,8 @@
   (například `_ter45` nebo `_dif25`) fungují.
 - Nejmenší nabízená velikost dlaždice KMZ (10 px) skončila chybou.
   Nejmenší je teď 20 px.
+- Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
+  z listingu, ne na opravených (Final Location) souřadnicích načtené keše.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

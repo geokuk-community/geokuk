@@ -38,6 +38,20 @@ public class KesVstupTest {
 	}
 
 	@Test
+	public void souradniceListinguJsouZUvodnihoWaypointuIKdyzJeHlavniFinalka() {
+		final Kes k = kes("GC4PCQB", EKesVztah.NORMAL, "Unknown Cache", 50.1, 14.2);
+		Assert.assertEquals(50.1, KesVstup.z(k).latListingu(), 1e-9);
+		final Wpt finalka = new Wpt();
+		finalka.setWgs(new Wgs(50.3, 14.6));
+		finalka.setSym("Final Location");
+		k.addWpt(finalka);
+		k.setMainWpt(finalka);
+		final KesVstup v = KesVstup.z(k);
+		Assert.assertEquals(50.1, v.latListingu(), 1e-9);
+		Assert.assertEquals(14.2, v.lonListingu(), 1e-9);
+	}
+
+	@Test
 	public void nenalezenaAVlastniNejsouNalezene() {
 		Assert.assertFalse(KesVstup.z(kes("GC1", EKesVztah.NORMAL, "Geocache", 50.1, 14.2)).nalezena());
 		Assert.assertFalse(KesVstup.z(kes("GC2", EKesVztah.OWN, "Geocache", 50.1, 14.2)).nalezena());

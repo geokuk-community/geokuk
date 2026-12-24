@@ -54,7 +54,7 @@ final class ResolverDefinice {
 
 	/**
 	 * @param najdiListing
-	 *            keš podle kódu v načtených datech (střed je její souřadnice); použije se jen pro kód, který není v {@link Katalog360}
+	 *            keš podle kódu v načtených datech (střed je na souřadnicích z jejího listingu); použije se jen pro kód, který není v {@link Katalog360}
 	 */
 	Vyreseno vyres(final Challenge c, final Function<String, Optional<? extends VstupKes>> najdiListing) {
 		final double lat;
@@ -84,8 +84,8 @@ final class ResolverDefinice {
 			if (!k.isPresent()) {
 				return Vyreseno.neuplne("Keš " + c.stred().kodListingu() + " (střed challenge) není v načtených datech.");
 			}
-			lat = k.get().lat();
-			lon = k.get().lon();
+			lat = k.get().latListingu();
+			lon = k.get().lonListingu();
 			break;
 		}
 		if (!VypocetSektoru.jePlatnyStred(lat, lon)) {

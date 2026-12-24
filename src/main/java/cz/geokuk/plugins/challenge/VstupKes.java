@@ -10,6 +10,15 @@ public interface VstupKes {
 
 	double lon();
 
+	/** Souřadnice z listingu (ne opravené ani finální) ve stupních; z nich se bere střed challenge zadaný kódem listingu. */
+	default double latListingu() {
+		return lat();
+	}
+
+	default double lonListingu() {
+		return lon();
+	}
+
 	/** Uživatel keš našel. */
 	boolean nalezena();
 
