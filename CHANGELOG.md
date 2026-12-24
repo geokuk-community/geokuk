@@ -23,6 +23,8 @@
   zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek a ukáže je na mapě. Platí do ukončení programu.
+- Fotky z různých složek mají na mapě různou barvu ikony, stejnou jako složka
+  v okně Filtr fotek. Barev je osm, při víc složkách se opakují.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

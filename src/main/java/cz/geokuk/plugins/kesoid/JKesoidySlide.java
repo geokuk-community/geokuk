@@ -766,7 +766,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			return; // sada ikon ještě není načtená, sklivce se spočítají po jejím načtení
 		}
 		final Sklivec sklivec = bag.getSada().getSklivec(computeGenotyp(wpt));
-		wpt.setSklivec(sklivec);
+		final Color barva = wpt.getKesoid().getBarvaSkupiny();
+		wpt.setSklivec(barva == null ? sklivec : sklivec.obarveny(barva));
 	}
 
 	private BoundingRect coVykreslovat(final Graphics gg) {

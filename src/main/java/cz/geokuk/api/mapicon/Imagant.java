@@ -3,6 +3,7 @@
  */
 package cz.geokuk.api.mapicon;
 
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -82,6 +83,35 @@ public class Imagant {
 		final Imagant vysledek = new Imagant(bi, xpos + w / 2, ypos + h / 2);
 		zvetseny = new Zvetseny(meritko, vysledek);
 		return vysledek;
+	}
+
+	/** Nejvyšší sytost, se kterou se bod ještě bere jako šedý. */
+	private static final double SYTOST_SEDE = 0.25;
+
+	/** Šedé plochy v dané barvě; obrys zůstane tmavý, světlá místa světlá a barevné značky beze změny. */
+	public Imagant obarveny(final Color barva) {
+		final BufferedImage bi = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < bi.getHeight(); y++) {
+			for (int x = 0; x < bi.getWidth(); x++) {
+				bi.setRGB(x, y, obarvi(image.getRGB(x, y), barva));
+			}
+		}
+		return new Imagant(bi, xoffset, yoffset);
+	}
+
+	private static int obarvi(final int argb, final Color barva) {
+		final int r = argb >> 16 & 0xff;
+		final int g = argb >> 8 & 0xff;
+		final int b = argb & 0xff;
+		final int nejvic = Math.max(r, Math.max(g, b));
+		if (nejvic - Math.min(r, Math.min(g, b)) > SYTOST_SEDE * nejvic) {
+			return argb;
+		}
+		return argb & 0xff000000 | slozka(barva.getRed(), nejvic) << 16 | slozka(barva.getGreen(), nejvic) << 8 | slozka(barva.getBlue(), nejvic);
+	}
+
+	private static int slozka(final int barva, final int jas) {
+		return jas < 128 ? barva * jas / 128 : barva + (255 - barva) * (jas - 128) / 255;
 	}
 
 	public Imagant cloneEmpty() {

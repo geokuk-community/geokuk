@@ -15,6 +15,8 @@ import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.cesty.CestyModel;
 import cz.geokuk.plugins.kesoid.genetika.QualAlelaNames;
 import cz.geokuk.plugins.kesoid.importek.ImportKesiTestPristup;
+import cz.geokuk.plugins.kesoid.kind.photo.BarvySlozek;
+import cz.geokuk.plugins.kesoid.kind.photo.Photo;
 import cz.geokuk.plugins.kesoid.mapicon.*;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.vylety.*;
@@ -86,6 +88,59 @@ public class JKesoidySlideGoldenTest {
 	@Test
 	public void ikonyZoom14() throws Exception {
 		GoldenSnimek.porovnej("ikony-z14", vykresli(14, keseZblizka, new Dimension(400, 200)));
+	}
+
+	/** Barva složky se dostane do ikony i do tečky, ostatní kešoidy ji nemají. */
+	@Test
+	public void fotkaMaIkonuITeckuVBarveSlozky() {
+		final KesBag data = new KesBag(ikony.getGenom());
+		data.add(fotka("/f/a/1.jpg", 0));
+		data.add(fotka("/f/b/1.jpg", 0.003));
+		data.done();
+		final Dimension okno = new Dimension(400, 100);
+		final BufferedImage bezBarev = vykresli(16, data, okno);
+		Wpt.invalidateAllSklivec();
+		new BarvySlozek().onEvent(new KeskyNactenyEvent(data));
+		final BufferedImage barevne = vykresli(16, data, okno);
+		Assert.assertEquals(neprusvitnych(bezBarev), neprusvitnych(barevne));
+		for (final Kesoid fotka : data.getKesoidy()) {
+			final Color barva = fotka.getBarvaSkupiny();
+			Assert.assertEquals(barva, new Tecky().barva(fotka.getMainWpt()));
+			final float odstin = odstin(barva.getRGB());
+			Assert.assertTrue(bodu(barevne, odstin) > 20);
+			Assert.assertEquals(0, bodu(bezBarev, odstin));
+		}
+	}
+
+	private static Wpt fotka(final String cesta, final double posun) {
+		final Photo fotka = new Photo();
+		fotka.setIdentifier(cesta);
+		final Wpt wpt = new Wpt();
+		wpt.setName(cesta);
+		wpt.setSym("Photo");
+		wpt.setWgs(new Wgs(STRED.lat, STRED.lon + posun));
+		fotka.addWpt(wpt);
+		wpt.computeGenotypIfNotExistsForAllRing(ikony.getGenom());
+		return wpt;
+	}
+
+	private static float odstin(final int rgb) {
+		return Color.RGBtoHSB(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff, null)[0];
+	}
+
+	/** Syté neprůsvitné body daného odstínu. */
+	private static int bodu(final BufferedImage img, final float odstin) {
+		int n = 0;
+		for (int y = 0; y < img.getHeight(); y++) {
+			for (int x = 0; x < img.getWidth(); x++) {
+				final int p = img.getRGB(x, y);
+				final float[] hsb = Color.RGBtoHSB(p >> 16 & 0xff, p >> 8 & 0xff, p & 0xff, null);
+				if (p >>> 24 > 128 && hsb[1] > 0.4 && hsb[2] > 0.3 && Math.abs(hsb[0] - odstin) < 0.03) {
+					n++;
+				}
+			}
+		}
+		return n;
 	}
 
 	/** Zvětšené ikony zaberou zhruba čtyřikrát víc plochy a myš je zasáhne z dvojnásobné vzdálenosti. */

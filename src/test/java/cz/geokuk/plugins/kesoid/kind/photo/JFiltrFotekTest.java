@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -142,6 +142,20 @@ public class JFiltrFotekTest {
 			assertThat(panel.jDo.getText()).isEqualTo("2. 6. 2026");
 			assertThat(panel.jSlozky.isRowSelected(2)).isTrue();
 		});
+	}
+
+	@Test
+	public void slozkaSFotkamiMaVeStromuSvouBarvu() throws Exception {
+		vEdt(() -> {
+			assertThat(ikona(2)).isEqualTo(new JFiltrFotek.Ctverecek(BarvySlozek.PALETA.get(0)));
+			assertThat(ikona(3)).isEqualTo(new JFiltrFotek.Ctverecek(BarvySlozek.PALETA.get(1)));
+			assertThat(ikona(1)).isNotInstanceOf(JFiltrFotek.Ctverecek.class);
+		});
+	}
+
+	private Icon ikona(final int radek) {
+		final Object uzel = panel.jSlozky.getPathForRow(radek).getLastPathComponent();
+		return ((JLabel) panel.jSlozky.getCellRenderer().getTreeCellRendererComponent(panel.jSlozky, uzel, false, true, false, radek, false)).getIcon();
 	}
 
 	@Test
