@@ -385,6 +385,9 @@ Na GitHubu běží workflow Smoke na Linuxu každou noc, po sloučení změny
 kódu do `main` a u pull requestů, které mění závislosti nebo smoke testy.
 Ruční běh zkouší Linux, Windows i macOS.
 
+Když Build nebo Smoke po sloučení do `main` neprojde, založí workflow
+Hlídač main issue „… na main je červený“ a po nápravě ho zavře.
+
 ### Vydání
 
 Vydání se spouští jen ručním během workflow Build. Push tagu `v*` vydání
