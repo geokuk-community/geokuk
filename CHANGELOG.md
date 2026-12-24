@@ -122,6 +122,8 @@
   v krajních případech.
 - Testy hledání databází GeoGetu, GSAKu a OpenSAKu, cest ke složkám, katalogu vrstev
   a hledání adres.
+- Testy popisků keší v mapě (vzory, nastavení a jeho uložení) a práce s texty
+  (hledání bez diakritiky, jména souborů, vložení do HTML).
 
 ## 6.5.1
 
