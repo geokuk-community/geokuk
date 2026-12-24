@@ -129,9 +129,10 @@ public final class KesVstup implements VstupKes, VstupDT, VstupKalendar {
 		return kesoid.getStatus() != EKesStatus.ACTIVE;
 	}
 
-	/** Typy, které se zatím nenabízejí jako kandidáti na chybějící sektor; nálezy se počítají normálně. */
+	/** Velké a jednorázové eventy a keš v sídle Geocaching HQ se jako kandidáti na chybějící sektor nebo políčko nenabízejí; nálezy se počítají normálně. */
 	private static final java.util.Set<String> MIMO_KANDIDATY = new java.util.HashSet<>(java.util.Arrays.asList("gps adventures exhibit", "community celebration event",
-			"lost and found event caches", "giga-event cache"));
+			"lost and found event caches", "mega-event cache", "giga-event cache", "groundspeak lost and found celebration", "geocaching hq celebration", "groundspeak block party",
+			"geocaching hq block party", "groundspeak hq cache", "groundspeak hq", "geocaching hq cache", "geocaching hq"));
 
 	/** Typ keše podle gc.com (hlavní waypoint ho nese v symbolu, i u nalezených keší). */
 	private String typ() {

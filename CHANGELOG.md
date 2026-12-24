@@ -34,6 +34,9 @@
   počítačích se 2 a více jádry.
 - GPX z geocaching.com: datum nálezu se načte z vašeho logu, pokud je v souboru.
   Log se pozná podle nicku nebo čísla v Soubor > Nastavit nick.
+- Plánovač challenge: jako kandidáti na chybějící sektor nebo políčko D/T se
+  nenabízejí ani mega eventy, oslavy a Block Party Geocaching HQ a keš v sídle
+  Geocaching HQ. Nálezy se počítají dál.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
