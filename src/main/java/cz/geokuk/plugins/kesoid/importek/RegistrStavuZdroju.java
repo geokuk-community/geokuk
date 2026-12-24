@@ -13,6 +13,8 @@ import java.util.function.ToLongFunction;
 public class RegistrStavuZdroju {
 
 	private final Map<File, StavPolozky> polozky = new LinkedHashMap<>();
+	/** Soubory v pořadí snímku; mění se jen s novým seznamem položek, při postupu načítání se neřadí. */
+	private List<File> poradi = Collections.emptyList();
 	private volatile StavZdroju snimek = StavZdroju.PRAZDNY;
 	private volatile Map<File, TypZdroje> typy = Collections.emptyMap();
 	private volatile Runnable posluchac = () -> {};
@@ -79,6 +81,7 @@ public class RegistrStavuZdroju {
 				final StavPolozky nova = predtim != null ? predtim.sTypem(noveTypy.get(f)) : new StavPolozky(f, nazev.apply(f), noveTypy.get(f), stav, 0, 0, StavPolozky.NEZNAMO, 0, zap, vypnutyTyp, null);
 				polozky.put(f, nova.sZapnutim(zap).sTypVypnut(vypnutyTyp).s(stav, 0, stav == StavZdroje.CHYBA && predtim != null ? predtim.getChyba() : null).sVelikosti(velikost.applyAsLong(f)));
 			}
+			serad();
 			obnovSnimek();
 			gen = ++generace;
 		}
@@ -193,9 +196,21 @@ public class RegistrStavuZdroju {
 	}
 
 	/** Pořadí ve snímku je stálé: podle typu (GPX, GeoGet, GSAK, OpenSAK), pak podle názvu. */
-	private void obnovSnimek() {
+	private void serad() {
 		final List<StavPolozky> seznam = new ArrayList<>(polozky.values());
 		seznam.sort(Comparator.comparing(StavPolozky::getTyp).thenComparing(p -> p.getNazev().toLowerCase(Locale.ROOT)).thenComparing(StavPolozky::getCesta));
+		final List<File> nove = new ArrayList<>(seznam.size());
+		for (final StavPolozky p : seznam) {
+			nove.add(p.getSoubor());
+		}
+		poradi = nove;
+	}
+
+	private void obnovSnimek() {
+		final List<StavPolozky> seznam = new ArrayList<>(poradi.size());
+		for (final File f : poradi) {
+			seznam.add(polozky.get(f));
+		}
 		snimek = new StavZdroju(seznam, problemySlozek, zmeny);
 	}
 }

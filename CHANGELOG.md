@@ -7,6 +7,8 @@
   ze zapnutých zdrojů.
 - Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu
   říká, že po změně datové složky jsou blokované všechny databáze.
+- Složka se stovkami a tisíci souborů GPX nebo fotek se načte rychleji
+  (1000 fotek za 4 s místo 7 s).
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
