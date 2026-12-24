@@ -48,6 +48,8 @@
   na ně při sestavování nečeká.
 - Start: třídy programu se načítají souběžně s přípravou okna. Zrychlí to
   spuštění samotného geokuk.jar a první start po aktualizaci.
+- Start s offline mapou: okno se otevře dřív, mapa a téma se načítají až po
+  jeho zobrazení.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

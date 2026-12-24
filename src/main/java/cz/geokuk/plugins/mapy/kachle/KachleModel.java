@@ -5,7 +5,7 @@ package cz.geokuk.plugins.mapy.kachle;
 
 import java.io.File;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -54,7 +54,7 @@ public class KachleModel extends Model0 {
 	private static final String STINOVANI_TERENU = "stinovaniTerenu";
 
 	/** Otevírá offline mapu a načítá téma předem, mimo EDT. */
-	private final ExecutorService priprava = Executors.newSingleThreadExecutor(r -> {
+	private Executor priprava = Executors.newSingleThreadExecutor(r -> {
 		final Thread t = new Thread(r, "Příprava offline mapy");
 		t.setDaemon(true);
 		return t;
@@ -79,6 +79,7 @@ public class KachleModel extends Model0 {
 	private KachleZiskavac ziskavac;
 	/** Uvolnění offline map, které má otevřené jiný modul. */
 	private final java.util.List<Runnable> uvolneniOfflineMap = new java.util.concurrent.CopyOnWriteArrayList<>();
+	private boolean pripravaOdlozena;
 
 	public final KachleManager kachleManager;
 
@@ -141,7 +142,25 @@ public class KachleModel extends Model0 {
 		}
 	}
 
+	/** Do {@link #poStartu()} se offline mapa předem neotevírá: čtení tématu by bralo procesor stavbě okna. Dlaždice si mapu otevřou samy, když ji potřebují dřív. */
+	public void odlozPripravuDoStartu() {
+		pripravaOdlozena = true;
+	}
+
+	/** Okno je zobrazené. */
+	public void poStartu() {
+		pripravaOdlozena = false;
+		predpripravOfflineMapu();
+	}
+
+	void setPriprava(final Executor priprava) {
+		this.priprava = priprava;
+	}
+
 	private void predpripravOfflineMapu() {
+		if (pripravaOdlozena) {
+			return;
+		}
 		if (offlinePodklad && ziskavac != null) {
 			priprava.execute(ziskavac.getOfflineMapy()::predpriprav);
 		}
