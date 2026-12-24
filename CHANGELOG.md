@@ -30,6 +30,7 @@
   challenge.
 - Testy načítání databází GeoGetu, GSAKu a OpenSAKu při zrušení, poškození
   a neobvyklých hodnotách.
+- Testy příkazů dálkového ovládání a kreslení cest pod kurzorem.
 
 ## 6.5.1
 
