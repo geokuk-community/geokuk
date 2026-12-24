@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -643,5 +644,69 @@ public class PredpocetTest {
 		});
 		pockej(p, p.spust(kese(9000, 1)));
 		Assert.assertEquals(java.util.Arrays.asList(0L, 4096L, 8192L), hotovo);
+	}
+
+	/** Keš přibude, ubude, posune se nebo se změní pořadí: hledání v řadě dá totéž co index. */
+	@Test
+	public void hledaniVRadeDaTotezCoIndex() {
+		final java.util.Random r = new Random(7);
+		for (int pokus = 0; pokus < 200; pokus++) {
+			final Tabulka t = new Tabulka(1);
+			final List<Integer> pruchod = new ArrayList<>();
+			for (int i = 0; i < 100; i++) {
+				if (r.nextInt(8) != 0) {
+					t.vloz(SouborPredpoctu.otisk("GC" + i), i, -i, (short) i);
+				}
+				if (r.nextInt(8) != 0) {
+					pruchod.add(i);
+				}
+			}
+			if (pokus % 4 == 0) {
+				Collections.shuffle(pruchod, r);
+			}
+			final SouborPredpoctu.Hledani h = new SouborPredpoctu.Hledani(t);
+			for (final int i : pruchod) {
+				final int lat = r.nextInt(10) == 0 ? i + 1 : i;
+				final long otisk = SouborPredpoctu.otisk("GC" + i);
+				Assert.assertEquals(t.najdi(otisk, lat, -i), h.najdi(otisk, lat, -i));
+			}
+		}
+	}
+
+	/** Načtením se pořadí keší zamíchá; soubor kvůli tomu platí dál a nepřepisuje se. */
+	@Test
+	public void souborVJinemPoradiPlatiANeprepisujeSe() throws Exception {
+		final List<VypocetSektoruTest.Kes> kese = kese(500, 3);
+		final Predpocet p1 = predpocet("z1", oblast, ZdrojPravidel.PGC, LAT);
+		pockej(p1, p1.spust(kese));
+		final byte[] pred = Files.readAllBytes(jedinySoubor());
+		final List<VypocetSektoruTest.Kes> jinak = new ArrayList<>(kese);
+		Collections.shuffle(jinak, new Random(1));
+		final Predpocet p2 = predpocet("z1", oblast, ZdrojPravidel.PGC, LAT);
+		pockej(p2, p2.spust(jinak));
+		Assert.assertEquals("nic se nepočítá znovu", 0, p2.pocetPrepocitanych());
+		Assert.assertArrayEquals(pred, Files.readAllBytes(jedinySoubor()));
+		final Klasifikator k = p2.klasifikator();
+		for (final VypocetSektoruTest.Kes kes : jinak) {
+			Assert.assertEquals(p1.klasifikator().klasifikuj(kes).kod(), k.klasifikuj(kes).kod());
+		}
+	}
+
+	/** Víc záznamů, než se vejde do jednoho bloku čtení a zápisu. */
+	@Test
+	public void velkySouborSePrecteCely() throws Exception {
+		for (final int n : new int[] { 0, 4095, 4096, 4097, 10_000 }) {
+			final Tabulka t = new Tabulka(n);
+			for (int i = 0; i < n; i++) {
+				t.vloz(SouborPredpoctu.otisk("GC" + i), i, -i, (short) (i % 3000));
+			}
+			final Path soubor = tmp.getRoot().toPath().resolve("velky-" + n + ".bin");
+			SouborPredpoctu.zapis(soubor, "klic", t);
+			final Tabulka ctena = SouborPredpoctu.nacti(soubor, "klic");
+			Assert.assertEquals(n, ctena.pocet());
+			for (int i = 0; i < n; i++) {
+				Assert.assertEquals(i % 3000, ctena.najdi(SouborPredpoctu.otisk("GC" + i), i, -i));
+			}
+		}
 	}
 }
