@@ -135,6 +135,8 @@
   a hledání adres.
 - Testy popisků keší v mapě (vzory, nastavení a jeho uložení) a práce s texty
   (hledání bez diakritiky, jména souborů, vložení do HTML).
+- Test tisku mapy na náhradní tiskárnu: papírové měřítko, umístění na stránce,
+  zrušení a chyba tisku.
 
 ### Nové
 - Správce offline map jde ovládat klávesnicí: Tab přechází mezi odkazy,
