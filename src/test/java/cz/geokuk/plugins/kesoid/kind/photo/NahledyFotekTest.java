@@ -142,6 +142,21 @@ public class NahledyFotekTest {
 	}
 
 	@Test
+	public void detailUvedeRaw() throws Exception {
+		final Photo fotka = fotka("a.png");
+		fotka.pridejRaw("a.nef");
+		fotka.pridejRaw("a.dng");
+		SwingUtilities.invokeAndWait(() -> {
+			final JPhotoDetail detail = new JPhotoDetail(nahledy);
+			detail.napln(fotka.getFirstWpt());
+			assertThat(detail.popisek().getText()).isEqualTo("1. 6. 2026 10:20 · RAW: a.nef, a.dng");
+			fotka.setPorizeno(null);
+			detail.napln(fotka.getFirstWpt());
+			assertThat(detail.popisek().getText()).isEqualTo("RAW: a.nef, a.dng");
+		});
+	}
+
+	@Test
 	public void bublinaNaMapeDostaneNahled() throws Exception {
 		final Wpt wpt = fotka("a.png").getFirstWpt();
 		wpt.setKesoidPlugin(new PhotoPlugin());
@@ -183,7 +198,7 @@ public class NahledyFotekTest {
 			fotka[0].addWpt(new Wpt());
 			return Mockito.mock(KesoidyBuilder.class.getMethod("kesoid", Kesoid.class, Kepodr.class, BodZdroje.class).getReturnType(), Mockito.RETURNS_SELF);
 		});
-		new PhotoGpxWptProcak(builder).process(new Fotka(null, "/x/a.jpg", "2026:06:01 10:20:30", 6));
+		new PhotoGpxWptProcak(builder).process(new Fotka(new BodZdroje("/x/a.jpg", false, WGS, null, null, null, null), "/x/a.jpg", "2026:06:01 10:20:30", 6));
 		assertThat(fotka[0].casPorizeni()).isEqualTo("1. 6. 2026 10:20");
 		assertThat(fotka[0].getOrientace()).isEqualTo(6);
 	}

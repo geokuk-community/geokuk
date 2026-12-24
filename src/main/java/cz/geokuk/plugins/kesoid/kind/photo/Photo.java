@@ -6,6 +6,8 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.Icon;
 
@@ -35,6 +37,19 @@ public class Photo extends Kesoid {
 	@Getter(AccessLevel.PACKAGE)
 	@Setter(AccessLevel.PACKAGE)
 	private int orientace;
+
+	/** Jména souborů RAW téhož snímku, fotka sama je z JPG. */
+	@Getter(AccessLevel.PACKAGE)
+	private final List<String> raw = new ArrayList<>();
+
+	void pridejRaw(final String jmenoSouboru) {
+		raw.add(jmenoSouboru);
+	}
+
+	/** Fotoaparát může po vynulování čítače použít stejné jméno pro jiný snímek; rozliší je čas, když ho mají oba soubory. */
+	boolean muzeBytTyzSnimek(final Photo jina) {
+		return porizeno == null || jina.porizeno == null || porizeno.equals(jina.porizeno);
+	}
 
 	/**
 	 * @param casExif
