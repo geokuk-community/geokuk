@@ -28,6 +28,11 @@ Ve Windows místo `./mvnw` použijte `.\mvnw.cmd`.
   projde workflow Build. Slučuje se přes frontu slučování: Build se
   ještě jednou spustí nad aktuálním `main` s pull requestem a do `main`
   se změna dostane, jen když projde.
+- Na posledním commitu pull requestu musí doběhnout i CodeQL a Code
+  Quality. GitHub je spouští sám při založení pull requestu do `main`
+  a při každém dalším commitu, ručně to nejde. Přepnutí pull requestu
+  z jiné větve na `main` je nespustí. Když chybí, slučte do větve
+  aktuální `main` nebo přidejte další potřebný commit.
 - Texty v programu, komentáře a popisy commitů píšeme česky
   s diakritikou, zdrojové soubory jsou v UTF-8.
 - V popisu pull requestu uveďte, co se mění, proč, jak jste to ověřili,
