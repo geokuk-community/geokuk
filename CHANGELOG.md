@@ -102,6 +102,9 @@
   jen vrstva, ne řádek celé země.
 - macOS: cesty jde kreslit myší s klávesou ⌘ (Ctrl s klikem tam otevírá
   kontextové menu) a místo klávesy Insert funguje ⌘+I.
+- Po restartu (nová verze, změna paměti nebo zobrazení programu) běží GeoKuk
+  se stejnými parametry, takže zůstane zapnuté i `--ovladani`. Parametr
+  `--reset` se neopakuje.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
