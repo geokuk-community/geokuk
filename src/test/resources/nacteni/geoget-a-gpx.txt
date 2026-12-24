@@ -27,8 +27,8 @@ Kes „GC0004“ | název=„Keš GC0004“ | vztah=FOUND | stav=ACTIVE autor=�
 
 === Načtení 2: GPX změněný, novější než databáze
 výsledek: nový bag
-přečtené zdroje: [geoget/kese.db3, gpx/kopie.gpx]
-počet čtení: 2
+přečtené zdroje: [gpx/kopie.gpx]
+počet čtení: 1
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 geoget/kese.db3 4/1

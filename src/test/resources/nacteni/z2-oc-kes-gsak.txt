@@ -25,8 +25,8 @@ SimpleWaypoint „PK1A2B“ | název=„Parking Area PK1A2B“ | vztah=NORMAL | 
 
 === Načtení 2: bez keše GC1A2B
 výsledek: nový bag
-přečtené zdroje: [gsak/Oc/sqlite.db3]
-počet čtení: 1
+přečtené zdroje: []
+počet čtení: 0
 rozpuštěné skupiny: 0
 --- zdroje (celkem/braných)
 gpx/gc.gpx 0/0 nenačtený

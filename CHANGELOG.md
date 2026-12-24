@@ -27,6 +27,9 @@
   v okně Filtr fotek. Barev je osm, při víc složkách se opakují.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
+- Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
+  ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
+  je pamatuje. Potřebuje na to víc paměti, asi nejvýš pětinu paměti programu.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

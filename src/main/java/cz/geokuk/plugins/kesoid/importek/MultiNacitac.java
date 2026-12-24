@@ -53,6 +53,8 @@ public class MultiNacitac {
 	private Map<File, SkupinyZdroju.Skupina> cacheSkupin = Collections.emptyMap();
 	/** Klíče zdrojů z jejich posledního přečtení, i vypnutých. */
 	private final Map<File, SkupinyZdroju.ZnamyZdroj> znameZdroje = new HashMap<>();
+	/** Záznamy zdrojů ze skupin s databází; po změně jedné databáze se ostatní členové skupiny přehrají z paměti. */
+	ZaznamyZdroju zaznamyZdroju = new ZaznamyZdroju();
 	private final CasyDatZdroju casyDat;
 	/** Časy dat naposledy zapsané do nastavení; null = ještě nenačtené. */
 	private Set<String> ulozeneCasy;
@@ -255,11 +257,23 @@ public class MultiNacitac {
 	/** Synchronizované: zrušené načítání může ještě doběhnout, když už začíná další. */
 	public synchronized KesBag nacti(final Future<?> future, final Genom genom) throws IOException {
 		DatabazeJinehoProgramu.setNacitani(future);
+		zaznamyZdroju.obnov();
 		odlozeno = false;
 		// Přání z doby před tímto během platí jen pro něj; klik během běhu zůstane pro další.
 		final boolean hned = nacistHned.getAndSet(false);
 		try {
-			final KesBag vysledek = nactiZmeny(future, genom, hned);
+			KesBag vysledek;
+			try {
+				vysledek = nactiZmeny(future, genom, hned);
+			} catch (final OutOfMemoryError e) {
+				if (!zaznamyZdroju.vypni()) {
+					throw e;
+				}
+				log.warn("Na záznamy zdrojů nestačí paměť, načítá se bez nich", e);
+				Diagnostika.zaznamenej("Na záznamy zdrojů nestačí paměť, načítá se bez nich");
+				ds.nulujLastScaned();
+				vysledek = nactiZmeny(future, genom, hned);
+			}
 			if (vysledek != null) {
 				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
 				final SlozkaFotek slozka = slozkaFotek;
@@ -322,7 +336,10 @@ public class MultiNacitac {
 			ds.nulujLastScaned();
 			return null;
 		}
-		if (zmeneneDatabaze != null && obsahBezeZmeny(zmeneneDatabaze, genom, future)) {
+		zaznamyZdroju.zacni(kontext(genom));
+		// Zdroje, které se v tomto běhu četly ze souboru.
+		final Set<File> cteneZeSouboru = new HashSet<>();
+		if (zmeneneDatabaze != null && obsahBezeZmeny(zmeneneDatabaze, genom, future, cteneZeSouboru)) {
 			return null;
 		}
 		posledniSeznam = list;
@@ -403,16 +420,23 @@ public class MultiNacitac {
 				otiskyPredCtenim.put(f.getFile(), otisk(f.getFile()));
 			}
 		}
+		// Samotný zdroj nemá s kým být ve skupině a skupina bez databáze se čte celá.
+		final boolean pamatovat = otiskyTed.size() > 1 && otiskyTed.keySet().stream().anyMatch(f -> typ(poSouboru.get(f)) != TypZdroje.GPX);
 		Cteni cteni;
 		Map<File, KliceZdroje> klice;
 		final Map<File, Long> casyPoCteni = new HashMap<>();
-		int pocetCteni = 0;
+		int pocetCteni = cteneZeSouboru.size();
 		int pokus = 0;
 		boolean posledniPokus = false;
 		while (true) {
-			cteni = new Cteni(new KesoidImportBuilder(genom, kesoidModel.getGccomNick(), kesoidModel.getProgressModel(), kesoidModel.getKesopidPluginManager()));
+			cteni = new Cteni(new KesoidImportBuilder(genom, kesoidModel.getGccomNick(), kesoidModel.getProgressModel(), kesoidModel.getKesopidPluginManager()), pamatovat);
 			precti(serazene(list, poradi), kCteni, prevzate, cteni, future, kontext, generace);
-			pocetCteni += cteni.zkouseno.size();
+			pocetCteni += cteni.zkouseno.size() - cteni.prehrane.size();
+			for (final File f : cteni.zkouseno) {
+				if (!cteni.prehrane.contains(f)) {
+					cteneZeSouboru.add(f);
+				}
+			}
 			if (future != null && future.isCancelled()) {
 				ds.nulujLastScaned();
 				return null;
@@ -439,7 +463,7 @@ public class MultiNacitac {
 		final KesBag bag = builder.getKesBag();
 		final Set<File> zamceneTed = cteni.zamceneTed;
 		Diagnostika.zaznamenej("Načteno " + bag.getKesoidy().size() + " kešoidů, " + bag.getWpts().size() + " waypointů za " + desetinySekund(start) + " s"
-				+ " (čteno " + pocetCteni + (pokus > 0 ? " v " + (pokus + 1) + " pokusech" : "") + ", párování a index " + desetinySekund(startDone) + " s)"
+				+ " (čteno " + pocetCteni + (pokus > 0 ? " v " + (pokus + 1) + " pokusech" : "") + (cteni.prehrane.isEmpty() ? "" : ", z paměti " + cteni.prehrane.size()) + ", párování a index " + desetinySekund(startDone) + " s)"
 				+ popisSouvislosti(builder.getVysledekSouvislosti()) + (cteni.vadne.isEmpty() ? "" : ", chyba v souborech " + cteni.vadne)
 				+ (zamceneTed.isEmpty() ? "" : ", zamčené " + jmena(zamceneTed)));
 		zamcene = zamceneTed;
@@ -459,14 +483,14 @@ public class MultiNacitac {
 		if (cteni.nelzePrevzit && kesoidModel.getVsechnyKesoidy() != null) {
 			return null;
 		}
-		ulozCache(poSouboru.keySet(), cteni, klice, casyPoCteni, otiskyTed, prevzate, kontext);
+		ulozCache(poSouboru, cteni, klice, casyPoCteni, otiskyTed, prevzate, kontext);
 		// Zdroj v dočasně nedostupné složce (síť, USB) si čas dat nechá.
 		final Set<String> casy = casyDat.ponechej(f -> poSouboru.containsKey(f) || nedostupne.stream().anyMatch(d -> f.toPath().startsWith(d.toPath())));
 		if (!casy.equals(ulozeneCasy)) {
 			kesoidModel.setCasyDatZdroju(casy);
 			ulozeneCasy = casy;
 		}
-		posledniPrectene = new HashSet<>(cteni.zkouseno);
+		posledniPrectene = cteneZeSouboru;
 		posledniPocetCteni = pocetCteni;
 		final Set<File> nactene = new HashSet<>();
 		for (final KeFile f : list) {
@@ -486,6 +510,10 @@ public class MultiNacitac {
 	/** Jeden průchod zdroji; při opakování běhu se zahodí celý. */
 	private static final class Cteni {
 		final KesoidImportBuilder builder;
+		/** Pamatovat záznamy čtených zdrojů. */
+		final boolean pamatovat;
+		/** Zdroje, jejichž záznamy se místo čtení přehrály z paměti; jsou i mezi {@link #zkouseno}. */
+		final Set<File> prehrane = new HashSet<>();
 		/** Zdroje, které se začaly číst. */
 		final Set<File> zkouseno = new LinkedHashSet<>();
 		/** Zdroje přečtené celé a bez chyby. */
@@ -501,8 +529,9 @@ public class MultiNacitac {
 		final Map<SkupinyZdroju.Skupina, List<File>> poradiCasti = new HashMap<>();
 		boolean nelzePrevzit;
 
-		Cteni(final KesoidImportBuilder builder) {
+		Cteni(final KesoidImportBuilder builder, final boolean pamatovat) {
 			this.builder = builder;
+			this.pamatovat = pamatovat;
 			builder.init();
 			builder.setSledovaneZdroje(f -> true);
 		}
@@ -558,7 +587,15 @@ public class MultiNacitac {
 					registr.zacina(generace, soubor);
 					ProgressModel.setSledovacPostupu(procent -> registr.postup(generace, soubor, procent));
 				}
-				final List<String> chyby = zpracujJedenFile(file, builder, future);
+				final List<Zaznam> zaznamy = cist ? zaznamyKPrehrani(file) : null;
+				final List<String> chyby;
+				if (zaznamy != null) {
+					cteni.prehrane.add(soubor);
+					builder.prehraj(file, zaznamy, future);
+					chyby = Collections.emptyList();
+				} else {
+					chyby = prectiSeZaznamy(file, builder, future, cist && cteni.pamatovat);
+				}
 				if (cist && !(future != null && future.isCancelled())) {
 					final int[] pocty = builder.getPoctyCurrent();
 					cteni.pocty.put(soubor, pocty);
@@ -604,6 +641,29 @@ public class MultiNacitac {
 				ProgressModel.setSledovacPostupu(null);
 			}
 		}
+	}
+
+	/** Záznamy nezměněného zdroje z paměti; null, když se má číst soubor. Zamčená databáze se čte, aby se zámek ohlásil. */
+	private List<Zaznam> zaznamyKPrehrani(final KeFile f) {
+		final List<Zaznam> zaznamy = zaznamyZdroju.get(f.getFile(), otisk(f.getFile()));
+		return zaznamy == null || typ(f) != TypZdroje.GPX && DatabazeJinehoProgramu.jeZamcena(f.getFile()) ? null : zaznamy;
+	}
+
+	/** Přečte zdroj a zapamatuje si jeho záznamy, když se přečetl celý, bez chyby a bez vygenerovaných jmen (ta platí jen pro jedno načtení). */
+	private List<String> prectiSeZaznamy(final KeFile f, final KesoidImportBuilder builder, final Future<?> future, final boolean pamatovat) throws IOException {
+		final File soubor = f.getFile();
+		final ZaznamyZdroju.Sber sber = pamatovat ? zaznamyZdroju.sbirej(soubor, otisk(soubor)) : null;
+		builder.setSberZaznamu(sber);
+		final List<String> chyby;
+		try {
+			chyby = zpracujJedenFile(f, builder, future);
+		} finally {
+			builder.setSberZaznamu(null);
+		}
+		if (sber != null && chyby.isEmpty() && !(future != null && future.isCancelled()) && !builder.maBezejmenne(soubor)) {
+			sber.hotovo();
+		}
+		return chyby;
 	}
 
 	/** Klíče zdroje, který se nepřečetl celý: co se z něj stihlo přečíst, a co se o něm ví z dřívějška. */
@@ -798,10 +858,10 @@ public class MultiNacitac {
 	 * Uloží z dokončeného načtení, co je o zdrojích známo, a skupiny vzájemně se ovlivňujících zdrojů pro příští navázání. Skupina se zdrojem nepřečteným celým (zámek,
 	 * chyba) nebo s bezejmennými waypointy se neukládá.
 	 */
-	private void ulozCache(final Set<File> vSeznamu, final Cteni cteni, final Map<File, KliceZdroje> klice, final Map<File, Long> casyPoCteni, final Map<File, String> otisky,
+	private void ulozCache(final Map<File, KeFile> poSouboru, final Cteni cteni, final Map<File, KliceZdroje> klice, final Map<File, Long> casyPoCteni, final Map<File, String> otisky,
 			final Set<SkupinyZdroju.Skupina> prevzate, final Object kontext) {
-		znameZdroje.keySet().retainAll(vSeznamu);
-		chybyCteni.keySet().retainAll(vSeznamu);
+		znameZdroje.keySet().retainAll(poSouboru.keySet());
+		chybyCteni.keySet().retainAll(poSouboru.keySet());
 		for (final File f : cteni.precteno) {
 			final KliceZdroje k = klice.getOrDefault(f, KliceZdroje.PRAZDNE);
 			znameZdroje.put(f, new SkupinyZdroju.ZnamyZdroj(otisky.get(f), k));
@@ -826,6 +886,18 @@ public class MultiNacitac {
 				nepouzitelne.add(komponenta[i]);
 			}
 		}
+		final Map<Integer, List<File>> souboryKomponent = new HashMap<>();
+		for (int i = 0; i < soubory.size(); i++) {
+			souboryKomponent.computeIfAbsent(komponenta[i], k -> new ArrayList<>()).add(soubory.get(i));
+		}
+		final Set<File> prehratelne = new HashSet<>();
+		for (final List<File> k : souboryKomponent.values()) {
+			pridejPrehratelne(k, poSouboru, prehratelne);
+		}
+		for (final SkupinyZdroju.Skupina g : prevzate) {
+			pridejPrehratelne(g.otisky.keySet(), poSouboru, prehratelne);
+		}
+		zaznamyZdroju.ponech(prehratelne::contains);
 		final Map<Object, KesBag.Cast> casti = cteni.builder.getCastiSkupin();
 		final Map<File, SkupinyZdroju.Skupina> nova = new HashMap<>();
 		for (final SkupinyZdroju.Skupina g : prevzate) {
@@ -861,6 +933,13 @@ public class MultiNacitac {
 			skupina.klice = KliceZdroje.slouc(kliceSkupiny);
 		}
 		cacheSkupin = nova;
+	}
+
+	/** Záznamy se drží jen pro skupinu víc zdrojů, ve které je databáze: jiná se po změně databáze znovu neskládá. */
+	private static void pridejPrehratelne(final Collection<File> skupina, final Map<File, KeFile> poSouboru, final Set<File> prehratelne) {
+		if (skupina.size() > 1 && skupina.stream().anyMatch(f -> typ(poSouboru.get(f)) != TypZdroje.GPX)) {
+			prehratelne.addAll(skupina);
+		}
 	}
 
 	/** Zdroje, které se při posledním načtení opravdu četly; ostatní se převzaly z minulého načtení. */
@@ -1011,9 +1090,12 @@ public class MultiNacitac {
 
 	/**
 	 * Přečte jen změněné databáze a porovná otisk načtených údajů s minulým; když se nezměnil (jiný program jen otevřel databázi), převezme nové otisky souborů a
-	 * nic dalšího se nečte. Jinak, i při chybě nebo zámku, se načítá jako obvykle.
+	 * nic dalšího se nečte. Jinak, i při chybě nebo zámku, se načítá jako obvykle; přečtené záznamy se přitom přehrají z paměti.
+	 *
+	 * @param prectene
+	 *            sem přidá databáze, jejichž záznamy už se nemusí číst znovu
 	 */
-	private boolean obsahBezeZmeny(final List<KeFile> zmenene, final Genom genom, final Future<?> future) {
+	private boolean obsahBezeZmeny(final List<KeFile> zmenene, final Genom genom, final Future<?> future, final Set<File> prectene) {
 		final Map<File, Long> kontrola = new HashMap<>();
 		for (final KeFile f : zmenene) {
 			kontrola.put(f.getFile(), StavZdroju.ZMENA_KONTROLA);
@@ -1032,12 +1114,15 @@ public class MultiNacitac {
 			builder.init();
 			builder.setSledovaneZdroje(z -> true);
 			try {
-				if (!zpracujJedenFile(f, builder, future).isEmpty() || future != null && future.isCancelled()) {
+				if (!prectiSeZaznamy(f, builder, future, true).isEmpty() || future != null && future.isCancelled()) {
 					return false;
 				}
 			} catch (final Exception e) {
 				log.debug("Obsah {} se nepodařilo ověřit: {}", soubor, e.toString());
 				return false;
+			}
+			if (zaznamyZdroju.soubory().contains(soubor)) {
+				prectene.add(soubor);
 			}
 			final KliceZdroje klice = builder.getKliceZdroju().get(soubor);
 			if (klice == null || klice.otiskObsahu != znamy.klice.otiskObsahu) {
@@ -1062,6 +1147,10 @@ public class MultiNacitac {
 				wpt.getKesoid().zapomenDotazeneUdaje();
 			}
 		}
+		zaznamyZdroju.ponech(f -> {
+			final SkupinyZdroju.Skupina skupina = cacheSkupin.get(f);
+			return !noveOtisky.containsKey(f) || skupina != null && skupina.otisky.size() > 1;
+		});
 		posledniOtisky = otisky;
 		posledniPrectene = new HashSet<>(noveOtisky.keySet());
 		posledniPocetCteni = noveOtisky.size();
