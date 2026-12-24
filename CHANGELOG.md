@@ -74,6 +74,8 @@
 - Export mapy (KMZ, obrázek, OziExplorer) a tisk se zapnutou obsazeností
   nebo zvýrazňovacími kruhy už nespadne na velkých datech. Když export
   skončí chybou, okno exportu se uvolní a nedokončený soubor KMZ se smaže.
+  zalomí na víc řádků, adresa už není useknutá. Platí pro seznam míst
+  mimo mapu i pro seznam „Prodává se v“ v oddílu Souvisí.
 
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
