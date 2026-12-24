@@ -932,7 +932,7 @@ public class JMapyPopup extends JPanel {
 		for (final MatriceMap.Cast c : VRSTVY) {
 			final MatriceMap.Bunka b = r.bunkaNabidky(c);
 			if (b != null) {
-				sb.append('|').append(b.getStav()).append(b.isOveruje()).append(b.getChyba()).append(b.getVelikost()).append(b.getStazeno() > 0).append(b.getDatumDat()).append(b.getRegionuHotovo())
+				sb.append('|').append(b.getStav()).append(b.isOveruje()).append(b.getChyba()).append(b.getVelikost()).append(b.getStazeno() > 0).append(b.isRozpracovano()).append(b.getDatumDat()).append(b.getRegionuHotovo())
 						.append(nedostatekMista(b) ? volneMisto - rozdelano : -1);
 			}
 		}
@@ -2298,7 +2298,7 @@ public class JMapyPopup extends JPanel {
 		case KE_STAZENI:
 		default: {
 			final JButton stahnout = odkaz(STAHNOUT_VRSTVU, e -> stahniVrstvu(v.radek, b));
-			stahnout.setToolTipText(nazev + ": nestaženo" + (b.isSouhrn() ? " u " + (b.getRegionuCelkem() - b.getRegionuHotovo()) + " z " + b.getRegionuCelkem() + " regionů" : "") + (velikost.isEmpty() ? "" : ", " + velikost) + (b.getStazeno() > 0 ? " (rozpracováno)" : "") + ". Kliknutím stáhnete.");
+			stahnout.setToolTipText(nazev + ": " + popisNestazene(b) + ". Kliknutím stáhnete.");
 			zakazDokudNeniMisto(stahnout, b, vrstvyPlne);
 			p.add(stahnout);
 			break;
@@ -2341,6 +2341,19 @@ public class JMapyPopup extends JPanel {
 			b.setEnabled(false);
 			b.setToolTipText("Na disku je volných jen " + RadekMapy.velikost(Math.max(0, volneMisto - rozdelano)) + ", potřebuje asi " + RadekMapy.velikost(potrebneMisto(bunka)) + ".");
 		}
+	}
+
+	/** „nestaženo u 1 z 2 regionů, zbývá 10 MB z 40 MB (rozpracováno)“, u jedné vrstvy „nestaženo, 25 MB“. */
+	static String popisNestazene(final MatriceMap.Bunka b) {
+		final StringBuilder sb = new StringBuilder("nestaženo");
+		if (b.isSouhrn()) {
+			sb.append(" u ").append(b.getRegionuCelkem() - b.getRegionuHotovo()).append(" z ").append(b.getRegionuCelkem()).append(" regionů");
+		}
+		if (b.getVelikost() > 0) {
+			final long zbyva = Math.max(0, b.getVelikost() - Math.max(0, b.getStazeno()));
+			sb.append(zbyva < b.getVelikost() ? ", zbývá " + RadekMapy.velikost(zbyva) + " z " : ", ").append(RadekMapy.velikost(b.getVelikost()));
+		}
+		return sb.append(b.isRozpracovano() ? " (rozpracováno)" : "").toString();
 	}
 
 	/** „37 %“ při stahování, „Ověřuji 37 %“ při ověřování staženého souboru. */

@@ -44,7 +44,7 @@ public class JCitelnyPopisek extends JLabel {
 	}
 
 	/** Odstín smíchaný s černou nebo bílou (podle toho, co s pozadím víc kontrastuje) jen tolik, aby měl s pozadím kontrast aspoň {@link #MIN_KONTRAST}. */
-	static Color citelna(final Color odstin, final Color pozadi) {
+	public static Color citelna(final Color odstin, final Color pozadi) {
 		if (kontrast(odstin, pozadi) >= MIN_KONTRAST) {
 			return odstin;
 		}

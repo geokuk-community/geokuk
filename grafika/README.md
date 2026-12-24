@@ -24,8 +24,7 @@ grafika/generator/sestav.sh
 Do `grafika/vystup/` vzniknou:
 | soubor | patří do |
 |---|---|
-| `geokuk16.png`, `geokuk32.png`, `geokuk48.png`, `geokuk64.png`, `geokuk128.png`, `geokuk256.png` | `src/main/resources/img/` (ikona okna) |
-| `geokuk24.png` | rezerva, program ji nepoužívá |
+| `geokuk16.png`, `geokuk24.png`, `geokuk32.png`, `geokuk48.png`, `geokuk64.png`, `geokuk128.png`, `geokuk256.png` | `src/main/resources/img/` (ikona okna) |
 | `geokuk.ico` | `distribuce/windows/` (7 velikostí 16–256, 32 bitů s průhledností) |
 | `geokuk-logo.png` | `src/main/resources/img/` (logo při načítání mapy, 400 × 400) |
 | `geokuk400.jpg` | `src/main/resources/img/` (úvodní obrázek) |
