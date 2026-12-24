@@ -2,6 +2,7 @@
 # Spustí jeden scénář zkoušky přechodu (viz test-upgradu.py) v CI. Použití: upgrade-spust.sh SCENAR
 #   prechod           poslední ostrá verze (nebo $STARA) -> měřená verze
 #   poskozena-cache   totéž, ale mezi verzemi se poškodí cache dlaždic a nechají se zbytky .vadna/.new
+#   aktualizace       6.4.3 si měřenou verzi stáhne sama z místní náhražky GitHubu, na Javě 17 ji musí odmítnout; profil uživatele a katalog vrstev
 #   starsi-rada       poslední vydání starší řady (nebo $STARSI) -> měřená verze, bez internetu
 #   novy-zip          jen měřená verze s čerstvě sestavenou přibalenou Javou (Windows) nebo Javou runneru: musí vzniknout archiv tříd
 set -uo pipefail
@@ -35,6 +36,12 @@ case "$SCENAR" in
     echo "Stará verze: $TAG"
     ARGS=$(stahni "$TAG") || exit 1
     [ "$SCENAR" = "poskozena-cache" ] && ARGS="$ARGS --poskodit-cache"
+    ;;
+  aktualizace)
+    # Pevná verze: novější ověřují podpis vydání, který měřená verze nemá.
+    ARGS=$(stahni v6.4.3) || exit 1
+    curl -fsSL --retry 3 -o "$RUNNER_TEMP/layers.json" https://github.com/geokuk-community/geokuk-maps/releases/latest/download/layers.json || exit 1
+    ARGS="$ARGS --aktualizace --java-stara $JAVA_HOME_17_X64/bin/java --katalog $RUNNER_TEMP/layers.json"
     ;;
   starsi-rada)
     SERIE="$(echo "$POSLEDNI" | sed -E 's/^v([0-9]+\.[0-9]+).*/\1/')"
