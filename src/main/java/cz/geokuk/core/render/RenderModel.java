@@ -13,7 +13,9 @@ import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.core.program.FPref;
 import cz.geokuk.framework.*;
 import cz.geokuk.plugins.mapy.ZmenaMapNastalaEvent;
+import cz.geokuk.plugins.mapy.kachle.ReliefCuzkEvent;
 import cz.geokuk.plugins.mapy.kachle.data.EKaType;
+import cz.geokuk.plugins.mapy.kachle.gui.Kaputer;
 import cz.geokuk.util.file.Filex;
 
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,9 @@ public class RenderModel extends Model0 {
 
 	private RendererSwingWorker0 koswx;
 	private boolean prerusenoUzivatelem;
+
+	private EKaType podklad;
+	private boolean reliefCuzk;
 
 	// Je true, pokud jsme v dialogu, kde se nastavuje rendrování
 	private boolean jsmeVRendrovani;
@@ -221,10 +226,14 @@ public class RenderModel extends Model0 {
 	}
 
 	public void onEvent(final ZmenaMapNastalaEvent event) {
-		final EKaType podklad = event.getKatype();
+		podklad = event.getKatype();
 		final RenderSettings rs = renderSettings.copy();
 		rs.setRenderedMoumer(podklad.fitMoumer(rs.getRenderedMoumer()));
 		setRenderSettings(rs);
+	}
+
+	public void onEvent(final ReliefCuzkEvent event) {
+		reliefCuzk = event.isZapnuto();
 	}
 
 	public void prerusRendrovani() {
@@ -355,6 +364,9 @@ public class RenderModel extends Model0 {
 	/** Od kolika pixelů výstupu se rendrování nejdřív potvrzuje (výřez obrazovky v mnohem podrobnějším měřítku). */
 	static final long POTVRDIT_OD_PIXELU = 100_000_000L;
 
+	/** Kolik dlaždic smí mít výstup z mapy, kterou nejde stahovat hromadně. */
+	static final int LIMIT_DLAZDIC_BEZ_HROMADNEHO_STAHOVANI = 1500;
+
 	/** Volba u obřího výstupu. */
 	public enum Potvrzeni {
 		RENDROVAT, MERITKO_MAPY, ZRUSIT
@@ -372,8 +384,39 @@ public class RenderModel extends Model0 {
 				getCurrentMoumer());
 	}
 
+	/** Proč výstup nejde vytvořit, nebo null. */
+	String procNejdeRendrovat() {
+		if (dim == null || moord == null) {
+			return null;
+		}
+		final String proc = procNejdeRendrovat(podklad);
+		return proc != null || !reliefCuzk || getRenderedMoumer() < EKaType.RELIEF_CUZK.getMinMoumer() ? proc : procNejdeRendrovat(EKaType.RELIEF_CUZK);
+	}
+
+	private String procNejdeRendrovat(final EKaType mapa) {
+		if (mapa == null || mapa.isOffline() || mapa.isHromadneStahovaniPovoleno()) {
+			return null;
+		}
+		final Kaputer kaputer = new Kaputer(createRenderedCoord());
+		final long dlazdic = (long) kaputer.getPocetKachliX() * kaputer.getPocetKachliY();
+		if (dlazdic <= LIMIT_DLAZDIC_BEZ_HROMADNEHO_STAHOVANI) {
+			return null;
+		}
+		return String.format("Mapu %s nelze stahovat hromadně. Výstup z ní může mít nejvýš %d dlaždic, tento jich má %d.%nZmenšete výřez, nebo zvolte menší měřítko.", mapa.getNazev(),
+				LIMIT_DLAZDIC_BEZ_HROMADNEHO_STAHOVANI, dlazdic);
+	}
+
+	void ohlasOdmitnuti(final String proc) {
+		Dlg.upozorneni(proc);
+	}
+
 	/** Spustí rendrování; obří výstup nejdřív potvrdí uživatel, nebo místo rendrování zvolí měřítko mapy. */
 	public void spustRendrovani(final java.util.function.Function<String, Potvrzeni> potvrd) {
+		final String proc = procNejdeRendrovat();
+		if (proc != null) {
+			ohlasOdmitnuti(proc);
+			return;
+		}
 		if (jeObriVystup()) {
 			switch (potvrd.apply(varovaniObrihoVystupu())) {
 			case MERITKO_MAPY:

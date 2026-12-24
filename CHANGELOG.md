@@ -55,6 +55,9 @@
 - Ostřejší ikona okna ve Windows při zvětšení 150 %.
 - Offline mapy: bublina u vrstev celé země říká, kolik zbývá stáhnout a kolik
   je to celkem. Rozpracované stahování hlásí, jen když opravdu nějaké je.
+- Rendrování a tisk z map, které nejde stahovat hromadně (například
+  OpenStreetMap, Mapy.cz a ČÚZK), dovolí nejvýš 1500 dlaždic. Nad limit
+  GeoKuk napíše, kolik jich výstup má. Offline map se limit netýká.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
