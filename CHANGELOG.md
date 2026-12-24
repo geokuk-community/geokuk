@@ -38,6 +38,10 @@
   nenabízejí ani mega eventy, oslavy a Block Party Geocaching HQ a keš v sídle
   Geocaching HQ. Nálezy se počítají dál.
 
+### Opravy
+- Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
+  uloženou jinou verzí), zůstane při další změně nastavení uložená.
+
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
   téma offline map a databáze GeoGetu, GSAKu a OpenSAKu.

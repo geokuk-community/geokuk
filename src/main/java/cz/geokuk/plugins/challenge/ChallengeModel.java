@@ -46,6 +46,8 @@ public class ChallengeModel extends Model0 {
 	private volatile String zobrazena;
 	/** Uložené nastavení je novější nebo nečitelné; nepřepisuje se, aby o něj uživatel nepřišel. */
 	private boolean ukladaniZakazano;
+	/** Uložené definice, které se při načtení přeskočily. */
+	private List<Map<String, String>> preskocene = java.util.Collections.emptyList();
 	private Supplier<ChallengeUloziste> uloziste = () -> new PreferenceUloziste(currPrefe().node(UZEL));
 
 	/** Pro test: úložiště místo preferencí. */
@@ -73,6 +75,7 @@ public class ChallengeModel extends Model0 {
 			seznam = n.seznam;
 			zapnuto = n.zapnuto;
 			ukladaniZakazano = n.neznamyFormat;
+			preskocene = n.preskocene;
 			kresliSektory = nactiPrepinac(KRESLI_SEKTORY);
 			kresliStitky = nactiPrepinac(KRESLI_STITKY);
 			radaZobrazena = "true".equals(uloziste.get().get(RADA_ZOBRAZENA));
@@ -81,6 +84,7 @@ public class ChallengeModel extends Model0 {
 			seznam = new ChallengeSeznam();
 			zapnuto = false;
 			ukladaniZakazano = true;
+			preskocene = java.util.Collections.emptyList();
 			kresliSektory = true;
 			kresliStitky = true;
 			radaZobrazena = true;
@@ -106,7 +110,7 @@ public class ChallengeModel extends Model0 {
 			return;
 		}
 		try {
-			NastaveniChallenge.uloz(seznam, zapnuto, uloziste.get());
+			NastaveniChallenge.uloz(seznam, zapnuto, preskocene, uloziste.get());
 		} catch (final RuntimeException e) {
 			log.warn("Nastavení challenge nejde uložit: {}", e.toString());
 		}

@@ -182,6 +182,58 @@ public class MigraceUlozeniTest {
 		Assert.assertFalse(m.jeZapnuto());
 	}
 
+	// ---- Přeskočené definice
+
+	/** Definice bez povinného údaje, se středem mimo rozsah a s názvem šablony se nenačtou, ale uložení je nesmaže. */
+	@Test
+	public void preskoceneDefinicePrezijiUlozeniBezeZmeny() {
+		beta32(STARY_PRAHA, true);
+		definice(3, "Bez zdroje", Typ.SEKTORY_360, "DOMOV", null);
+		uloziste.remove("definice.7.3.zdroj");
+		uloziste.put("definice.7.3.novy.klic", "hodnota");
+		definice(4, "Střed mimo", Typ.SEKTORY_360, "SOURADNICE", null);
+		uloziste.put("definice.7.4.stred.lat", "99");
+		uloziste.put("definice.7.4.stred.lon", "14");
+		definice(5, Sablony.NAZEV_PRAHA, Typ.SEKTORY_360, "DOMOV", null);
+		final Map<String, String> pred = sada("definice.7.");
+		final ChallengeModel m = model();
+		final int vlastnich = m.vlastni().size();
+		m.ulozVlastni(m.vlastni().get(0));
+		Assert.assertEquals(pred, sada("definice.8."));
+		final ChallengeModel znovu = model();
+		Assert.assertEquals(vlastnich, znovu.vlastni().size());
+		znovu.ulozVlastni(znovu.vlastni().get(0));
+		Assert.assertEquals("ani druhé uložení nic neztratí", pred, sada("definice.9."));
+	}
+
+	@Test
+	public void preskocenouDefiniciNahradiVlastniStejnehoNazvu() {
+		beta32(STARY_PRAHA, true);
+		definice(3, "Bez zdroje", Typ.SEKTORY_360, "DOMOV", null);
+		uloziste.remove("definice.7.3.zdroj");
+		final ChallengeModel m = model();
+		m.ulozVlastni(m.vlastni().get(0).sNazvem("BEZ ZDROJE"));
+		int stejnych = 0;
+		for (final Map.Entry<String, String> e : sada("definice.8.").entrySet()) {
+			if (e.getKey().endsWith(".nazev") && "bez zdroje".equalsIgnoreCase(e.getValue())) {
+				stejnych++;
+			}
+		}
+		Assert.assertEquals(1, stejnych);
+		Assert.assertTrue(nazvy(model().vlastni()).contains("BEZ ZDROJE"));
+	}
+
+	/** Klíče uložené sady bez její předpony. */
+	private Map<String, String> sada(final String predpona) {
+		final Map<String, String> v = new java.util.TreeMap<>();
+		for (final Map.Entry<String, String> e : kopieUloziste().entrySet()) {
+			if (e.getKey().startsWith(predpona)) {
+				v.put(e.getKey().substring(predpona.length()), e.getValue());
+			}
+		}
+		return v;
+	}
+
 	// ---- Neznámé hodnoty
 
 	@Test
