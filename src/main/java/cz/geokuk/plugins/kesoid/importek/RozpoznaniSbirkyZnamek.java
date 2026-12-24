@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import cz.geokuk.util.file.CloudFile;
 import cz.geokuk.util.file.CsvReader;
 import cz.geokuk.util.file.TextovySoubor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +52,10 @@ final class RozpoznaniSbirkyZnamek {
 		final Verdikt minule = verdikty.get(soubor);
 		if (minule != null && minule.cas == cas && minule.velikost == velikost) {
 			return minule.sbirka;
+		}
+		if (!CloudFile.onlineOnly(List.of(soubor)).isEmpty()) {
+			// Čtení by soubor stáhlo; posoudí se, až bude na disku.
+			return minule != null && minule.sbirka;
 		}
 		final boolean sbirka;
 		try {

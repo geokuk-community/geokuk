@@ -637,6 +637,9 @@ public class JTabulkaZdroju extends JPanel {
 			if (p.getStav() == StavZdroje.CEKA_NA_ZAPIS) {
 				return RADA_ZAMCENO;
 			}
+			if (p.getStav() == StavZdroje.STAHUJE_SE) {
+				return RADA_CLOUD;
+			}
 		}
 		return null;
 	}
@@ -692,6 +695,7 @@ public class JTabulkaZdroju extends JPanel {
 		JOptionPane.showMessageDialog(okno, obsah, chybne.size() == 1 ? "Soubor se nenačetl celý" : "Soubory se nenačetly celé", JOptionPane.WARNING_MESSAGE);
 	}
 	static final String RADA_SLOZKA = "Zkontrolujte složku v Soubor > Umístění souborů.";
+	static final String RADA_CLOUD = "Soubor je jen v cloudu (OneDrive, iCloud). Načte se, až se stáhne.";
 	static final String RADA_ZAMCENO = "Databázi má zamčenou jiný program. Načte se, až ji uvolní.";
 
 	static String textStavu(final StavZdroje s, final int postup) {

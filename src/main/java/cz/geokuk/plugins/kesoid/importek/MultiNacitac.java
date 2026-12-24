@@ -121,6 +121,7 @@ public class MultiNacitac {
 
 	private final List<Nacitac0> nacitace = new ArrayList<>();
 	private final KesoidModel kesoidModel;
+	StahovaniZCloudu cloud = new StahovaniZCloudu();
 
 	// private static final String CACHE_SUFFIX = ".cache.serialized";
 
@@ -303,7 +304,7 @@ public class MultiNacitac {
 		List<KeFile> list = sken();
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
-			if (!zamcene.stream().allMatch(DatabazeJinehoProgramu::jeZamcena)) {
+			if (!zamcene.stream().allMatch(f -> cloud.sleduje(f) ? cloud.poradCeka(f) : DatabazeJinehoProgramu.jeZamcena(f))) {
 				ds.nulujLastScaned();
 				list = sken();
 			} else if (list != null && bezZamcenych(list).equals(bezZamcenych(posledniSeznam)) && zapnute(list).equals(posledniZapnute) && kontext(genom).equals(posledniKontext)) {
@@ -386,7 +387,8 @@ public class MultiNacitac {
 				poradi.put(soubor, z != null && !zmeneny ? z.cas : CasyDatZdroju.casZmeny(soubor));
 			}
 		}
-		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext);
+		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet());
+		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu);
 		final Set<File> kCteni = new HashSet<>(otiskyTed.keySet());
 		for (final SkupinyZdroju.Skupina g : prevzate) {
 			kCteni.removeAll(g.otisky.keySet());
@@ -402,7 +404,7 @@ public class MultiNacitac {
 		// Databáze s neznámými klíči (od startu vypnutá): stačí kódy, jinak by se překryv ukázal až po čtení a běh by se opakoval.
 		if (!prevzate.isEmpty()) {
 			for (final File f : kCteni) {
-				if (!znameKlice.containsKey(f)) {
+				if (!znameKlice.containsKey(f) && !vCloudu.contains(f)) {
 					final KliceZdroje predem = klicePredem(poSouboru.get(f));
 					if (predem != null) {
 						znameKlice.put(f, predem);
@@ -430,7 +432,7 @@ public class MultiNacitac {
 		boolean posledniPokus = false;
 		while (true) {
 			cteni = new Cteni(new KesoidImportBuilder(genom, kesoidModel.getGccomNick(), kesoidModel.getProgressModel(), kesoidModel.getKesopidPluginManager()), pamatovat);
-			precti(serazene(list, poradi), kCteni, prevzate, cteni, future, kontext, generace);
+			precti(serazene(list, poradi), kCteni, prevzate, cteni, future, kontext, generace, vCloudu);
 			pocetCteni += cteni.zkouseno.size() - cteni.prehrane.size();
 			for (final File f : cteni.zkouseno) {
 				if (!cteni.prehrane.contains(f)) {
@@ -546,7 +548,7 @@ public class MultiNacitac {
 	}
 
 	private void precti(final List<KeFile> serazene, final Set<File> kCteni, final Set<SkupinyZdroju.Skupina> prevzate, final Cteni cteni, final Future<?> future,
-			final Object kontext, final int generace) {
+			final Object kontext, final int generace, final Set<File> vCloudu) {
 		final Map<File, SkupinyZdroju.Skupina> skupinaClena = new HashMap<>();
 		for (final SkupinyZdroju.Skupina g : prevzate) {
 			for (final File clen : g.otisky.keySet()) {
@@ -587,6 +589,9 @@ public class MultiNacitac {
 					registr.zacina(generace, soubor);
 					ProgressModel.setSledovacPostupu(procent -> registr.postup(generace, soubor, procent));
 				}
+				if (cist && vCloudu.contains(soubor)) {
+					throw cloud.stahni(soubor);
+				}
 				final ZabaleneZaznamy zaznamy = cist ? zaznamyKPrehrani(file) : null;
 				final List<String> chyby;
 				if (zaznamy != null) {
@@ -610,10 +615,16 @@ public class MultiNacitac {
 					hotovoNeboChyba(generace, soubor, pocty[0], pocty[1]);
 				}
 			} catch (final DatabazeJinehoProgramu.Zamcena e) {
-				registr.cekaNaZapis(generace, soubor);
+				if (!(e instanceof StahovaniZCloudu.JenVCloudu)) {
+					registr.cekaNaZapis(generace, soubor);
+				} else if (((StahovaniZCloudu.JenVCloudu) e).nestahujeSe) {
+					registr.chyba(generace, soubor, StahovaniZCloudu.NESTAHUJE_SE);
+				} else {
+					registr.stahujeSe(generace, soubor);
+				}
 				log.info(e.getMessage());
 				cteni.zamceneTed.add(soubor);
-				if (e instanceof RozepsanySoubor.Rozepsany) {
+				if (e instanceof RozepsanySoubor.Rozepsany || e instanceof StahovaniZCloudu.JenVCloudu) {
 					cteni.rozepsane.add(soubor);
 				}
 				if (zobrazene.contains(soubor)) {
@@ -832,7 +843,8 @@ public class MultiNacitac {
 	}
 
 	/** Skupiny z minulého dokončeného načtení, jejichž členům se nic nezměnilo: zapnuté, stejný soubor, nezamčené, stejný kontext. */
-	private Set<SkupinyZdroju.Skupina> platneSkupiny(final Map<File, KeFile> soubory, final Map<File, String> otiskyZapnutych, final Object kontext) {
+	private Set<SkupinyZdroju.Skupina> platneSkupiny(final Map<File, KeFile> soubory, final Map<File, String> otiskyZapnutych, final Object kontext,
+			final Set<File> vCloudu) {
 		final Set<SkupinyZdroju.Skupina> vysledek = new LinkedHashSet<>();
 		for (final SkupinyZdroju.Skupina skupina : new LinkedHashSet<>(cacheSkupin.values())) {
 			if (!skupina.kontext.equals(kontext)) {
@@ -841,8 +853,9 @@ public class MultiNacitac {
 			boolean beze = true;
 			for (final Map.Entry<File, String> e : skupina.otisky.entrySet()) {
 				final File clen = e.getKey();
+				// Přečtený zdroj, který se mezitím uvolnil z disku do cloudu, platí dál; zkouška zámku by ho stáhla.
 				// Databázi, kterou jiný program právě zamkl, je třeba zkusit číst, aby se zamčení ohlásilo a převzalo se z minula.
-				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && DatabazeJinehoProgramu.jeZamcena(clen)) {
+				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && !vCloudu.contains(clen) && DatabazeJinehoProgramu.jeZamcena(clen)) {
 					beze = false;
 					break;
 				}
@@ -1434,7 +1447,7 @@ public class MultiNacitac {
 		}
 		final List<String> chyby = new ArrayList<>();
 		final File file = kefile.getFile();
-		if (jeZip(kefile)) {
+		if (kesoidModel.maSeNacist(kefile) && jeZip(kefile)) {
 			try (ZipFile zipFile = otevriZip(file)) {
 				Nacitac0.prectenCely(file);
 				final boolean nacitat = kesoidModel.maSeNacist(kefile);

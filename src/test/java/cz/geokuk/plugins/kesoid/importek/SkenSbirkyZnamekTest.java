@@ -43,6 +43,17 @@ public class SkenSbirkyZnamekTest {
 	}
 
 	@Test
+	public void sbirkaJenVClouduSePosoudiAzPoStazeni() throws Exception {
+		Assume.assumeTrue("atribut offline mají jen Windows", System.getProperty("os.name").startsWith("Windows"));
+		final File sbirka = new File(tmp.getRoot(), "sbirka.csv");
+		Files.writeString(sbirka.toPath(), "\"Číslo\";\"Název\";\"Mám ve sbírce\"\n");
+		assertThat(new ProcessBuilder("attrib", "+O", sbirka.getPath()).start().waitFor()).isEqualTo(0);
+		assertThat(RozpoznaniSbirkyZnamek.jeSbirka(sbirka)).isFalse();
+		assertThat(new ProcessBuilder("attrib", "-O", sbirka.getPath()).start().waitFor()).isEqualTo(0);
+		assertThat(RozpoznaniSbirkyZnamek.jeSbirka(sbirka)).isTrue();
+	}
+
+	@Test
 	public void feedJeVeVlastnimKoreni() throws Exception {
 		final File znamky = tmp.newFolder("znamky");
 		Files.writeString(new File(znamky, NacitacFeeduZnamek.JMENO_SOUBORU).toPath(), "<x/>");
