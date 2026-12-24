@@ -51,6 +51,50 @@ public class JZnamkaDetailMistaTest {
 		});
 	}
 
+	/** Dlouhý název místa s adresou se zalomí do šířky karty, nic z něj se neusekne (adresa na konci názvu). */
+	@Test
+	public void dlouhaAdresaMistaSeNeusekne() throws Exception {
+		final String nazev = "Turistické informační centrum Staroměstská radnice, Staroměstské náměstí 1, Celetná 18, Praha 1 - Staré Město";
+		for (final String web : new String[] { null, "https://example.test/infocentrum" }) {
+			SwingUtilities.invokeAndWait(() -> {
+				final JZnamkaDetail karta = new JZnamkaDetail();
+				karta.napln(znamka(List.of(new MistoZFeedu(34, false, nazev, null, web))));
+				karta.setSize(karta.getPreferredSize());
+				rozvrhni(karta);
+				final JLabel misto = popisekSTooltipem(karta, nazev);
+				assertThat(misto).isNotNull();
+				assertThat(misto.getText().replace("<html>", "").replace("<br>", " ")).isEqualTo(nazev);
+				assertThat(misto.getWidth()).isAtLeast(misto.getPreferredSize().width);
+				assertThat(karta.getWidth()).isAtMost(karta.sirka());
+			});
+		}
+	}
+
+	/** Rozvržení celého stromu komponent bez okna. */
+	private static void rozvrhni(final Container c) {
+		c.doLayout();
+		for (final Component k : c.getComponents()) {
+			if (k instanceof final Container sub) {
+				rozvrhni(sub);
+			}
+		}
+	}
+
+	private static JLabel popisekSTooltipem(final Container c, final String tooltip) {
+		for (final Component k : c.getComponents()) {
+			if (k instanceof final JLabel l && tooltip.equals(l.getToolTipText())) {
+				return l;
+			}
+			if (k instanceof final Container sub) {
+				final JLabel l = popisekSTooltipem(sub, tooltip);
+				if (l != null) {
+					return l;
+				}
+			}
+		}
+		return null;
+	}
+
 	private static Wpt znamka(final List<MistoZFeedu> mista) {
 		final Znamka z = new Znamka();
 		z.setProdejniMista(mista);

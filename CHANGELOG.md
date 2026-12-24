@@ -1,5 +1,11 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Detail turistické známky: dlouhý název prodejního místa s adresou se
+  zalomí na víc řádků, adresa už není useknutá.
+
 ## 6.5.0
 
 ### Změny
