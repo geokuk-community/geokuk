@@ -113,6 +113,8 @@
 - Testy příkazů dálkového ovládání a kreslení cest pod kurzorem.
 - Testy pojmenovaných výletů, stahování a katalogu offline map a jejich témat
   v krajních případech.
+- Testy hledání databází GeoGetu, GSAKu a OpenSAKu, cest ke složkám, katalogu vrstev
+  a hledání adres.
 
 ## 6.5.1
 

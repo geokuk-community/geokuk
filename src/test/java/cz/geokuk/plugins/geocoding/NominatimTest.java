@@ -73,4 +73,29 @@ public class NominatimTest {
 		org.junit.Assert.assertEquals("Praha", nalezenci.get(0).adresa);
 		assertNull(Nominatim.ctiZpetne(xml("<reversegeocode><result lat=\"x\" lon=\"16\">Nikde</result></reversegeocode>")));
 	}
+
+	private static Nalezenec misto(final String atributy, final String casti) throws IOException {
+		return Nominatim.ctiHledani(xml("<searchresults><place lat=\"50\" lon=\"14\" display_name=\"X\" " + atributy + ">" + casti + "</place></searchresults>")).get(0);
+	}
+
+	@Test
+	public void uliceACisloKazdeZvlast() throws IOException {
+		assertEquals("Lidická", misto("", "<road>Lidická</road>").thoroughfare);
+		assertEquals("vesnice bez ulic", "12", misto("", "<house_number>12</house_number>").thoroughfare);
+		assertEquals("náměstí", "Náměstí Míru 5", misto("", "<house_number>5</house_number><square>Náměstí Míru</square>").thoroughfare);
+	}
+
+	@Test
+	public void prazdnaCastAdresySeVynecha() throws IOException {
+		final Nalezenec n = misto("", "<city> </city><town></town><village>Lhota</village><region>Čechy</region>");
+		assertEquals("Lhota", n.locality);
+		assertEquals("Čechy", n.administrativeArea);
+	}
+
+	@Test
+	public void druhMista() throws IOException {
+		assertEquals("place", misto("class=\"place\"", "").locationType);
+		assertEquals("village", misto("type=\"village\"", "").locationType);
+		assertEquals("", misto("", "").locationType);
+	}
 }
