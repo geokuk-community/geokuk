@@ -121,7 +121,9 @@ public final class Start {
 		final List<String> prikaz = new ArrayList<>();
 		prikaz.add(java().getPath());
 		final File data = new File(koren(adresar), "data");
-		prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
+		final int pametMb = pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb());
+		prikaz.add("-Xmx" + pametMb + "m");
+		pridejVelikostBloku(prikaz, pametMb);
 		prikaz.add("-Djava.net.useSystemProxies=true");
 		prikaz.add("-D" + SPOUSTEC + "=true");
 		pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
@@ -235,6 +237,16 @@ public final class Start {
 		final File ikona = new File(adresar.getParentFile(), "geokuk.icns");
 		if (ikona.isFile()) {
 			prikaz.add("-Xdock:icon=" + ikona.getPath());
+		}
+	}
+
+	/**
+	 * Dlaždice offline mapy má na displeji s 200 % těsně přes 1 MB. Kus větší než půl bloku haldy zabere v G1 celé bloky, takže s výchozími 1 až 2 MB by dlaždice brala
+	 * dvojnásobek. Při větší paměti volí Java bloky aspoň 4 MB sama.
+	 */
+	static void pridejVelikostBloku(final List<String> prikaz, final int pametMb) {
+		if (pametMb <= 8192) {
+			prikaz.add("-XX:G1HeapRegionSize=4m");
 		}
 	}
 

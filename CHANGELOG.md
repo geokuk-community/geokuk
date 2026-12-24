@@ -70,6 +70,8 @@
   pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
 - Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
   objeví po stažení souboru.
+- Offline mapa na displeji se zvětšením 200 % potřebuje při spuštění přes
+  start.jar méně paměti.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
