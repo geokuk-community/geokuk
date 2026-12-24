@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.importek;
 
+import cz.geokuk.plugins.kesoid.mvc.GccomNick;
 import cz.geokuk.plugins.kesoid.sestaveni.Zdroj;
 
 public interface IImportBuilder {
@@ -24,4 +25,9 @@ public interface IImportBuilder {
 	 * s vygenerovaným jménem.
 	 */
 	String vygenerujJmeno();
+
+	/** Nick uživatele na geocaching.com, podle kterého se poznají jeho logy; null, když není známý. */
+	default GccomNick getGccomNick() {
+		return null;
+	}
 }

@@ -19,6 +19,8 @@ public class Groundspeak {
 	public String difficulty;
 	public String container;
 	public String shortDescription;
+	/** Den uživatelova nálezu (RRRR-MM-DD) podle jeho logu, u nenalezené keše nebo bez jeho logu null. */
+	public String denNalezuZLogu;
 
 	@Override
 	public String toString() {

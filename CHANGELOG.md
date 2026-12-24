@@ -32,6 +32,8 @@
   je pamatuje. Potřebuje na to víc paměti, asi nejvýš pětinu paměti programu.
 - Velké databáze GeoGetu, GSAKu a OpenSAKu se načítají rychleji na
   počítačích se 2 a více jádry.
+- GPX z geocaching.com: datum nálezu se načte z vašeho logu, pokud je v souboru.
+  Log se pozná podle nicku nebo čísla v Soubor > Nastavit nick.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

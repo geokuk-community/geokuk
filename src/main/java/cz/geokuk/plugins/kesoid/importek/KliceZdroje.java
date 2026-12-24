@@ -328,6 +328,7 @@ final class KliceZdroje {
 				h = hash(h, s.difficulty);
 				h = hash(h, s.container);
 				h = hash(h, s.shortDescription);
+				h = hash(h, s.denNalezuZLogu);
 			}
 			obsah = h;
 		}
