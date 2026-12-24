@@ -17,6 +17,7 @@ import org.junit.*;
 import cz.geokuk.core.coord.*;
 import cz.geokuk.core.coordinates.*;
 import cz.geokuk.framework.*;
+import cz.geokuk.util.gui.CommandKey;
 
 /** Myš nad mapou: tažení mapy, poloha myši, kolečko, kurzor a předávání událostí vrstvám pod ní. */
 public class JPresCeleMysovaniTest {
@@ -225,6 +226,7 @@ public class JPresCeleMysovaniTest {
 
 	@Test
 	public void ctrlSePredavaVrstvamJineKlavesyNe() {
+		mysovani.klavesaKresleni = CommandKey.CTRL;
 		mysovani.keyPressed(klavesa(KeyEvent.KEY_PRESSED, KeyEvent.VK_SHIFT));
 		mysovani.keyReleased(klavesa(KeyEvent.KEY_RELEASED, KeyEvent.VK_SHIFT));
 		assertEquals(List.of(), vrstva.doslo);
