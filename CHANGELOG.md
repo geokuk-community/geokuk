@@ -28,6 +28,8 @@
 - Testy výřezu mapy, převodu souřadnic a úprav cest.
 - Testy úprav cest, hledání trasy po cestách, nastavení exportu a napojení plánovače
   challenge.
+- Testy načítání databází GeoGetu, GSAKu a OpenSAKu při zrušení, poškození
+  a neobvyklých hodnotách.
 
 ## 6.5.1
 
