@@ -108,7 +108,9 @@ public class Inicializator {
 		napovedaModel = bb.registerSigleton(new NapovedaModel());
 		bb.registerSigleton(new OnofflineModel());
 		bb.registerSigleton(new GeocodingModel());
-		bb.registerSigleton(new ChallengeModel());
+		final ChallengeModel challengeModel = new ChallengeModel();
+		challengeModel.setKalendarVUi(ChallengeModel.kalendarPriStartu());
+		bb.registerSigleton(challengeModel);
 		bb.registerSigleton(new PlanovacChallengeSluzba());
 		bb.registerSigleton(new DoplnekDetailuSektoru());
 

@@ -18,7 +18,7 @@ public final class ChallengeSeznam {
 
 	public static final int NEJDELSI_NAZEV = 80;
 
-	private final List<Challenge> sablony;
+	private List<Challenge> sablony;
 	private final Map<String, Challenge> vlastni = new LinkedHashMap<>();
 	/** Uživatelova násobnost šablon matice D/T (klíč názvu → 2 až 9); šablona v kódu zůstává beze změny. */
 	private final Map<String, Integer> nasobnostSablon = new LinkedHashMap<>();
@@ -35,6 +35,12 @@ public final class ChallengeSeznam {
 		}
 		this.sablony = Collections.unmodifiableList(new ArrayList<>(sablony));
 		this.strop = strop;
+	}
+
+	/** Vymění šablony; aktivní šablona, která mezi novými není, se vypne. */
+	void setSablony(final List<Challenge> sablony) {
+		this.sablony = Collections.unmodifiableList(new ArrayList<>(sablony));
+		aktivni.removeIf(k -> najdi(k) == null);
 	}
 
 	static String klic(final String nazev) {

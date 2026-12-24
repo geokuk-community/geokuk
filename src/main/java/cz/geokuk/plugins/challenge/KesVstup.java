@@ -189,6 +189,6 @@ public final class KesVstup implements VstupKes, VstupDT, VstupKalendar {
 	@Override
 	public boolean event() {
 		final String t = typ();
-		return t.contains("event") || t.startsWith("geocaching hq");
+		return t.contains("event") || t.contains("celebration") || t.contains("block party") || t.contains("gps adventures");
 	}
 }

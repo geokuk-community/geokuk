@@ -161,4 +161,17 @@ public class CleniVyberuTest {
 		Assert.assertEquals(1, zvyrazneniKesiNaPixelu(0, 300 + 12).pocet);
 		Assert.assertEquals(0, zvyrazneniKesiNaPixelu(0, 300 + 13).pocet);
 	}
+
+	/** U kalendáře patří do výběru jen eventy vybraného dne; keš bez dne ani event jiného dne ne. */
+	@Test
+	public void kalendarZvyrazniJenEventyVybranehoDne() {
+		final Wpt dnes = wpt("GC1", LAT, LON);
+		final Wpt jindy = wpt("GC2", LAT + 0.01, LON);
+		final Wpt bezDne = wpt("GC3", LAT + 0.02, LON);
+		final VysledekPolicek v = new VysledekPolicek(365, Arrays.asList("14. 3.", "15. 3."),
+				Arrays.asList(new KandidatPolicka("GC1", LAT, LON, "14. 3.", "14. 3.", null, 0), new KandidatPolicka("GC2", LAT + 0.01, LON, "15. 3.", "15. 3.", null, 1000)));
+		final PrehledChallenge p = PrehledChallenge.zPolicek(Sablony.kalendar(), v, LAT, LON);
+		final CleniVyberu c = CleniVyberu.spust(p, index(Arrays.asList(dnes, jindy, bezDne)), new VyberZvyrazneni(-1, "14. 3.", null), null, null);
+		Assert.assertArrayEquals(new Wpt[] { dnes }, c.clenove());
+	}
 }

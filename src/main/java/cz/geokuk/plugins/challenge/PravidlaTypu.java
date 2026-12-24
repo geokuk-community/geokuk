@@ -75,6 +75,11 @@ public final class PravidlaTypu {
 
 	/** Nenalezená keš, kterou lze jít hledat. */
 	static boolean hledatelna(final VstupKes k) {
-		return !k.nalezena() && !k.vlastni() && !k.neaktivni() && !k.mimoKandidaty();
+		return nenalezenaCizi(k) && !k.mimoKandidaty();
+	}
+
+	/** Nenalezená cizí aktivní keš jakéhokoli typu. */
+	static boolean nenalezenaCizi(final VstupKes k) {
+		return !k.nalezena() && !k.vlastni() && !k.neaktivni();
 	}
 }

@@ -10,7 +10,7 @@ public class ChallengeStitkyAction extends ToggleAction0 {
 
 	public ChallengeStitkyAction() {
 		super("Štítky na mapě");
-		putValue(SHORT_DESCRIPTION, "Kreslí štítky kandidátů, keší vybraného sektoru nebo políčka a středu challenge.");
+		putValue(SHORT_DESCRIPTION, "Kreslí štítky kandidátů, keší z výběru v plánovači a středu challenge.");
 		setSelected(true);
 	}
 

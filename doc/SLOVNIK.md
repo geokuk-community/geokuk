@@ -373,8 +373,8 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | Pojem | Význam | V kódu |
 |---|---|---|
 | **Challenge** | Definice úlohy jako data: název, typ, střed, oblast a pravidla. Zapnutá (aktivní) může být jen jedna. | `Challenge`, `ChallengeModel`, `ChallengeSeznam` |
-| **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), kalendář (nález v každém dni roku; v UI zatím vypnutý). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
-| **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
+| **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), **kalendář** (nález v každém z 365 dnů roku; kandidáty jsou budoucí eventy; v UI jen se zapnutým `ChallengeModel.setKalendarVUi`). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
+| **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T, se zapnutým kalendářem i Kalendář). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
 | **Katalog 360°** | Soubor `katalog-360.json` s kódem, názvem, středem a oblastí challenge 360°; z každé položky je šablona. | `Katalog360` |
 | **Střed** | Bod, od kterého se u 360° měří azimut: domov, zadané souřadnice, nebo souřadnice keše podle kódu (listing; keš z katalogu 360° má střed z katalogu, i když je v načtených datech). Není to střed výřezu. | `Challenge.Stred`, `Challenge.DruhStredu` |
 | **Oblast** | Území, ve kterém se počítají nálezy a kandidáti (stát, sjednocení okresů). Hranice jsou ve zdrojích programu. | `Oblast`, `OblastPolygony`, `PoskytovatelOblasti`, `FormatOblasti`, `FormatRuian` |
@@ -382,7 +382,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | **Sektor** | Jeden stupeň azimutu od středu (0 až 359). Je splněný, chybějící, nebo **nejistý** (azimut keše leží příliš blízko hranice stupně). | `VysledekSektoru`, `GeometrieSektoru` |
 | **Políčko** | Jedna kombinace obtížnosti a terénu matice D/T („D3/T4“), případně den kalendáře. | `VysledekPolicek`, `JMaticeDT` |
 | **Násobnost (Kolikrát splnit)** | Kolikrát se má každé políčko matice D/T splnit (1 až 9). | `ChallengeSeznam`, `VypocetMatice` |
-| **Kandidát** | Nenalezená keš, která by doplnila chybějící sektor nebo políčko. | `VysledekSektoru.Kandidati`, `KandidatPolicka`, `VybranyKandidat` |
+| **Kandidát** | Nenalezená keš, která by doplnila chybějící sektor nebo políčko; u kalendáře budoucí event v chybějícím dni. | `VysledekSektoru.Kandidati`, `KandidatPolicka`, `VybranyKandidat` |
 | **Jen kandidáti** | Filtr (F4), který na mapě nechá jen kandidáty; vybraný sektor nebo políčko jejich keše jen zvýrazní. | `FiltrKandidatu`, `ChallengeJenKandidatiAction` |
 | **Lišta (pruh) plánovače** | Lišta vlevo nahoře na mapě: výběr challenge, odznak s počtem chybějících, tlačítka ◀ ▶, přepínače Jen kandidáti, Sektory a Štítky. Vypnutá se smrskne na úchyt. | `JPruhPlanovace`, `StavPruhu`, `ChallengeZapnoutAction` |
 | **Odznak** | Tlačítko v liště s počtem chybějících sektorů nebo políček; otevírá popup plánovače. | `JPruhPlanovace`, `JPopupPlanovace` |
@@ -600,7 +600,7 @@ Na tento kód nenavazujte, nebo ho při úpravách dokončete či odstraňte.
 - **Profily nastavení**: `PreferencesProfileChangedEvent` se nikdy nevysílá.
 - **Mrtvé třídy a pole**: `Imagant.computeInsets`, `KesoidModel.jmenaAlelNaToolbaru` (ukládá se, nikdo nečte). `Gpxg.czkraj`/`czokres` se načítají, ale používají se jen do otisku zdroje (`KliceZdroje`).
 - **Duplicity**: čtení formátu GGT je dvakrát (`Ggt` a `VyletPul`), předání kešoidů do GeoGetu přes schránku také dvakrát (`VyletPresClipboardDoGeogetuAction`, `CestyPresClipboardDoGeogetuAction`).
-- **Challenge kalendář**: typ `Challenge.Typ.KALENDAR` a `VypocetKalendare` existují, v UI je ale vypnutý (`ChallengeModel.setKalendarVUi` volají jen testy). Hodnota `ZdrojeNalezu.VSECHNY` je bez účinku a v dialogu ji nejde zvolit; uložená v definici zůstává.
+- **Challenge kalendář**: v UI je vypnutý (`ChallengeModel.KALENDAR_VE_VYCHOZIM_STAVU`). Pro vyzkoušení ho zapne vlastnost Javy `-Dgeokuk.kalendar=true`. Hodnota `ZdrojeNalezu.VSECHNY` je bez účinku a v dialogu ji nejde zvolit; uložená v definici zůstává.
 - **Porušení vrstev**: `framework/PodkladMapSpecificModel0` a `JPresCelePrekryvnik` závisí na doméně, `api/mapicon/Imagant` na `plugins.kesoid`, a `KeFile`, `DirScanner`, `Root` leží v `util/file`, ačkoli je používá jen import kešoidů. Ve forku přibylo: `framework` → `core.napoveda` (`NapovedaAction`, `JPresCelePrekryvnik`) a `core.profile` (`MyPreferences`), `util/file/Filex` → `core.program.FConst`, `util/exception` → `core.napoveda.Diagnostika`, `core.program.UmisteniProgramu` a `PametProgramuAction`, `core/ovladani` a `core/napoveda` → `plugins`, `plugins/mapy` → `plugins/challenge` a `plugins.kesoid.mvc.KesoidModel`. Odkladiště `plugins/kesoid/mvc` narostlo z 36 na 54 souborů.
 
 ---

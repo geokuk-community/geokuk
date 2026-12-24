@@ -159,16 +159,20 @@ public final class NastaveniChallenge {
 		}
 	}
 
+	/** Jako {@link #nacti(ChallengeUloziste, boolean)} s kalendářem v rozhraní. */
 	public static Nacteno nacti(final ChallengeUloziste uloziste) {
-		return nacti(uloziste, c -> true);
+		return nacti(uloziste, true);
 	}
 
 	/**
-	 * Načte uložený stav. Z uložených aktivních se zapne prvních {@link ChallengeSeznam#strop()} z těch, které {@code nabizena} přijme (třeba bez těch, které se v rozhraní
-	 * nenabízejí); ostatní zůstanou vypnuté, definice se nemění.
+	 * Načte uložený stav. Z uložených aktivních se zapne prvních {@link ChallengeSeznam#strop()}; ostatní zůstanou vypnuté, definice se nemění. Vlastní definice s názvem, který
+	 * má i šablona, se načte pod názvem „název (vlastní)“.
+	 *
+	 * @param kalendar
+	 *            nabízí se v rozhraní kalendář? Když ne, chybí jeho šablona a uložený aktivní kalendář se nezapne
 	 */
-	public static Nacteno nacti(final ChallengeUloziste uloziste, final java.util.function.Predicate<Challenge> nabizena) {
-		final ChallengeSeznam seznam = new ChallengeSeznam();
+	public static Nacteno nacti(final ChallengeUloziste uloziste, final boolean kalendar) {
+		final ChallengeSeznam seznam = new ChallengeSeznam(Sablony.vse(kalendar), ChallengeSeznam.NEJVIC_AKTIVNICH);
 		int preskoceno = 0;
 		final String format = uloziste.get("format");
 		if (format != null && !FORMAT.equals(format)) {
@@ -199,10 +203,17 @@ public final class NastaveniChallenge {
 				preskoceno++;
 			}
 		}
+		final Map<String, String> prejmenovane = new TreeMap<>();
 		for (final Map.Entry<Integer, Map<String, String>> e : definice.entrySet()) {
 			try {
 				final int pred = seznam.vlastni().size();
-				seznam.ulozVlastni(Challenge.zMapy(e.getValue()));
+				Challenge definovana = Challenge.zMapy(e.getValue());
+				if (seznam.jeSablona(definovana.nazev())) {
+					final String volny = volnyNazev(definovana.nazev(), definice.values());
+					prejmenovane.put(definovana.nazev(), volny);
+					definovana = definovana.sNazvem(volny);
+				}
+				seznam.ulozVlastni(definovana);
 				if (seznam.vlastni().size() == pred) {
 					log.warn("Uložená definice challenge č. {} má stejný název jako dřívější, nahradila ji", e.getKey());
 					preskoceno++;
@@ -234,12 +245,12 @@ public final class NastaveniChallenge {
 					continue;
 				}
 				try {
-					final String soucasny = Sablony.soucasnyNazev(nazev);
+					final String soucasny = prejmenovane.getOrDefault(nazev, Sablony.soucasnyNazev(nazev));
 					if (seznam.jeAktivni(soucasny)) {
 						continue;
 					}
 					final Challenge c = seznam.najdi(soucasny);
-					if (c != null && !nabizena.test(c)) {
+					if (c != null && c.typ() == Challenge.Typ.KALENDAR && !kalendar) {
 						continue;
 					}
 					if (seznam.aktivni().size() >= seznam.strop()) {
@@ -255,5 +266,18 @@ public final class NastaveniChallenge {
 			}
 		}
 		return new Nacteno(seznam, Boolean.parseBoolean(uloziste.get("zapnuto")), preskoceno, neznamaHodnota, preskocene);
+	}
+
+	/** „název (vlastní)“, popř. s číslem, tak, aby ho neměla žádná z uložených definic. */
+	private static String volnyNazev(final String nazev, final java.util.Collection<Map<String, String>> definice) {
+		final Set<String> obsazene = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+		for (final Map<String, String> d : definice) {
+			obsazene.add(String.valueOf(d.get("nazev")).trim());
+		}
+		String volny = nazev + " (vlastní)";
+		for (int i = 2; obsazene.contains(volny); i++) {
+			volny = nazev + " (vlastní " + i + ")";
+		}
+		return volny;
 	}
 }

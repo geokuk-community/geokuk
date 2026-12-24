@@ -57,6 +57,11 @@ public final class Sablony {
 		return new Challenge("Matice D/T", Typ.DT_MATICE, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC);
 	}
 
+	/** Nález v každém z 365 dnů roku (bez 29. 2.); kandidáty jsou budoucí eventy. */
+	public static Challenge kalendar() {
+		return new Challenge("Kalendář", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC);
+	}
+
 	/** 360° od domova, všechny z {@link Katalog360} a matice D/T. */
 	public static List<Challenge> vse() {
 		final List<Challenge> v = new ArrayList<>();
@@ -65,6 +70,16 @@ public final class Sablony {
 			v.add(p.sablona());
 		}
 		v.add(maticeDT());
+		return Collections.unmodifiableList(v);
+	}
+
+	/** Šablony včetně kalendáře, jen když se v rozhraní nabízí ({@link ChallengeModel#setKalendarVUi}). */
+	static List<Challenge> vse(final boolean kalendar) {
+		if (!kalendar) {
+			return vse();
+		}
+		final List<Challenge> v = new java.util.ArrayList<>(vse());
+		v.add(kalendar());
 		return Collections.unmodifiableList(v);
 	}
 }

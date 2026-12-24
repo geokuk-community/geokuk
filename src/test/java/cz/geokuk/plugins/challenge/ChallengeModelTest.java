@@ -255,16 +255,19 @@ public class ChallengeModelTest {
 	}
 
 	@Test
-	public void vybranePolickoUKalendareA360NicNezmeni() throws Exception {
+	public void kalendarVybereJenDenSKandidatya360PolickaNema() throws Exception {
+		model.setKalendarVUi(true);
 		final Challenge kalendar = model.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.aktivuj(kalendar);
-		model.nastavVysledekPolicek(kalendar, policka("14. 3.", "15. 3."));
+		model.nastavVysledekPolicek(kalendar, new VysledekPolicek(365, java.util.Arrays.asList("14. 3.", "15. 3."),
+				Collections.singletonList(new KandidatPolicka("GC1", 50, 14, "14. 3.", "14. 3.", 5))));
 		pockejNaEdt();
-		udalosti.clear();
+		model.setVybranePolicko(kalendar, "15. 3.");
+		pockejNaEdt();
+		Assert.assertNull("den bez kandidátů", model.vybranePolicko(kalendar));
 		model.setVybranePolicko(kalendar, "14. 3.");
 		pockejNaEdt();
-		Assert.assertNull("kalendář políčka nevybírá", model.vybranePolicko(kalendar));
-		Assert.assertEquals(0, udalosti.size());
+		Assert.assertEquals("14. 3.", model.vybranePolicko(kalendar));
 		final Challenge sektory = model.ulozVlastni(vlastni("Sektory"));
 		model.aktivuj(sektory);
 		model.nastavVysledekPolicek(sektory, policka("D1/T1"));
@@ -913,5 +916,55 @@ public class ChallengeModelTest {
 		model.setKresliStitky(!puvodni);
 		Assert.assertEquals(!puvodni, model.isKresliStitky());
 		Assert.assertEquals(Collections.singletonList(Druh.ZOBRAZENI), druhy());
+	}
+
+	@Test
+	public void kalendarPriStartuUrciVlastnostJinakVychoziStav() {
+		final String pred = System.getProperty("geokuk.kalendar");
+		try {
+			System.clearProperty("geokuk.kalendar");
+			Assert.assertEquals(ChallengeModel.KALENDAR_VE_VYCHOZIM_STAVU, ChallengeModel.kalendarPriStartu());
+			System.setProperty("geokuk.kalendar", "true");
+			Assert.assertTrue(ChallengeModel.kalendarPriStartu());
+			System.setProperty("geokuk.kalendar", "false");
+			Assert.assertFalse(ChallengeModel.kalendarPriStartu());
+		} finally {
+			if (pred == null) {
+				System.clearProperty("geokuk.kalendar");
+			} else {
+				System.setProperty("geokuk.kalendar", pred);
+			}
+		}
+	}
+
+	/** Kalendář splněný celý rok nemá co vybírat ani filtrovat. */
+	@Test
+	public void splnenyKalendar() throws Exception {
+		model.setKalendarVUi(true);
+		final Challenge kal = Sablony.kalendar();
+		model.setZapnuto(true);
+		model.aktivuj(kal);
+		model.nastavVysledekPolicek(kal, new VysledekPolicek(365, Collections.<String> emptyList(), Collections.<KandidatPolicka> emptyList()));
+		pockejNaEdt();
+		Assert.assertEquals(0, model.pocetChybejicich(kal));
+		Assert.assertNull(model.dalsiPolicko(kal, true));
+		Assert.assertFalse(ChallengeAkce.jeKamPosunout(model, true));
+		Assert.assertEquals(0, FiltrKandidatu.pro(model, kal).pocet());
+	}
+
+	/** Vypínač se nastavuje před načtením nastavení i za běhu; pokaždé rozhodne, jestli je kalendář mezi šablonami. */
+	@Test
+	public void vypinacKalendareRozhodneOSablone() {
+		for (final boolean zapnuty : new boolean[] { true, false }) {
+			final ChallengeModel m = new ChallengeModel();
+			m.inject(event -> {});
+			final NastaveniChallengeTest.MapoveUloziste u = new NastaveniChallengeTest.MapoveUloziste();
+			m.setUloziste(() -> u);
+			m.setKalendarVUi(zapnuty);
+			m.initAfterInject();
+			Assert.assertEquals("po načtení nastavení", zapnuty, m.sablony().contains(Sablony.kalendar()));
+			m.setKalendarVUi(!zapnuty);
+			Assert.assertEquals("za běhu", !zapnuty, m.sablony().contains(Sablony.kalendar()));
+		}
 	}
 }

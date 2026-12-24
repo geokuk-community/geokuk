@@ -37,6 +37,21 @@ final class TextyPopupuPlanovace {
 		return sektor + "°  " + kandidatu(pocet) + "  " + nejblizsi;
 	}
 
+	/** „25. 12. (za 3 dny)  2 kandidáti  nejbližší 2,8 km od středu mapy“; den bez kandidátů jen datem. */
+	static String radekDne(final VysledekPolicek p, final String den) {
+		final int pocet = p.pocetKandidatu(den);
+		if (pocet == 0) {
+			return den;
+		}
+		final double nejblizsi = p.nejblizsiM(den);
+		return den + "  " + kandidatu(pocet) + (Double.isNaN(nejblizsi) ? "" : "  nejbližší " + StitkyPruhu.vzdalenost(nejblizsi) + " od středu mapy");
+	}
+
+	/** Pod seznamem dnů: „12 nálezů nemá v načtených datech datum, do kalendáře se nepočítá.“ */
+	static String nalezyBezData(final int n) {
+		return nalezu(n) + " " + tvar(n, "nemá", "nemají", "nemá") + " v načtených datech datum, do kalendáře se " + tvar(n, "nepočítá", "nepočítají", "nepočítá") + ".";
+	}
+
 	static String nadpis(final Challenge c) {
 		return c.nazev();
 	}
@@ -66,7 +81,7 @@ final class TextyPopupuPlanovace {
 		case DT_MATICE:
 			return "Chybějící políčka D/T s kandidáty (po řádcích):";
 		case KALENDAR:
-			return "Chybějící dny:";
+			return "Chybějící dny (od nejbližšího) a eventy, které je doplní:";
 		default:
 			return "Chybějící sektory s kandidáty (od severu po směru hodin):";
 		}
@@ -226,8 +241,19 @@ final class TextyPopupuPlanovace {
 
 	/** Tooltip řádku seznamu: klik vybere, druhý klik na vybraný výběr zruší. */
 	static String tipRadku(final Challenge.Typ typ, final boolean vybrany) {
-		final String co = typ == Challenge.Typ.DT_MATICE ? "políčko" : "sektor";
-		return vybrany ? "Klik: zrušit výběr" : "Klik: vybrat " + co;
+		return vybrany ? "Klik: zrušit výběr" : "Klik: vybrat " + jedno(typ);
+	}
+
+	/** Co challenge plní, ve 4. pádě: „sektor“, „políčko“, „den“. */
+	static String jedno(final Challenge.Typ typ) {
+		switch (typ) {
+		case DT_MATICE:
+			return "políčko";
+		case KALENDAR:
+			return "den";
+		default:
+			return "sektor";
+		}
 	}
 
 	private static String tvar(final int n, final String jeden, final String dvaAzCtyri, final String jinak) {

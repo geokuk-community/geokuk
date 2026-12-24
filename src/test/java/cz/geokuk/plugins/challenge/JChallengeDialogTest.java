@@ -838,4 +838,24 @@ public class JChallengeDialogTest {
 			Assert.assertTrue(chyba(), chyba().contains("Souřadnice neznám"));
 		});
 	}
+
+	@Test
+	public void kalendarJdeVDialoguZapnoutUpravitASmazat() throws Exception {
+		model.setKalendarVUi(true);
+		naEdt(() -> {
+			final Challenge kal = model.ulozVlastni(new Challenge("Kal", Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
+			seznam().setSelectedValue(kal, true);
+			Assert.assertEquals("Kalendář", dialog.typ.getText());
+			Assert.assertFalse("pole 360° jsou skrytá", viditelne(tlacitko("Domov")));
+			Assert.assertTrue(tlacitko("Uložit změny").isEnabled());
+			Assert.assertTrue(tlacitko("Smazat").isEnabled());
+			tlacitko("Aktivní challenge").doClick();
+			Assert.assertTrue(model.jeAktivni(kal));
+			pole(0).setText("Můj rok");
+			tlacitko("Uložit změny").doClick();
+			Assert.assertEquals("", chyba().trim());
+			Assert.assertEquals("Můj rok", model.vlastni().get(0).nazev());
+			Assert.assertEquals(Challenge.Typ.KALENDAR, model.vlastni().get(0).typ());
+		});
+	}
 }

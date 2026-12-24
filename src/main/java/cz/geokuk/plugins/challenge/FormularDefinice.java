@@ -94,9 +94,9 @@ public final class FormularDefinice {
 	/** Jako {@link #sestav(Challenge, String, ZdrojPravidel, DruhStredu, String, String, Oblast, ZdrojeNalezu)} s počtem opakování matice D/T (u ostatních typů musí být 1). */
 	public static Challenge sestav(final Challenge puvodni, final String nazev, final ZdrojPravidel pravidla, final DruhStredu druhStredu, final String souradnice, final String kod,
 			final Oblast oblast, final ZdrojeNalezu nalezy, final int opakovani) {
-		if (puvodni != null && puvodni.typ() == Challenge.Typ.DT_MATICE) {
-			// D/T se počítá z pevných pravidel podle středu mapy: z formuláře se bere jen název, zdroj nálezů a počet opakování, ostatní zůstává, jak bylo.
-			return new Challenge(nazev, Challenge.Typ.DT_MATICE, puvodni.stred(), puvodni.oblast(), puvodni.zdroj(), nalezy).sOpakovanim(opakovani);
+		if (puvodni != null && puvodni.typ().maPolicka()) {
+			// Matice D/T a kalendář se počítají z pevných pravidel podle středu mapy: z formuláře se bere jen název, zdroj nálezů a počet opakování, ostatní zůstává, jak bylo.
+			return new Challenge(nazev, puvodni.typ(), puvodni.stred(), puvodni.oblast(), puvodni.zdroj(), nalezy).sOpakovanim(opakovani);
 		}
 		final Stred stred;
 		switch (druhStredu) {
@@ -162,7 +162,10 @@ public final class FormularDefinice {
 		if (c.typ() == Challenge.Typ.DT_MATICE) {
 			return "D/T · matice obtížnost × terén podle keší na mapě";
 		}
+		if (c.typ() == Challenge.Typ.KALENDAR) {
+			return "Kalendář · nález v každém z 365 dnů roku, kandidáty jsou eventy";
+		}
 		final String pravidla = c.zdroj() == ZdrojPravidel.PGC ? "Project-GC" : "Stator";
-		return nazevTypu(c.typ()) + " · " + pravidla + " · střed: " + stred + " · oblast: " + oblastDefinice(c).popis.toLowerCase(java.util.Locale.ROOT);
+		return "360° · " + pravidla + " · střed: " + stred + " · oblast: " + oblastDefinice(c).popis.toLowerCase(java.util.Locale.ROOT);
 	}
 }
