@@ -55,7 +55,7 @@ public final class ZpravyZkratek {
 		return sDuvodem(zprava, zapnuto, skryta, VrstvaNadMapou.OBSAZENOST);
 	}
 
-	/** Ctrl+1 až Ctrl+4: zdroj, který se přepnul, jeho stav po přepnutí a zdroje, které jsou po přepnutí zapnuté (i částečně). */
+	/** Ctrl+1 až Ctrl+5: zdroj, který se přepnul, jeho stav po přepnutí a zdroje, které jsou po přepnutí zapnuté (i částečně). */
 	public static String zdroj(final String nazevZdroje, final StavVyberu stav, final List<String> zapnute) {
 		final String akce = "Zdroj keší " + nazevZdroje;
 		final String zprava = stav == StavVyberu.CASTECNE ? akceStav(akce, true, "částečně") : akceStav(akce, stav == StavVyberu.ZAPNUTO, null);
@@ -72,12 +72,12 @@ public final class ZpravyZkratek {
 		return "Plánovač – žádný kandidát " + smer;
 	}
 
-	/** Ctrl+1 až Ctrl+4 u zdroje, který nemá žádné načtené soubory a proto jde vypnutý. */
+	/** Ctrl+1 až Ctrl+5 u zdroje, který nemá žádné načtené soubory a proto jde vypnutý. */
 	public static String zdrojBezSouboru(final String nazevZdroje) {
 		return "Zdroj keší " + nazevZdroje + " – nemá načtené soubory";
 	}
 
-	/** Ctrl+1 až Ctrl+4 u zdroje, který je vypnutý v umístění souborů. */
+	/** Ctrl+1 až Ctrl+5 u zdroje, který je vypnutý v umístění souborů. */
 	public static String zdrojVypnuty(final String nazevZdroje) {
 		return "Zdroj keší " + nazevZdroje + " – vypnutý, zapnete ho v Soubor > Umístění souborů";
 	}

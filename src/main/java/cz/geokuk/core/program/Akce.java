@@ -147,6 +147,7 @@ public class Akce {
 	public final PrepniZdrojAction prepniZdrojGeogetAction = new PrepniZdrojAction(TypZdroje.GEOGET);
 	public final PrepniZdrojAction prepniZdrojGsakAction = new PrepniZdrojAction(TypZdroje.GSAK);
 	public final PrepniZdrojAction prepniZdrojOpensakAction = new PrepniZdrojAction(TypZdroje.OPENSAK);
+	public final PrepniZdrojAction prepniZdrojFotkyAction = new PrepniZdrojAction(TypZdroje.FOTKY);
 	public final PrejdiNaKesoidZeSchrankyAction prejdiNaKesoidZeSchrankyAction = new PrejdiNaKesoidZeSchrankyAction();
 
 	public final NapovedaAction napovedaAction = new NapovedaAction(null);
@@ -216,7 +217,7 @@ public class Akce {
 				throw new IllegalStateException(e);
 			}
 		}
-		for (final PrepniZdrojAction zdroj : new PrepniZdrojAction[] { prepniZdrojGpxAction, prepniZdrojGeogetAction, prepniZdrojGsakAction, prepniZdrojOpensakAction }) {
+		for (final PrepniZdrojAction zdroj : new PrepniZdrojAction[] { prepniZdrojGpxAction, prepniZdrojGeogetAction, prepniZdrojGsakAction, prepniZdrojOpensakAction, prepniZdrojFotkyAction }) {
 			final KeyStroke numpad = ZkratkyZdroju.zkratkaNumpad(zdroj.getTyp());
 			if (numpad != null) {
 				zkratky.put(numpad, "akce " + zdroj.getValue(Action.NAME));

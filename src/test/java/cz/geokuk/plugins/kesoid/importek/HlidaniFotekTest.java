@@ -130,8 +130,8 @@ public class HlidaniFotekTest {
 		final File vypnuta = new File(koren, "stare/b.jpg");
 		final File gpx = new File(koren, "kese/c.gpx");
 		registr.prepis(Arrays.asList(fotka, vypnuta, gpx), f -> TypZdroje.GPX, File::getName, f -> f != vypnuta, t -> false, f -> 0L);
-		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(registr.getSnimek(), koren)).containsExactly(new File(koren, "2026/leto"), new File(koren, "2026"), koren);
-		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(registr.getSnimek(), null)).isEmpty();
+		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(registr.getSnimek(), koren, null)).containsExactly(new File(koren, "2026/leto"), new File(koren, "2026"), koren);
+		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(registr.getSnimek(), null, null)).isEmpty();
 	}
 
 	/** Přidání a smazání fotky změní otisk složky. */

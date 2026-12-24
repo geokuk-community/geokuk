@@ -29,28 +29,41 @@ final class HlidaniDatabazi {
 	static List<File> hlidane(final StavZdroju stav, final Predicate<File> zamcena) {
 		final List<File> vysledek = new ArrayList<>();
 		for (final StavPolozky p : stav.getPolozky()) {
-			if (p.getTyp() != TypZdroje.GPX && p.isNacitat() && stav.getZmena(p.getSoubor()) == null && !zamcena.test(p.getSoubor())) {
+			if (p.getTyp().jeDatabaze() && p.isNacitat() && stav.getZmena(p.getSoubor()) == null && !zamcena.test(p.getSoubor())) {
 				vysledek.add(p.getSoubor());
 			}
 		}
 		return vysledek;
 	}
 
-	/** Složky načítaných fotek a složky nad nimi až po {@code koren}; v nich se pozná i nová podsložka. */
-	static Set<File> slozkyFotek(final StavZdroju stav, final File koren) {
+	/**
+	 * Složky načítaných fotek a složky nad nimi až po {@code koren} (složka GPX) nebo po složku zdroje Fotky; v nich se pozná i nová podsložka.
+	 *
+	 * @param slozkaFotek
+	 *            null bez zdroje Fotky
+	 */
+	static Set<File> slozkyFotek(final StavZdroju stav, final File koren, final SlozkaFotek slozkaFotek) {
 		final Set<File> vysledek = new LinkedHashSet<>();
-		if (koren == null) {
-			return vysledek;
-		}
-		for (final StavPolozky p : stav.getPolozky(TypZdroje.GPX)) {
-			if (p.isNacitat() && NacitacImageMetadata.jeFotka(p.getSoubor())) {
-				File slozka = p.getSoubor().getParentFile();
-				while (slozka != null && slozka.getPath().length() >= koren.getPath().length() && vysledek.add(slozka)) {
-					slozka = slozka.getParentFile();
+		if (koren != null) {
+			for (final StavPolozky p : stav.getPolozky(TypZdroje.GPX)) {
+				if (p.isNacitat() && NacitacImageMetadata.jeFotka(p.getSoubor())) {
+					pridejSlozky(vysledek, p.getSoubor(), koren);
 				}
 			}
 		}
+		if (slozkaFotek != null && stav.getPolozky(TypZdroje.FOTKY).stream().anyMatch(StavPolozky::isNacitat)) {
+			for (final File fotka : slozkaFotek.fotky) {
+				pridejSlozky(vysledek, fotka, slozkaFotek.zdroj.getFile());
+			}
+		}
 		return vysledek;
+	}
+
+	private static void pridejSlozky(final Set<File> slozky, final File fotka, final File koren) {
+		File slozka = fotka.getParentFile();
+		while (slozka != null && slozka.getPath().length() >= koren.getPath().length() && slozky.add(slozka)) {
+			slozka = slozka.getParentFile();
+		}
 	}
 
 	/** Otisky databází a složek z disku; volá se mimo EDT, složka může být na síti. */

@@ -148,6 +148,9 @@ jako `${GeoKuk}/data/gpx` a při přesunu nebo přejmenování složky se
 posune s ní, pod polem je výsledná cesta. Cesta mimo složku GeoKuk
 zůstává pevná.
 
+Fotky s GPS ukáže GeoKuk na mapě ze složky `data\gpx` a ze složky, kterou
+nastavíte v Soubor > Umístění souborů v části Fotky, i s podsložkami.
+
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
 Když paměť přesto dojde, GeoKuk před ukončením zapíše neuložené změny v cestách

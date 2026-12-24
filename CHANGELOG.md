@@ -18,6 +18,9 @@
   nejpozději po minutě.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
+- Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
+  které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
+  zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

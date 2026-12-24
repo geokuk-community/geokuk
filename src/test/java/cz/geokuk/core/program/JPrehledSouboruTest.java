@@ -9,6 +9,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.core.render.*;
+import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.mapy.*;
 import cz.geokuk.plugins.mapy.kachle.KachleModel;
@@ -50,7 +51,7 @@ public class JPrehledSouboruTest {
 				nadpisy.add(((javax.swing.border.TitledBorder) ((javax.swing.border.CompoundBorder) ((javax.swing.JPanel) c).getBorder()).getOutsideBorder()).getTitle());
 			}
 		}
-		Assert.assertEquals(java.util.Arrays.asList("GPX (Ctrl+1)", "GeoGet (Ctrl+2)", "GSAK (Ctrl+3)", "OpenSAK (Ctrl+4)"), nadpisy);
+		Assert.assertEquals(java.util.Arrays.asList("GPX (Ctrl+1)", "GeoGet (Ctrl+2)", "GSAK (Ctrl+3)", "OpenSAK (Ctrl+4)", "Fotky (Ctrl+5)"), nadpisy);
 	}
 
 	/** Panel složky GeoGet, GSAK a OpenSAK se nesmí zkrátit pod výšku, kterou potřebují přidaná políčka (jinak by se políčka neukázala). */
@@ -191,6 +192,65 @@ public class JPrehledSouboruTest {
 		panel.uloz();
 
 		Assert.assertEquals(Arrays.asList("gsak false", "složky", "render", "mapy"), volani);
+	}
+
+	/** Přípony fotek se ukážou, uloží, tlačítkem vrátí na výchozí a přípona, kterou program nečte, se neuloží. */
+	@Test
+	public void priponyFotekSeNactouAUlozi() throws Exception {
+		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final List<KesoidUmisteniSouboru> ulozeno = new ArrayList<>();
+		panel.inject(new KesoidModel() {
+			@Override
+			public void setGsakParametryNacitani(final GsakParametryNacitani g) {}
+
+			@Override
+			public void setUmisteniSouboru(final KesoidUmisteniSouboru u) {
+				ulozeno.add(u);
+			}
+		});
+		panel.inject(new RenderModel() {
+			@Override
+			public void setUmisteniSouboru(final RenderUmisteniSouboru u) {}
+		});
+		panel.inject(new KachleModel() {
+			@Override
+			public void setUmisteniSouboru(final KachleUmisteniSouboru k) {}
+		});
+		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
+		u.setKesDir(slozka("kese4"));
+		u.setGeogetDataDir(slozka("geoget4"));
+		u.setGsakDataDir(slozka("gsak4"));
+		u.setOpensakDataDir(slozka("opensak4"));
+		final Filex fotky = slozka("fotky4");
+		u.setFotkyDir(fotky);
+		u.setPriponyFotek(Set.of("cr3"));
+		panel.onEvent(new KesoidUmisteniSouboruChangedEvent(u));
+		final RenderUmisteniSouboru r = new RenderUmisteniSouboru();
+		r.setOziDir(slozka("ozi4"));
+		r.setKmzDir(slozka("kmz4"));
+		r.setPictureDir(slozka("obrazky4"));
+		panel.onEvent(new RenderUmisteniSouboruChangedEvent(r));
+		final KachleUmisteniSouboru k = new KachleUmisteniSouboru();
+		k.setKachleCacheDir(KachleUmisteniSouboru.KACHLE_CACHE_DIR);
+		k.setOfflineMapyDir(slozka("mapy4"));
+		panel.onEvent(new KachleUmisteniSouboruChangedEvent(k));
+		final javax.swing.JTextField pole = najdi(panel, javax.swing.JTextField.class).stream().map(javax.swing.JTextField.class::cast).filter(p -> "cr3".equals(p.getText())).findFirst().get();
+
+		panel.uloz();
+		Assert.assertEquals(fotky, ulozeno.get(0).getFotkyDir());
+		Assert.assertEquals(Set.of("cr3"), ulozeno.get(0).getPriponyFotek());
+
+		pole.setText("JPG, *.mp4");
+		final JPrehledSouboru.YNejdeTo chyba = Assert.assertThrows(JPrehledSouboru.YNejdeTo.class, panel::uloz);
+		Assert.assertEquals("Fotky s příponou mp4 program neumí přečíst. Opravte pole Přípony.", chyba.getMessage());
+		Assert.assertEquals(1, ulozeno.size());
+
+		najdiTlacitko(panel, "Výchozí").doClick();
+		panel.uloz();
+		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(1).getPriponyFotek());
+		pole.setText(" ");
+		panel.uloz();
+		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(2).getPriponyFotek());
 	}
 
 	/** Volba „Nové databáze načíst až po vybrání“ každého zdroje se z modelu načte do svého zaškrtávátka a z něj zase uloží; pořadí je GeoGet, GSAK, OpenSAK. */

@@ -195,7 +195,7 @@ public class RegistrStavuZdroju {
 		posluchac.run();
 	}
 
-	/** Pořadí ve snímku je stálé: podle typu (GPX, GeoGet, GSAK, OpenSAK), pak podle názvu. */
+	/** Pořadí ve snímku je stálé: podle typu (GPX, GeoGet, GSAK, OpenSAK, Fotky), pak podle názvu. */
 	private void serad() {
 		final List<StavPolozky> seznam = new ArrayList<>(polozky.values());
 		seznam.sort(Comparator.comparing(StavPolozky::getTyp).thenComparing(p -> p.getNazev().toLowerCase(Locale.ROOT)).thenComparing(StavPolozky::getCesta));

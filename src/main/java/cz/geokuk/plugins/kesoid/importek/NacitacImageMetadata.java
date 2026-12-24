@@ -129,7 +129,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		return PRIPONY_V_ZIPU.contains(pripona(zipEntry.getName()));
 	}
 
-	private static String pripona(final String jmeno) {
+	static String pripona(final String jmeno) {
 		return Files.getFileExtension(jmeno.toLowerCase(Locale.ROOT));
 	}
 
