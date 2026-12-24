@@ -92,7 +92,24 @@ public class JSouvisi extends JPanel {
 					hlavni == null ? null : hlavni.textToolTipu()));
 		}
 		final DefaultListModel<Radek> model = new DefaultListModel<>();
-		final JList<Radek> list = new JList<>(model);
+		final JList<Radek> list = new JList<>(model) {
+			private static final long serialVersionUID = 1L;
+
+			/**
+			 * Výška podle skutečných řádků: JList počítá viditelné řádky z výšky prvního, a když je první na jeden řádek a další zalomené, seznam by se posouval
+			 * i při pár položkách.
+			 */
+			@Override
+			public Dimension getPreferredScrollableViewportSize() {
+				final Dimension d = super.getPreferredScrollableViewportSize();
+				final int n = Math.min(getModel().getSize(), getVisibleRowCount());
+				final Rectangle r = n > 0 ? getCellBounds(0, n - 1) : null;
+				if (r != null) {
+					d.height = r.y + r.height + getInsets().bottom;
+				}
+				return d;
+			}
+		};
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		// Seznam v detailu nebere fokus: šipky posouvají mapu (PosouvejSipkamiAction) a přechod je jen klikem.
 		list.setFocusable(false);
