@@ -44,6 +44,8 @@
   importuje jako kategorii tagů.
 - Start: obsah popupu plánovače challenge a stav map v popupu Mapy se
   připraví až po zobrazení okna nebo při prvním otevření.
+- Start: ikony okna, číselné formáty a písmo měřítka se připraví vedle, okno
+  na ně při sestavování nečeká.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
