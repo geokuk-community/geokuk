@@ -341,7 +341,8 @@ public class JPlanovacNadKeskami extends JVrstvaPlanovace {
 			final double lx = Math.max(6, Math.min(w - rozmer.width - 6, x + ix * (SIPKA_DELKA + rozmer.width / 2.0 + 4) - rozmer.width / 2.0));
 			final double ly = Math.max(6, Math.min(h - rozmer.height - 6, y + iy * (SIPKA_DELKA + rozmer.height / 2.0 + 4) - rozmer.height / 2.0));
 			final Rectangle st = new Rectangle((int) lx, (int) ly, rozmer.width, rozmer.height);
-			final double prekryv = prekryvSPrekazkami(tr.getBounds()) + prekryvSPrekazkami(st);
+			// Na obdélník kolem šipky i štítku se kliká, volný proto musí být celý.
+			final double prekryv = prekryvSPrekazkami(st.union(tr.getBounds()));
 			if (prekryv < nejmensiPrekryv) {
 				nejmensiPrekryv = prekryv;
 				nejlepsiSipka = tr;

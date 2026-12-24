@@ -41,6 +41,9 @@
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.
+- Plánovač challenge: delší názvy tlačítek a štítek políčka se v liště
+  neoříznou ani s jiným nebo větším písmem a šipka ke středu se nepřekrývá
+  s měřítkem ani s panely.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
