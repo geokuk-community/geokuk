@@ -69,6 +69,8 @@
 - Tmavý vzhled Charcoal: verze programu vpravo nahoře je čitelná.
 - Když GeoKuk skončí uprostřed stahování mapy, do logu se nezapisují chyby
   ukládání dlaždic.
+- Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
+  i u dlaždic, které se předtím zobrazovaly na mapě.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

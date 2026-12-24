@@ -34,6 +34,9 @@ public class KachleSoubehDavkyTest {
 	private final AtomicInteger soubezne = new AtomicInteger();
 	private final AtomicInteger nejvic = new AtomicInteger();
 	private KachleZiskavac ziskavac;
+	private final List<Kanceler> kancelery = new ArrayList<>();
+	/** Hledání v cache čeká, dokud je zavřená. */
+	private volatile CountDownLatch cteniCache = new CountDownLatch(0);
 
 	@Before
 	public void setUp() throws Exception {
@@ -74,6 +77,11 @@ public class KachleSoubehDavkyTest {
 
 			@Override
 			public Image load(final Ka ki) {
+				try {
+					cteniCache.await();
+				} catch (final InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
 				return null;
 			}
 
@@ -121,6 +129,48 @@ public class KachleSoubehDavkyTest {
 			Assert.assertNull(String.valueOf(stav.getThr()), stav.getThr());
 		}
 		Assert.assertTrue("omezení hostitele se týká jen dávky, souběžně bylo " + nejvic.get(), nejvic.get() > 2);
+	}
+
+	/** Dlaždice zůstaly v paměti po zrušeném prohlížení; dávka je stahuje se svým omezením. */
+	@Test(timeout = 30000)
+	public void dlazdiceZalozeneProhlizenimStahujeDavkaSOmezenim() throws Exception {
+		zadejAZrus(Priority.KACHLE);
+		dokonci(zadej(Priority.STAHOVANI));
+		Assert.assertEquals("souběžně se mělo stahovat právě 2", 2, nejvic.get());
+	}
+
+	/** Dlaždice zůstaly v paměti po zrušené dávce; prohlížení je stahuje bez omezení. */
+	@Test(timeout = 30000)
+	public void dlazdiceZalozeneDavkouStahujeProhlizeniBezOmezeni() throws Exception {
+		zadejAZrus(Priority.STAHOVANI);
+		dokonci(zadej(Priority.KACHLE));
+		Assert.assertTrue("souběžně bylo " + nejvic.get(), nejvic.get() > 2);
+	}
+
+	/** Zruší požadavky dřív, než doběhne hledání v cache, takže se žádná dlaždice nezačne stahovat. */
+	private void zadejAZrus(final Priority priorita) {
+		cteniCache = new CountDownLatch(1);
+		zadej(priorita);
+		kancelery.forEach(Kanceler::cancel);
+		cteniCache.countDown();
+	}
+
+	private List<CompletableFuture<KachloStav>> zadej(final Priority priorita) {
+		final List<CompletableFuture<KachloStav>> vysledky = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			final Ka ka = new Ka(KaLoc.ofJZ(new Mou(0x40000000 + i * 0x100000, 0x20000000), 12), EKaType.podleJmena("user-davka"));
+			final CompletableFuture<KachloStav> f = new CompletableFuture<>();
+			kancelery.add(ziskavac.ziskejObsah(new KaOneReq(ka, f::complete, priorita), DiagnosticsData.create(null, null, null)));
+			vysledky.add(f);
+		}
+		return vysledky;
+	}
+
+	private static void dokonci(final List<CompletableFuture<KachloStav>> vysledky) throws Exception {
+		for (final CompletableFuture<KachloStav> f : vysledky) {
+			final KachloStav stav = f.get(20, TimeUnit.SECONDS);
+			Assert.assertNull(String.valueOf(stav.getThr()), stav.getThr());
+		}
 	}
 
 	@Test
