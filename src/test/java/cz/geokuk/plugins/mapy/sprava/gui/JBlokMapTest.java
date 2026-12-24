@@ -202,6 +202,50 @@ public class JBlokMapTest {
 		});
 	}
 
+	/** Do zobrazení okna se řádky nesestavují; dřívější otevření popupu odklad ukončí a střed mapy se neztratí. */
+	@Test
+	public void radkySePredZobrazenimNesestavuji() throws Exception {
+		final cz.geokuk.plugins.mapy.sprava.SpravaMapModel sprava = new cz.geokuk.plugins.mapy.sprava.SpravaMapModel();
+		SwingUtilities.invokeAndWait(() -> {
+			final JBlokMap blok = new JBlokMap();
+			blok.odlozDoZobrazeni();
+			blok.inject(sprava);
+			blok.setStred(new cz.geokuk.core.coordinates.Wgs(50.08, 14.42));
+			Assert.assertTrue("před zobrazením bez řádků", blok.getRadky().isEmpty());
+			// Tyto události chodí při startu a řádky by sestavily.
+			blok.onEvent(new cz.geokuk.plugins.mapy.sprava.StavyMapEvent());
+			blok.onEvent(new cz.geokuk.plugins.mapy.sprava.KatalogVrstevEvent(sprava.getKatalogVrstev(), null));
+			Assert.assertTrue("události řádky nesestaví", blok.getRadky().isEmpty());
+			Assert.assertTrue(blok.getObsah().getRadky().stream().anyMatch(r -> "europe/czech-republic".equals(r.id) && r.proZobrazeneMisto));
+		});
+	}
+
+	@Test(timeout = 30000)
+	public void poZobrazeniOknaSeRadkySestavi() throws Exception {
+		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
+		final cz.geokuk.plugins.mapy.sprava.SpravaMapModel sprava = new cz.geokuk.plugins.mapy.sprava.SpravaMapModel();
+		final JFrame okno = new JFrame();
+		final JBlokMap[] blok = new JBlokMap[1];
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				blok[0] = new JBlokMap();
+				blok[0].odlozDoZobrazeni();
+				blok[0].inject(sprava);
+				blok[0].setStred(new cz.geokuk.core.coordinates.Wgs(50.08, 14.42));
+				okno.add(blok[0]);
+				okno.pack();
+				okno.setVisible(true);
+			});
+			final boolean[] hotovo = new boolean[1];
+			while (!hotovo[0]) {
+				Thread.sleep(20);
+				SwingUtilities.invokeAndWait(() -> hotovo[0] = blok[0].getRadky().stream().anyMatch(r -> r.proZobrazeneMisto));
+			}
+		} finally {
+			SwingUtilities.invokeAndWait(okno::dispose);
+		}
+	}
+
 	/** Změna obsahu otevřeného popupu, která nemění jeho velikost, popup znovu nezobrazuje (neblikne). */
 	@Test(timeout = 30000)
 	public void otevrenyPopupSeBezZmenyVelikostiNezobraziZnovu() throws Exception {

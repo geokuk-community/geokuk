@@ -42,6 +42,8 @@
 - Plánovač challenge: u 360° jde v nastavení plánovače uložit směr od středu
   ke každé keši v oblasti do CSV (Export CSV pro GeoGet…). GeoGet soubor
   importuje jako kategorii tagů.
+- Start: obsah popupu plánovače challenge a stav map v popupu Mapy se
+  připraví až po zobrazení okna nebo při prvním otevření.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
