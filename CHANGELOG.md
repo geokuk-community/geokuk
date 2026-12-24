@@ -74,6 +74,7 @@
   start.jar méně paměti.
 - Mapy se nezdržují, když do stejné cache dlaždic zrovna zapisuje jiný program:
   čtení dlaždice čeká nejdéle čtvrt sekundy, pak se dlaždice stáhne.
+- Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
