@@ -68,6 +68,8 @@
   složky založí, až když jsou ostatní v pořádku.
 - Zdroj keší, který je na OneDrivu nebo iCloudu jen v cloudu, se stáhne na
   pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
+- Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
+  objeví po stažení souboru.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

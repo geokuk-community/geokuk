@@ -1,10 +1,12 @@
 package cz.geokuk.plugins.refbody;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.Assert;
 import org.junit.Rule;
@@ -12,6 +14,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.framework.ChybyVDiagnostice;
 
 /** Referenční body z geohome.ini GeoGetu. */
 public class RefbodyModelTest {
@@ -126,5 +129,47 @@ public class RefbodyModelTest {
 		final List<RefbodyModel.RefBod> body = RefbodyModel.precti(ini);
 		Assert.assertEquals(1, body.size());
 		Assert.assertEquals("Brno", body.get(0).nazev);
+	}
+
+	/** Soubor jen v cloudu se zkouší číst znovu a po stažení se body načtou, bez hlášení chyby. */
+	@Test
+	public void souborJenVCloudu() throws Exception {
+		final File ini = tmp.newFile("geohome.ini");
+		final int chybPred = ChybyVDiagnostice.pocet("geohome.ini");
+		final AtomicInteger cteni = new AtomicInteger();
+		final AtomicInteger cekani = new AtomicInteger();
+		final List<RefbodyModel.RefBod> body = RefbodyModel.precti(ini, f -> {
+			if (cteni.incrementAndGet() < 3) {
+				throw new IOException("Operation timed out");
+			}
+			return "49.19 16.6 Brno střed\n";
+		}, f -> true, () -> cekani.incrementAndGet() < 10);
+		Assert.assertEquals(1, body.size());
+		Assert.assertEquals("před každým dalším čtením se čeká", 2, cekani.get());
+		Assert.assertEquals("čekání na cloud není chyba", chybPred, ChybyVDiagnostice.pocet("geohome.ini"));
+	}
+
+	/** Po změně složky GeoGetu se na soubor v cloudu přestane čekat. */
+	@Test
+	public void naSouborVClouduJdePrestatCekat() throws Exception {
+		final AtomicInteger cteni = new AtomicInteger();
+		Assert.assertTrue(RefbodyModel.precti(tmp.newFile("geohome.ini"), f -> {
+			cteni.incrementAndGet();
+			throw new IOException("Operation timed out");
+		}, f -> true, () -> false).isEmpty());
+		Assert.assertEquals(1, cteni.get());
+	}
+
+	/** Chyba čtení souboru, který v cloudu není, se ohlásí a čtení se neopakuje. */
+	@Test
+	public void chybaCteniMimoCloudSeOhlasi() throws Exception {
+		final int chybPred = ChybyVDiagnostice.pocet("geohome.ini");
+		final AtomicInteger cteni = new AtomicInteger();
+		Assert.assertTrue(RefbodyModel.precti(tmp.newFile("geohome.ini"), f -> {
+			cteni.incrementAndGet();
+			throw new IOException("vadný disk");
+		}, f -> false, () -> cteni.get() < 10).isEmpty());
+		Assert.assertEquals(1, cteni.get());
+		Assert.assertTrue(ChybyVDiagnostice.pribude("geohome.ini", chybPred));
 	}
 }
