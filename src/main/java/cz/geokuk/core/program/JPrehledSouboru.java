@@ -3,6 +3,7 @@ package cz.geokuk.core.program;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.io.File;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
@@ -377,13 +378,35 @@ public class JPrehledSouboru extends JPanel {
 			return f;
 		}
 
+		/** Ohlásí všechny vadné složky najednou; chybějící zakládá, jen když jsou ostatní v pořádku. */
 		void prover() throws YNejdeTo {
 			final Set<String> nezname = PriponyFotek.nezname(u1.getPriponyFotek());
 			if (!nezname.isEmpty()) {
 				throw new YNejdeTo("Fotky s příponou " + String.join(", ", nezname) + " program neumí přečíst. Opravte pole Přípony.");
 			}
+			final Map<JJedenSouborPanel, File> kZalozeni = new LinkedHashMap<>();
+			final List<String> chyby = new ArrayList<>();
 			for (final Map.Entry<JJedenSouborPanel, Filex> e : kProvereni.entrySet()) {
-				e.getKey().prover(e.getValue());
+				try {
+					final File chybejici = e.getKey().over(e.getValue());
+					if (chybejici != null) {
+						kZalozeni.put(e.getKey(), chybejici);
+					}
+				} catch (final YNejdeTo ex) {
+					chyby.add(ex.getMessage());
+				}
+			}
+			if (chyby.isEmpty()) {
+				for (final Map.Entry<JJedenSouborPanel, File> e : kZalozeni.entrySet()) {
+					try {
+						e.getKey().zaloz(e.getValue());
+					} catch (final YNejdeTo ex) {
+						chyby.add(ex.getMessage());
+					}
+				}
+			}
+			if (!chyby.isEmpty()) {
+				throw new YNejdeTo(String.join("\n", chyby));
 			}
 		}
 

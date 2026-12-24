@@ -64,6 +64,8 @@
   start.jar.
 - Offline mapa se při velkém přiblížení vykresluje rychleji (místa s hodně
   názvy ulic asi o desetinu).
+- Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící
+  složky založí, až když jsou ostatní v pořádku.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
