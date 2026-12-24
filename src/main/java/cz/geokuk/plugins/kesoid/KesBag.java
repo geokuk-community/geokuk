@@ -38,6 +38,7 @@ public class KesBag {
 	//
 
 	private final ArrayList<Wpt> wpts;
+	/** V pořadí přidání waypointů, aby kešoidy měly po každém načtení stejné pořadí a procházely se tak, jak leží v paměti. */
 	private Set<Kesoid> kesoidyset;
 	private List<Kesoid> kesoidy;
 
@@ -73,7 +74,7 @@ public class KesBag {
 		Skupina(final Cast hotova) {
 			this.hotova = hotova;
 			if (hotova == null) {
-				kesoidy = new HashSet<>();
+				kesoidy = new LinkedHashSet<>();
 			}
 		}
 	}
@@ -103,7 +104,7 @@ public class KesBag {
 	public KesBag(final Genom genom, final int ocekavanyPocetWpt) {
 		this.genom = genom;
 		wpts = new ArrayList<>(ocekavanyPocetWpt);
-		kesoidyset = new HashSet<>();
+		kesoidyset = new LinkedHashSet<>();
 		citacAlel = genom.createCitacAlel();
 	}
 
