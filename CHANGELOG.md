@@ -1,5 +1,12 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Najdi keš: při rychlém psaní do pole hledání už nezůstane výsledek pro
+  starší, kratší text (například jen pro první znak). Platí výsledek pro
+  text, který je v poli.
+
 ## 6.5.0
 
 ### Změny
