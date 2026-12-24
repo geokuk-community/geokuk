@@ -152,6 +152,7 @@ public class SmokeScenar {
 		naEdt(() -> {
 			final Rectangle obrazovka = new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
 			final Rectangle okno = najdiHlavniOkno().getBounds();
+			zprava.setProperty("obrazovka.zvetseni", String.valueOf(najdiHlavniOkno().getGraphicsConfiguration().getDefaultTransform().getScaleX()));
 			zprava.setProperty("okno.hlavni", okno.x + "," + okno.y + " " + okno.width + "x" + okno.height);
 			if (!obrazovka.intersects(okno) || obrazovka.intersection(okno).width < 200 || obrazovka.intersection(okno).height < 100) {
 				chyby.add("Hlavní okno není na obrazovce: " + okno + ", obrazovka " + obrazovka);
