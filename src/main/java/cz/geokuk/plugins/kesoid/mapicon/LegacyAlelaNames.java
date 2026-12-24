@@ -91,27 +91,27 @@ public class LegacyAlelaNames {
 
 		gen("ter")
 		.alela(V, "ter0")
-		.alela("10", "ter10")
-		.alela("15", "ter15")
-		.alela("20", "ter20")
-		.alela("25", "ter25")
-		.alela("30", "ter30")
-		.alela("35", "ter35")
-		.alela("40", "ter40")
-		.alela("45", "ter45")
-		.alela("50", "ter50");
+		.alela("ter10")
+		.alela("ter15")
+		.alela("ter20")
+		.alela("ter25")
+		.alela("ter30")
+		.alela("ter35")
+		.alela("ter40")
+		.alela("ter45")
+		.alela("ter50");
 
 		gen("dif")
 		.alela(V, "dif0")
-		.alela("10", "dif10")
-		.alela("15", "dif15")
-		.alela("20", "dif20")
-		.alela("25", "dif25")
-		.alela("30", "dif30")
-		.alela("35", "dif35")
-		.alela("40", "dif40")
-		.alela("45", "dif45")
-		.alela("50", "dif50");
+		.alela("dif10")
+		.alela("dif15")
+		.alela("dif20")
+		.alela("dif25")
+		.alela("dif30")
+		.alela("dif35")
+		.alela("dif40")
+		.alela("dif45")
+		.alela("dif50");
 	}
 
 	public static String preloz(final String nazev) {

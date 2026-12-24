@@ -107,6 +107,8 @@
   `--reset` se neopakuje.
 - Soubor `geohome.ini` v UTF-8 s nečitelným znakem (například useknutý) se
   čte správně: neztratí se první bod a názvy nejsou zkomolené.
+- Vlastní ikony s krátkým jménem terénu nebo obtížnosti v názvu souboru
+  (například `_ter45` nebo `_dif25`) fungují.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
