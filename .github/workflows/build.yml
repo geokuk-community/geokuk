@@ -126,11 +126,22 @@ jobs:
 
       # Přibalená Java: vždy poslední vydaná Temurin 21, ne starší z cache runneru.
       - name: JDK 21 (Temurin)
+        id: jdk-nejnovejsi
+        continue-on-error: true
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
           check-latest: true
+
+      # Záloha: když API Adoptia nejde (HTTP 403 24. 12. 2026), vezme se Temurin 21 z cache runneru.
+      - name: JDK 21 (Temurin), záloha z cache runneru
+        id: jdk
+        if: steps.jdk-nejnovejsi.outcome == 'failure'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -215,7 +226,8 @@ jobs:
 
       # Přibalená Java: vždy poslední vydaná Temurin 21, ne starší z cache runneru.
       - name: JDK 21 pro Intel (Temurin)
-        id: jdk-x64
+        id: jdk-x64-nejnovejsi
+        continue-on-error: true
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
@@ -223,14 +235,35 @@ jobs:
           architecture: x64
           check-latest: true
 
+      # Záloha: když API Adoptia nejde (HTTP 403 24. 12. 2026), vezme se Temurin 21 z cache runneru.
+      - name: JDK 21 pro Intel (Temurin), záloha z cache runneru
+        id: jdk-x64
+        if: steps.jdk-x64-nejnovejsi.outcome == 'failure'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          architecture: x64
+
       - name: JDK 21 pro Apple Silicon (Temurin)
-        id: jdk-arm64
+        id: jdk-arm64-nejnovejsi
+        continue-on-error: true
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
           architecture: aarch64
           check-latest: true
+
+      # Záloha: když API Adoptia nejde (HTTP 403 24. 12. 2026), vezme se Temurin 21 z cache runneru.
+      - name: JDK 21 pro Apple Silicon (Temurin), záloha z cache runneru
+        id: jdk-arm64
+        if: steps.jdk-arm64-nejnovejsi.outcome == 'failure'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          architecture: aarch64
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -244,8 +277,8 @@ jobs:
 
       - name: Dmg s přibalenou Javou
         env:
-          JDK_ARM64: ${{ steps.jdk-arm64.outputs.path }}
-          JDK_X64: ${{ steps.jdk-x64.outputs.path }}
+          JDK_ARM64: ${{ steps.jdk-arm64.outputs.path || steps.jdk-arm64-nejnovejsi.outputs.path }}
+          JDK_X64: ${{ steps.jdk-x64.outputs.path || steps.jdk-x64-nejnovejsi.outputs.path }}
         run: DMGBUILD="$RUNNER_TEMP/dmgbuild/bin/dmgbuild" .github/skripty/sestav-dmg.sh . "$JDK_ARM64" "$JDK_X64" GeoKuk-macos.dmg
 
       - name: Zkouška dmg
