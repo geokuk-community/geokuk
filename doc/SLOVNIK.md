@@ -232,6 +232,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Přehrání záznamů** | Nezměněný zdroj ze skupiny se po změně jiného zdroje nečte ze souboru, jeho nativní záznamy z paměti projdou znovu rozpoznáním duplicit a procáky. | `ZaznamyZdroju`, `ZabaleneZaznamy`, `KesoidImportBuilder.prehraj` |
 | **Záznam bez polohy** | Nativní záznam, který nenese polohu, jen údaje k jinému kešoidu (řádek sbírky známek). Nejde přes kontrolu souřadnic ani rozpoznání duplicit a nemá klíč jména. | `Zaznam.bezPolohy()` |
 | **Bod zdroje** | Údaje záznamu společné všem formátům: jméno (identita pro duplicity), souřadnice, název, výška, nález a zdroj. | `BodZdroje`, `Vyska`, `Nalez` |
+| **Zpracování na pozadí** | U velkých databází (GeoGet, GSAK, OpenSAK) načítač čte řádky na vlákně načítání a záznamy po dávkách zpracovává pomocné vlákno. Pořadí záznamů zůstává. | `ZpracovaniNaPozadi` |
 | **Rozpoznání duplicit** | Fáze mezi načítačem a procáky. Ze záznamů se stejným jménem bodu pustí dál jen první přečtený (z nejnovějšího zdroje), u ostatních si zapamatuje nález. | `RozpoznaniDuplicit` |
 | **Sestavovač kešoidů** | Z volání procáků vyrábí kešoidy a waypointy, vede jejich zdroje, přiloží nálezy duplicit, postaví bag a vyřeší souvislosti. | `KesoidyBuilder`, `KesoidBuilder`, `WptBuilder`, `SestavovacKesoidu` |
 | **Výlevka** | Poslední procák řetězu. Co nevezme žádný druh, udělá z toho obecný waypoint. Sym obecného waypointu z databáze je typ kešoidu ve zdroji (bez typu „Waypoint“), nález ho nemění. | `SimpleWaypointGpxWptProcak`, `KesoidPluginManager.sinkPlugin()` |

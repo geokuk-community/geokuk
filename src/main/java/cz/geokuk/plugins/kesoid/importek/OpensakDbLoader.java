@@ -67,7 +67,7 @@ public class OpensakDbLoader extends Nacitac0 {
 
 	@Override
 	protected void nacti(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel aProgressModel) throws IOException {
-		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement()) {
+		try (Connection c = DatabazeJinehoProgramu.otevri(file); Statement statement = c.createStatement(); ZpracovaniNaPozadi vstup = new ZpracovaniNaPozadi(builder)) {
 			if (!jeDatabazeOpensaku(statement)) {
 				throw new IllegalArgumentException("Soubor není databáze OpenSAKu");
 			}
@@ -79,8 +79,8 @@ public class OpensakDbLoader extends Nacitac0 {
 			final int waypointu = count(statement, "SELECT count(*) FROM waypoints");
 			final int pocet = count(statement, "SELECT count(*) FROM caches") * PROGRESS_VAHA_CACHES + waypointu * PROGRESS_VAHA_WAYPOINTS;
 			final Progressor progressor = zahajPrubeh(aProgressModel, pocet, file.toString());
-			loadCaches(file, statement, builder, future, progressor, datumNalezuPouzitelny(statement, file));
-			loadWaypoints(statement, waypointu, builder, future, progressor);
+			loadCaches(file, statement, vstup, future, progressor, datumNalezuPouzitelny(statement, file));
+			loadWaypoints(statement, waypointu, vstup, future, progressor);
 			progressor.finish();
 		} catch (final SQLException e) {
 			throw new IOException("Databázi OpenSAKu nejde přečíst", e);
@@ -158,7 +158,7 @@ public class OpensakDbLoader extends Nacitac0 {
 		return true;
 	}
 
-	private void loadCaches(final File file, final Statement statement, final IImportBuilder builder, final Future<?> future, final Progressor progressor, final boolean datumNalezu)
+	private void loadCaches(final File file, final Statement statement, final ZpracovaniNaPozadi builder, final Future<?> future, final Progressor progressor, final boolean datumNalezu)
 			throws SQLException {
 		final DotahovacZDatabaze hint = HintZDatabaze.dotahovac(file, HintZDatabaze.OPENSAK);
 		final Preskocene preskocene = new Preskocene("keš");
@@ -225,13 +225,14 @@ public class OpensakDbLoader extends Nacitac0 {
 				}
 			}
 		} finally {
+			citac -= builder.dokonci(preskocene);
 			preskocene.ohlas();
 			log.info("{} keší z OpenSAKu načteno", citac);
 		}
 		preskocene.ohlasVetsinuKesi(citac, file, "OpenSAKu");
 	}
 
-	private void loadWaypoints(final Statement statement, final int vDatabazi, final IImportBuilder builder, final Future<?> future, final Progressor progressor) throws SQLException {
+	private void loadWaypoints(final Statement statement, final int vDatabazi, final ZpracovaniNaPozadi builder, final Future<?> future, final Progressor progressor) throws SQLException {
 		final Preskocene preskocene = new Preskocene("waypoint");
 		final String sPolohou = "waypoints.latitude IS NOT NULL AND waypoints.longitude IS NOT NULL AND NOT (waypoints.latitude = 0 AND waypoints.longitude = 0)";
 		final List<String> vyrazy = new ArrayList<>();
@@ -272,6 +273,7 @@ public class OpensakDbLoader extends Nacitac0 {
 				log.info("Z OpenSAKu vynecháno {} waypointů bez polohy (nebo na 0, 0) nebo bez keše", vDatabazi - precteno);
 			}
 		} finally {
+			citac -= builder.dokonci(preskocene);
 			preskocene.ohlas();
 			log.info("{} waypointů z OpenSAKu načteno", citac);
 		}

@@ -30,6 +30,8 @@
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, asi nejvýš pětinu paměti programu.
+- Velké databáze GeoGetu, GSAKu a OpenSAKu se načítají rychleji na
+  počítačích se 2 a více jádry.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

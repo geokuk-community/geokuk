@@ -28,11 +28,16 @@ class Preskocene {
 	}
 
 	void preskoc(final String zaznam, final Exception chyba) {
+		preskoc(1, zaznam, chyba);
+	}
+
+	/** Víc vadných záznamů najednou, popsaných prvním z nich. */
+	void preskoc(final int kolik, final String prvni, final Exception chyba) {
 		if (pocet == 0) {
-			prvniZaznam = zaznam;
+			prvniZaznam = prvni;
 			prvniChyba = chyba;
 		}
-		pocet++;
+		pocet += kolik;
 	}
 
 	void ohlas() {
