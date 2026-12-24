@@ -5,13 +5,16 @@
 ### Změny
 - Změna databáze GeoGetu, GSAKu nebo OpenSAKu se pozná do 5 sekund, i když
   je GeoKuk na pozadí.
-- Když se změní víc databází, odpočet v přehledu zdrojů i ve stavovém řádku
-  ukazuje, kdy se opravdu načtou; ty, které už jen čekají na ostatní, mají
+- Když se změní víc databází, načtou se společně a odpočet ukazuje, kdy to
+  bude. Databáze, které už jen čekají na ostatní, mají v přehledu zdrojů
   „Čeká na další změněnou databázi“.
 - Změněné databáze načte hned i klik na název typu zdroje ve stavovém řádku,
-  vedle hodin a na stav s hodinami v přehledu zdrojů.
-- Přehled zdrojů ukazuje u databáze i jejího typu stejnou ikonu jako stavový
-  řádek, tedy i hodiny a točítko při kontrole změny.
+  vedle hodin a na stav s hodinami v přehledu zdrojů. Přehled ukazuje stejné
+  ikony jako stavový řádek.
+- Zapnutý obrys offline map čte složku map řidčeji, když GeoKuk není aktivní.
+- Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
+  daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
+  Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
 
 ### Opravy
 - Změněný soubor nebo databáze se načte, i když je jiná databáze zamčená.
@@ -19,71 +22,56 @@
   z ní zůstanou na mapě a změny se načtou po uvolnění.
 - Načíst hned platí jen pro změny, které právě čekají. Pozdější zápis do
   databáze má zase odpočet.
-- Při současném načítání keší a výpočtu jejich ikon na mapě už nevznikne chyba
-  „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
-- Dlaždice mapy větší než 10 MB nebo 2048 × 2048 bodů se odmítne a program
-  kvůli ní nepřijde o paměť.
-- Offline mapa na displeji se zvětšením (třeba 200 %) drží v paměti méně
-  dlaždic a nezaplní jimi skoro celou paměť programu.
-- Po odložení poškozené cache dlaždic se občas odložila i nová, zdravá.
-- Vadný soubor ve složce ikon nezastaví načtení ikon ani keší. Vadná ikona se
-  vynechá, místo nepoužitelné sady se použije Standard.
 - Zobrazení hintu nezastaví okno, když GeoGet, GSAK nebo OpenSAK do databáze
   právě zapisuje.
-- Když programu dojde paměť, neuložené změny v cestách se před ukončením
-  zapíšou do souboru `zachrana-cest-….gpx` ve složce cest a při příštím
-  spuštění je GeoKuk nabídne k otevření. Otevřou se jako neuložené.
-- Přidat do cesty po otevření souboru s cestami už cestu nezdvojí.
-- Když se přepnutí výletu nepovedlo, protože soubor držel jiný program,
-  mohla pozdější úprava přepsat výlet, na který se přepínalo.
-- Když programu dojde paměť při ukládání výletu nebo se výlet nepodaří
-  uložit, poslední změny se zkusí zapsat znovu při ukončení programu.
-- Popisky svislých čar mřížky (stupně i UTM) ukazují souřadnici své čáry,
-  ne čáry o jeden krok vedle.
-- Předřadit vybranou cestu v kontextovém menu ukazuje délku úseku, který
-  předřazením opravdu vznikne.
-- Po přepnutí na podklad s podrobnějším nebo hrubším měřítkem jde mapu hned
-  přiblížit a oddálit i z menu a klávesami Page Up a Page Down.
-- Dvojí spuštění programu při instalaci nové verze: jar mění jen jeden
-  spouštěč, druhý na něj počká.
-- Když nová verze po aktualizaci spadne dřív, než otevře okno, spouštěč vrátí
-  předchozí verzi a spustí ji. GeoKuk to napíše. Vadná verze zůstane jako
-  `geokuk.jar.vadny`. Data a nastavení se nevracejí.
-- Offline mapu jde ve Windows aktualizovat i smazat, i když se podle ní
-  předtím hledala trasa úseku po cestě.
-- Zapnutý obrys offline map čte složku map řidčeji, když GeoKuk není aktivní.
-- Cesta dokreslená s Ctrl na svůj začátek je hned okruh. Bod nakreslený na
-  bodu jiné cesty se neposouvá spolu s ním.
-- Začátek okruhu se při tažení posouvá plynule s myší, ne po skocích.
-- Správce offline map: země ve Stažených mapách, pod kterou je mapa s novějšími
-  daty (i jen novějšími vrstvami), se sama rozbalí, aby byla aktualizace vidět.
-  Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
-- Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
-  nezůstává v přehledu vidět kus textu „zjišťuje se…“.
-- Když soubor výletu držel jiný program, okno výletů skončilo chybou a do
-  restartu se už neotevřelo. Teď ukáže, že výlety nejde načíst, a po
-  uvolnění souboru se otevře normálně.
-- Když přepnutí výletu nejde, protože soubor výletu drží jiný program, přijde
-  jen hláška, že výlety nelze zpracovat, a zůstane původní výlet. Přehled
-  problémů s neošetřenou chybou se už neotevře.
+- Při současném načítání keší a výpočtu jejich ikon už nevznikne chyba
+  „Výpočet ikon kešoidů na pozadí“ v přehledu problémů.
+- Vadný soubor ve složce ikon nezastaví načtení ikon ani keší. Vadná ikona se
+  vynechá, místo nepoužitelné sady se použije Standard.
 - Najdi keš: při rychlém psaní do pole hledání už nezůstane výsledek pro
   starší, kratší text (například jen pro první znak). Platí výsledek pro
   text, který je v poli.
 - Detail turistické známky: dlouhý název prodejního místa s adresou se
   zalomí na víc řádků, adresa už není useknutá. Platí pro seznam míst
   mimo mapu i pro seznam „Prodává se v“ v oddílu Souvisí.
+- Když přepnutí výletu nejde, protože soubor výletu drží jiný program, přijde
+  jen hláška, že výlety nelze zpracovat. Zůstane aktivní původní výlet a další
+  úpravy nepřepíšou jiný.
+- Když soubor výletu drží jiný program, okno výletů ukáže, že výlety nejde
+  načíst, a po uvolnění souboru se otevře normálně. Dřív skončilo chybou a do
+  restartu se už neotevřelo.
+- Když se výlet nepodaří uložit, třeba kvůli došlé paměti, poslední změny se
+  zkusí zapsat znovu při ukončení programu.
+- Přidat do cesty po otevření souboru s cestami už cestu nezdvojí.
+- Když programu dojde paměť, neuložené změny v cestách se před ukončením
+  zapíšou do souboru `zachrana-cest-….gpx` ve složce cest a při příštím
+  spuštění je GeoKuk nabídne k otevření. Otevřou se jako neuložené.
+- Předřadit vybranou cestu v kontextovém menu ukazuje délku úseku, který
+  předřazením opravdu vznikne.
+- Cesta dokreslená s Ctrl na svůj začátek je hned okruh. Bod nakreslený na
+  bodu jiné cesty se neposouvá spolu s ním.
+- Začátek okruhu se při tažení posouvá plynule s myší, ne po skocích.
+- Popisky svislých čar mřížky (stupně i UTM) ukazují souřadnici své čáry,
+  ne čáry o jeden krok vedle.
+- Po přepnutí na podklad s podrobnějším nebo hrubším měřítkem jde mapu hned
+  přiblížit a oddálit i z menu a klávesami Page Up a Page Down.
 - Export mapy (KMZ, obrázek, OziExplorer) a tisk se zapnutou obsazeností
   nebo zvýrazňovacími kruhy už nespadne na velkých datech. Když export
   skončí chybou, okno exportu se uvolní a nedokončený soubor KMZ se smaže.
-
-### Vývoj
-- Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad
-  nemá výslovně povolené.
-- Spustitelný jar neobsahuje deskriptory modulů (`module-info.class`)
-  přibalených knihoven.
-- Akce ve workflow jsou připnuté na plné SHA.
-- Repozitář neobsahuje nepoužívané obrázky se starým logem.
-- Testy hlídají i počítání cest v dokumentu s prázdnou cestou.
+- Offline mapu jde ve Windows aktualizovat i smazat, i když se podle ní
+  předtím hledala trasa úseku po cestě.
+- Dlaždice mapy větší než 10 MB nebo 2048 × 2048 bodů se odmítne a program
+  kvůli ní nepřijde o paměť.
+- Offline mapa na displeji se zvětšením (třeba 200 %) drží v paměti méně
+  dlaždic a nezaplní jimi skoro celou paměť programu.
+- Po odložení poškozené cache dlaždic už se neodloží i nová, zdravá.
+- Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
+  nezůstává v přehledu vidět kus textu „zjišťuje se…“.
+- Když nová verze po aktualizaci spadne dřív, než otevře okno, spustí se
+  předchozí verze a GeoKuk to napíše. Vadná verze zůstane jako
+  `geokuk.jar.vadny`. Data a nastavení se nevracejí.
+- Dvojí spuštění programu při instalaci nové verze: jar mění jen jeden
+  spouštěč, druhý na něj počká.
 
 ## 6.5.0
 
