@@ -2902,4 +2902,36 @@ public class JMapyPopupTest {
 			Assert.assertEquals(1, videtLabelu(p, "Kanárské ostrovy"));
 		});
 	}
+
+	/** Novější data otevřou i sbalený oddíl Stažené mapy a rozbalí zemi. */
+	@Test
+	public void novejsiDataOtevrouSbalenyOddil() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			final JMapyPopup p = new JMapyPopup();
+			p.setOvladani(new Zaznam());
+			p.nactiStavSlozky = () -> Optional.of(false);
+			p.obnov(kanarskeOstrovy(false));
+			Assert.assertEquals("oddíl je sbalený", 0, videtLabelu(p, "Česko"));
+			p.obnov(kanarskeOstrovy(true));
+			Assert.assertEquals("novější vrstvy oddíl otevřou", 1, videtLabelu(p, "Česko"));
+			Assert.assertEquals("a rozbalí Španělsko", 1, videtLabelu(p, "Kanárské ostrovy"));
+		});
+	}
+
+	/** Země rozbalená kvůli novějším datům, která se mezitím aktualizovala, se po znovuotevření popupu už sama nerozbalí. */
+	@Test
+	public void aktualizovanaZemeSePoZnovuotevreniNerozbali() throws Exception {
+		SwingUtilities.invokeAndWait(() -> {
+			final JMapyPopup p = new JMapyPopup();
+			p.setOvladani(new Zaznam());
+			p.nactiStavSlozky = () -> Optional.of(true);
+			p.obnov(kanarskeOstrovy(true));
+			Assert.assertEquals("novější vrstvy Španělsko rozbalí", 1, videtLabelu(p, "Kanárské ostrovy"));
+			p.obnov(kanarskeOstrovy(false));
+			p.popupZavren();
+			p.pripravKZobrazeni();
+			p.obnov(kanarskeOstrovy(false));
+			Assert.assertEquals("po aktualizaci a znovuotevření je Španělsko sbalené", 0, videtLabelu(p, "Kanárské ostrovy"));
+		});
+	}
 }
