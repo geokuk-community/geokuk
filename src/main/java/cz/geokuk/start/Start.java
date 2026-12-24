@@ -59,6 +59,10 @@ public final class Start {
 	public static final String ZVETSENI_KLIC = "zvetseniPodleSystemu";
 	/** Klíč nastavení, false = vykreslování bez Direct3D. */
 	public static final String DIRECT3D_KLIC = "direct3d";
+	/** Klíč nastavení: střed vedlejšího monitoru „x,y“, na kterém leželo okno; na hlavním monitoru je prázdný. */
+	public static final String UVOD_KLIC = "uvodniObrazekStred";
+	/** Systémová vlastnost, kterou spouštěč předá programu polohu vlastního úvodního obrázku. */
+	public static final String UVOD = "geokuk.uvod";
 	/** Systémová vlastnost, kterou spouštěč řekne GeoKuku, proč běží záloha {@code geokuk.jar.bak}. */
 	public static final String ZALOHA = "geokuk.zaloha";
 	public static final String ZALOHA_POSKOZENY = "poskozeny";
@@ -118,6 +122,7 @@ public final class Start {
 		prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
 		prikaz.add("-Djava.net.useSystemProxies=true");
 		pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
+		pridejUvod(prikaz, new File(data, "nastaveni.xml"));
 		pridejDocasnouSlozku(prikaz, data);
 		prikaz.add("-XX:-UsePerfData");
 		pridejMac(prikaz, adresar);
@@ -547,6 +552,15 @@ public final class Start {
 		if ("false".equals(hodnotaZNastaveni(nastaveni, DIRECT3D_KLIC))) {
 			prikaz.add("-Dsun.java2d.d3d=false");
 			prikaz.add("-Dsun.java2d.noddraw=true");
+		}
+	}
+
+	/** Obrázek z manifestu kreslí Java jen na hlavním monitoru; u okna na vedlejším se vypne a program ukáže vlastní. */
+	static void pridejUvod(final List<String> prikaz, final File nastaveni) {
+		final String stred = hodnotaZNastaveni(nastaveni, UVOD_KLIC);
+		if (stred != null && stred.matches("-?\\d{1,6},-?\\d{1,6}")) {
+			prikaz.add("-splash:");
+			prikaz.add("-D" + UVOD + "=" + stred);
 		}
 	}
 

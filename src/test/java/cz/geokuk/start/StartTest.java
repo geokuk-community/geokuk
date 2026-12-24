@@ -169,6 +169,28 @@ public class StartTest {
 		Assert.assertEquals(Arrays.asList("-Dsun.java2d.d3d=false", "-Dsun.java2d.noddraw=true"), prikaz);
 	}
 
+	private List<String> uvod(final String hodnota) throws Exception {
+		final List<String> prikaz = new ArrayList<>();
+		final File n = nastaveni("<entry key=\"uvodniObrazekStred\" value=\"" + hodnota + "\"/>");
+		Start.pridejUvod(prikaz, n);
+		Assert.assertTrue(n.delete());
+		return prikaz;
+	}
+
+	@Test
+	public void uvodniObrazekNaVedlejsimMonitoru() throws Exception {
+		Assert.assertEquals(Arrays.asList("-splash:", "-Dgeokuk.uvod=-640,500"), uvod("-640,500"));
+	}
+
+	@Test
+	public void uvodniObrazekJinakZManifestu() throws Exception {
+		Assert.assertEquals(Collections.emptyList(), uvod(""));
+		Assert.assertEquals(Collections.emptyList(), uvod("1 -Xmx1m"));
+		final List<String> prikaz = new ArrayList<>();
+		Start.pridejUvod(prikaz, new File(tmp.getRoot(), "neni.xml"));
+		Assert.assertEquals(Collections.emptyList(), prikaz);
+	}
+
 	@Test
 	public void poskozeneNastaveniNevadi() throws Exception {
 		final File n = tmp.newFile("nastaveni.xml");

@@ -57,6 +57,8 @@
 - Plánovač challenge: delší názvy tlačítek a štítek políčka se v liště
   neoříznou ani s jiným nebo větším písmem a šipka ke středu se nepřekrývá
   s měřítkem ani s panely.
+- Úvodní obrázek se při spuštění přes start.jar ukáže na monitoru, na kterém
+  bylo okno programu naposledy.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

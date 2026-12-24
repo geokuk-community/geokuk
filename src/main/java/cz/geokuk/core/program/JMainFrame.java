@@ -420,7 +420,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 		return new Rectangle(x, y, w, h);
 	}
 
-	private void ulozeStav() {
+	void ulozeStav() {
 		final int extendedState = getExtendedState();
 		if (extendedState == NORMAL) {
 			// pozici a veliksot ukládáme jen v normálním stavu
@@ -433,6 +433,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 			// System.out.println("Ukladam stav: " + extendedState);
 		}
 		oknoModel.setStavOkna(extendedState);
+		UvodniObrazek.zapamatujMonitor(this);
 	}
 
 	private void zkontrolujALoadni() {
