@@ -152,6 +152,7 @@ try {
     $cekana = if ($ram -ge 15360) { 4096 } else { [math]::Min(3072, [math]::Max(1024, [math]::Floor($ram / 2))) }
     Ocekavej ($xmx.Success -and [math]::Abs([int]$xmx.Groups[1].Value - $cekana) -le 64) "paměť $($xmx.Value) odpovídá polovině RAM $ram MB (nejméně 1 GB, nejvýš 3 GB, od 15 GB RAM 4 GB; čekáno $cekana)"
     $souhrn.Add("| Paměť | $($xmx.Value), RAM $ram MB |")
+    Ocekavej ($beh.Proces.CommandLine -like "*-Dgeokuk.spoustec=true*") "spouštěč řekl programu, že ho pustil (ukazují to informace pro hlášení chyby)"
     $javaw = Join-Path $slozka "program\runtime\bin\javaw.exe"
     Ocekavej ($beh.Proces.ExecutablePath -eq $javaw) "běží přibalená Java: $($beh.Proces.ExecutablePath)"
     $lnk = Cekej 60 { Zastupce (Join-Path $slozka "GeoKuk.lnk") }

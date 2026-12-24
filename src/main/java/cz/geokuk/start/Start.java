@@ -73,6 +73,8 @@ public final class Start {
 	static final String PRVNI_START = "geokuk.prvniStart";
 	/** Déle spouštěč na okno nové verze nečeká. */
 	static final long CEKANI_NA_OKNO_MS = 5 * 60_000;
+	/** Systémová vlastnost, podle které GeoKuk pozná, že ho pustil spouštěč. */
+	public static final String SPOUSTEC = "geokuk.spoustec";
 
 	public static void main(final String[] args) {
 		try {
@@ -121,6 +123,7 @@ public final class Start {
 		final File data = new File(koren(adresar), "data");
 		prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
 		prikaz.add("-Djava.net.useSystemProxies=true");
+		prikaz.add("-D" + SPOUSTEC + "=true");
 		pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
 		pridejUvod(prikaz, new File(data, "nastaveni.xml"));
 		pridejDocasnouSlozku(prikaz, data);

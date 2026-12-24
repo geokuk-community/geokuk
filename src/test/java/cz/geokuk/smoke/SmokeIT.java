@@ -139,6 +139,23 @@ public class SmokeIT {
 		assertTrue("Bez sítě zůstalo otevřených " + oken + " oken: " + zprava, oken <= 2);
 	}
 
+	/** Upozornění na malou paměť se ukáže při prvním startu, při dalším se stejnou pamětí už ne. */
+	@Test
+	public void malaPamet() throws Exception {
+		final File adresar = pripravAdresar("malapamet");
+		vlastnosti.add("-Xmx512m");
+		final Properties prvni = spust(adresar, "prvni", "posun");
+		zkontrolujBezChyb(adresar, prvni);
+		assertEquals(prvni.toString(), 1, upozorneni(prvni));
+		final Properties druhy = spust(adresar, "druhy", "posun");
+		zkontrolujBezChyb(adresar, druhy);
+		assertEquals(druhy.toString(), 0, upozorneni(druhy));
+	}
+
+	private static long upozorneni(final Properties zprava) {
+		return zprava.stringPropertyNames().stream().filter(k -> k.startsWith("okno.") && zprava.getProperty(k).contains("GeoKuk: Upozornění")).count();
+	}
+
 	@Test
 	public void poskozeneSouboryPriStartu() throws Exception {
 		final File adresar = pripravAdresar("poskozene");
@@ -638,7 +655,8 @@ public class SmokeIT {
 	private List<String> jvm(final File adresar) {
 		final List<String> prikaz = new ArrayList<>();
 		prikaz.add(new File(System.getProperty("java.home"), "bin/java").getPath());
-		prikaz.add("-Xmx768m");
+		// Nejméně, co dává spouštěč; s menší pamětí by se v každém scénáři ukázalo upozornění.
+		prikaz.add("-Xmx1024m");
 		prikaz.add("-Duser.home=" + new File(adresar, "home"));
 		prikaz.add("-Djava.io.tmpdir=" + new File(adresar, "tmp"));
 		prikaz.add("-Djava.util.prefs.userRoot=" + new File(adresar, "prefs"));

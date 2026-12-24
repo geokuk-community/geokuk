@@ -154,6 +154,9 @@ public class GeokukMain {
 			inicializator.nabidniZachraneneCesty(automatizace);
 			inicializator.nabidniPruvodceMap(automatizace);
 			VytvoritZastupceAction.nabidniStart(automatizace);
+			if (!automatizace) {
+				MalaPamet.zkontroluj();
+			}
 		});
 		if (portOvladani != null) {
 			inicializator.spustDalkoveOvladani(portOvladani, vyvojoveOvladani);

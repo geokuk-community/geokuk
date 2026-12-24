@@ -58,6 +58,10 @@
 - Rendrování a tisk z map, které nejde stahovat hromadně (například
   OpenStreetMap, Mapy.cz a ČÚZK), dovolí nejvýš 1500 dlaždic. Nad limit
   GeoKuk napíše, kolik jich výstup má. Offline map se limit netýká.
+- Když má program k dispozici málo paměti (třeba spuštěný přímo bez
+  start.jar), po startu na to jednou upozorní a poradí, jak ji zvýšit.
+- Informace pro hlášení chyby uvádějí, jestli byl program spuštěný přes
+  start.jar.
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
