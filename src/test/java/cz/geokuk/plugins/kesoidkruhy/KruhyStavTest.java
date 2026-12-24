@@ -82,6 +82,22 @@ public class KruhyStavTest {
 		return new KruhyPreferencesChangeEvent(s);
 	}
 
+	/** Kopie pro export běží mimo EDT a hlásit nesmí: událost mimo EDT export shodí a výřez exportu není výřez okna. */
+	@Test
+	public void kopieProRendrovaniStavNehlasi() {
+		stav.inject((EventFirer) udalosti::add);
+		final JZvyraznovaciKruhySlide kopie = (JZvyraznovaciKruhySlide) new JZvyraznovaciKruhySlide().createRenderableSlide();
+		kopie.inject(stav);
+		kopie.setSoord(new Coord(18, MISTO, new Dimension(W, H), 0));
+		kopie.setSize(W, H);
+		kopie.onEvent(new KeskyVyfiltrovanyEvent(bag(200), bag(200)));
+		kopie.onEvent(pixely(100, true));
+		kopie.onVyrezChanged();
+		Assert.assertEquals("kopie kreslí podle stejných pravidel", DuvodNekresleni.PRILIS_HUSTE, kopie.aktualniDuvod());
+		Assert.assertFalse(stav.getStav().maSkryte());
+		Assert.assertTrue(udalosti.isEmpty());
+	}
+
 	@Test
 	public void vypnuteKruhyNicNehlasi() {
 		final JZvyraznovaciKruhySlide s = slide(17, 5);

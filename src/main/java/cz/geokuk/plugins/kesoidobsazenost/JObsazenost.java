@@ -57,6 +57,8 @@ public class JObsazenost extends JSingleSlide0 implements AfterEventReceiverRegi
 	private ObsazenostModel obsazenostModel;
 	/** Null v kopii pro rendrování: ta o stavu nehlásí. */
 	private StavVrstevModel stavModel;
+	/** Kopie pro rendrování běží mimo EDT a výřez exportu není výřez okna, proto stav vrstev nehlásí. */
+	private boolean kopieProRendrovani;
 
 	/** Maska kruhů, znovu použitá mezi kresleními. */
 	private BufferedImage maska;
@@ -71,7 +73,9 @@ public class JObsazenost extends JSingleSlide0 implements AfterEventReceiverRegi
 
 	@Override
 	public JSingleSlide0 createRenderableSlide() {
-		return new JObsazenost();
+		final JObsazenost kopie = new JObsazenost();
+		kopie.kopieProRendrovani = true;
+		return kopie;
 	}
 
 	@Override
@@ -84,7 +88,7 @@ public class JObsazenost extends JSingleSlide0 implements AfterEventReceiverRegi
 	}
 
 	public void inject(final StavVrstevModel stavModel) {
-		this.stavModel = stavModel;
+		this.stavModel = kopieProRendrovani ? null : stavModel;
 	}
 
 	@Override

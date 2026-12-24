@@ -68,6 +68,9 @@
   text, který je v poli.
 - Detail turistické známky: dlouhý název prodejního místa s adresou se
   zalomí na víc řádků, adresa už není useknutá.
+- Export mapy (KMZ, obrázek, OziExplorer) a tisk se zapnutou obsazeností
+  nebo zvýrazňovacími kruhy už nespadne na velkých datech. Když export
+  skončí chybou, okno exportu se uvolní a nedokončený soubor KMZ se smaže.
 
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad

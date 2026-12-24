@@ -5,6 +5,7 @@ import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.TransformerException;
@@ -29,8 +30,9 @@ public class GoogleEarthRenderSwingWorker extends RendererSwingWorker0 {
 		if (!Dlg.prepsatSoubor(file)) {
 			return null;
 		}
+		KmzWriter kmzwrt = null;
 		try {
-			final KmzWriter kmzwrt = new KmzWriter(file, renderModel.getRenderSettings().getKmzFolder().getText(), renderModel.getRenderSettings().getKmzFolderDescription());
+			kmzwrt = new KmzWriter(file, renderModel.getRenderSettings().getKmzFolder().getText(), renderModel.getRenderSettings().getKmzFolderDescription());
 			final RenderParams pp = new RenderParams();
 			pp.roord = renderModel.createRenderedCoord();
 			final EImageType imageType = renderModel.getRenderSettings().getImageType();
@@ -58,10 +60,13 @@ public class GoogleEarthRenderSwingWorker extends RendererSwingWorker0 {
 			result.file = file;
 			return result;
 		} catch (final Exception e) {
+			if (kmzwrt != null) {
+				kmzwrt.zavri();
+			}
 			try {
-				file.delete();
-			} catch (final Exception e1) {
-				e.fillInStackTrace();
+				Files.deleteIfExists(file.toPath());
+			} catch (final IOException e1) {
+				log.warn("Nedokončený soubor {} nejde smazat: {}", file, e1.getMessage());
 			}
 			throw e;
 		}

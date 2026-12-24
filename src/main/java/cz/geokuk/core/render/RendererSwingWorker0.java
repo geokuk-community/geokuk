@@ -48,10 +48,14 @@ public abstract class RendererSwingWorker0 extends MySwingWorker0<RenderResult, 
 	protected final void donex() throws Exception {
 		progressor.finish();
 		RenderResult renderResult = null;
-		if (!isCancelled()) {
-			renderResult = get(); // aby vypadla výjimka
+		try {
+			if (!isCancelled()) {
+				renderResult = get(); // aby vypadla výjimka
+			}
+		} finally {
+			// I po chybě, jinak dialog zůstane ve stavu rendrování.
+			renderModel.rendrovaniSkoncilo(renderResult);
 		}
-		renderModel.rendrovaniSkoncilo(renderResult);
 	}
 
 }
