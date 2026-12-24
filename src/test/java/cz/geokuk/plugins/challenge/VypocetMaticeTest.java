@@ -469,5 +469,8 @@ public class VypocetMaticeTest {
 		Assert.assertTrue(v.sVstupem(new Object()).maPolohy());
 		Assert.assertEquals(Integer.valueOf(1), v.sVstupem(new Object()).pocetVOkne(49, 51, 13, 15).get(VypocetMatice.stitek(2, 2)));
 		Assert.assertTrue("ručně sestavený výsledek polohy nenese", new VysledekPolicek(81, Arrays.asList("D1/T1"), new ArrayList<KandidatPolicka>()).pocetVOkne(0, 90, 0, 90).isEmpty());
+		Assert.assertFalse(new VysledekPolicek(81, Arrays.asList("D1/T1"), new ArrayList<KandidatPolicka>()).maPolohy());
+		final VysledekPolicek prvni = VypocetMatice.spocti(PravidlaTypu.proMatici(), 50, 14, Arrays.asList(new K(1, 1, false).id("P")));
+		Assert.assertEquals("první políčko matice", Integer.valueOf(1), prvni.pocetVOkne(49, 51, 13, 15).get(VypocetMatice.stitek(1, 1)));
 	}
 }
