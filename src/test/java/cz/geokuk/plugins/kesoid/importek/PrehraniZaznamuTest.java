@@ -257,6 +257,49 @@ public class PrehraniZaznamuTest {
 		Assert.assertEquals(Collections.emptySet(), nacitac.zaznamyZdroju.soubory());
 	}
 
+	/** Samotná databáze se po své změně čte sama a skupinu jen z GPX žádná databáze nezmění, jejich záznamy by jen zabíraly paměť. */
+	@Test
+	public void samotnaDatabazeASkupinaGpxSeNepamatuji() throws Exception {
+		sql(opensak, "DELETE FROM caches");
+		kesOpensaku(1, "GC0200");
+		final File druhy = new File(gpx.getParentFile(), "druhy.gpx");
+		zapisGpx("GC0100", "GC0101");
+		Files.write(druhy.toPath(), ImportKesiTest.gpx(kesGpx("GC0101")).getBytes(StandardCharsets.UTF_8));
+		nacti();
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak)), nacitac.zaznamyZdroju.soubory());
+		dotkniSe(opensak);
+		Assert.assertNull("obsah se nezměnil", nacti());
+		Assert.assertEquals(Collections.singleton(opensak), nacitac.getPosledniPrectene());
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak)), nacitac.zaznamyZdroju.soubory());
+	}
+
+	/** Skupina, kterou načtení převzalo celou, si záznamy nechá pro svou příští změnu. */
+	@Test
+	public void prevzataSkupinaSeDalPamatuje() throws Exception {
+		sql(geoget, "DELETE FROM geocache WHERE id = 'GC0001'");
+		sql(opensak, "DELETE FROM caches WHERE gc_code = 'GC0003'");
+		nacti();
+		kesGeogetu("GC0010", 0);
+		zmenenaSeCteSama(geoget);
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak, opensak, gpx)), nacitac.zaznamyZdroju.soubory());
+		kesOpensaku(3, "GC0012");
+		dotkniSe(opensak);
+		nacti();
+		Assert.assertEquals(Collections.singleton(opensak), nacitac.getPosledniPrectene());
+		Assert.assertEquals("pořadí není dané, první skupina se převzala hotová", bezPoradi(otiskPlneho()), bezPoradi(otisk(nacitac, zobrazene)));
+	}
+
+	/** Databáze přečtená znovu beze změny obsahu se po změně jiné ze skupiny přehraje z paměti. */
+	@Test
+	public void databazeBezZmenyObsahuSeDalPamatuje() throws Exception {
+		nacti();
+		dotkniSe(geoget);
+		Assert.assertNull("obsah se nezměnil", nacti());
+		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak, opensak, gpx)), nacitac.zaznamyZdroju.soubory());
+		kesGsaku("GC0011");
+		zmenenaSeCteSama(gsak);
+	}
+
 	/** Vygenerované jméno platí jen pro jedno načtení, přehraný bod by se srazil s bodem jiného zdroje. */
 	@Test
 	public void zdrojSBezejmennymBodemSeNeprehraje() throws Exception {
