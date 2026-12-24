@@ -22,6 +22,7 @@ import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.mvc.GccomNick;
 import cz.geokuk.plugins.kesoid.mvc.GsakParametryNacitani;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.plugins.kesoid.sestaveni.Nalez;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
@@ -37,7 +38,7 @@ public class MultiNacitac {
 
 	// TODO: Doporučuji přejmenovat na GEOKUK_ROOTDIR_DEF resp. GEOGET_ROOTDIR_DEF. Už dávno nejde jen o jméno souboru/složky. [2016-04-09, Bohusz]
 	/** Soubory csv a txt jen jako export sbírky turistických známek: jiné (třeba výlety v datové složce) nesmí být zdroji ani spouštět načítání. */
-	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|jpg|raw|tif|csv|txt)"), null, true,
+	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|csv|txt|" + String.join("|", NacitacImageMetadata.PRIPONY) + ")"), null, true,
 			f -> !RozpoznaniSbirkyZnamek.maPriponu(f.getName()) || RozpoznaniSbirkyZnamek.jeSbirka(f));
 	/** Stažený feed turistických známek. */
 	static final Root.Def ZNAMKY_ROOTDIR_DEF = new Root.Def(1, Pattern.compile(Pattern.quote(NacitacFeeduZnamek.JMENO_SOUBORU)), null, true);
@@ -57,6 +58,11 @@ public class MultiNacitac {
 	private volatile Set<File> posledniPrectene = Collections.emptySet();
 	private volatile int posledniPocetCteni;
 	private volatile List<String> posledniRozpusteni = Collections.emptyList();
+
+	/** Jak dlouho se fotky nesmí měnit, než se načtou. */
+	static final long KLID_FOTEK_MS = 5_000;
+	/** Nejdéle tak dlouho fotky čekají, i když pořád přibývají. */
+	static final long NEJDELSI_ODKLAD_FOTEK_MS = 60_000;
 
 	private volatile File geogetDir;
 	private volatile File gsakDir;
@@ -80,6 +86,10 @@ public class MultiNacitac {
 	private final Map<File, String> sledovane = new HashMap<>();
 	/** Čas prvního zápisu série do změněné databáze, zjištěný během odkladu. */
 	private final Map<File, Long> prvniZapisSerie = new HashMap<>();
+	/** Změněné a nové fotky z odloženého načítání s otiskem, kdy se naposledy změnily a kdy změny začaly. Kopie si drží čas původní fotky, rozhoduje proto čas zjištění. */
+	private Map<File, String> cekajiciFotky = Collections.emptyMap();
+	private long posledniZmenaFotek;
+	private long prvniZmenaFotek;
 	/** Načítání se v tomto běhu odložilo kvůli zápisu; čekající změny v přehledu zdrojů zůstanou. */
 	private boolean odlozeno;
 	/** Uživatel chce změny načíst hned, bez okna po zápisu. */
@@ -149,7 +159,7 @@ public class MultiNacitac {
 		this.kesoidModel = kesoidModel;
 		this.ds = ds;
 		nacitace.add(new NacitacGpx());
-		nacitace.add(new NacitacImageMetadata());
+		nacitace.add(new NacitacImageMetadata(new IndexFotek(KesoidUmisteniSouboru.INDEX_FOTEK)));
 		nacitace.add(new GeogetLoader());
 		nacitace.add(new GsakDbLoader(kesoidModel::getGsakParametryNacitani));
 		nacitace.add(new OpensakDbLoader());
@@ -212,9 +222,15 @@ public class MultiNacitac {
 		// Přání z doby před tímto během platí jen pro něj; klik během běhu zůstane pro další.
 		final boolean hned = nacistHned.getAndSet(false);
 		try {
-			return nactiZmeny(future, genom, hned);
+			final KesBag vysledek = nactiZmeny(future, genom, hned);
+			if (vysledek != null) {
+				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+			}
+			return vysledek;
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
+			nacitace.forEach(Nacitac0::poNacteni);
 			// Kontrola změny skončila načtením, nebo se nic číst nemuselo.
 			if (!odlozeno) {
 				registr.setZmeny(Collections.<File, Long>emptyMap());
@@ -253,6 +269,10 @@ public class MultiNacitac {
 			list = ds.coMamNacist();
 		}
 		if (list == null) {
+			return null;
+		}
+		if (odlozitKvuliFotkam(list, kontext(genom), hned)) {
+			ds.nulujLastScaned();
 			return null;
 		}
 		final List<KeFile> zmeneneDatabaze = jenZmeneneDatabaze(list, kontext(genom));
@@ -810,6 +830,67 @@ public class MultiNacitac {
 	/** Kolikrát se při posledním načtení četl nějaký zdroj, včetně opakování běhu. */
 	int getPosledniPocetCteni() {
 		return posledniPocetCteni;
+	}
+
+	/** Když se od posledního načtení změnily jen fotky, počká se, až se {@link #KLID_FOTEK_MS} nic nezmění; kopírování celé karty by jinak načítalo po každé dávce. */
+	private boolean odlozitKvuliFotkam(final List<KeFile> list, final Object kontext, final boolean hned) {
+		final Map<File, String> zmenene = hned ? Collections.emptyMap() : jenZmeneneFotky(list, kontext);
+		if (zmenene.isEmpty()) {
+			cekajiciFotky = Collections.emptyMap();
+			return false;
+		}
+		final long ted = hodiny.getAsLong();
+		if (cekajiciFotky.isEmpty()) {
+			prvniZmenaFotek = ted;
+		}
+		if (!zmenene.equals(cekajiciFotky)) {
+			cekajiciFotky = zmenene;
+			posledniZmenaFotek = ted;
+		}
+		final long nacteSe = Math.min(posledniZmenaFotek + KLID_FOTEK_MS, prvniZmenaFotek + NEJDELSI_ODKLAD_FOTEK_MS);
+		if (ted < nacteSe) {
+			// Podle složek: přehled zdrojů by u řádku fotky psal o změně databáze.
+			registr.setZmeny(zmenene.keySet().stream().map(File::getParentFile).distinct().collect(Collectors.toMap(f -> f, f -> nacteSe)));
+			odlozeno = true;
+			return true;
+		}
+		cekajiciFotky = Collections.emptyMap();
+		return false;
+	}
+
+	/** Nové, přepsané a smazané fotky s otiskem (smazané s prázdným), když se nic jiného nezměnilo; jinak prázdné. */
+	private Map<File, String> jenZmeneneFotky(final List<KeFile> list, final Object kontext) {
+		if (posledniSeznam == null || !kontext.equals(posledniKontext)) {
+			return Collections.emptyMap();
+		}
+		final Map<File, String> zmenene = new HashMap<>();
+		final Set<File> chybejici = new HashSet<>();
+		posledniSeznam.forEach(f -> chybejici.add(f.getFile()));
+		final Set<File> zapnuteTed = zapnute(list);
+		for (final KeFile f : list) {
+			final File soubor = f.getFile();
+			final boolean fotka = NacitacImageMetadata.jeFotka(soubor);
+			final boolean znamy = chybejici.remove(soubor);
+			final String minule = posledniOtisky.get(soubor);
+			if (znamy && zapnuteTed.contains(soubor) != (minule != null)) {
+				return Collections.emptyMap();
+			}
+			final String otisk = fotka ? f.getLastModified() + ":" + f.getVelikost() : otisk(soubor);
+			if (znamy && (minule == null || minule.equals(otisk))) {
+				continue;
+			}
+			if (!fotka) {
+				return Collections.emptyMap();
+			}
+			zmenene.put(soubor, otisk);
+		}
+		for (final File f : chybejici) {
+			if (!NacitacImageMetadata.jeFotka(f)) {
+				return Collections.emptyMap();
+			}
+			zmenene.put(f, "");
+		}
+		return zmenene;
 	}
 
 	/** Zobrazené databáze změněné od posledního načtení, když se nic jiného nezměnilo (ostatní zdroje, zapnutí, kontext); jinak null. */

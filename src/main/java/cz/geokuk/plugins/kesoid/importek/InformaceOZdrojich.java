@@ -61,6 +61,7 @@ public class InformaceOZdrojich {
 				root.addChild(strom.root);
 				strom.root.parent = root;
 			}
+			root.serad();
 			setřepáníNevětvenýchCest(root);
 			root.spocitejSiPocetWaipointuChildren();
 			print();

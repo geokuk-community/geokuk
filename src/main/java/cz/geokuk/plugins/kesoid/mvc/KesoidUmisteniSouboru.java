@@ -30,6 +30,9 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	/** Stažený feed turistických známek; složka vzniká až s prvním stažením, kdo známky nesbírá, ji nemá. */
 	public static final File ZNAMKY_DIR = new File(FConst.DATA_DIR, "znamky");
 
+	/** Údaje přečtené z fotek; soubor jde smazat jako ostatní cache. */
+	public static final File INDEX_FOTEK = new File(FConst.DATA_DIR, "cache/fotky.sqlite");
+
 	public static final File VYLETY_DIR = new File(FConst.DATA_DIR, "vylety");
 	public static final Filex ANO_GGT = new Filex(new File(VYLETY_DIR, "lovim.ggt"), false, true);
 	public static final Filex NE_GGT = new Filex(new File(VYLETY_DIR, "tedne.ggt"), false, true);
