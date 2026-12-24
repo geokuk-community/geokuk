@@ -17,6 +17,7 @@ import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.kind.KesoidPluginManager;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.kesoid.sestaveni.*;
 import cz.geokuk.smoke.SyntetickaDatabazeGsaku;
@@ -229,6 +230,21 @@ public class PrehraniZaznamuTest {
 		Assert.assertEquals(new HashSet<>(Arrays.asList(geoget, gsak, opensak, gpx)), nacitac.getPosledniPrectene());
 	}
 
+	/** Den nálezu z logu v GPX zůstane keši i po změně databáze, kdy se GPX nečte. */
+	@Test
+	public void datumNalezuZLoguPoZmeneDatabaze() throws Exception {
+		final String log = "<groundspeak:logs><groundspeak:log id=\"1\"><groundspeak:date>2020-05-06T19:00:00Z</groundspeak:date><groundspeak:type>Found it</groundspeak:type>"
+				+ "<groundspeak:finder id=\"42\">Ja</groundspeak:finder></groundspeak:log></groundspeak:logs>";
+		final String nalezena = ImportKesiTest.kes("GC0005", "Geocache Found", "Traditional Cache", "GPX", 1, true, false, "2", "");
+		Files.writeString(gpx.toPath(), ImportKesiTest.gpx(kesGpx("GC0001"), nalezena.replace("</groundspeak:cache>", log + "</groundspeak:cache>")));
+		dotkniSe(gpx);
+		nacti();
+		Assert.assertEquals("2020-05-06", ((Kes) kesoid("GC0005")).getFountTime());
+		kesGeogetu("GC0010", 0);
+		zmenenaSeCteSama(geoget);
+		Assert.assertEquals("2020-05-06", ((Kes) kesoid("GC0005")).getFountTime());
+	}
+
 	/** Záznamy drží jen skupina, ve které se mají po změně databáze komu přehrát. */
 	@Test
 	public void pamatujiSeJenZaznamySkupinySDatabazi() throws Exception {
@@ -368,9 +384,14 @@ public class PrehraniZaznamuTest {
 	}
 
 	private String autor(final String kod) {
+		final Kesoid k = kesoid(kod);
+		return k == null ? null : k.getAuthor();
+	}
+
+	private Kesoid kesoid(final String kod) {
 		for (final Kesoid k : zobrazene.getKesoidy()) {
 			if (k.getIdentifier().equals(kod)) {
-				return k.getAuthor();
+				return k;
 			}
 		}
 		return null;
