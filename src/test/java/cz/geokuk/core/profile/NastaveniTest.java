@@ -404,6 +404,27 @@ public class NastaveniTest {
 		Assert.assertFalse(nove.nodeExists("geokuk/current/umisteniSouboru"));
 	}
 
+	/** Vynechání jedné složky nesmí vynechat ani změnit druhou. */
+	@Test
+	public void neexistujiciSlozkaNeovlivniDruhou() throws Exception {
+		final String geoget = soubor("geoget/data/geoget.db3", "x").getParent();
+		final SouborovePreferences registr = SouborovePreferences.vPameti();
+		final Preferences stare = registr.node("current/umisteniSouboru");
+		stare.put("geogetDataDir", geoget);
+		stare.putBoolean("geogetDataDir_active", true);
+		stare.put("gsakDataDir", new File(tmp.getRoot(), "neni").getAbsolutePath());
+		stare.putBoolean("gsakDataDir_active", true);
+		stare.putBoolean("gsakDataDir_relativeToProgram", false);
+		final SouborovePreferences nove = SouborovePreferences.prazdne(new File(tmp.getRoot(), "data/nastaveni.xml"));
+		Nastaveni.prevezmi(nove, registr, bezVychozichVyletu());
+		final Preferences umisteni = nove.node("geokuk/current/umisteniSouboru");
+		Assert.assertEquals(geoget, umisteni.get("geogetDataDir", null));
+		Assert.assertTrue(umisteni.getBoolean("geogetDataDir_active", false));
+		Assert.assertNull(umisteni.get("gsakDataDir", null));
+		Assert.assertNull(umisteni.get("gsakDataDir_active", null));
+		Assert.assertNull(umisteni.get("gsakDataDir_relativeToProgram", null));
+	}
+
 	/** Starší verze výchozí složku GSAKu sama vytvořila prázdnou; nepřebírá se. */
 	@Test
 	public void prazdnaSlozkaSeNeprevezme() throws Exception {

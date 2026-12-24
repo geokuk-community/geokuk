@@ -16,6 +16,9 @@
 - Testy míst, která mutační testy našly bez kontroly: instalace a porovnání
   nové verze, odebrání a odložení nastavení, navázání stahování map a vrstev,
   spouštěč a uložení challenge.
+- Testy míst, která mutační testy našly bez kontroly: geodetické body
+  a waymarky ze všech zdrojů, starší datum nálezu, párování sbírky známek,
+  převzetí složek GeoGetu a GSAKu.
 
 ## 6.5.1
 
