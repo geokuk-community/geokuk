@@ -151,6 +151,7 @@
 - Knihovny pro log: logback 1.5.38 a SLF4J 2.0.17.
 - Testy souřadnicových mřížek: hustota, poloha a síla čar, popisky, zapínání
   z menu a uložené nastavení.
+- Testy rozložení hlavního okna, menu a drobných prvků oken (`util/gui`).
 
 ### Nové
 - Správce offline map jde ovládat klávesnicí: Tab přechází mezi odkazy,
