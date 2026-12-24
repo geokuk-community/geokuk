@@ -62,14 +62,14 @@ public class JSouvisiTest {
 			final JList<JSouvisi.Radek> l = o.seznamy().get(0);
 			assertThat(l.getModel().getSize()).isEqualTo(2);
 			assertThat(l.getModel().getElementAt(0).kesoid()).isSameAs(z1);
-			assertThat(l.getModel().getElementAt(0).text()).isEqualTo("<html>TZ301 No. 301 Rozhledna – Mám");
+			assertThat(l.getModel().getElementAt(0).text().replace("<br>", " ")).isEqualTo("<html>TZ301 No. 301 Rozhledna – Mám");
 			assertThat(l.getModel().getElementAt(1).viditelny()).isFalse();
-			assertThat(l.getModel().getElementAt(1).text()).endsWith(JSouvisi.PRIPONA_SKRYTEHO + "</font>");
+			assertThat(l.getModel().getElementAt(1).text().replace("<br>", " ")).endsWith(JSouvisi.PRIPONA_SKRYTEHO + "</font>");
 			assertThat(l.getVisibleRowCount()).isEqualTo(2);
 
 			o.napln(z1, s, null, k -> true);
 			assertThat(o.nadpisy()).containsExactly("Prodává se v (1):");
-			assertThat(o.seznamy().get(0).getModel().getElementAt(0).text()).isEqualTo("<html>TZP31 Chata");
+			assertThat(o.seznamy().get(0).getModel().getElementAt(0).text().replace("<br>", " ")).isEqualTo("<html>TZP31 Chata");
 		});
 	}
 
@@ -97,12 +97,12 @@ public class JSouvisiTest {
 			o.napln(m, ser, null, k -> true);
 			assertThat(o.nadpisy()).containsExactly("Zastávky (3):");
 			final ListModel<JSouvisi.Radek> model = o.seznamy().get(0).getModel();
-			assertThat(model.getElementAt(0).text()).startsWith("<html>1. TZ302");
-			assertThat(model.getElementAt(1).text()).startsWith("<html>2. TZ301");
-			assertThat(model.getElementAt(2).text()).startsWith("<html>3. TZ303");
+			assertThat(model.getElementAt(0).text().replace("<br>", " ")).startsWith("<html>1. TZ302");
+			assertThat(model.getElementAt(1).text().replace("<br>", " ")).startsWith("<html>2. TZ301");
+			assertThat(model.getElementAt(2).text().replace("<br>", " ")).startsWith("<html>3. TZ303");
 			o.napln(z1, ser, null, k -> true);
 			assertThat(o.nadpisy()).containsExactly("Dobrodružství (1):");
-			assertThat(o.seznamy().get(0).getModel().getElementAt(0).text()).isEqualTo("<html>TZP31 Chata");
+			assertThat(o.seznamy().get(0).getModel().getElementAt(0).text().replace("<br>", " ")).isEqualTo("<html>TZP31 Chata");
 		});
 	}
 
