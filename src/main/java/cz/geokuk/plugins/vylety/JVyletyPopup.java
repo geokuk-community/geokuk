@@ -2,6 +2,7 @@ package cz.geokuk.plugins.vylety;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.io.UncheckedIOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -14,10 +15,13 @@ import javax.swing.border.LineBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * Obsah popupu výletů ve stavovém řádku: nahoře Nový výlet, pod ním řádek na každý výlet (aktivovat, přejmenovat, smazat). Během přepínání výletu jsou
  * všechna tlačítka zašedlá.
  */
+@Slf4j
 public class JVyletyPopup extends JPanel {
 
 	private static final long serialVersionUID = 1L;
@@ -25,11 +29,15 @@ public class JVyletyPopup extends JPanel {
 	static final String TEXT_SOUBORY = "Aktivní výlet je v souborech lovim.ggt a tedne.ggt.";
 	static final String TEXT_PREPINANI = "Přepínám výlet, úpravy výletu počkají.";
 	static final String TEXT_VYCHOZI_NESMAZAT = "Výchozí výlet nejde smazat.";
+	static final String TEXT_NELZE_NACIST = "Výlety teď nejde načíst:";
+	static final String TEXT_ZKUSTE_ZNOVU = "Zavřete soubor v jiném programu a otevřete výlety znovu.";
 	/** Upravovaný řádek nového výletu. */
 	private static final String NOVY = "";
 
 	private VyletModel vyletModel;
 	private List<VyletInfo> vylety = Collections.emptyList();
+	/** Proč nejde načíst seznam výletů, null když se načetl. */
+	private String chybaNacteni;
 	/** Id výletu, jehož jméno se upravuje, {@link #NOVY} u nového, null když se nic neupravuje. */
 	private String upravovany;
 	private final JTextField pole = new JTextField(14);
@@ -112,8 +120,22 @@ public class JVyletyPopup extends JPanel {
 		if (!isPrepina()) {
 			prepinany = null;
 		}
-		vylety = vyletModel.getVylety();
+		try {
+			vylety = vyletModel.getVylety();
+			chybaNacteni = null;
+		} catch (final UncheckedIOException e) {
+			log.warn("Seznam výletů nejde načíst.", e);
+			vylety = Collections.emptyList();
+			upravovany = null;
+			potvrdit = null;
+			chybaNacteni = e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getCause().toString();
+		}
 		postav();
+	}
+
+	/** Proč nejde načíst seznam výletů, null když se načetl. */
+	String getChybaNacteni() {
+		return chybaNacteni;
 	}
 
 	List<VyletInfo> getVylety() {
@@ -128,6 +150,10 @@ public class JVyletyPopup extends JPanel {
 		c.anchor = GridBagConstraints.WEST;
 		int radek = 0;
 
+		if (chybaNacteni != null) {
+			postavChybu(c);
+			return;
+		}
 		final JButton novy = tlacitko("Nový výlet…", e -> zacniUpravu(NOVY, prvniVolneJmeno()));
 		novy.setToolTipText("Založí prázdný výlet a přepne na něj.");
 		novy.setEnabled(!prepina && upravovany == null);
@@ -219,6 +245,23 @@ public class JVyletyPopup extends JPanel {
 		if (upravovany != null) {
 			SwingUtilities.invokeLater(pole::requestFocusInWindow);
 		}
+	}
+
+	/** Místo seznamu hláška, proč nejde načíst; ovládání výletů v ní není, dokud se seznam nenačte. */
+	private void postavChybu(final GridBagConstraints c) {
+		c.gridx = 0;
+		c.gridy = 0;
+		final JLabel nadpis = new JLabel(TEXT_NELZE_NACIST);
+		nadpis.setForeground(new Color(180, 0, 0));
+		add(nadpis, c);
+		c.gridy = 1;
+		add(maly(chybaNacteni), c);
+		c.gridy = 2;
+		c.insets = new Insets(6, 3, 0, 3);
+		add(maly(TEXT_ZKUSTE_ZNOVU), c);
+		revalidate();
+		repaint();
+		poZmeneObsahu.run();
 	}
 
 	static boolean jeVychozi(final VyletInfo v) {

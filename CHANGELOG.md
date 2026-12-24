@@ -60,6 +60,9 @@
   Souhrn kontroly („Vše aktuální“, „Novější data“) počítá i novější vrstvy.
 - Optimalizace cache dlaždic: po zjištění objemu dlaždic starých verzí tématu
   nezůstává v přehledu vidět kus textu „zjišťuje se…“.
+- Když soubor výletu držel jiný program, okno výletů skončilo chybou a do
+  restartu se už neotevřelo. Teď ukáže, že výlety nejde načíst, a po
+  uvolnění souboru se otevře normálně.
 
 ### Vývoj
 - Hromadné stahování map je u vestavěných podkladů vypnuté, dokud ho podklad

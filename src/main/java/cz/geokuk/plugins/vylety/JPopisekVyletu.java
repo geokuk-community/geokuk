@@ -2,12 +2,16 @@ package cz.geokuk.plugins.vylety;
 
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.UncheckedIOException;
+import java.util.List;
 
 import javax.swing.JLabel;
 
 import cz.geokuk.util.gui.PopupNadBlokem;
+import lombok.extern.slf4j.Slf4j;
 
 /** Popisek „Výlet:“ se jménem aktivního výletu ve stavovém řádku; najetí myší nebo klik otevře popup s výlety. */
+@Slf4j
 public class JPopisekVyletu extends JLabel {
 
 	private static final long serialVersionUID = 1L;
@@ -95,7 +99,14 @@ public class JPopisekVyletu extends JLabel {
 		if (vyletModel == null) {
 			return;
 		}
-		for (final VyletInfo v : vyletModel.getVylety()) {
+		final List<VyletInfo> vylety;
+		try {
+			vylety = vyletModel.getVylety();
+		} catch (final UncheckedIOException e) {
+			log.warn("Jméno aktivního výletu nejde načíst, zůstává původní.", e);
+			return;
+		}
+		for (final VyletInfo v : vylety) {
 			if (v.isAktivni()) {
 				setText("Výlet: " + zkrat(v.getJmeno()));
 				setToolTipText("Aktivní výlet „" + v.getJmeno() + "“");

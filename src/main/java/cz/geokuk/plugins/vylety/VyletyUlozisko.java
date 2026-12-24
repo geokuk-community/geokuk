@@ -14,7 +14,7 @@ import cz.geokuk.util.file.BezpecnyZapis;
  * {@code ulozene/<id>/} vedle lovim.ggt; seznam a aktivní výlet jsou v {@code vylety.txt}. Bez {@code vylety.txt} existuje jediný výlet
  * „Výchozí“ a nic dalšího na disku není.
  */
-final class VyletyUlozisko {
+class VyletyUlozisko {
 
 	static final String VYCHOZI_ID = "v1";
 	static final String VYCHOZI_JMENO = "Výchozí";
