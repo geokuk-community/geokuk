@@ -41,6 +41,8 @@ public class JZvyraznovaciKruhySlide extends JSingleSlide0 {
 	private final ViditelnostSKesoidy viditelnost = new ViditelnostSKesoidy(this);
 	/** Null v kopii pro rendrování: ta o stavu nehlásí. */
 	private StavVrstevModel stavModel;
+	/** Kopie pro rendrování běží mimo EDT a výřez exportu není výřez okna, proto stav vrstev nehlásí. */
+	private boolean kopieProRendrovani;
 	/** Počet bodů ve výřezu spočtený naposledy; počítá se jednou pro kreslení i pro stav. */
 	private Object pocetKlic;
 	private int pocetVeVyrezu;
@@ -58,11 +60,13 @@ public class JZvyraznovaciKruhySlide extends JSingleSlide0 {
 
 	@Override
 	public JSingleSlide0 createRenderableSlide() {
-		return new JZvyraznovaciKruhySlide();
+		final JZvyraznovaciKruhySlide kopie = new JZvyraznovaciKruhySlide();
+		kopie.kopieProRendrovani = true;
+		return kopie;
 	}
 
 	public void inject(final StavVrstevModel stavModel) {
-		this.stavModel = stavModel;
+		this.stavModel = kopieProRendrovani ? null : stavModel;
 	}
 
 	@Override

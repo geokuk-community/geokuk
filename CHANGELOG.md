@@ -1,5 +1,12 @@
 # Změny
 
+## 6.5.1
+
+### Opravy
+- Export mapy (KMZ, obrázek, OziExplorer) a tisk se zapnutou obsazeností
+  nebo zvýrazňovacími kruhy už nespadne na velkých datech. Když export
+  skončí chybou, okno exportu se uvolní a nedokončený soubor KMZ se smaže.
+
 ## 6.5.0
 
 ### Změny
