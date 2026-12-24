@@ -551,7 +551,7 @@ public class JPlanovacNadKeskami extends JVrstvaPlanovace {
 		}
 	}
 
-	/** Štítek kandidáta stojí vždy těsně vpravo od své ikony, bez vyhýbání ostatním štítkům; ve hustotě se slévají. */
+	/** Štítek kandidáta stojí těsně vlevo od své ikony (u okraje okna nebo měřítka nad ní), bez vyhýbání ostatním štítkům; ve hustotě se slévají. */
 	private void kresliKandidaty(final Graphics2D g, final Coord c, final TvarPlanovace t, final Font pismo, final VybranaKes vybrana) {
 		final Vyber v = vyber(c, t);
 		// Vybraná keš má jediný štítek, ve stylu výběru; štítek kandidáta pod ním by byl druhý.

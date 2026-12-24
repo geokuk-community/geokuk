@@ -152,7 +152,8 @@ public class JPrehledSouboru extends JPanel {
 		jGeogetNacitatAzPoVybrani = pridejLogickePole(jGeogetDataDir, "Nové databáze načíst až po vybrání",
 		        "<html>Databáze GeoGetu, které GeoKuk ještě neviděl, se nenačtou hned, ale zůstanou blokované," //
 		                + "<br/>dokud je nevyberete v tabulce zdrojů: najeďte myší na „Zdroje:“ ve stavovém řádku" //
-		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů.</html>");
+		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů." //
+		                + "<br/>Po změně datové složky GeoGetu jsou blokované všechny databáze.</html>");
 		dorovnejVysku(jGeogetDataDir);
 
 		jGsakDataDir = pridejJednuPolozkuproEdit(null, sekceGsak, "Datová složka GSAK.", true, true).nezakladat();
@@ -176,7 +177,8 @@ public class JPrehledSouboru extends JPanel {
 		jOpensakNacitatAzPoVybrani = pridejLogickePole(jOpensakDataDir, "Nové databáze načíst až po vybrání",
 		        "<html>Databáze OpenSAKu, které GeoKuk ještě neviděl, se nenačtou hned, ale zůstanou blokované," //
 		                + "<br/>dokud je nevyberete v tabulce zdrojů: najeďte myší na „Zdroje:“ ve stavovém řádku" //
-		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů.</html>");
+		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů." //
+		                + "<br/>Po změně datové složky OpenSAKu jsou blokované všechny databáze.</html>");
 
 		dorovnejVysku(jOpensakDataDir);
 
