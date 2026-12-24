@@ -1,5 +1,7 @@
 package cz.geokuk.plugins.kesoid.genetika;
 
+import java.util.*;
+
 import org.junit.*;
 
 public class GenotypTest {
@@ -69,6 +71,35 @@ public class GenotypTest {
 		Assert.assertEquals(3, pocty.count(x));
 		Assert.assertEquals("gen přidaný do druhu se počítá výchozí alelou", 1, pocty.count(N.getVychoziAlela()));
 		Assert.assertEquals(0, pocty.count(a));
+	}
+
+	/** Klíč genotypu je pole podle genů druhu; delší pole po přidání genu nesmí založit druhý genotyp se stejnými alelami. */
+	@Test
+	public void stejneAlelyPoPridaniGenuDajiTyzGenotyp() {
+		final Genotyp cr = apx0.with(c, r);
+		final Genotyp ry = apx0.with(r, y);
+		final Gen N = genom.gen("NN");
+		druh.addGen(N);
+		final Alela n = N.alela("nn");
+		Assert.assertSame(cr, ry.with(c).without(y));
+		Assert.assertSame(cr, cr.with(n).without(n));
+		Assert.assertNotSame(cr, cr.with(n));
+		Assert.assertSame(apx0, druh.genotypVychozi());
+	}
+
+	@Test
+	public void alelyJsouMnozinaVcetneVychozich() {
+		final Genotyp g = apx0.with(c, y);
+		final Set<Alela> alely = g.getAlely();
+		Assert.assertEquals(new HashSet<>(Arrays.asList(c, p, y)), alely);
+		Assert.assertEquals(alely, new HashSet<>(Arrays.asList(c, p, y)));
+		Assert.assertTrue(alely.contains(p));
+		Assert.assertFalse(alely.contains(a));
+		final Alela cizi = genom.gen("QQ").alela("qq");
+		Assert.assertFalse("alela genu, který v druhu není", alely.contains(cizi));
+		final Gen N = genom.gen("NN");
+		druh.addGen(N);
+		Assert.assertEquals(new HashSet<>(Arrays.asList(c, p, y, N.getVychoziAlela())), g.getAlely());
 	}
 
 	@Test

@@ -21,7 +21,7 @@ public class Druh implements Indexable {
 	/**
 	 * Všechny genotypy, které se objevili.
 	 */
-	private final Map<Set<Alela>, Genotyp> genotypy = new HashMap<>();
+	private final Map<Dna, Genotyp> genotypy = new HashMap<>();
 
 	/**
 	 * Seznam genů v druhu. Indexy jsou lokusu genu v druhu. Použije se pro zjištění výchozích alel jedince.
@@ -44,7 +44,42 @@ public class Druh implements Indexable {
 	 * @param alely
 	 */
 	synchronized Genotyp genotyp(final Set<Alela> alely) {
-		return genotypy.computeIfAbsent(alely, a -> new Genotyp(this, alely, genotypy.size()));
+		final Alela[] dna = new Alela[geny.size()];
+		alely.forEach(alela -> dna[getLokus(alela.getGen())] = alela);
+		return genotypy.computeIfAbsent(new Dna(dna), k -> new Genotyp(this, dna, genotypy.size()));
+	}
+
+	/** Klíč genotypu; gen přidaný do druhu později pole jen prodlouží, na rovnost nemá vliv. */
+	private static final class Dna {
+		private final Alela[] alely;
+
+		Dna(final Alela[] alely) {
+			this.alely = alely;
+		}
+
+		@Override
+		public int hashCode() {
+			int h = 0;
+			for (final Alela alela : alely) {
+				h = alela == null ? h : 31 * h + alela.hashCode();
+			}
+			return h;
+		}
+
+		@Override
+		public boolean equals(final Object o) {
+			if (!(o instanceof Dna jina)) {
+				return false;
+			}
+			final Alela[] a = alely.length <= jina.alely.length ? alely : jina.alely;
+			final Alela[] b = a == alely ? jina.alely : alely;
+			for (int i = 0; i < b.length; i++) {
+				if (b[i] != (i < a.length ? a[i] : null)) {
+					return false;
+				}
+			}
+			return true;
+		}
 	}
 
 	/** zařadí gen do druhu, pokud už tam není */

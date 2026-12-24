@@ -271,7 +271,7 @@ Vlastnosti waypointů a jejich zobrazení popisuje Geokuk pomocí **genetické m
 | **Druh** | Určuje, které geny daný druh kešoidu má a na kterých lokusech. | `Druh` |
 | **Lokus** | Pozice genu v DNA daného druhu. | `Druh.lokusy` |
 | **Genotyp** | Neměnná, internovaná (sdílená) kombinace alel jednoho waypointu. | `Genotyp` |
-| **DNA** | Pole alel genotypu indexované lokusem. | `Genotyp.dna` |
+| **DNA** | Pole alel genotypu indexované lokusem. Druh podle něj genotyp hledá. | `Genotyp.dna`, `Druh.Dna` |
 | **Fenotyp** | Projev genotypu navenek, tedy ikona. **Nefenotypované alely** se na ikoně neprojeví. | `jmenaNefenotypovanychAlel`, `JFenotypIkonyDialog` |
 | **Uživatelské geny** | Geny a alely vzniklé za běhu z tagů `geokuk_*` GeoGetu. | `Nacitac0.PREFIX_USERDEFINOANYCH_GENU` |
 | **Gen `vylet`, gen `cesty`** | Geny, kterými se výlet a cesty promítají do ikony: `lovime`, `ignoru`, výchozí `nevime` / `nacestejsou`, výchozí `mimocesticu`. | `Genom.GEN_vylet`, `GEN_cesty` |
