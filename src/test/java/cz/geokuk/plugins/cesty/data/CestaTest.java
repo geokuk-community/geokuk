@@ -94,6 +94,22 @@ public class CestaTest {
 		Assert.assertEquals(A, jednobodova.getCil().getMou());
 	}
 
+	/** Pata kolmice musí na úsek padnout i tehdy, když je opsaný obdélník úseku široký nula; chyba zaokrouhlení závisí na poloze úseku. */
+	@Test
+	public void svislyAVodorovnyUsekSeNajde() {
+		for (int i = 0; i < 200; i++) {
+			final Mou zacatek = new Mou(123_456_789 + i * 1_234_567, 512_345_678 + i * 1_357_911);
+			final int delka = 20_003 + i * 997;
+			for (final boolean svisly : new boolean[] { true, false }) {
+				doc = new Doc();
+				final Cesta cesta = cesta(zacatek, svisly ? new Mou(zacatek.xx, zacatek.yy + delka) : new Mou(zacatek.xx + delka, zacatek.yy));
+				final Mou mys = svisly ? new Mou(zacatek.xx + 300, zacatek.yy + delka / 2) : new Mou(zacatek.xx + delka / 2, zacatek.yy + 300);
+				Assert.assertSame((svisly ? "svislý " : "vodorovný ") + zacatek, cesta.getStart().getUvpred(),
+						cesta.locateNejblizsiDoKvadratuVzdalenosi(mys, 400 * 400, false).bousek);
+			}
+		}
+	}
+
 	@Test
 	public void dokumentSPrazdnouCestouSpocitaJednobodoveAPrazdne() {
 		cesta();

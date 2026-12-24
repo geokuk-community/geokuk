@@ -87,6 +87,7 @@
   a bez anglického označení vrstvy (například „Zdroj: ČÚZK, CC BY 4.0“).
 - Hláška, že starou verzi vrstvy nejde nahradit, neobsahuje anglický název
   vrstvy.
+- Přesně svislý nebo vodorovný úsek cesty jde myší trefit po celé délce.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
