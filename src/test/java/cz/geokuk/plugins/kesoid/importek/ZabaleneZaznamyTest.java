@@ -75,7 +75,7 @@ public class ZabaleneZaznamyTest {
 
 	@Test
 	public void ostatniDruhyZustavajiObjektem() {
-		final Zaznam fotka = new Fotka(bod(), "a/b.jpg");
+		final Zaznam fotka = new Fotka(bod(), "a/b.jpg", null, 1);
 		final Zaznam wpt = new GsakWpt(bod(), "GC1", "Parking Area", "P");
 		final Iterator<Zaznam> it = zabal(List.of(fotka, wpt, fotka)).iterator();
 		Assert.assertSame(fotka, it.next());
@@ -92,7 +92,7 @@ public class ZabaleneZaznamyTest {
 	/** Fotka ve složce je samostatný zdroj, ve složce jich můžou být desetitisíce. */
 	@Test
 	public void zdrojSJednimZaznamemAlokujeMalo() {
-		final List<Zaznam> fotka = List.of(new Fotka(bod(), "a/b.jpg"));
+		final List<Zaznam> fotka = List.of(new Fotka(bod(), "a/b.jpg", null, 1));
 		final List<Zaznam> wpt = List.of(new GsakWpt(bod(), "GC1", "Parking Area", "P"));
 		zabal(fotka);
 		zabal(wpt);
@@ -110,7 +110,7 @@ public class ZabaleneZaznamyTest {
 	@Test
 	public void velikostZahrnujeObjektyASlovnik() {
 		final ZabaleneZaznamy.Zapis zapis = new ZabaleneZaznamy.Zapis();
-		zapis.pridej(new Fotka(bod(), "a/b.jpg"));
+		zapis.pridej(new Fotka(bod(), "a/b.jpg", null, 1));
 		Assert.assertTrue("objekt: " + zapis.bajtu(), zapis.bajtu() > 200);
 		final long pred = zapis.bajtu();
 		zapis.pridej(new GsakWpt(bod(), "GC1", "x".repeat(1000), "P"));
