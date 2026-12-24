@@ -25,6 +25,7 @@
 - Testy ukládání nastavení, filtru keší, přehledu zdrojů a stromu složek ikon.
 - Testy podpisu vydání, popisu nové verze, porovnání verzí Javy a upozornění na
   synchronizovanou složku.
+- Testy výřezu mapy, převodu souřadnic a úprav cest.
 
 ## 6.5.1
 
