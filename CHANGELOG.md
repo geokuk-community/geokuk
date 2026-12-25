@@ -121,8 +121,8 @@
 - Když obsah popupu ve stavovém řádku (zdroje, mapy, výlety) skončil chybou,
   popupy se po najetí myší do restartu už neotevřely. Teď se chyba nahlásí
   jednou a popupy se dál otevírají.
-- Zapnutý zdroj Fotky nezvyšuje spotřebu paměti při načítání GPX: záznamy
-  zdrojů se v paměti drží jen u skupin s databází.
+- Zapnutý zdroj Fotky už nezpůsobí, že se při načítání drží v paměti
+  záznamy všech souborů GPX; drží se jen u skupin s databází.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
