@@ -77,6 +77,8 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Chyba při hlídání popupu ve stavovém řádku popup zavře, nenechá ho viset
+  otevřený.
 - Zapnutý zdroj Fotky už nezpůsobí, že se při načítání drží v paměti
   záznamy všech souborů GPX; drží se jen u skupin s databází.
 - Karta detailu kešoidu se vejde do šířky rohu mapy: dlouhý název, popis

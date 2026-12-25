@@ -242,7 +242,7 @@ public class PopupNadBlokem {
 			if (info != null) {
 				tik(info.getLocation(), System.currentTimeMillis());
 			}
-		} catch (final RuntimeException e) {
+		} catch (final RuntimeException | Error e) {
 			nahlas(e);
 		}
 		if (popup == null && cekajici == null) {
@@ -250,9 +250,17 @@ public class PopupNadBlokem {
 		}
 	}
 
-	/** První chybu předá obsluze neošetřených výjimek vlákna (v programu ji ukáže uživateli), další jen zaloguje. */
-	private void nahlas(final RuntimeException e) {
+	/**
+	 * První chybu předá obsluze neošetřených výjimek vlákna (v programu ji ukáže uživateli), další jen zaloguje. Otevřený popup zavře: chyba z podmínky zavření by ho jinak
+	 * držela otevřený a opakovala se každým tikem.
+	 */
+	private void nahlas(final Throwable e) {
 		cekajici = null;
+		try {
+			zavri();
+		} catch (final RuntimeException e2) {
+			e.addSuppressed(e2);
+		}
 		if (chybaNahlasena) {
 			log.warn("Další chyba při hlídání popupu nad blokem, už se nehlásí.", e);
 			return;
