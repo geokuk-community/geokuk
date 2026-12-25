@@ -274,11 +274,9 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 		nazev = aNazev.length() >= 5 ? CompactText.pack(aNazev) : aNazev.intern();
 	}
 
-	/** Stejný název se v paměti drží jen jednou. */
-	public void sdilejNazev(final Map<String, Object> nazvy) {
-		if (nazev != null) {
-			nazev = nazvy.computeIfAbsent(getNazev(), n -> nazev);
-		}
+	/** Jako {@link #setNazev(String)}, stejný název se ale v paměti drží jen jednou. */
+	public void setNazev(final String aNazev, final Map<String, Object> nazvy) {
+		nazev = nazvy.computeIfAbsent(aNazev, n -> n.length() >= 5 ? CompactText.pack(n) : n.intern());
 	}
 
 	/**
@@ -295,11 +293,20 @@ public class Wpt extends Weikoid0 implements Uchopenec {
 	}
 
 	public void setSym(final String sym) {
+		spolecne = new Spolecne(upravSym(sym), spolecne.zorder, spolecne.kesoidPlugin, spolecne.kepodr).sdilena();
+	}
+
+	/** Symbol, plugin a druh popisky naráz, se zorder null beze změny pořadí; při načítání se tak společná instance hledá jednou, ne pro každý údaj. */
+	public void setSpolecne(final String sym, final KesoidPlugin kesoidPlugin, final Kepodr kepodr, final EZOrder zorder) {
+		spolecne = new Spolecne(upravSym(sym), zorder == null ? spolecne.zorder : zorder, kesoidPlugin, kepodr).sdilena();
+	}
+
+	private static String upravSym(final String sym) {
 		String adjustedSym = wptMapping.get(sym);
 		if (adjustedSym == null) {
 			adjustedSym = sym;
 		}
-		spolecne = new Spolecne(adjustedSym == null ? "unknown_sym" : adjustedSym.intern(), spolecne.zorder, spolecne.kesoidPlugin, spolecne.kepodr).sdilena();
+		return adjustedSym == null ? "unknown_sym" : adjustedSym.intern();
 	}
 
 	/**

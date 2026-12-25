@@ -15,6 +15,13 @@ public class CompactTextTest {
 	}
 
 	@Test
+	public void znakMimoBmpSeZabaliOsamocenaPolovinaNe() {
+		Assert.assertTrue(CompactText.pack("\ud83c\udf32 strom") instanceof byte[]);
+		Assert.assertTrue(CompactText.pack("strom \ud83c") instanceof String);
+		Assert.assertTrue(CompactText.pack("\udf32\ud83c strom") instanceof String);
+	}
+
+	@Test
 	public void stejnyTextPoSobeJeVPametiJednou() {
 		final Object prvni = CompactText.pack("Parko".concat("viště"));
 		CompactText.pack("GC1234");
