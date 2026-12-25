@@ -121,6 +121,8 @@
 - Když obsah popupu ve stavovém řádku (zdroje, mapy, výlety) skončil chybou,
   popupy se po najetí myší do restartu už neotevřely. Teď se chyba nahlásí
   jednou a popupy se dál otevírají.
+- Chyba při hlídání popupu ve stavovém řádku popup zavře, nenechá ho viset
+  otevřený.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
