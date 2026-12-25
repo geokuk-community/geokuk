@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import static com.google.common.truth.Truth.assertThat;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.sql.*;
 import java.util.*;
@@ -229,6 +230,54 @@ public class SlozkaFotekTest {
 		assertThat(p.getStav()).isEqualTo(StavZdroje.CHYBA);
 		assertThat(p.getChyba()).isEqualTo("Nepřečtené fotky (1): b.jpg");
 		assertThat(p.getWpBrano()).isEqualTo(2);
+	}
+
+	/** Záznamy v paměti potřebuje jen skupina s databází, která se po změně databáze přehrává; složka fotek databáze není. */
+	@Test
+	public void skupinaSeSlozkouFotekSeVPametiNedrzi() throws Exception {
+		final File a = fotka(fotky, "a.nef");
+		zapis(kese, "body.gpx", GPX.replace("B1", a.getPath()).getBytes("UTF-8"));
+		zapis(kese, "dalsi.gpx", GPX.replace("B1", "B2").getBytes("UTF-8"));
+		nastav(fotky);
+		nacti();
+		assertThat((Iterable<File>) nacitac.zaznamyZdroju.soubory()).isEmpty();
+	}
+
+	/** Bez databáze se záznamy při čtení ani nesbírají; sběr by držel záznamy všech GPX v paměti až do konce načítání. */
+	@Test
+	public void sSlozkouFotekSeZaznamyNesbiraji() throws Exception {
+		final File a = fotka(fotky, "a.nef");
+		zapis(kese, "body.gpx", GPX.replace("B1", a.getPath()).getBytes("UTF-8"));
+		zapis(kese, "dalsi.gpx", GPX.replace("B1", "B2").getBytes("UTF-8"));
+		final Set<File> sebrane = new HashSet<>();
+		final Field zdroje = ZaznamyZdroju.class.getDeclaredField("zdroje");
+		zdroje.setAccessible(true);
+		zdroje.set(nacitac.zaznamyZdroju, new HashMap<File, ZaznamyZdroju.Zdroj>() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public ZaznamyZdroju.Zdroj put(final File soubor, final ZaznamyZdroju.Zdroj zdroj) {
+				sebrane.add(soubor);
+				return super.put(soubor, zdroj);
+			}
+		});
+		nastav(fotky);
+		assertThat(jmena(nacti())).containsExactly("B2", "a.nef");
+		assertThat((Iterable<File>) sebrane).isEmpty();
+	}
+
+	/** Vedle databáze se záznamy sbírají, v paměti ale zůstanou jen u skupiny s databází; skupina GPX se složkou fotek se po změně databáze nepřehrává. */
+	@Test
+	public void sDatabaziSeSkupinaSeSlozkouFotekVPametiNedrzi() throws Exception {
+		final File a = fotka(fotky, "a.nef");
+		zapis(kese, "body.gpx", GPX.replace("B1", a.getPath()).getBytes("UTF-8"));
+		zapis(kese, "dalsi.gpx", GPX.replace("B1", "GC00001").getBytes("UTF-8"));
+		final File geoget = tmp.newFolder("geoget");
+		final File db = new File(geoget, "geoget.db3");
+		ZamcenaDatabazeNezdrziTest.zalozGeoget(db);
+		nacitac.setRootDirs(true, kese, geoget, null, null, null, fotky, PriponyFotek.VYCHOZI, Collections.<File>emptySet());
+		nacti();
+		assertThat((Iterable<File>) nacitac.zaznamyZdroju.soubory()).containsExactly(db, new File(kese, "dalsi.gpx"));
 	}
 
 	@Test

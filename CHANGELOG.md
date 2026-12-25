@@ -77,6 +77,8 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Zapnutý zdroj Fotky už nezpůsobí, že se při načítání drží v paměti
+  záznamy všech souborů GPX; drží se jen u skupin s databází.
 - Karta detailu kešoidu se vejde do šířky rohu mapy: dlouhý název, popis
   a řádky Souvisí se zalomí, místo aby se v menším okně ořízly zleva
   i zprava. Dlouhé jméno autora se zkrátí a celé je v tooltipu.
