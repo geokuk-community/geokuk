@@ -8,6 +8,9 @@ public abstract class JKesoidDetail0 extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
+	/** Šířka, do které se má obsah karty vejít (šířka rohu mapy); delší texty karta zalomí. */
+	private int nejvetsiSirka = Integer.MAX_VALUE;
+
 	public static String formatujDatum(String s) {
 		if (s == null) {
 			return s;
@@ -25,5 +28,14 @@ public abstract class JKesoidDetail0 extends JPanel {
 	}
 
 	public abstract void napln(Wpt wpt);
+
+	/** Nastaví šířku, do které se má obsah karty vejít; projeví se při dalším {@link #napln(Wpt)}. */
+	public void setNejvetsiSirka(final int sirka) {
+		nejvetsiSirka = sirka;
+	}
+
+	public int getNejvetsiSirka() {
+		return nejvetsiSirka;
+	}
 
 }

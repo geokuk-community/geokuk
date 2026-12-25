@@ -34,6 +34,8 @@ public class JSouvisi extends JPanel {
 	private final Consumer<Kesoid> prechod;
 	private final JLabel jNadpis = new JLabel("Souvisí");
 	private final Box jSkupiny = Box.createVerticalBox();
+	/** Šířka rohu mapy, do které se oddíl má vejít. */
+	private int nejvetsiSirka = Integer.MAX_VALUE;
 
 	/** Řádek seznamu: kešoid, jeho text, ikona (null bez ikon) a tooltip, spočítané jednou při naplnění. */
 	record Radek(Kesoid kesoid, String text, boolean viditelny, Icon ikona, String tooltip) {
@@ -163,8 +165,14 @@ public class JSouvisi extends JPanel {
 		return i.left + i.right;
 	}
 
-	private int sirka() {
-		return Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH);
+	/** Šířka oddílu: {@link #SIRKA_V_ZNACICH} násobků velikosti písma, v úzkém rohu mapy nejvýš šířka rohu. */
+	int sirka() {
+		return Math.min(Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH), nejvetsiSirka);
+	}
+
+	/** Nastaví šířku, do které se oddíl má vejít; projeví se při dalším {@link #napln}. */
+	public void setNejvetsiSirka(final int sirka) {
+		nejvetsiSirka = sirka;
 	}
 
 	@Override

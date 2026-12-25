@@ -69,8 +69,9 @@ public abstract class JKartaZnamek0 extends JKesoidDetail0 {
 		return d;
 	}
 
+	/** Šířka karty: {@link #SIRKA_V_ZNACICH} násobků velikosti písma, v úzkém rohu mapy nejvýš šířka rohu. */
 	int sirka() {
-		return Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH);
+		return Math.min(Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH), getNejvetsiSirka());
 	}
 
 	/** Odstín stavu známky ve sbírce: zelená mám, oranžová byl jsem zde, jinak výchozí barva textu. */

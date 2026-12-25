@@ -6,6 +6,9 @@
 - Karta detailu kešoidu vpravo dole se v nízkém okně posouvá svislým
   posuvníkem a nic z ní se neuřízne (odkazy Web a Wikipedie, popis známky).
   Kolečko myši nad kartou posouvá kartu, mapu nepřibližuje.
+- Karta detailu kešoidu se vejde do šířky rohu mapy: dlouhý název, popis
+  a řádky Souvisí se zalomí, místo aby se v menším okně ořízly zleva
+  i zprava. Dlouhé jméno autora se zkrátí a celé je v tooltipu.
 
 ## 6.5.1
 

@@ -110,7 +110,7 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 				// Systémové místo („Prodej dočasně pozastaven“) je upozornění, patří nahoru.
 				final JCitelnyPopisek l = new JCitelnyPopisek(UPOZORNENI);
 				normalne(l);
-				l.setText(m.nazev());
+				l.setText(zalomenyText(m.nazev(), l.getFontMetrics(l.getFont()), sirka(), RADKU_MISTA));
 				l.setToolTipText(m.nazev());
 				l.setAlignmentX(Component.LEFT_ALIGNMENT);
 				jUpozorneni.add(l);
