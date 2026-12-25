@@ -266,6 +266,20 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<File>) sebrane).isEmpty();
 	}
 
+	/** Vedle databáze se záznamy sbírají, v paměti ale zůstanou jen u skupiny s databází; skupina GPX se složkou fotek se po změně databáze nepřehrává. */
+	@Test
+	public void sDatabaziSeSkupinaSeSlozkouFotekVPametiNedrzi() throws Exception {
+		final File a = fotka(fotky, "a.nef");
+		zapis(kese, "body.gpx", GPX.replace("B1", a.getPath()).getBytes("UTF-8"));
+		zapis(kese, "dalsi.gpx", GPX.replace("B1", "GC00001").getBytes("UTF-8"));
+		final File geoget = tmp.newFolder("geoget");
+		final File db = new File(geoget, "geoget.db3");
+		ZamcenaDatabazeNezdrziTest.zalozGeoget(db);
+		nacitac.setRootDirs(true, kese, geoget, null, null, null, fotky, PriponyFotek.VYCHOZI, Collections.<File>emptySet());
+		nacti();
+		assertThat((Iterable<File>) nacitac.zaznamyZdroju.soubory()).containsExactly(db, new File(kese, "dalsi.gpx"));
+	}
+
 	@Test
 	public void vypisNeprectenychFotekJeKratky() {
 		assertThat(MultiNacitac.popisNeprectenych(Arrays.asList("1", "2", "3", "4", "5"))).isEqualTo("Nepřečtené fotky (5): 1, 2, 3, 4, 5");
