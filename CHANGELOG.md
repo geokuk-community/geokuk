@@ -77,6 +77,9 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Karta detailu kešoidu vpravo dole se v nízkém okně posouvá svislým
+  posuvníkem a nic z ní se neuřízne (odkazy Web a Wikipedie, popis známky).
+  Kolečko myši nad kartou posouvá kartu, mapu nepřibližuje.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.
 - Plánovač challenge: delší názvy tlačítek a štítek políčka se v liště

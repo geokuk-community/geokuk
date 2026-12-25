@@ -11,6 +11,7 @@ import javax.swing.*;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.Souvislosti.Souvisejici;
 import cz.geokuk.plugins.kesoid.mapicon.IkonBag;
+import cz.geokuk.util.gui.JRolovaciRoh;
 import cz.geokuk.util.gui.ZalomeniTextu;
 
 /**
@@ -129,6 +130,8 @@ public class JSouvisi extends JPanel {
 		list.setCellRenderer(renderer);
 		final JScrollPane scroll = new JScrollPane(list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+		// Karta detailu se posouvá v obalu; kolečko nad seznamem, který nemá co posouvat, posune ji.
+		JRolovaciRoh.predavejKolecko(scroll);
 
 		// Dlouhý řádek (prodejní místo s adresou) se zalomí do šířky oddílu, jinak by se konec usekl.
 		final int sirkaTextu = sirka() - sirkaOkraju(scroll) - sirkaOkraju(list) - sirkaOkraju(renderer)
