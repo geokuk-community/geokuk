@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -234,8 +235,42 @@ class KachleDBManager implements KachleManager {
 	/** Jak dlouho čtení nejdéle čeká, než jiný program dokončí zápis do cache. */
 	static final int CEKANI_CTENI_MS = 250;
 
-	/** Zkouší zámek po několika milisekundách, výchozí čekání SqlJet až po 100 ms. */
-	private static final ISqlJetBusyHandler CEKANI_CTENI = new SqlJetTimeoutBusyHandler(CEKANI_CTENI_MS);
+	/**
+	 * Čekání jednoho čtení na zámek, celkem nejvýš daný čas od začátku čtení. SqlJet volá handler pro každou fázi zámku znovu od pokusu 0 a uspání vlákna
+	 * se může protáhnout, proto se čas měří, ne počítá z pokusů. Zámek se zkouší po několika milisekundách, výchozí čekání SqlJet až po 100 ms.
+	 */
+	static final class CekaniCteni implements ISqlJetBusyHandler {
+
+		/** Uspání vlákna, v testu nahraditelné. */
+		interface Uspani {
+			void spi(long ms) throws InterruptedException;
+		}
+
+		private static final long NEJDELSI_PRODLEVA_MS = 25;
+
+		private final long konec;
+		private final Uspani uspani;
+
+		CekaniCteni(final long cekaniMs, final Uspani uspani) {
+			konec = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(cekaniMs);
+			this.uspani = uspani;
+		}
+
+		@Override
+		public boolean call(final int number) {
+			final long zbyva = TimeUnit.NANOSECONDS.toMillis(konec - System.nanoTime());
+			if (zbyva <= 0) {
+				return false;
+			}
+			try {
+				uspani.spi(Math.min(Math.min(1L << Math.min(number, 5), NEJDELSI_PRODLEVA_MS), zbyva));
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
+			return true;
+		}
+	}
 
 	/** Typ dlaždice v souboru cache; u uživatelské mapy závisí i na adrese. */
 	private String typVCache(final Ka ki, final String typ, final File slozka) {
@@ -250,7 +285,7 @@ class KachleDBManager implements KachleManager {
 		final ISqlJetBusyHandler cekaniZapisu = database.getBusyHandler();
 
 		try {
-			database.setBusyHandler(CEKANI_CTENI);
+			database.setBusyHandler(new CekaniCteni(CEKANI_CTENI_MS, Thread::sleep));
 			final ISqlJetTable table = database.getTable(TABLE_NAME);
 			database.beginTransaction(SqlJetTransactionMode.READ_ONLY);
 			cursor = table.lookup(table.getPrimaryKeyIndexName(), ki.getLoc().getFromSzUnsignedX(), ki.getLoc().getFromSzUnsignedY(), ki.getLoc().getMoumer(), typ);
