@@ -235,16 +235,6 @@ jobs:
           architecture: x64
           check-latest: true
 
-      # Záloha: když API Adoptia nejde (HTTP 403 24. 12. 2026), vezme se Temurin 21 z cache runneru.
-      - name: JDK 21 pro Intel (Temurin), záloha z cache runneru
-        id: jdk-x64
-        if: steps.jdk-x64-nejnovejsi.outcome == 'failure'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          architecture: x64
-
       - name: JDK 21 pro Apple Silicon (Temurin)
         id: jdk-arm64-nejnovejsi
         continue-on-error: true
@@ -255,15 +245,30 @@ jobs:
           architecture: aarch64
           check-latest: true
 
-      # Záloha: když API Adoptia nejde (HTTP 403 24. 12. 2026), vezme se Temurin 21 z cache runneru.
-      - name: JDK 21 pro Apple Silicon (Temurin), záloha z cache runneru
-        id: jdk-arm64
-        if: steps.jdk-arm64-nejnovejsi.outcome == 'failure'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          architecture: aarch64
+      # Záloha: když API Adoptia nejde (HTTP 403 24. 12. 2026), stáhne se poslední Temurin 21
+      # přímo z vydání adoptium/temurin21-binaries na GitHubu a ověří se jeho SHA-256.
+      # (V cache runneru Apple Silicon Temurin pro Intel není.)
+      - name: JDK 21 pro Mac z vydání Temurinu (záloha)
+        id: jdk-zaloha
+        if: steps.jdk-x64-nejnovejsi.outcome == 'failure' || steps.jdk-arm64-nejnovejsi.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/adoptium/temurin21-binaries/releases/latest --jq .tag_name)
+          echo "Temurin $tag"
+          for arch in x64 aarch64; do
+            vzor="OpenJDK21U-jdk_${arch}_mac_hotspot_.*\\.tar\\.gz$"
+            jmeno=$(gh api "repos/adoptium/temurin21-binaries/releases/tags/$tag" --jq ".assets[].name | select(test(\"$vzor\"))")
+            cil="$RUNNER_TEMP/jdk-$arch"
+            mkdir -p "$cil"
+            gh release download "$tag" -R adoptium/temurin21-binaries -p "$jmeno" -p "$jmeno.sha256.txt" -D "$cil"
+            (cd "$cil" && shasum -a 256 -c "$jmeno.sha256.txt")
+            tar -xzf "$cil/$jmeno" -C "$cil"
+            domov=$(find "$cil" -maxdepth 3 -type d -path "*/Contents/Home" | head -1)
+            test -x "$domov/bin/java"
+            echo "$arch=$domov" >> "$GITHUB_OUTPUT"
+          done
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -277,8 +282,8 @@ jobs:
 
       - name: Dmg s přibalenou Javou
         env:
-          JDK_ARM64: ${{ steps.jdk-arm64.outputs.path || steps.jdk-arm64-nejnovejsi.outputs.path }}
-          JDK_X64: ${{ steps.jdk-x64.outputs.path || steps.jdk-x64-nejnovejsi.outputs.path }}
+          JDK_ARM64: ${{ steps.jdk-arm64-nejnovejsi.outcome == 'success' && steps.jdk-arm64-nejnovejsi.outputs.path || steps.jdk-zaloha.outputs.aarch64 }}
+          JDK_X64: ${{ steps.jdk-x64-nejnovejsi.outcome == 'success' && steps.jdk-x64-nejnovejsi.outputs.path || steps.jdk-zaloha.outputs.x64 }}
         run: DMGBUILD="$RUNNER_TEMP/dmgbuild/bin/dmgbuild" .github/skripty/sestav-dmg.sh . "$JDK_ARM64" "$JDK_X64" GeoKuk-macos.dmg
 
       - name: Zkouška dmg
