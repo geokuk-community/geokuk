@@ -49,6 +49,8 @@ public class JMapyPopupHledaniVelikostTest {
 		final JPanel kotva = new JPanel();
 		final JMapyPopup p = new JMapyPopup();
 		final PopupNadBlokem popup = new PopupNadBlokem(kotva, () -> {});
+		// Popup se jinak zavře, když skutečná myš není nad ním ani nad blokem.
+		popup.setDrzOtevreny(() -> true);
 		try {
 			SwingUtilities.invokeAndWait(() -> {
 				okno.add(new JLabel("lišta"), BorderLayout.NORTH);
