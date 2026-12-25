@@ -1,7 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.kes;
 
-import java.awt.Color;
-import java.awt.Font;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.UncheckedIOException;
 import java.util.concurrent.ExecutionException;
@@ -167,7 +166,45 @@ public class JKesDetail extends JKesoidDetail0 {
 		return zobrazHint;
 	}
 
+	/** Řádek hodnocení na střed; v úzké kartě se zalomí a výšku má podle zalomených řádků, FlowLayout sám by počítal s jedním řádkem a zbytek ořízl. */
+	private final class RadekHodnoceni extends JPanel {
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public Dimension getPreferredSize() {
+			final Dimension d = super.getPreferredSize();
+			final Insets okraj = JKesDetail.this.getInsets();
+			final int max = getNejvetsiSirka() == Integer.MAX_VALUE ? Integer.MAX_VALUE : getNejvetsiSirka() - okraj.left - okraj.right;
+			if (d.width <= max) {
+				return d;
+			}
+			final FlowLayout fl = (FlowLayout) getLayout();
+			final Insets in = getInsets();
+			final int sirkaRadku = max - in.left - in.right - 2 * fl.getHgap();
+			int vyska = in.top + in.bottom + fl.getVgap();
+			int x = 0;
+			int vyskaRadku = 0;
+			for (final Component c : getComponents()) {
+				if (!c.isVisible()) {
+					continue;
+				}
+				final Dimension p = c.getPreferredSize();
+				if (x > 0 && x + fl.getHgap() + p.width > sirkaRadku) {
+					vyska += vyskaRadku + fl.getVgap();
+					x = 0;
+					vyskaRadku = 0;
+				}
+				x += (x > 0 ? fl.getHgap() : 0) + p.width;
+				vyskaRadku = Math.max(vyskaRadku, p.height);
+			}
+			return new Dimension(max, vyska + vyskaRadku + fl.getVgap());
+		}
+	}
+
 	private void initComponents() {
+		// Obsah na celou šířku karty; FlowLayout by širší obsah vystředil a ořízl z obou stran.
+		setLayout(new BorderLayout());
+		setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 		size = new JLabel();
 		size.setToolTipText("Velikost keše");
 		difficulty = new JLabel();
@@ -218,7 +255,7 @@ public class JKesDetail extends JKesoidDetail0 {
 
 		hlav.add(box2);
 
-		final JPanel box4 = new JPanel();
+		final JPanel box4 = new RadekHodnoceni();
 		box4.add(new Popisek("Hodnocení:"));
 		box4.add(hodnoceni);
 		box4.add(new JLabel("/"));

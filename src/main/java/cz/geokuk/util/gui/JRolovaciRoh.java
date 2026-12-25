@@ -118,6 +118,24 @@ public class JRolovaciRoh extends JScrollPane {
 		return vyska < cely.height;
 	}
 
+	/**
+	 * Nejvýš jak široký obsah se do rohu vejde celý: šířka, kterou obalu nejvýš přidělí rodič s {@link CornerLayoutManager} (podíl šířky mapy), bez okraje obalu a
+	 * bez posuvníku. Posuvník se odečte vždy, i když zrovna není potřeba: obsah zalomený do užší šířky je vyšší a posuvník by se mohl objevit a obsah zase zúžit.
+	 * Nezávisí na obsahu, obsah se tak může zalomit podle ní bez zacyklení. Bez takového rodiče (nebo před prvním rozvržením) {@link Integer#MAX_VALUE}.
+	 */
+	public int nejvetsiSirkaObsahu() {
+		final Container rodic = getParent();
+		if (rodic == null || !(rodic.getLayout() instanceof CornerLayoutManager) || rodic.getWidth() <= 0) {
+			return Integer.MAX_VALUE;
+		}
+		final Insets ri = rodic.getInsets();
+		final Dimension prostor = new Dimension(rodic.getWidth() - ri.left - ri.right, rodic.getHeight() - ri.top - ri.bottom);
+		final Dimension neomezene = new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE);
+		final int sirkaRohu = CornerLayoutManager.rozmerRohu(prostor, neomezene, getMinimumSize(), getMaximumSize()).width;
+		final Insets in = getInsets();
+		return Math.max(0, sirkaRohu - in.left - in.right - getVerticalScrollBar().getPreferredSize().width);
+	}
+
 	@Override
 	public Dimension getMinimumSize() {
 		if (isMinimumSizeSet()) {

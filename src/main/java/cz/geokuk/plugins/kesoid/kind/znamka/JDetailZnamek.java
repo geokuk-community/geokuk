@@ -37,6 +37,13 @@ public class JDetailZnamek extends JKesoidDetail0 {
 		}
 	}
 
+	@Override
+	public void setNejvetsiSirka(final int sirka) {
+		super.setNejvetsiSirka(sirka);
+		jZnamka.setNejvetsiSirka(sirka);
+		jMisto.setNejvetsiSirka(sirka);
+	}
+
 	/** Roztáhne se na šířku kontejneru jako karty. */
 	@Override
 	public Dimension getMaximumSize() {
