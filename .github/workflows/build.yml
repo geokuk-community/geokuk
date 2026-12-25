@@ -258,8 +258,7 @@ jobs:
           tag=$(gh api repos/adoptium/temurin21-binaries/releases/latest --jq .tag_name)
           echo "Temurin $tag"
           for arch in x64 aarch64; do
-            vzor="OpenJDK21U-jdk_${arch}_mac_hotspot_.*\\.tar\\.gz$"
-            jmeno=$(gh api "repos/adoptium/temurin21-binaries/releases/tags/$tag" --jq ".assets[].name | select(test(\"$vzor\"))")
+            jmeno=$(gh api "repos/adoptium/temurin21-binaries/releases/tags/$tag" --jq ".assets[].name | select(startswith(\"OpenJDK21U-jdk_${arch}_mac_hotspot_\") and endswith(\".tar.gz\"))")
             cil="$RUNNER_TEMP/jdk-$arch"
             mkdir -p "$cil"
             gh release download "$tag" -R adoptium/temurin21-binaries -p "$jmeno" -p "$jmeno.sha256.txt" -D "$cil"
