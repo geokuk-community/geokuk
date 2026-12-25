@@ -32,15 +32,23 @@ class StahovaniZCloudu {
 	}
 
 	private static final class Stahovani {
+		/** Soubory zdroje, které jsou jen v cloudu; u souborového zdroje on sám. */
+		final List<File> soubory;
 		/** Kdy ze souboru naposledy něco přišlo; 0, dokud se nezačal číst. */
 		volatile long postup;
 		volatile boolean bezi = true;
 		volatile boolean ohlaseno;
 		/** Soubor se přečetl celý; příznak cloudu může mít trvale (archivní úložiště). */
 		volatile boolean precteno;
+
+		Stahovani(final List<File> soubory) {
+			this.soubory = soubory;
+		}
 	}
 
 	private final Map<File, Stahovani> stahovane = new ConcurrentHashMap<>();
+	/** Soubory zdrojů jen v cloudu z posledního dotazu. */
+	private final Map<File, List<File>> vClouduPoZdrojich = new ConcurrentHashMap<>();
 	private final Function<Collection<File>, Set<File>> jenVCloudu;
 	private final LongSupplier hodiny;
 	private final Executor vlakna;
@@ -67,7 +75,36 @@ class StahovaniZCloudu {
 
 	/** Které ze zapnutých zdrojů jsou jen v cloudu; stahování ostatních (vypnutých, stažených) skončí. */
 	Set<File> jenVCloudu(final Collection<File> zapnute) {
-		final Set<File> vysledek = jenVCloudu.apply(zapnute);
+		return jenVCloudu(zapnute, List::of);
+	}
+
+	/**
+	 * @param souboryZdroje
+	 *            soubory, které se při čtení zdroje otevřou; složka zdroje Fotky se jako soubor neotevírá ani nestahuje
+	 */
+	Set<File> jenVCloudu(final Collection<File> zapnute, final Function<File, Collection<File>> souboryZdroje) {
+		final Map<File, Collection<File>> soubory = new HashMap<>();
+		final List<File> vse = new ArrayList<>();
+		for (final File zdroj : zapnute) {
+			final Collection<File> s = souboryZdroje.apply(zdroj);
+			soubory.put(zdroj, s);
+			vse.addAll(s);
+		}
+		final Set<File> vCloudu = vse.isEmpty() ? Collections.emptySet() : jenVCloudu.apply(vse);
+		final Set<File> vysledek = new HashSet<>();
+		vClouduPoZdrojich.clear();
+		for (final Map.Entry<File, Collection<File>> e : soubory.entrySet()) {
+			final List<File> cloudove = e.getValue().stream().filter(vCloudu::contains).toList();
+			if (!cloudove.isEmpty()) {
+				vysledek.add(e.getKey());
+				vClouduPoZdrojich.put(e.getKey(), cloudove);
+				final Stahovani s = stahovane.get(e.getKey());
+				// Ve zdroji přibyl nebo zmizel soubor jen v cloudu; stahování by čekalo na smazaný nebo nový vynechalo.
+				if (s != null && !s.soubory.equals(cloudove)) {
+					stahovane.remove(e.getKey(), s);
+				}
+			}
+		}
 		stahovane.keySet().retainAll(vysledek);
 		vysledek.removeIf(this::jePrecteny);
 		return vysledek;
@@ -75,7 +112,7 @@ class StahovaniZCloudu {
 
 	/** Spustí stahování, pokud už neběží, a vrátí, proč se zdroj teď nečte. */
 	JenVCloudu stahni(final File soubor) {
-		final Stahovani s = stahovane.computeIfAbsent(soubor, this::spust);
+		final Stahovani s = stahovane.computeIfAbsent(soubor, z -> spust(z, vClouduPoZdrojich.getOrDefault(z, List.of(z))));
 		final boolean nestahujeSe = s.ohlaseno || stoji(s);
 		s.ohlaseno = nestahujeSe;
 		return new JenVCloudu(soubor, nestahujeSe);
@@ -93,7 +130,7 @@ class StahovaniZCloudu {
 	/** Zdroj je pořád jen v cloudu a není o něm co nového ohlásit. Nezdařené stahování zkusí znovu. */
 	boolean poradCeka(final File soubor) {
 		final Stahovani s = stahovane.get(soubor);
-		if (s == null || s.precteno || jenVCloudu.apply(List.of(soubor)).isEmpty()) {
+		if (s == null || s.precteno || jenVCloudu.apply(s.soubory).isEmpty()) {
 			return false;
 		}
 		if (stoji(s) && !s.ohlaseno) {
@@ -110,29 +147,36 @@ class StahovaniZCloudu {
 		return s.postup != 0 && hodiny.getAsLong() - s.postup >= NESTAHUJE_SE_MS;
 	}
 
-	private Stahovani spust(final File soubor) {
-		final Stahovani s = new Stahovani();
+	private Stahovani spust(final File soubor, final List<File> soubory) {
+		final Stahovani s = new Stahovani(soubory);
 		log.info("Zdroj {} je jen v cloudu, stahuje se.", soubor);
 		vlakna.execute(() -> precti(soubor, s));
 		return s;
 	}
 
-	/** Čtením se soubor stáhne. */
-	private void precti(final File soubor, final Stahovani s) {
+	/** Čtením se soubory zdroje stáhnou. */
+	private void precti(final File zdroj, final Stahovani s) {
 		if (s.postup == 0) {
 			s.postup = hodiny.getAsLong();
 		}
 		final byte[] buf = new byte[1 << 16];
-		try (InputStream in = new FileInputStream(soubor)) {
-			while (stahovane.get(soubor) == s) {
-				if (in.read(buf) < 0) {
-					s.precteno = true;
-					break;
+		try {
+			for (final File soubor : s.soubory) {
+				try (InputStream in = new FileInputStream(soubor)) {
+					while (true) {
+						if (stahovane.get(zdroj) != s) {
+							return;
+						}
+						if (in.read(buf) < 0) {
+							break;
+						}
+						s.postup = hodiny.getAsLong();
+					}
 				}
-				s.postup = hodiny.getAsLong();
 			}
+			s.precteno = true;
 		} catch (final IOException e) {
-			log.info("Zdroj {} se z cloudu zatím nestáhl: {}", soubor, e.toString());
+			log.info("Zdroj {} se z cloudu zatím nestáhl: {}", zdroj, e.toString());
 		} finally {
 			s.bezi = false;
 		}

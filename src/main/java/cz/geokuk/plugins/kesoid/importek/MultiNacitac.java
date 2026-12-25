@@ -224,6 +224,20 @@ public class MultiNacitac {
 		return list;
 	}
 
+	/** Soubory, které čtení zdroje otevře; u složky fotek fotky, které nejsou v indexu. */
+	private Collection<File> souboryKeCteni(final File zdroj) {
+		final SlozkaFotek s = slozkaFotek;
+		if (s == null || !s.zdroj.getFile().equals(zdroj)) {
+			return List.of(zdroj);
+		}
+		final NacitacImageMetadata nacitac = nacitacFotek();
+		return s.fotky.stream().filter(f -> !nacitac.jeVIndexu(f)).toList();
+	}
+
+	private NacitacImageMetadata nacitacFotek() {
+		return nacitace.stream().filter(NacitacImageMetadata.class::isInstance).map(NacitacImageMetadata.class::cast).findFirst().orElseThrow();
+	}
+
 	/** Fotky zdroje Fotky z posledního skenu, null když žádné nejsou. */
 	SlozkaFotek getSlozkaFotek() {
 		return slozkaFotek;
@@ -387,7 +401,7 @@ public class MultiNacitac {
 				poradi.put(soubor, z != null && !zmeneny ? z.cas : CasyDatZdroju.casZmeny(soubor));
 			}
 		}
-		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet());
+		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet(), this::souboryKeCteni);
 		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu);
 		final Set<File> kCteni = new HashSet<>(otiskyTed.keySet());
 		for (final SkupinyZdroju.Skupina g : prevzate) {
@@ -1493,7 +1507,7 @@ public class MultiNacitac {
 		if (!nacitat || slozka == null) {
 			return Collections.emptyList();
 		}
-		final Nacitac0 nacitac = nacitace.stream().filter(NacitacImageMetadata.class::isInstance).findFirst().orElseThrow();
+		final Nacitac0 nacitac = nacitacFotek();
 		final List<String> neprectene = new ArrayList<>();
 		final String popis = popisPrubehu(kefile, null);
 		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, kefile.getFile().getPath());

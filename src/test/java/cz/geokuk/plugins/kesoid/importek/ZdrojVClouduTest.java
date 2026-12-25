@@ -36,6 +36,7 @@ public class ZdrojVClouduTest {
 	private long ted = 1_000;
 	private File slozka;
 	private File slozkaGeogetu;
+	private File slozkaFotek;
 	private File naDisku;
 	private File cloudovy;
 	private MultiNacitac nacitac;
@@ -77,7 +78,7 @@ public class ZdrojVClouduTest {
 
 	/** Načtení po spuštění nebo změně nastavení. */
 	private Set<String> nacti() throws Exception {
-		nacitac.setRootDirs(true, slozka, slozkaGeogetu, null, Collections.emptySet());
+		nacitac.setRootDirs(true, slozka, slozkaGeogetu, null, null, null, slozkaFotek, PriponyFotek.VYCHOZI, Collections.emptySet());
 		return dalsiKontrola();
 	}
 
@@ -137,6 +138,100 @@ public class ZdrojVClouduTest {
 		vCloudu.clear();
 		assertEquals(Set.of("GC0001", "GC0002"), dalsiKontrola());
 		assertEquals(StavZdroje.NACTENO, polozka(cloudovy).getStav());
+	}
+
+	private File fotka(final String jmeno) throws Exception {
+		final File f = new File(slozkaFotek, jmeno);
+		Files.write(f.toPath(), VzorkyFotek.tiff(100));
+		assertTrue(f.setLastModified(1_000_000_000_000L));
+		return f;
+	}
+
+	/** Fotky se čtou ve smyčce načítání; složka zdroje Fotky se kvůli nim nesmí otevírat jako soubor. */
+	@Test
+	public void fotkaJenVClouduSeStahujeNaPozadi() throws Exception {
+		vCloudu.clear();
+		slozkaFotek = tmp.newFolder("fotky");
+		final File fotka = fotka("a.tif");
+		vCloudu.add(fotka);
+		assertEquals(Set.of("GC0001", "GC0002"), nacti());
+		assertFalse("na složku se cloudu neptá", dotazovane.contains(slozkaFotek));
+		assertEquals(StavZdroje.STAHUJE_SE, polozka(slozkaFotek).getStav());
+		assertEquals(1, stahovani.size());
+
+		assertNull("dokud se stahuje, nic se nenačítá", dalsiKontrola());
+		stahovani.remove().run();
+		vCloudu.clear();
+		final Set<String> poStazeni = dalsiKontrola();
+		assertEquals(3, poStazeni.size());
+		assertTrue(poStazeni.stream().anyMatch(k -> k.endsWith("a.tif")));
+		assertEquals(StavZdroje.NACTENO, polozka(slozkaFotek).getStav());
+		assertEquals(List.of(), hlaseni);
+	}
+
+	/** Fotka z indexu se nečte, stahovat ji nemá smysl. */
+	@Test
+	public void fotkaZIndexuSeNestahuje() throws Exception {
+		vCloudu.clear();
+		slozkaFotek = tmp.newFolder("fotky");
+		final File a = fotka("a.tif");
+		assertEquals(3, nacti().size());
+		vCloudu.add(a);
+		final File b = fotka("b.tif");
+		// Se změnou GPX se na klid ve složce fotek nečeká.
+		gpx("dalsi.gpx", "GC0003");
+		dotazovane.clear();
+		assertEquals(5, nacti().size());
+		assertTrue(dotazovane.contains(b));
+		assertFalse(dotazovane.contains(a));
+		assertEquals(0, stahovani.size());
+	}
+
+	/** Fotka jen v cloudu přibude během stahování; staré stahování ji nezná, a nesmí proto zdroj označit za přečtený. */
+	@Test
+	public void novaFotkaVClouduBehemStahovaniNahradiStahovani() throws Exception {
+		slozkaFotek = tmp.newFolder("fotky");
+		final File a = fotka("a.tif");
+		final StahovaniZCloudu cloud = nacitac.cloud;
+		vCloudu.add(a);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+		cloud.stahni(slozkaFotek);
+		assertEquals(1, stahovani.size());
+
+		final File b = fotka("b.tif");
+		vCloudu.add(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+		final Runnable stare = stahovani.remove();
+		stare.run();
+		assertEquals("staré stahování nestáhlo novou fotku", Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+
+		cloud.stahni(slozkaFotek);
+		assertEquals("stahuje se znovu i s novou fotkou", 1, stahovani.size());
+		stahovani.remove().run();
+		assertEquals(Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+	}
+
+	/** Fotka jen v cloudu zmizí během stahování; stahování na ni nesmí čekat. */
+	@Test
+	public void smazanaFotkaVClouduBehemStahovaniNahradiStahovani() throws Exception {
+		slozkaFotek = tmp.newFolder("fotky");
+		final File a = fotka("a.tif");
+		final File b = fotka("b.tif");
+		final StahovaniZCloudu cloud = nacitac.cloud;
+		vCloudu.add(a);
+		vCloudu.add(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+		cloud.stahni(slozkaFotek);
+		assertEquals(1, stahovani.size());
+
+		assertTrue(b.delete());
+		vCloudu.remove(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+		cloud.stahni(slozkaFotek);
+		assertEquals("stahuje se znovu bez smazané fotky", 2, stahovani.size());
+		stahovani.remove().run();
+		stahovani.remove().run();
+		assertEquals(Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
 	}
 
 	@Test
