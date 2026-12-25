@@ -121,6 +121,8 @@
 - Když obsah popupu ve stavovém řádku (zdroje, mapy, výlety) skončil chybou,
   popupy se po najetí myší do restartu už neotevřely. Teď se chyba nahlásí
   jednou a popupy se dál otevírají.
+- Zdroj Fotky na OneDrivu nebo iCloudu: fotky, které jsou jen v cloudu, se
+  stáhnou na pozadí a ostatní zdroje na ně nečekají.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,

@@ -59,6 +59,11 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		predej(udaje, file.toString(), builder);
 	}
 
+	/** Fotka se nezměnila od chvíle, kdy se přečetla, a znovu se číst nebude. */
+	boolean jeVIndexu(final File fotka) {
+		return index != null && index.najdi(IndexFotek.Klic.z(fotka)) != null;
+	}
+
 	@Override
 	protected void nacti(final InputStream istm, final String name, final IImportBuilder builder, final Future<?> future) throws IOException {
 		if (future != null && future.isCancelled()) {
