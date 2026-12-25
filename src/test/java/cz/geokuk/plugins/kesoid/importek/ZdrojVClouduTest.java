@@ -187,6 +187,53 @@ public class ZdrojVClouduTest {
 		assertEquals(0, stahovani.size());
 	}
 
+	/** Fotka jen v cloudu přibude během stahování; staré stahování ji nezná, a nesmí proto zdroj označit za přečtený. */
+	@Test
+	public void novaFotkaVClouduBehemStahovaniNahradiStahovani() throws Exception {
+		slozkaFotek = tmp.newFolder("fotky");
+		final File a = fotka("a.tif");
+		final StahovaniZCloudu cloud = nacitac.cloud;
+		vCloudu.add(a);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+		cloud.stahni(slozkaFotek);
+		assertEquals(1, stahovani.size());
+
+		final File b = fotka("b.tif");
+		vCloudu.add(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+		final Runnable stare = stahovani.remove();
+		stare.run();
+		assertEquals("staré stahování nestáhlo novou fotku", Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+
+		cloud.stahni(slozkaFotek);
+		assertEquals("stahuje se znovu i s novou fotkou", 1, stahovani.size());
+		stahovani.remove().run();
+		assertEquals(Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+	}
+
+	/** Fotka jen v cloudu zmizí během stahování; stahování na ni nesmí čekat. */
+	@Test
+	public void smazanaFotkaVClouduBehemStahovaniNahradiStahovani() throws Exception {
+		slozkaFotek = tmp.newFolder("fotky");
+		final File a = fotka("a.tif");
+		final File b = fotka("b.tif");
+		final StahovaniZCloudu cloud = nacitac.cloud;
+		vCloudu.add(a);
+		vCloudu.add(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+		cloud.stahni(slozkaFotek);
+		assertEquals(1, stahovani.size());
+
+		assertTrue(b.delete());
+		vCloudu.remove(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+		cloud.stahni(slozkaFotek);
+		assertEquals("stahuje se znovu bez smazané fotky", 2, stahovani.size());
+		stahovani.remove().run();
+		stahovani.remove().run();
+		assertEquals(Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+	}
+
 	@Test
 	public void vypnutySeNestahuje() throws Exception {
 		vypnute.add(cloudovy);
