@@ -423,7 +423,7 @@ public class MultiNacitac {
 			}
 		}
 		// Samotný zdroj nemá s kým být ve skupině a skupina bez databáze se čte celá.
-		final boolean pamatovat = otiskyTed.size() > 1 && otiskyTed.keySet().stream().anyMatch(f -> typ(poSouboru.get(f)) != TypZdroje.GPX);
+		final boolean pamatovat = otiskyTed.size() > 1 && otiskyTed.keySet().stream().anyMatch(f -> typ(poSouboru.get(f)).jeDatabaze());
 		Cteni cteni;
 		Map<File, KliceZdroje> klice;
 		final Map<File, Long> casyPoCteni = new HashMap<>();
@@ -657,7 +657,7 @@ public class MultiNacitac {
 	/** Záznamy nezměněného zdroje z paměti; null, když se má číst soubor. Zamčená databáze se čte, aby se zámek ohlásil. */
 	private ZabaleneZaznamy zaznamyKPrehrani(final KeFile f) {
 		final ZabaleneZaznamy zaznamy = zaznamyZdroju.get(f.getFile(), otisk(f.getFile()));
-		return zaznamy == null || typ(f) != TypZdroje.GPX && DatabazeJinehoProgramu.jeZamcena(f.getFile()) ? null : zaznamy;
+		return zaznamy == null || typ(f).jeDatabaze() && DatabazeJinehoProgramu.jeZamcena(f.getFile()) ? null : zaznamy;
 	}
 
 	/** Přečte zdroj a zapamatuje si jeho záznamy, když se přečetl celý, bez chyby a bez vygenerovaných jmen (ta platí jen pro jedno načtení). */
@@ -950,7 +950,7 @@ public class MultiNacitac {
 
 	/** Záznamy se drží jen pro skupinu víc zdrojů, ve které je databáze: jiná se po změně databáze znovu neskládá. */
 	private static void pridejPrehratelne(final Collection<File> skupina, final Map<File, KeFile> poSouboru, final Set<File> prehratelne) {
-		if (skupina.size() > 1 && skupina.stream().anyMatch(f -> typ(poSouboru.get(f)) != TypZdroje.GPX)) {
+		if (skupina.size() > 1 && skupina.stream().anyMatch(f -> typ(poSouboru.get(f)).jeDatabaze())) {
 			prehratelne.addAll(skupina);
 		}
 	}
@@ -1433,7 +1433,7 @@ public class MultiNacitac {
 		try {
 			return isZipFile(file);
 		} catch (final UncheckedIOException e) {
-			if (typ(kefile) != TypZdroje.GPX && kesoidModel.maSeNacist(kefile) && DatabazeJinehoProgramu.drziJinyProces(file)) {
+			if (typ(kefile).jeDatabaze() && kesoidModel.maSeNacist(kefile) && DatabazeJinehoProgramu.drziJinyProces(file)) {
 				throw new DatabazeJinehoProgramu.Zamcena(file, e);
 			}
 			throw e;

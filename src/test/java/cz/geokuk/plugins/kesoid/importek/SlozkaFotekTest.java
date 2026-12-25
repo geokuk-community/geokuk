@@ -231,6 +231,17 @@ public class SlozkaFotekTest {
 		assertThat(p.getWpBrano()).isEqualTo(2);
 	}
 
+	/** Záznamy v paměti potřebuje jen skupina s databází, která se po změně databáze přehrává; složka fotek databáze není. */
+	@Test
+	public void skupinaSeSlozkouFotekSeVPametiNedrzi() throws Exception {
+		final File a = fotka(fotky, "a.nef");
+		zapis(kese, "body.gpx", GPX.replace("B1", a.getPath()).getBytes("UTF-8"));
+		zapis(kese, "dalsi.gpx", GPX.replace("B1", "B2").getBytes("UTF-8"));
+		nastav(fotky);
+		nacti();
+		assertThat((Iterable<File>) nacitac.zaznamyZdroju.soubory()).isEmpty();
+	}
+
 	@Test
 	public void vypisNeprectenychFotekJeKratky() {
 		assertThat(MultiNacitac.popisNeprectenych(Arrays.asList("1", "2", "3", "4", "5"))).isEqualTo("Nepřečtené fotky (5): 1, 2, 3, 4, 5");
