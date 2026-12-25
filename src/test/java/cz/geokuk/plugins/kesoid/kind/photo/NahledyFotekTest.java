@@ -96,7 +96,11 @@ public class NahledyFotekTest {
 		}
 		final AtomicLong ted = new AtomicLong(1_000);
 		nahledy.hodiny = ted::get;
-		assertThat(nahledy.najdi(fotka, () -> {})).isNull();
+		// Naposledy žádaná fotka se čte první: až bude náhled druhé, má první platnost spočítanou podle času před posunem.
+		synchronized (nahledy) {
+			assertThat(nahledy.najdi(dalsi, () -> {})).isNull();
+			assertThat(nahledy.najdi(fotka, () -> {})).isNull();
+		}
 		cekej(() -> nahledy.najdi(dalsi, () -> {}) != null);
 
 		Files.deleteIfExists(soubor);
