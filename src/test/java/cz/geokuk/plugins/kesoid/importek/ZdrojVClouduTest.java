@@ -228,10 +228,45 @@ public class ZdrojVClouduTest {
 		vCloudu.remove(b);
 		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
 		cloud.stahni(slozkaFotek);
-		assertEquals("stahuje se znovu bez smazané fotky", 2, stahovani.size());
+		assertEquals("stahování pokračuje", 1, stahovani.size());
 		stahovani.remove().run();
+		assertEquals("smazanou fotku přeskočí", Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+	}
+
+	/** Fotka, která existuje, ale nejde otevřít, se nepřeskočí; zdroj se nesmí považovat za stažený. */
+	@Test
+	public void neotevrenaFotkaStahovaniNedokonci() throws Exception {
+		slozkaFotek = tmp.newFolder("fotky");
+		// Adresář existuje a FileInputStream ho neotevře na žádném systému, ani pod rootem.
+		final File a = new File(slozkaFotek, "a.tif");
+		assertTrue(a.mkdir());
+		final StahovaniZCloudu cloud = nacitac.cloud;
+		vCloudu.add(a);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+		cloud.stahni(slozkaFotek);
 		stahovani.remove().run();
-		assertEquals(Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a)));
+	}
+
+	/** Stažená fotka už není jen v cloudu; běžící stahování se kvůli tomu nesmí začít znovu. */
+	@Test
+	public void stazenaFotkaStahovaniNerestartuje() throws Exception {
+		slozkaFotek = tmp.newFolder("fotky");
+		final File a = fotka("a.tif");
+		final File b = fotka("b.tif");
+		final StahovaniZCloudu cloud = nacitac.cloud;
+		vCloudu.add(a);
+		vCloudu.add(b);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+		cloud.stahni(slozkaFotek);
+		assertEquals(1, stahovani.size());
+
+		vCloudu.remove(a);
+		assertEquals(Set.of(slozkaFotek), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
+		cloud.stahni(slozkaFotek);
+		assertEquals("stahování se nezačne znovu", 1, stahovani.size());
+		stahovani.remove().run();
+		assertEquals(Set.of(), cloud.jenVCloudu(Set.of(slozkaFotek), z -> List.of(a, b)));
 	}
 
 	@Test

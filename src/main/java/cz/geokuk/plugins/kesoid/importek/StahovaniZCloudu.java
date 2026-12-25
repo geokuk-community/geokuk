@@ -99,8 +99,8 @@ class StahovaniZCloudu {
 				vysledek.add(e.getKey());
 				vClouduPoZdrojich.put(e.getKey(), cloudove);
 				final Stahovani s = stahovane.get(e.getKey());
-				// Ve zdroji přibyl nebo zmizel soubor jen v cloudu; stahování by čekalo na smazaný nebo nový vynechalo.
-				if (s != null && !s.soubory.equals(cloudove)) {
+				// Ve zdroji přibyl soubor jen v cloudu, stahování by ho vynechalo; stažené a smazané soubory stahování nevadí.
+				if (s != null && !s.soubory.containsAll(cloudove)) {
 					stahovane.remove(e.getKey(), s);
 				}
 			}
@@ -162,7 +162,17 @@ class StahovaniZCloudu {
 		final byte[] buf = new byte[1 << 16];
 		try {
 			for (final File soubor : s.soubory) {
-				try (InputStream in = new FileInputStream(soubor)) {
+				final InputStream otevreny;
+				try {
+					otevreny = new FileInputStream(soubor);
+				} catch (final FileNotFoundException e) {
+					// Smazaná fotka se přeskočí; FileNotFoundException hlásí i jiné chyby otevření, ty stahování ukončí.
+					if (soubor.equals(zdroj) || soubor.exists()) {
+						throw e;
+					}
+					continue;
+				}
+				try (InputStream in = otevreny) {
 					while (true) {
 						if (stahovane.get(zdroj) != s) {
 							return;
