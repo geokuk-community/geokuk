@@ -164,6 +164,13 @@ public class FormularDefiniceTest {
 	}
 
 	@Test
+	public void kalendarZFormulareBereJenNazevANalezyOstatniZustane() {
+		final Challenge puvodni = new Challenge("Kal", Challenge.Typ.KALENDAR, Stred.souradnice(50, 14), OblastDef.stat(Sablony.STAT_CESKO), ZdrojPravidel.STATOR);
+		final Challenge nova = FormularDefinice.sestav(puvodni, "Nový", ZdrojPravidel.PGC, DruhStredu.LISTING, "xx", "!!", oblast(null), ZdrojeNalezu.VSECHNY);
+		Assert.assertEquals(new Challenge("Nový", Challenge.Typ.KALENDAR, puvodni.stred(), puvodni.oblast(), ZdrojPravidel.STATOR, ZdrojeNalezu.VSECHNY), nova);
+	}
+
+	@Test
 	public void dtZFormulareBereJenNazevANalezyOstatniZustane() {
 		final Challenge puvodni = new Challenge("DT", Challenge.Typ.DT_MATICE, Stred.souradnice(50, 14), OblastDef.stat(Sablony.STAT_CESKO), ZdrojPravidel.STATOR);
 		final Challenge nova = FormularDefinice.sestav(puvodni, "Nové DT", ZdrojPravidel.PGC, DruhStredu.LISTING, "xx", "!!", oblast(null), ZdrojeNalezu.VSECHNY);

@@ -264,7 +264,7 @@ public class JKachlovnikPresCele extends JKachlovnik {
 		final List<String> v = new ArrayList<>();
 		v.addAll(AtribuceMapy.zkrat(textAtribuce()));
 		for (final KatalogovaVrstva k : vrstvyAtribuce()) {
-			v.addAll(AtribuceMapy.zkrat(k.getAtribuce()));
+			v.addAll(AtribuceMapy.zkratVrstvu(k.getAtribuce()));
 		}
 		if (prekryvTrasPotrebujeAtribuci()) {
 			v.add(AtribuceMapy.OSM);

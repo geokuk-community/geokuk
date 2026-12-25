@@ -92,4 +92,25 @@ public class KontrolaUmisteniTest {
 		Arrays.sort(soubory);
 		Assert.assertEquals(Arrays.asList(soubory), KontrolaUmisteni.UKAZKY_MAP);
 	}
+
+	@Test
+	public void slozkaOneDrivuZProstredi() {
+		final File koren = new File(tmp.getRoot(), "Dokumenty");
+		for (final String promenna : new String[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }) {
+			final Map<String, String> prostredi = Collections.singletonMap(promenna, koren.getPath());
+			Assert.assertEquals(promenna, "OneDrive", KontrolaUmisteni.synchronizovanaSluzba(koren, prostredi));
+			Assert.assertEquals(promenna, "OneDrive", KontrolaUmisteni.synchronizovanaSluzba(new File(koren, "GeoKuk"), prostredi));
+			Assert.assertNull("jiná složka se stejným začátkem", KontrolaUmisteni.synchronizovanaSluzba(new File(koren.getPath() + "2/GeoKuk"), prostredi));
+		}
+		Assert.assertEquals("Windows velikost písmen nerozlišují", "OneDrive",
+				KontrolaUmisteni.synchronizovanaSluzba(new File(tmp.getRoot(), "dokumenty/GeoKuk"), Collections.singletonMap("OneDrive", koren.getPath())));
+		Assert.assertNull("prázdná proměnná", KontrolaUmisteni.synchronizovanaSluzba(koren, Collections.singletonMap("OneDrive", "")));
+	}
+
+	@Test
+	public void ostatniSlozkyICloudu() {
+		Assert.assertEquals("iCloud", KontrolaUmisteni.synchronizovanaSluzba(new File("/C/Users/kacer/iCloudDrive/GeoKuk"), NIC));
+		Assert.assertEquals("iCloud", KontrolaUmisteni.synchronizovanaSluzba(new File("/Users/kacer/com~apple~CloudDocs/GeoKuk"), NIC));
+		Assert.assertNull("jen podobné jméno", KontrolaUmisteni.synchronizovanaSluzba(new File("/home/kacer/Dropbox-záloha/GeoKuk"), NIC));
+	}
 }

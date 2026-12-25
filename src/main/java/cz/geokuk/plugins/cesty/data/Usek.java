@@ -57,7 +57,7 @@ public class Usek extends Bousek0 {
 		final double x = d1 / d;
 		final double y = d2 / d;
 
-		final Mou mou = new Mou((int) x, (int) y);
+		final Mou mou = new Mou((int) Math.round(x), (int) Math.round(y));
 		// System.out.printf("pruseCikk [%d,%d] --- [%d,%d] | [%d,%d] = [%d,%d]%n", x1, y1, x2, y2, x3, y3, x, y);
 		// System.out.printf("pruseCikk (%d,%d) %n", a11, a12);
 		return mou;

@@ -50,6 +50,9 @@ public final class Tecky {
 
 	Color barva(final Wpt wpt) {
 		final Kesoid kesoid = wpt.getKesoid();
+		if (kesoid.getBarvaSkupiny() != null) {
+			return kesoid.getBarvaSkupiny();
+		}
 		if (kesoid.getKesoidKind() != EKesoidKind.KES || !wpt.isMainWpt()) {
 			return NEKES;
 		}

@@ -40,7 +40,7 @@ public class KachleVPametiZiskavacTest {
 		final Map<Ka, Object> mapa = (Map<Ka, Object>) (Map<?, ?>) cache.asMap();
 		for (int i = 0; i < ocekavane * 3; i++) {
 			final Ka ka = new Ka(KaLoc.ofXyz(i % 4096, i / 4096, 12), typ);
-			final Object kachlice = ziskavac.new Kachlice(ka, null, null);
+			final Object kachlice = ziskavac.new Kachlice(ka, null);
 			drzene.add(kachlice);
 			mapa.put(ka, kachlice);
 		}

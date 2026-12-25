@@ -1050,6 +1050,41 @@ public class PlanovacChallengeTest {
 		Assert.assertEquals("po zavření se nic nepublikuje", 1, vysledkuDt("DT"));
 	}
 
+	/** Přepočet, který už čeká ve frontě Swingu, nahradí další změna; výsledek se nespočítá dvakrát. */
+	@Test
+	public void zmenaPriCekaniVeFronteSwinguSpocitaVysledekJednou() throws Exception {
+		napojNaModel();
+		final Challenge c = dtChallenge("DT");
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			planovac.keseNacteny(dtData());
+			spi(400);
+			model.aktivuj(c);
+			model.setZapnuto(true);
+		});
+		pockej(() -> model.vysledekPolicek(c) != null, "první výsledek");
+		Thread.sleep(500);
+		Assert.assertEquals("po načtení a zapnutí", 1, vysledkuDt("DT"));
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			stredMapy = new Wgs(LAT + 0.05, LON);
+			planovac.stredMapyZmenen();
+			spi(400);
+			stredMapy = new Wgs(LAT + 0.10, LON);
+			planovac.stredMapyZmenen();
+		});
+		pockej(() -> vysledkuDt("DT") >= 2, "výsledek po posunech");
+		Thread.sleep(500);
+		Assert.assertEquals("po dvou posunech", 2, vysledkuDt("DT"));
+	}
+
+	/** Zdrží vlákno Swingu déle, než je odklad přepočtu. */
+	private static void spi(final long ms) {
+		try {
+			Thread.sleep(ms);
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	@Test
 	public void prahPosunuStreduJeDvaKilometry() throws Exception {
 		napojNaModel();
@@ -1136,5 +1171,29 @@ public class PlanovacChallengeTest {
 		javax.swing.SwingUtilities.invokeAndWait(planovac::vyrezZmenen);
 		pockej(() -> Integer.valueOf(0).equals(model.poctyVOkne(dt).get(d3t5)), "okno bez kandidátů");
 		Assert.assertEquals("kandidáti mimo okno zůstávají", 2, vysledek.pocetKandidatu(d3t5));
+	}
+
+	@Test
+	public void kalendarSePoZmeneDataPrepocita() throws Exception {
+		model.setKalendarVUi(true);
+		napojNaModel();
+		final java.util.concurrent.atomic.AtomicReference<java.time.LocalDate> dnes = new java.util.concurrent.atomic.AtomicReference<>(java.time.LocalDate.of(2026, 12, 24));
+		planovac.dnes = dnes::get;
+		final Challenge c = kalendarChallenge("Kal");
+		planovac.keseNacteny(java.util.Arrays.asList(new PolicekKes("EV", 50.05, 14.05, false, 0, 0, null, java.time.LocalDate.of(2026, 12, 24), true),
+				new PolicekKes("EV2", 50.05, 14.05, false, 0, 0, null, java.time.LocalDate.of(2026, 12, 25), true)));
+		zapni(c);
+		pockej(() -> model.vysledekPolicek(c) != null, "výsledek kalendáře");
+		final VysledekPolicek pred = model.vysledekPolicek(c);
+		Assert.assertEquals("24. 12. (dnes)", pred.stitkyChybejicich().get(0));
+		planovac.zkontrolujDatum();
+		Thread.sleep(300);
+		Assert.assertSame("týž den se nepřepočítává", pred, model.vysledekPolicek(c));
+		dnes.set(java.time.LocalDate.of(2026, 12, 25));
+		planovac.zkontrolujDatum();
+		pockej(() -> model.vysledekPolicek(c) != pred, "přepočet po půlnoci");
+		final VysledekPolicek po = model.vysledekPolicek(c);
+		Assert.assertEquals("25. 12. (dnes)", po.stitkyChybejicich().get(0));
+		Assert.assertEquals("včerejší event už není kandidát", 1, po.kandidati().size());
 	}
 }

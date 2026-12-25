@@ -317,6 +317,24 @@ public class NastaveniTest {
 		Assert.assertArrayEquals(puvodni, Files.readAllBytes(soubor.toPath()));
 	}
 
+	/** Pozůstatky dřívějšího odložení nebrání odložit nový vadný soubor. */
+	@Test
+	public void vadnySouborNahradiDriveOdlozeny() throws Exception {
+		final File soubor = tmp.newFile("nastaveni.xml");
+		final File vadne = tmp.newFile("nastaveni.xml.vadne");
+		final byte[] puvodni = "<preferences><root ".getBytes(StandardCharsets.UTF_8);
+		Files.write(soubor.toPath(), puvodni);
+		Files.write(vadne.toPath(), "starší".getBytes(StandardCharsets.UTF_8));
+		// Prázdná složka brání přejmenování na všech systémech, soubor jen ve Windows.
+		final File docasne = tmp.newFolder("nastaveni.xml.odkladani");
+		final SouborovePreferences koren = Nastaveni.otevri(soubor, null, false);
+		final String varovani = Nastaveni.prevzitVarovani();
+		Assert.assertTrue(varovani, varovani.contains("uložený jako " + vadne));
+		Assert.assertArrayEquals(puvodni, Files.readAllBytes(vadne.toPath()));
+		Assert.assertFalse(docasne.exists());
+		Assert.assertEquals("ukládá se zase do nastaveni.xml", soubor, koren.getSoubor());
+	}
+
 	/** Nastavení verze 6.0.0: cesty míří do původní složky dat, převezme se jen to ostatní. */
 	@Test
 	public void cestyStarsiVerzeSeNeprevezmou() throws Exception {
@@ -384,6 +402,27 @@ public class NastaveniTest {
 		final SouborovePreferences nove = SouborovePreferences.prazdne(new File(tmp.getRoot(), "data/nastaveni.xml"));
 		Nastaveni.prevezmi(nove, registr, bezVychozichVyletu());
 		Assert.assertFalse(nove.nodeExists("geokuk/current/umisteniSouboru"));
+	}
+
+	/** Vynechání jedné složky nesmí vynechat ani změnit druhou. */
+	@Test
+	public void neexistujiciSlozkaNeovlivniDruhou() throws Exception {
+		final String geoget = soubor("geoget/data/geoget.db3", "x").getParent();
+		final SouborovePreferences registr = SouborovePreferences.vPameti();
+		final Preferences stare = registr.node("current/umisteniSouboru");
+		stare.put("geogetDataDir", geoget);
+		stare.putBoolean("geogetDataDir_active", true);
+		stare.put("gsakDataDir", new File(tmp.getRoot(), "neni").getAbsolutePath());
+		stare.putBoolean("gsakDataDir_active", true);
+		stare.putBoolean("gsakDataDir_relativeToProgram", false);
+		final SouborovePreferences nove = SouborovePreferences.prazdne(new File(tmp.getRoot(), "data/nastaveni.xml"));
+		Nastaveni.prevezmi(nove, registr, bezVychozichVyletu());
+		final Preferences umisteni = nove.node("geokuk/current/umisteniSouboru");
+		Assert.assertEquals(geoget, umisteni.get("geogetDataDir", null));
+		Assert.assertTrue(umisteni.getBoolean("geogetDataDir_active", false));
+		Assert.assertNull(umisteni.get("gsakDataDir", null));
+		Assert.assertNull(umisteni.get("gsakDataDir_active", null));
+		Assert.assertNull(umisteni.get("gsakDataDir_relativeToProgram", null));
 	}
 
 	/** Starší verze výchozí složku GSAKu sama vytvořila prázdnou; nepřebírá se. */
@@ -633,5 +672,28 @@ public class NastaveniTest {
 		}
 		Assert.assertTrue(Nastaveni.prevzitVarovani().contains("neuloží"));
 		Assert.assertEquals("starší", new String(Files.readAllBytes(vadne.toPath()), StandardCharsets.UTF_8));
+	}
+
+	/** Soubor nastavení useknutý kdekoli: program naběhne s výchozím nastavením, uživatel dostane varování a původní bajty zůstanou stranou. */
+	@Test
+	public void useknuteNastaveniSeOdloziCele() throws Exception {
+		final File vzor = new File(tmp.getRoot(), "vzor/nastaveni.xml");
+		final SouborovePreferences zdroj = Nastaveni.otevri(vzor, null, false);
+		zdroj.node("geokuk/current/vseobecne").put("nick", "Žluťoučký kůň");
+		zdroj.node("geokuk/current/mapy").putInt("mapa", 7);
+		zdroj.ulozHned();
+		final byte[] cely = Files.readAllBytes(vzor.toPath());
+		final int konec = new String(cely, StandardCharsets.UTF_8).stripTrailing().getBytes(StandardCharsets.UTF_8).length;
+		final File soubor = new File(tmp.getRoot(), "data/nastaveni.xml");
+		final File vadne = new File(soubor.getPath() + ".vadne");
+		Files.createDirectories(soubor.getParentFile().toPath());
+		for (int delka = 1; delka < konec; delka += 7) {
+			final byte[] zbytek = java.util.Arrays.copyOf(cely, delka);
+			Files.write(soubor.toPath(), zbytek);
+			final SouborovePreferences koren = Nastaveni.otevri(soubor, null, false);
+			Assert.assertNotNull(delka + " bajtů: bez varování", Nastaveni.prevzitVarovani());
+			Assert.assertEquals(delka + " bajtů: část nastavení se nesmí převzít", 0, koren.childrenNames().length);
+			Assert.assertArrayEquals(delka + " bajtů: původní soubor", zbytek, Files.readAllBytes(vadne.toPath()));
+		}
 	}
 }

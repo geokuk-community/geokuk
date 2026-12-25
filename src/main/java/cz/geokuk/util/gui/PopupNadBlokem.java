@@ -5,10 +5,13 @@ import java.util.function.BooleanSupplier;
 
 import javax.swing.*;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * Popup nad blokem stavového řádku, který se otevře najetím myši: otevře se, až myš na cíli vydrží, přepne se jen po delší prodlevě a zavře se, když je
  * myš chvíli mimo blok i popup, klávesou Esc nebo z kódu. Popup nezachytává myš ani fokus, aby první klik mimo něj nepropadl.
  */
+@Slf4j
 public class PopupNadBlokem {
 
 	/** Jak dlouho musí myš zůstat na cíli, než se popup otevře. */
@@ -42,6 +45,8 @@ public class PopupNadBlokem {
 	private JComponent obsahPopupu;
 	/** Kde byl popup před zmenšením; dokud v tom místě myš zůstane, počítá se, jako by byla nad popupem. */
 	private Rectangle predZmensenim;
+	/** Chyba z hlídání už se nahlásila; další se jen logují, aby časovač nehlásil totéž dvacetkrát za sekundu. */
+	private boolean chybaNahlasena;
 
 	/**
 	 * @param blok
@@ -227,14 +232,42 @@ public class PopupNadBlokem {
 		}
 	}
 
+	/**
+	 * Akce časovače. Výjimka z ní (třeba z obsahu popupu) nesmí z časovače vyletět: koalescující {@link javax.swing.Timer} by si nechal příznak čekající
+	 * události a už by nikdy netikl, popup by se do restartu programu neotevřel.
+	 */
 	private void tik() {
-		final PointerInfo info = MouseInfo.getPointerInfo();
-		if (info != null) {
-			tik(info.getLocation(), System.currentTimeMillis());
+		try {
+			final PointerInfo info = MouseInfo.getPointerInfo();
+			if (info != null) {
+				tik(info.getLocation(), System.currentTimeMillis());
+			}
+		} catch (final RuntimeException | Error e) {
+			nahlas(e);
 		}
 		if (popup == null && cekajici == null) {
 			hlidani.stop();
 		}
+	}
+
+	/**
+	 * První chybu předá obsluze neošetřených výjimek vlákna (v programu ji ukáže uživateli), další jen zaloguje. Otevřený popup zavře: chyba z podmínky zavření by ho jinak
+	 * držela otevřený a opakovala se každým tikem.
+	 */
+	private void nahlas(final Throwable e) {
+		cekajici = null;
+		try {
+			zavri();
+		} catch (final RuntimeException e2) {
+			e.addSuppressed(e2);
+		}
+		if (chybaNahlasena) {
+			log.warn("Další chyba při hlídání popupu nad blokem, už se nehlásí.", e);
+			return;
+		}
+		chybaNahlasena = true;
+		final Thread vlakno = Thread.currentThread();
+		vlakno.getUncaughtExceptionHandler().uncaughtException(vlakno, e);
 	}
 
 	/** Otevře čekající popup, když na cíli myš vydržela, a zavře otevřený, když je myš mimo blok i popup aspoň {@link #PRODLEVA_ZAVRENI_MS}. */

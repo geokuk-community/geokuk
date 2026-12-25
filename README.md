@@ -29,6 +29,23 @@ The user interface and documentation are in Czech. Downloads are in
 reports and suggestions are welcome in
 [Issues](https://github.com/geokuk-community/geokuk/issues).
 
+## Co je nového ve verzi 6.6
+
+- **Fotky:** vlastní zdroj Fotky se složkou podle vašeho výběru, formáty
+  HEIC, AVIF a RAW, náhled a čas pořízení v bublině a v detailu, filtr podle
+  data a složek, barva ikony podle složky.
+  Podrobnosti jsou v oddílu [Fotky](#fotky).
+- **Plánovač challenge:** směry 360° jde uložit do CSV, viz
+  [Plánovač challenge](#plánovač-challenge).
+- **Databáze keší:** po změně databáze GeoGetu, GSAKu nebo OpenSAKu se
+  přečte jen ta změněná.
+- **GPX z geocaching.com:** datum nálezu se načte z vašeho logu, pokud
+  v souboru je.
+- **Hledání keší:** sloupec Stav ukazuje nedostupné a archivované keše,
+  výsledky jde řadit kliknutím na záhlaví sloupce.
+
+Všechny změny jsou v [CHANGELOGu](CHANGELOG.md).
+
 ## Stažení
 
 Aktuální verze je v [Releases](https://github.com/geokuk-community/geokuk/releases).
@@ -36,6 +53,16 @@ GeoKuk se neinstaluje: rozbalí se do složky (na Macu se přetáhne) a spoušt�
 co si program ukládá, je ve složce `data` vedle něj, takže rozhoduje jen to,
 odkud ho spustíte. Složku s programem můžete přesunout nebo zkopírovat
 i s daty a nastavením.
+
+### Požadavky
+
+| Systém | Co je potřeba | Soubor ke stažení |
+|---|---|---|
+| Windows | 64bitový systém, Java je přibalená | `GeoKuk-windows.zip` |
+| macOS | macOS 11 nebo novější, Apple Silicon i Intel, Java je přibalená | `GeoKuk-macos.dmg` |
+| Linux | Java 21 nebo novější | `geokuk.jar` |
+
+Internet je potřeba pro online mapy, stažení offline map a hledání adresy.
 
 ### Windows
 
@@ -100,7 +127,8 @@ nabídne ji. Po volbě Aktualizovat nahradí `geokuk.jar`
 (předchozí zůstane jako `geokuk.jar.bak`) a nová verze se spustí při
 příštím spuštění. Paměť programu a restart po aktualizaci jsou jen
 v balících pro Windows a macOS; paměť jde zadat parametrem Javy, třeba
-`java -Xmx2g -jar geokuk.jar`.
+`java -Xmx2g -jar geokuk.jar`. Když může GeoKuk použít jen málo paměti, po
+startu na to jednou upozorní.
 
 ### Složka s programem
 
@@ -119,7 +147,7 @@ GeoKuk
     ├── nastaveni.xml
     ├── mapy                     uživatelské mapy, co mapa to soubor *.mapa
     ├── mapy-priklady            ukázky uživatelských map
-    ├── cache                    dlaždice map, lze smazat
+    ├── cache                    dlaždice map a údaje z fotek, lze smazat
     ├── offline-mapy             mapy .map pro podklad Offline mapa
     ├── gpx                      výchozí složka pro keše z GPX
     ├── cesty
@@ -147,6 +175,10 @@ další databáze zapnete v přehledu zdrojů
 jako `${GeoKuk}/data/gpx` a při přesunu nebo přejmenování složky se
 posune s ní, pod polem je výsledná cesta. Cesta mimo složku GeoKuk
 zůstává pevná.
+
+Fotky s GPS ukáže GeoKuk na mapě ze složky `data\gpx` a ze složky, kterou
+nastavíte v Soubor > Umístění souborů v části Fotky, i s podsložkami.
+Kešoidy > Filtr fotek je omezí podle data pořízení a složek.
 
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
@@ -183,6 +215,31 @@ samotný program ve stávající složce, bez přibalené Javy. Další
 aktualizace pak už sama nenainstaluje. Pro automatické aktualizace
 a přibalenou Javu stáhněte `GeoKuk-windows.zip` a data přeneste podle
 postupu výše.
+
+## Fotky
+
+Fotky, které mají v sobě uloženou polohu (GPS), ukáže GeoKuk na mapě.
+Dejte je do složky `data\gpx`, nebo v Soubor > Umístění souborů zapněte
+zdroj Fotky a vyberte jejich složku; načtou se i podsložky. V poli Přípony
+jde vybrat, které soubory se z ní načtou.
+
+| Formát | Přípony | Náhled |
+|---|---|---|
+| JPG, TIFF | `jpg`, `jpeg`, `tif`, `tiff` | ano |
+| RAW z fotoaparátů | `cr2`, `cr3`, `nef`, `arw`, `dng` a další | většinou |
+| HEIC, AVIF | `heic`, `heif`, `avif` | ne |
+
+Bublina na mapě a detail ukazují čas pořízení a náhled. Přidanou nebo
+smazanou fotku GeoKuk pozná do 5 sekund, i když je na pozadí. Když fotek
+kopírujete víc, načtou se najednou, až přestanou přibývat, nejpozději po
+minutě.
+
+Kešoidy > Filtr fotek zobrazí jen fotky z vybraných složek nebo pořízené
+v zadaném období. Fotky z různých složek mají na mapě různou barvu, RAW
+a JPG téhož snímku jsou jedna fotka.
+
+Zipy čte GeoKuk jen ve složce `data\gpx`: z fotek v nich načte `jpg`,
+`tif` a `raw`, bez náhledu.
 
 ## Turistické známky
 
@@ -230,6 +287,16 @@ když jsou místa zhasnutá, pokud není zaškrtnuté „Jen v zobrazených
 keších“. Centruj pak mapu vystředí a otevře kartu místa, i když jeho ikona
 není vidět.
 
+## Plánovač challenge
+
+Kešoidy > Plánovač challenge ukáže, co vám chybí do challenge 360° (nález
+v každém směru od středu) nebo do matice D/T, a na mapě zvýrazní keše,
+které to doplní.
+
+U 360° jde v nastavení plánovače tlačítkem Export CSV pro GeoGet… uložit
+směr od středu ke každé načtené keši v oblasti challenge. V souboru je na
+každém řádku kód keše a směr ve stupních (`000` až `359`).
+
 ## Uživatelské mapy
 
 Vlastní mapové podklady se zadávají ve složce `data/mapy`, každá mapa
@@ -265,6 +332,10 @@ s turistickým značením) nebo z [OpenAndroMaps](https://www.openandromaps.org/
 Data map jsou z OpenStreetMap, © přispěvatelé OpenStreetMap, licence
 [ODbL](https://www.openstreetmap.org/copyright); atribuci program kreslí
 v rohu mapy.
+
+Vykreslené dlaždice si program ukládá do složky `data/cache`, odděleně od
+dlaždic stažených z internetu. Když jich je hodně, při startu smaže
+nejstarší a podle potřeby je vykreslí znovu.
 
 Program má v sobě přehledovou mapu světa `prehled-svet-ne.map` (pevnina,
 moře, státní hranice a české názvy států), takže offline mapa ukáže celý
@@ -361,6 +432,10 @@ ve vývoji.
 
 Stačí JDK 21, výsledek je v `target/`. Zip pro Windows s přibalenou Javou
 staví workflow Build na Windows runneru, dmg pro macOS na macOS runneru.
+U pull requestu se dmg staví, jen když se mění balení (`distribuce/`,
+`pom.xml`, spouštěč a další cesty vyjmenované v `build.yml`), jinak je job
+`macos` přeskočený. Po sloučení do `main` a při vydání běží vždy.
+
 Na Macu jde dmg sestavit i ručně z `geokuk.jar` a `start.jar` (přejmenovaných
 z `target/`) a z JDK 21 Temurin pro arm64 a x64, x64 potřebuje Rosettu. Okno
 dmg rozmístí `dmgbuild` 1.6.7 (`pip install dmgbuild==1.6.7`):
@@ -380,6 +455,9 @@ xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B -P smoke verify
 Na GitHubu běží workflow Smoke na Linuxu každou noc, po sloučení změny
 kódu do `main` a u pull requestů, které mění závislosti nebo smoke testy.
 Ruční běh zkouší Linux, Windows i macOS.
+
+Když Build nebo Smoke po sloučení do `main` neprojde, založí workflow
+Hlídač main issue „… na main je červený“ a po nápravě ho zavře.
 
 ### Vydání
 

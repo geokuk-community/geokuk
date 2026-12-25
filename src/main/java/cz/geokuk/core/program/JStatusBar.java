@@ -365,6 +365,7 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 
 	public void inject(final Factory factory) {
 		factory.init(popisekVyletu);
+		blokMap.odlozDoZobrazeni();
 		factory.init(blokMap);
 	}
 
@@ -671,7 +672,7 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 		add(stitekSkrytychKruhu);
 		layout.plovouci(stitekSkrytychKruhu);
 		stitekChallenge.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
-		stitekChallenge.setToolTipText("Plánovač challenge: na mapě jsou jen kandidáti, kteří doplní chybějící sektor nebo políčko. F4 ukáže všechny keše.");
+		stitekChallenge.setToolTipText("Plánovač challenge: na mapě jsou jen kandidáti, kteří doplní, co do challenge chybí. F4 ukáže všechny keše.");
 		stitekChallenge.setVisible(false);
 		add(stitekChallenge);
 		layout.plovouci(stitekChallenge);

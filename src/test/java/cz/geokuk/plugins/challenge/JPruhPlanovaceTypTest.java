@@ -80,5 +80,10 @@ public class JPruhPlanovaceTypTest {
 		final int text = vyber.getFontMetrics(vyber.getFont()).stringWidth(vyber.getText());
 		Assert.assertTrue(vyber.getFont() + ": " + text + " > " + vyber.getWidth(), text <= vyber.getWidth() - 8);
 		Assert.assertEquals("Challenge: Kalendář test – vybrat jinou", vyber.getToolTipText());
+		model.nastavVysledekPolicek(c, new VysledekPolicek(365, java.util.Collections.singletonList("26. 12. (za 4 dny)"),
+				java.util.Collections.singletonList(new KandidatPolicka("GC1", 50, 14, "26. 12. (za 4 dny)", "26. 12. (za 4 dny)", 4))));
+		model.setVybranePolicko(c, "26. 12. (za 4 dny)");
+		javax.swing.SwingUtilities.invokeAndWait(() -> {});
+		Assert.assertEquals("26. 12. ✕", ((javax.swing.AbstractButton) pruh.getComponent(JPruhPlanovace.POLICKO)).getText());
 	}
 }

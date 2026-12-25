@@ -20,7 +20,7 @@ import org.w3c.dom.*;
  * @author Martin Veverka
  *
  */
-public class KmzWriter {
+public class KmzWriter implements Closeable {
 
 	private final ZipOutputStream zos;
 	private final Document xmldoc;
@@ -93,13 +93,10 @@ public class KmzWriter {
 		zos.close();
 	}
 
-	/** Zavře rozepsaný soubor po chybě, aby šel smazat (ve Windows nejde smazat otevřený soubor). */
-	void zavri() {
-		try {
-			zos.close();
-		} catch (final IOException e) {
-			// Soubor se stejně maže, chyba zápisu konce zipu nevadí.
-		}
+	/** Uvolní soubor i po chybě, kdy se k {@link #finish()} nedojde. */
+	@Override
+	public void close() throws IOException {
+		zos.close();
 	}
 
 }

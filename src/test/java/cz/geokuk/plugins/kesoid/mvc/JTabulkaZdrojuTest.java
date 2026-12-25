@@ -219,7 +219,7 @@ public class JTabulkaZdrojuTest {
 	@Test
 	public void uplnaMaVsechnyTypyAPolozky() {
 		final JTabulkaZdroju t = tabulka(null);
-		Assert.assertEquals(4 + 5, t.getRadky().size());
+		Assert.assertEquals(TypZdroje.values().length + 5, t.getRadky().size());
 		Assert.assertEquals("Cesko.db3", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_ZDROJ));
 	}
 

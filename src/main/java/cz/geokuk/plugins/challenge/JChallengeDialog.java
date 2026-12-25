@@ -5,11 +5,12 @@ import java.util.List;
 
 import javax.swing.*;
 
+import cz.geokuk.framework.Dlg;
 import cz.geokuk.framework.JMyDialog0;
+import cz.geokuk.framework.MySwingWorker0;
 import cz.geokuk.util.gui.JPoleSNapovedou;
 import cz.geokuk.plugins.challenge.Challenge.DruhStredu;
 import cz.geokuk.plugins.challenge.Challenge.ZdrojPravidel;
-import cz.geokuk.plugins.challenge.Challenge.ZdrojeNalezu;
 
 /** Dialog plánovače challenge: seznam definic se zapnutím a formulář pro úpravu vlastní definice; šablony se jen prohlíží a kopírují. */
 public class JChallengeDialog extends JMyDialog0 {
@@ -17,6 +18,10 @@ public class JChallengeDialog extends JMyDialog0 {
 	private static final long serialVersionUID = 1L;
 
 	private transient ChallengeModel model;
+	private transient PlanovacChallengeSluzba sluzba;
+	/** Hlášky exportu; v testech se dají nahradit. */
+	transient java.util.function.BiConsumer<String, String> oznam = Dlg::info;
+	transient java.util.function.Consumer<String> oznamChybu = Dlg::error;
 	private final DefaultListModel<Challenge> seznamModel = new DefaultListModel<>();
 	private final JList<Challenge> seznam = new JList<Challenge>(seznamModel) {
 		private static final long serialVersionUID = 1L;
@@ -71,7 +76,6 @@ public class JChallengeDialog extends JMyDialog0 {
 	private final JPoleSNapovedou souradnice = new JPoleSNapovedou(FormularDefinice.UKAZKA_SOURADNIC, 22);
 	private final JTextField kod = new JTextField(9);
 	private final JComboBox<FormularDefinice.Oblast> oblast = new JComboBox<>(FormularDefinice.oblasti().toArray(new FormularDefinice.Oblast[0]));
-	private final JComboBox<String> nalezy = new JComboBox<>(new String[] { "Ze zapnutých zdrojů", "Ze všech zdrojů" });
 	/** Kolikrát splnit každé políčko matice D/T. */
 	final JSpinner opakovani = new JSpinner(new SpinnerNumberModel(1, 1, Challenge.NEJVETSI_OPAKOVANI, 1));
 	/** Odklad uložení násobnosti po poslední změně číselníku, stejný jako u ◀ N× ▶ v popupu. */
@@ -81,6 +85,7 @@ public class JChallengeDialog extends JMyDialog0 {
 	/** Pole „Kolikrát splnit“ jen u D/T. */
 	private final java.util.List<Component> poleMatice = new java.util.ArrayList<>();
 	private final JButton uloz = new JButton("Uložit změny");
+	final JButton export = new JButton("Export CSV pro GeoGet…");
 	private final JLabel chyba = new JLabel(" ");
 	private boolean plnim;
 	/** Pole formuláře, která mají smysl jen u typu 360°; u D/T se skryjí, protože D/T se počítá z pevných pravidel podle středu mapy. */
@@ -100,6 +105,10 @@ public class JChallengeDialog extends JMyDialog0 {
 	public void inject(final ChallengeModel model) {
 		this.model = model;
 		obnovSeznam(model.zobrazena());
+	}
+
+	public void inject(final PlanovacChallengeSluzba sluzba) {
+		this.sluzba = sluzba;
 	}
 
 	public void onEvent(final ChallengeZmenenyEvent event) {
@@ -167,10 +176,11 @@ public class JChallengeDialog extends JMyDialog0 {
 		radek(f, r++, null, stredListingPanel);
 		radek(f, r++, popisekOblasti, oblast);
 		poleSektoru.addAll(java.util.Arrays.asList(popisekPravidel, pravidla, popisekStredu, stredDomov, stredSouradnicePanel, stredListingPanel, popisekOblasti, oblast));
-		radek(f, r++, new JLabel("Nálezy"), nalezy);
 		chyba.setForeground(new Color(180, 30, 30));
 		radek(f, r++, null, chyba);
 		radek(f, r++, null, uloz);
+		export.setToolTipText("Uloží směr od středu ke každé keši v oblasti (000 až 359) do souboru, který GeoGet importuje jako kategorii tagů.");
+		radek(f, r++, null, export);
 		final JPanel pravyObal = new JPanel(new BorderLayout());
 		pravyObal.add(f, BorderLayout.NORTH);
 		final JScrollPane pravy = new JScrollPane(pravyObal, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -182,6 +192,7 @@ public class JChallengeDialog extends JMyDialog0 {
 		kopie.addActionListener(e -> vytvorKopii());
 		smazat.addActionListener(e -> smaz());
 		uloz.addActionListener(e -> ulozZmeny());
+		export.addActionListener(e -> exportuj());
 		opakovani.addChangeListener(e -> zmenaNasobnosti());
 		casovacNasobnosti.setRepeats(false);
 		addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -338,11 +349,12 @@ public class JChallengeDialog extends JMyDialog0 {
 		plnim = true;
 		try {
 			final boolean uprava = c != null && !jeSablona(c) && !jeNedostupny(c);
-			for (final JComponent k : new JComponent[] { nazev, pravidla, stredDomov, stredSouradnice, stredListing, oblast, nalezy, opakovani, uloz }) {
+			for (final JComponent k : new JComponent[] { nazev, pravidla, stredDomov, stredSouradnice, stredListing, oblast, opakovani, uloz }) {
 				k.setEnabled(uprava);
 			}
 			opakovani.setEnabled(uprava || c != null && jeSablona(c) && c.typ() == Challenge.Typ.DT_MATICE);
 			uloz.setVisible(!jeSablona(c));
+			export.setVisible(c != null && c.typ() == Challenge.Typ.SEKTORY_360);
 			aktivni.setEnabled(c != null && (!jeNedostupny(c) || model.jeAktivni(c)));
 			kopie.setEnabled(c != null && !jeNedostupny(c));
 			smazat.setEnabled(c != null && !jeSablona(c));
@@ -371,7 +383,6 @@ public class JChallengeDialog extends JMyDialog0 {
 			souradnice.setText(c.stred().druh() == DruhStredu.SOURADNICE ? FormularDefinice.formatSouradnic(c.stred().lat(), c.stred().lon()) : "");
 			kod.setText(c.stred().druh() == DruhStredu.LISTING ? c.stred().kodListingu() : "");
 			oblast.setSelectedItem(FormularDefinice.oblastDefinice(c));
-			nalezy.setSelectedIndex(c.nalezy() == ZdrojeNalezu.ZAPNUTE ? 0 : 1);
 			povolStred();
 		} finally {
 			plnim = false;
@@ -448,10 +459,7 @@ public class JChallengeDialog extends JMyDialog0 {
 			return;
 		}
 		try {
-			final DruhStredu druh = stredSouradnice.isSelected() ? DruhStredu.SOURADNICE : stredListing.isSelected() ? DruhStredu.LISTING : DruhStredu.DOMOV;
-			final Challenge nova = FormularDefinice.sestav(c, nazev.getText(), pravidla.getSelectedIndex() == 0 ? ZdrojPravidel.PGC : ZdrojPravidel.STATOR, druh, souradnice.getText(), kod.getText(),
-					(FormularDefinice.Oblast) oblast.getSelectedItem(), nalezy.getSelectedIndex() == 0 ? ZdrojeNalezu.ZAPNUTE : ZdrojeNalezu.VSECHNY,
-					c.typ() == Challenge.Typ.DT_MATICE ? (Integer) opakovani.getValue() : 1);
+			final Challenge nova = zFormulare(c);
 			Challenge ulozena = c;
 			if (!nova.nazev().trim().equals(c.nazev())) {
 				ulozena = model.prejmenuj(c, nova.nazev());
@@ -462,6 +470,78 @@ public class JChallengeDialog extends JMyDialog0 {
 		} catch (final ChallengeChyba e) {
 			chyba.setText(e.getMessage());
 		}
+	}
+
+	/** Definice podle toho, co je právě ve formuláři; chybný vstup je {@link ChallengeChyba}. */
+	private Challenge zFormulare(final Challenge c) {
+		final DruhStredu druh = stredSouradnice.isSelected() ? DruhStredu.SOURADNICE : stredListing.isSelected() ? DruhStredu.LISTING : DruhStredu.DOMOV;
+		return FormularDefinice.sestav(c, nazev.getText(), pravidla.getSelectedIndex() == 0 ? ZdrojPravidel.PGC : ZdrojPravidel.STATOR, druh, souradnice.getText(), kod.getText(),
+				(FormularDefinice.Oblast) oblast.getSelectedItem(), c.nalezy(),
+				c.typ() == Challenge.Typ.DT_MATICE ? (Integer) opakovani.getValue() : 1);
+	}
+
+	/** Exportuje se uložená definice, proto formulář nesmí ukazovat něco jiného. */
+	private boolean jeUlozena(final Challenge c) {
+		if (jeSablona(c) || jeNedostupny(c)) {
+			return true;
+		}
+		try {
+			if (zFormulare(c).equals(c)) {
+				return true;
+			}
+			chyba.setText("Před exportem uložte změny.");
+		} catch (final ChallengeChyba e) {
+			chyba.setText(e.getMessage());
+		}
+		return false;
+	}
+
+	private void exportuj() {
+		final Challenge c = seznam.getSelectedValue();
+		if (c == null || sluzba == null || !jeUlozena(c)) {
+			return;
+		}
+		final JFileChooser fc = new JFileChooser();
+		fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("CSV (*.csv)", "csv"));
+		fc.setSelectedFile(new java.io.File(fc.getCurrentDirectory(), ExportCsvGeogetu.nazevSouboru(c)));
+		if (fc.showDialog(this, "Uložit") != JFileChooser.APPROVE_OPTION) {
+			return;
+		}
+		final java.io.File soubor = sPriponouCsv(fc.getSelectedFile());
+		if (Dlg.prepsatSoubor(soubor)) {
+			exportuj(c, soubor);
+		}
+	}
+
+	static java.io.File sPriponouCsv(final java.io.File soubor) {
+		return soubor.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".csv") ? soubor : new java.io.File(soubor.getPath() + ".csv");
+	}
+
+	void exportuj(final Challenge c, final java.io.File soubor) {
+		export.setEnabled(false);
+		chyba.setText(" ");
+		new MySwingWorker0<Integer, Void>() {
+			@Override
+			protected Integer doInBackground() throws Exception {
+				return sluzba.planovac().exportujCsv(c, soubor.toPath());
+			}
+
+			@Override
+			protected void donex() throws Exception {
+				export.setEnabled(true);
+				try {
+					oznam.accept("Počet uložených keší: " + get() + "\n" + soubor + "\n\nV GeoGetu: Nástroje > Nástroje tagů > Import kategorie tagů.", "Export CSV pro GeoGet");
+				} catch (final java.util.concurrent.ExecutionException e) {
+					if (e.getCause() instanceof ChallengeChyba) {
+						chyba.setText(e.getCause().getMessage());
+					} else if (e.getCause() instanceof java.io.IOException) {
+						oznamChybu.accept("Soubor " + soubor + " se nepodařilo uložit:\n" + e.getCause().getMessage());
+					} else {
+						throw e;
+					}
+				}
+			}
+		}.execute();
 	}
 
 	/** Seznam definic v dialogu, pro testy. */

@@ -1,7 +1,7 @@
 package cz.geokuk.plugins.challenge;
 
 /**
- * Co se na mapě zvýrazňuje podle výběru: sektor 360° nebo políčko D/T a keš, podle které se vybralo (jinak null). Neměnné; spočte se z výběru v modelu a z keše, kterou vybral program.
+ * Co se na mapě zvýrazňuje podle výběru: sektor 360°, políčko D/T nebo den kalendáře a keš, podle které se vybralo (jinak null). Neměnné; spočte se z výběru v modelu a z keše, kterou vybral program.
  */
 final class VyberZvyrazneni {
 
@@ -9,7 +9,7 @@ final class VyberZvyrazneni {
 
 	/** Sektor 0 až 359, nebo -1. */
 	final int sektor;
-	/** Štítek políčka D/T („D3/T4“), nebo null. */
+	/** Štítek políčka D/T („D3/T4“) nebo dne kalendáře, nebo null. */
 	final String stitek;
 	/** Keš, podle které se vybralo (klik na mapě); null, když se vybral sektor nebo políčko jinak. */
 	final VybranaKes kes;
@@ -46,9 +46,9 @@ final class VyberZvyrazneni {
 			}
 			return sektorKandidata >= 0 ? new VyberZvyrazneni(sektorKandidata, null, null) : NIC;
 		}
-		case DT_MATICE: {
+		default: {
 			if (kesNovejsi) {
-				final String s = prehled.stitekPolicka(kes.obtiznostPulek(), kes.terenPulek());
+				final String s = prehled.stitekPolicka(kes);
 				if (s != null) {
 					return new VyberZvyrazneni(-1, s, kes);
 				}
@@ -59,8 +59,6 @@ final class VyberZvyrazneni {
 			}
 			return NIC;
 		}
-		default:
-			return NIC;
 		}
 	}
 

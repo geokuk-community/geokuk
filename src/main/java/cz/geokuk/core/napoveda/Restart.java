@@ -3,6 +3,7 @@ package cz.geokuk.core.napoveda;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
+import java.util.*;
 
 import javax.swing.JFrame;
 
@@ -15,7 +16,20 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class Restart {
 
+	/** Parametr, který při startu smaže nastavení. */
+	public static final String RESET = "--reset";
+
+	/** Parametry, se kterými GeoKuk běží; po restartu dostane stejné. */
+	private static volatile List<String> parametry = Collections.emptyList();
+
 	private Restart() {}
+
+	/** Zapamatuje si parametry programu pro restart. Bez {@code --reset}: restart by nastavení smazal znovu. */
+	public static void setParametry(final String[] args) {
+		final List<String> nove = new ArrayList<>(Arrays.asList(args));
+		nove.removeIf(s -> s.trim().equalsIgnoreCase(RESET));
+		parametry = Collections.unmodifiableList(nove);
+	}
 
 	/** Jen přenosná verze má spouštěč, který umí jar vyměnit. */
 	public static boolean lze() {
@@ -43,10 +57,16 @@ public final class Restart {
 		}
 		final File nic = new File(System.getProperty("os.name", "").startsWith("Windows") ? "NUL" : "/dev/null");
 		try {
-			new ProcessBuilder(java.getPath(), "-XX:-UsePerfData", "-jar", new File(FConst.JAR_DIR, "start.jar").getPath(), Start.PO_UKONCENI)
+			new ProcessBuilder(prikaz(java, FConst.JAR_DIR))
 					.directory(FConst.JAR_DIR).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(nic)).start();
 		} catch (final IOException e) {
 			log.error("Spouštěč pro restart nejde spustit", e);
 		}
+	}
+
+	static List<String> prikaz(final File java, final File adresar) {
+		final List<String> prikaz = new ArrayList<>(Arrays.asList(java.getPath(), "-XX:-UsePerfData", "-jar", new File(adresar, "start.jar").getPath(), Start.PO_UKONCENI));
+		prikaz.addAll(parametry);
+		return prikaz;
 	}
 }

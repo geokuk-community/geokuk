@@ -1,6 +1,8 @@
 package cz.geokuk.plugins.mapy.sprava.gui;
 
 import java.awt.FontMetrics;
+import java.awt.event.HierarchyEvent;
+import java.awt.event.HierarchyListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -51,6 +53,9 @@ public class JBlokMap extends JLabel {
 	private transient Boolean obrysZapnuty;
 	/** Řádky podle posledního sestavení; popup je dostane při vytvoření. */
 	private transient List<RadekMapy> radky = java.util.Collections.emptyList();
+	/** Okno se nejdřív vykreslí, stav map se ukáže hned po něm. */
+	private static final int ODKLAD_PO_ZOBRAZENI_MS = 300;
+	private boolean odlozeno;
 	/** Země nabízené ke stažení, dokud popup neexistuje (rozbalení Všech map se u staženého celku sbaluje i bez něj). */
 	private transient java.util.Set<String> nabizeneCelky = java.util.Collections.emptySet();
 	private final transient PopupNadBlokem popup = new PopupNadBlokem(this, () -> {});
@@ -124,6 +129,35 @@ public class JBlokMap extends JLabel {
 		});
 	}
 
+	/** Do zobrazení okna se řádky map nesestavují; start by skládal popup, který nikdo neotevřel. */
+	public void odlozDoZobrazeni() {
+		odlozeno = true;
+		addHierarchyListener(new HierarchyListener() {
+			@Override
+			public void hierarchyChanged(final HierarchyEvent e) {
+				if (isShowing()) {
+					removeHierarchyListener(this);
+					final Timer casovac = new Timer(ODKLAD_PO_ZOBRAZENI_MS, x -> ukonciOdklad());
+					casovac.setRepeats(false);
+					casovac.start();
+				}
+			}
+		});
+	}
+
+	/** Pro testy. */
+	List<RadekMapy> getRadky() {
+		return radky;
+	}
+
+	private void ukonciOdklad() {
+		if (odlozeno) {
+			odlozeno = false;
+			proMisto = mapyProMisto(stred);
+			prestav();
+		}
+	}
+
 	public void setOvladani(final OvladaniMap ovladani) {
 		this.ovladani = ovladani;
 		if (obsah != null) {
@@ -134,6 +168,7 @@ public class JBlokMap extends JLabel {
 	/** Obsah popupu; při prvním použití ho složí a předá mu stav, který blok mezitím nasbíral. */
 	private JMapyPopup obsah() {
 		if (obsah == null) {
+			ukonciOdklad();
 			final JMapyPopup o = new JMapyPopup();
 			o.nactiStavSlozky = JBlokMap::nactiStavSlozky;
 			o.ulozStavSlozky = JBlokMap::ulozStavSlozky;
@@ -392,6 +427,10 @@ public class JBlokMap extends JLabel {
 	}
 
 	void setStred(final Wgs novy) {
+		if (odlozeno) {
+			stred = novy;
+			return;
+		}
 		final java.util.Set<String> nove = mapyProMisto(novy);
 		stred = novy;
 		if (!nove.equals(proMisto)) {
@@ -413,6 +452,9 @@ public class JBlokMap extends JLabel {
 	}
 
 	private void prestav() {
+		if (odlozeno) {
+			return;
+		}
 		obnov(spravaMap == null ? soubory : RadkyMap.sestav(spravaMap.getKatalog(), spravaMap::getStav, soubory, stred, spravaMap.getKatalogVrstev(), spravaMap::getStav));
 	}
 

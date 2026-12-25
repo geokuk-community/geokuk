@@ -45,7 +45,7 @@ priprav() {
 	local jmeno="$1" ref="$2" wt="$PRACOVNI/$1"
 	git -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
 	git -C "$REPO" worktree add -q --detach "$wt" "$ref" >&2
-	(cd "$wt" && ./mvnw -B -q package -DskipTests >&2 && ./mvnw -B -q dependency:build-classpath -Dmdep.outputFile=cp.txt >&2)
+	(cd "$wt" && ./mvnw -B -q package -DskipTests >&2 && ./mvnw -B -q org.apache.maven.plugins:maven-dependency-plugin:3.7.0:build-classpath -Dmdep.outputFile=cp.txt >&2)
 	mkdir -p "$wt/mer"
 	local cp
 	cp="$(nativni "$wt/target/classes")$SEP$(cat "$wt/cp.txt")"

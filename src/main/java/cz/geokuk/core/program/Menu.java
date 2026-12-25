@@ -7,6 +7,7 @@ import javax.swing.*;
 
 import cz.geokuk.core.lookandfeel.LafSupport;
 import cz.geokuk.core.napoveda.Diagnostika;
+import cz.geokuk.plugins.kesoid.detail.JCitelnyPopisek;
 import cz.geokuk.plugins.kesoid.kind.kes.*;
 import cz.geokuk.plugins.kesoid.mapicon.JMenuIkony;
 import cz.geokuk.plugins.kesoid.mapicon.JMenuZvyrazneni;
@@ -114,10 +115,11 @@ public class Menu extends MenuStrujce {
 	private void sestavSubmenuZdroju() {
 		final JMenu hlavni = menu;
 		final JMenu zdroje = new JMenu("Zdroje keší");
-		zdroje.setToolTipText("Zapne nebo vypne načítání typu zdroje; zkratky Ctrl+1 až Ctrl+4.");
+		zdroje.setToolTipText("Zapne nebo vypne načítání typu zdroje; zkratky Ctrl+1 až Ctrl+5.");
 		hlavni.add(zdroje);
 		menu = zdroje;
-		final PrepniZdrojAction[] vsechny = { akce.prepniZdrojGpxAction, akce.prepniZdrojGeogetAction, akce.prepniZdrojGsakAction, akce.prepniZdrojOpensakAction };
+		final PrepniZdrojAction[] vsechny = { akce.prepniZdrojGpxAction, akce.prepniZdrojGeogetAction, akce.prepniZdrojGsakAction, akce.prepniZdrojOpensakAction,
+				akce.prepniZdrojFotkyAction };
 		for (final PrepniZdrojAction zdroj : vsechny) {
 			item(zdroj);
 		}
@@ -128,7 +130,7 @@ public class Menu extends MenuStrujce {
 	private void sestavSubmenuChallenge() {
 		final JMenu hlavni = menu;
 		final JMenu challenge = new JMenu("Plánovač challenge");
-		challenge.setToolTipText("Ukáže, které sektory nebo políčka challenge vám chybí, a na mapě keše, které je doplní.");
+		challenge.setToolTipText("Ukáže, co vám do challenge chybí, a na mapě keše, které to doplní.");
 		hlavni.add(challenge);
 		menu = challenge;
 		item(akce.challengeZapnoutAction);
@@ -220,6 +222,7 @@ public class Menu extends MenuStrujce {
 		// ////////////////////////////// keškový filtr
 		item(akce.kesoidyOnoffAction);
 		item(akce.filtrIkonyAction);
+		item(akce.filtrFotekAction);
 		final javax.swing.JToggleButton kesoidyTlacitko = new javax.swing.JToggleButton(new cz.geokuk.plugins.kesoid.OkoKesoiduIkona());
 		kesoidyTlacitko.setFocusable(false);
 		akce.kesoidyOnoffAction.join(kesoidyTlacitko);
@@ -368,9 +371,8 @@ public class Menu extends MenuStrujce {
 		item(akce.oProgramuAction);
 
 		menuBar.add(Box.createHorizontalGlue());
-		final JButton verze = new JButton(akce.diagnostikaAction);
+		final JButton verze = new StitekVerze(akce.diagnostikaAction);
 		verze.setIcon(null);
-		verze.setForeground(new Color(0xC0, 0x50, 0x00));
 		verze.setBorderPainted(false);
 		verze.setContentAreaFilled(false);
 		verze.setFocusable(false);
@@ -382,6 +384,22 @@ public class Menu extends MenuStrujce {
 		tb.addOvladaceAlel();
 		tb.add(Box.createHorizontalGlue());
 
+	}
+
+	/** Verze v liště menu, oranžová v odstínu čitelném v každém vzhledu. */
+	static final class StitekVerze extends JButton {
+		private static final long serialVersionUID = 1L;
+		private static final Color ORANZOVA = new Color(0xC0, 0x50, 0x00);
+
+		StitekVerze(final Action akce) {
+			super(akce);
+		}
+
+		@Override
+		public void updateUI() {
+			super.updateUI();
+			setForeground(JCitelnyPopisek.citelna(ORANZOVA, UIManager.getColor("MenuBar.background")));
+		}
 	}
 
 	static void nastavStitekVerze(final AbstractButton verze) {

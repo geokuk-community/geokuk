@@ -341,7 +341,8 @@ public class JPlanovacNadKeskami extends JVrstvaPlanovace {
 			final double lx = Math.max(6, Math.min(w - rozmer.width - 6, x + ix * (SIPKA_DELKA + rozmer.width / 2.0 + 4) - rozmer.width / 2.0));
 			final double ly = Math.max(6, Math.min(h - rozmer.height - 6, y + iy * (SIPKA_DELKA + rozmer.height / 2.0 + 4) - rozmer.height / 2.0));
 			final Rectangle st = new Rectangle((int) lx, (int) ly, rozmer.width, rozmer.height);
-			final double prekryv = prekryvSPrekazkami(tr.getBounds()) + prekryvSPrekazkami(st);
+			// Na obdélník kolem šipky i štítku se kliká, volný proto musí být celý.
+			final double prekryv = prekryvSPrekazkami(st.union(tr.getBounds()));
 			if (prekryv < nejmensiPrekryv) {
 				nejmensiPrekryv = prekryv;
 				nejlepsiSipka = tr;
@@ -551,7 +552,7 @@ public class JPlanovacNadKeskami extends JVrstvaPlanovace {
 		}
 	}
 
-	/** Štítek kandidáta stojí vždy těsně vpravo od své ikony, bez vyhýbání ostatním štítkům; ve hustotě se slévají. */
+	/** Štítek kandidáta stojí těsně vlevo od své ikony (u okraje okna nebo měřítka nad ní), bez vyhýbání ostatním štítkům; ve hustotě se slévají. */
 	private void kresliKandidaty(final Graphics2D g, final Coord c, final TvarPlanovace t, final Font pismo, final VybranaKes vybrana) {
 		final Vyber v = vyber(c, t);
 		// Vybraná keš má jediný štítek, ve stylu výběru; štítek kandidáta pod ním by byl druhý.

@@ -142,6 +142,9 @@ public class RenderSettings implements Copyable<RenderSettings> {
 
 	}
 
+	/** Dlaždice KMZ se překrývají o 10 pixelů, dlaždice proto musí být větší než překryv. */
+	static final int NEJMENSI_DLAZDICE_KMZ = 20;
+
 	private int renderedMoumer = 12;
 	private EImageType imageType = EImageType.png;
 
@@ -402,7 +405,7 @@ public class RenderSettings implements Copyable<RenderSettings> {
 	 *            the kmzMaxDlazdiceX to set
 	 */
 	public void setKmzMaxDlazdiceX(final int kmzMaxDlazdiceX) {
-		this.kmzMaxDlazdiceX = kmzMaxDlazdiceX;
+		this.kmzMaxDlazdiceX = Math.max(NEJMENSI_DLAZDICE_KMZ, kmzMaxDlazdiceX);
 	}
 
 	/**
@@ -410,7 +413,7 @@ public class RenderSettings implements Copyable<RenderSettings> {
 	 *            the kmzMaxDlazdiceY to set
 	 */
 	public void setKmzMaxDlazdiceY(final int kmzMaxDlazdiceY) {
-		this.kmzMaxDlazdiceY = kmzMaxDlazdiceY;
+		this.kmzMaxDlazdiceY = Math.max(NEJMENSI_DLAZDICE_KMZ, kmzMaxDlazdiceY);
 	}
 
 	/**

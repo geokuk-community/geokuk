@@ -169,11 +169,45 @@ public class StartTest {
 		Assert.assertEquals(Arrays.asList("-Dsun.java2d.d3d=false", "-Dsun.java2d.noddraw=true"), prikaz);
 	}
 
+	private List<String> uvod(final String hodnota) throws Exception {
+		final List<String> prikaz = new ArrayList<>();
+		final File n = nastaveni("<entry key=\"uvodniObrazekStred\" value=\"" + hodnota + "\"/>");
+		Start.pridejUvod(prikaz, n);
+		Assert.assertTrue(n.delete());
+		return prikaz;
+	}
+
+	@Test
+	public void uvodniObrazekNaVedlejsimMonitoru() throws Exception {
+		Assert.assertEquals(Arrays.asList("-splash:", "-Dgeokuk.uvod=-640,500"), uvod("-640,500"));
+	}
+
+	@Test
+	public void uvodniObrazekJinakZManifestu() throws Exception {
+		Assert.assertEquals(Collections.emptyList(), uvod(""));
+		Assert.assertEquals(Collections.emptyList(), uvod("1 -Xmx1m"));
+		final List<String> prikaz = new ArrayList<>();
+		Start.pridejUvod(prikaz, new File(tmp.getRoot(), "neni.xml"));
+		Assert.assertEquals(Collections.emptyList(), prikaz);
+	}
+
 	@Test
 	public void poskozeneNastaveniNevadi() throws Exception {
 		final File n = tmp.newFile("nastaveni.xml");
 		zapis(n, "<preferences><root");
 		Assert.assertEquals(2048, Start.pametMb(n, 4096));
+	}
+
+	@Test
+	public void hodnotaZNastaveniKteraNeniJeNull() throws Exception {
+		Assert.assertNull("bez souboru", Start.hodnotaZNastaveni(new File(tmp.getRoot(), "neni.xml"), "pametMb"));
+		final File n = nastaveni("<entry key=\"pametMb\" value=\"2048\"/>");
+		Assert.assertEquals("2048", Start.hodnotaZNastaveni(n, "pametMb"));
+		Assert.assertNull("bez klíče", Start.hodnotaZNastaveni(n, "direct3d"));
+		zapis(n, "<preferences><root type=\"user\"><map/></root></preferences>");
+		Assert.assertNull("bez uzlu", Start.hodnotaZNastaveni(n, "pametMb"));
+		zapis(n, "<preferences><root");
+		Assert.assertNull("poškozený soubor", Start.hodnotaZNastaveni(n, "pametMb"));
 	}
 
 	@Test
@@ -482,6 +516,31 @@ public class StartTest {
 		}
 	}
 
+	/** Java musí velikost bloku opravdu použít: dlaždice 512 × 512 bodů se vejde do půlky bloku, a ani u velké paměti nesmí být blok menší. */
+	@Test
+	public void dlazdiceNa200ProcentSeVejdeDoPulkyBloku() throws Exception {
+		for (final int pametMb : new int[] { 256, 1024, 4096, 8192, 8193, 16384 }) {
+			final List<String> prikaz = new ArrayList<>();
+			prikaz.add(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath());
+			prikaz.add("-XX:+UseG1GC");
+			prikaz.add("-Xmx" + pametMb + "m");
+			Start.pridejVelikostBloku(prikaz, pametMb);
+			prikaz.add("-XX:+PrintFlagsFinal");
+			prikaz.add("-version");
+			final Process p = new ProcessBuilder(prikaz).redirectErrorStream(true).start();
+			long blok = 0;
+			try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+				for (String radek = r.readLine(); radek != null; radek = r.readLine()) {
+					if (radek.contains(" G1HeapRegionSize ")) {
+						blok = Long.parseLong(radek.replaceAll("^.*= *(\\d+).*$", "$1"));
+					}
+				}
+			}
+			Assert.assertEquals(0, p.waitFor());
+			Assert.assertTrue(pametMb + " MB: " + blok, blok / 2 > 512 * 512 * 4 + 16);
+		}
+	}
+
 	/** Přepínače, které spouštěč přidá, Java, ve které testy běží, zná; neznámý -XX přepínač by program nespustil. */
 	@Test
 	public void javaPrepinaceVraceniPametiZna() throws Exception {
@@ -498,5 +557,17 @@ public class StartTest {
 			}
 		}
 		Assert.assertEquals(vystup.toString(), 0, p.waitFor());
+	}
+
+	/** Zápis jde jen do složky; chybějící složku vytvoří, soubor na jejím místě ne. */
+	@Test
+	public void lzeZapsatJenDoSlozky() throws Exception {
+		final File nova = new File(tmp.getRoot(), "nova/pod");
+		Assert.assertTrue(Start.lzeZapsat(nova));
+		Assert.assertTrue(nova.isDirectory());
+		Assert.assertEquals("zkušební soubor po sobě smaže", 0, nova.list().length);
+		final File soubor = tmp.newFile("soubor");
+		Assert.assertFalse(Start.lzeZapsat(soubor));
+		Assert.assertFalse(Start.lzeZapsat(new File(soubor, "pod")));
 	}
 }

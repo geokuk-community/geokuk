@@ -406,6 +406,38 @@ public class StahnoutAktualizaciSwingWorkerTest {
 		}
 	}
 
+	/** Spouštěč potřebuje jen přenosná verze; jinde nevadí, že v součtech vydání není. */
+	@Test
+	public void soucetSpoustecePotrebujeJenPrenosnaVerze() throws Exception {
+		instaluj("geokuk.jar", "stary jar");
+		Files.delete(new File(release, "start.jar").toPath());
+		stahni();
+		Assert.assertEquals("novy jar", obsah("geokuk.jar"));
+		instaluj("geokuk.jar", "stary jar");
+		instaluj("start.jar", "stary start");
+		nestahne("geokuk.jar", "geokuk.jar.bak", "start.jar");
+		Assert.assertEquals("stary jar", obsah("geokuk.jar"));
+		Assert.assertEquals("stary start", obsah("start.jar"));
+	}
+
+	@Test
+	public void instalovatJdeJenDoZapisovatelneSlozkyAVeWindowsSeSpoustecem() throws Exception {
+		Assert.assertTrue(StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, false));
+		Assert.assertFalse("ve Windows jar vymění jen spouštěč", StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, true));
+		instaluj("start.jar", "start");
+		Assert.assertTrue(StahnoutAktualizaciSwingWorker.lzeInstalovat(instalace, true));
+		// Soubor místo složky, zapsat do něj nejde ani jako správce.
+		Assert.assertFalse(StahnoutAktualizaciSwingWorker.lzeInstalovat(tmp.newFile("soubor"), false));
+	}
+
+	@Test
+	public void stazenaVerzeJarBezManifestuJeNull() throws Exception {
+		try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(new FileOutputStream(new File(instalace, "geokuk.jar.new")))) {
+			zip.putNextEntry(new java.util.zip.ZipEntry("neco.txt"));
+		}
+		Assert.assertNull(StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
+	}
+
 	/** Nová verze, kterou už čeká geokuk.jar.new, se nestahuje znovu. */
 	@Test
 	public void uzStazenaVerzeSeNestahujeZnovu() throws Exception {
@@ -450,5 +482,30 @@ public class StahnoutAktualizaciSwingWorkerTest {
 			Assert.assertTrue(StahnoutAktualizaciSwingWorker.zacni());
 			StahnoutAktualizaciSwingWorker.skoncilo();
 		}
+	}
+
+	private void zapisJar(final File soubor, final String verze) throws IOException {
+		final java.util.jar.Manifest manifest = new java.util.jar.Manifest();
+		manifest.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+		if (verze != null) {
+			manifest.getMainAttributes().putValue("Geokuk-Version", verze);
+		}
+		try (FileOutputStream f = new FileOutputStream(soubor); java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(f, manifest)) {
+			out.putNextEntry(new java.util.zip.ZipEntry("x.txt"));
+			out.closeEntry();
+		}
+	}
+
+	/** Verze stažené aktualizace se čte z manifestu geokuk.jar.new; bez souboru, bez verze a u poškozeného jaru je null. */
+	@Test
+	public void stazenaVerzeZManifestu() throws Exception {
+		Assert.assertNull("nic staženo", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
+		final File nova = new File(instalace, "geokuk.jar.new");
+		zapisJar(nova, "6.5.1");
+		Assert.assertEquals("6.5.1", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
+		zapisJar(nova, null);
+		Assert.assertNull("jar bez verze", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
+		Files.write(nova.toPath(), "nejsem jar".getBytes(StandardCharsets.UTF_8));
+		Assert.assertNull("poškozený jar", StahnoutAktualizaciSwingWorker.stazenaVerze(instalace));
 	}
 }

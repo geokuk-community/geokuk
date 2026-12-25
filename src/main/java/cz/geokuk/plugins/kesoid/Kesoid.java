@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.awt.Color;
 import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -15,6 +16,7 @@ import javax.swing.Icon;
 import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Alela;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
+import cz.geokuk.util.lang.CompactText;
 import cz.geokuk.util.lang.FString;
 import cz.geokuk.util.net.Urls;
 
@@ -23,11 +25,11 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 	private static String[] urlPrefixes = new String[] { "http://www.geocaching.com/seek/cache_details.aspx?guid=", "http://www.waymarking.com/waymarks/", "http://dataz.cuzk.cz/gu/ztl", };
 	// protected static String URL_PREFIX_SHOW = "http://www.geocaching.com/seek/cache_details.aspx?guid=";
 	/** URL tvaru prefix + identifikátor (tak ji skládají loadery databází) se nedrží, uloží se jen sdílená značka {@code #index}. */
-	private static final String[] URL_Z_IDENTIFIKATORU = { "http://coord.info/", "https://coord.info/" };
-	private static final String[] ZNACKY_URL_Z_IDENTIFIKATORU = { "#0", "#1" };
+	private static final String[] URL_Z_IDENTIFIKATORU = { "http://coord.info/", "https://coord.info/", "https://www.geocaching.com/geocache/" };
+	private static final String[] ZNACKY_URL_Z_IDENTIFIKATORU = { "#0", "#1", "#2" };
 
-	/** Jednoznacna identifikace jako GC124X4 nebo WM4587 */
-	private String identifier;
+	/** Jednoznacna identifikace jako GC124X4 nebo WM4587; {@link CompactText} */
+	private Object identifier;
 
 	private EKesVztah vztah = EKesVztah.NORMAL;
 	private EKesStatus status = EKesStatus.ACTIVE;
@@ -98,7 +100,7 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 	}
 
 	public String getIdentifier() {
-		return identifier;
+		return CompactText.unpack(identifier);
 	}
 
 	public abstract EKesoidKind getKesoidKind();
@@ -132,7 +134,7 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		}
 		final char c = zbytekUrl.charAt(0);
 		if (c == '#') {
-			return URL_Z_IDENTIFIKATORU[zbytekUrl.charAt(1) - '0'] + identifier;
+			return URL_Z_IDENTIFIKATORU[zbytekUrl.charAt(1) - '0'] + getIdentifier();
 		}
 		if (c == '-') {
 			return zbytekUrl.substring(1);
@@ -166,6 +168,11 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 			}
 		}
 		return adresy;
+	}
+
+	/** Barva, která na mapě odliší skupinu kešoidů stejného druhu; null = ikona beze změny. */
+	public Color getBarvaSkupiny() {
+		return null;
 	}
 
 	public EKesVztah getVztah() {
@@ -233,7 +240,7 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		if (zbytekUrl != null && zbytekUrl.startsWith("#")) {
 			zbytekUrl = '-' + getUrl();
 		}
-		this.identifier = identifier;
+		this.identifier = CompactText.pack(identifier);
 	}
 
 	public void setStatus(final EKesStatus status) {
@@ -249,6 +256,7 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 			zbytekUrl = null;
 			return;
 		}
+		final String identifier = getIdentifier();
 		if (identifier != null) {
 			for (int i = 0; i < URL_Z_IDENTIFIKATORU.length; i++) {
 				final String prefix = URL_Z_IDENTIFIKATORU[i];

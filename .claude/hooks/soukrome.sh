@@ -74,13 +74,56 @@ synchronizuj() {
   gp push -q
 }
 
-# Prázdná kopie (git init bez commitů) se napojí na výchozí větev vzdáleného repa; soubory v ní zůstanou.
+# Zbytky přenosu ukončeného uprostřed. Soubor běžícího přenosu se mění pořád, starší než 10 minut tedy nikdo nepíše.
+uklid_zbytky() {
+  find "$DIR/.git/objects/pack" -name 'tmp_*' -type f -mmin +10 -delete 2>/dev/null
+}
+
+# Obrázky, archivy a data se stáhnou, až když je někdo potřebuje.
+VELKE='\.(png|jpe?g|gif|webp|svg|pdf|zip|gz|7z|jar|exe|db3?|sqlite|map|sql|log|xml|pbf|jfr|csv|ttf|otf)$'
+
+# Vynechávají se přesné cesty, ne přípony: nový obrázek pak jde přidat běžným git add.
+vynech_velke() {
+  git -C "$DIR" ls-tree -r -z --name-only "$1" | tr '\0' '\n' | grep -v '^agent/' | grep -iE "$VELKE" \
+    | sed 's/[][*?\\]/\\&/g; s|^|!/|' > "$DIR/.git/velke"
+  mkdir -p "$DIR/.git/info"
+  { echo '/*'; cat "$DIR/.git/velke"; } > "$DIR/.git/info/sparse-checkout"
+  POCET=$(grep -c '' "$DIR/.git/velke")
+  rm -f "$DIR/.git/velke"
+  git -C "$DIR" config core.sparseCheckout true
+  git -C "$DIR" config core.sparseCheckoutCone false
+}
+
+# Místní soubory a složky, které se liší od vzdálených: checkout s vynechanými soubory by je bez varování přepsal.
+odloz_mistni() {
+  git -C "$DIR" ls-tree -r -t -z "$1" | tr '\0' '\n' | while IFS="$(printf '\t')" read -r meta f; do
+    [ -e "$DIR/$f" ] || [ -L "$DIR/$f" ] || continue
+    if [ ! -L "$DIR/$f" ]; then
+      case "$meta" in
+        *" tree "*) [ -d "$DIR/$f" ] && continue ;;
+        *) [ -f "$DIR/$f" ] && [ "$(git -C "$DIR" hash-object -- "$f")" = "${meta##* }" ] && continue ;;
+      esac
+    fi
+    cil="$f.mistni"
+    n=2
+    while [ -e "$DIR/$cil" ]; do cil="$f.mistni-$n"; n=$((n + 1)); done
+    mv "$DIR/$f" "$DIR/$cil" || exit 1
+    echo "soukrome: místní $f se liší od vzdáleného, tvoje verze je v $cil"
+  done
+}
+
+# Prázdná kopie (nová nebo po nedokončeném stažení) se napojí na výchozí větev vzdáleného repa; soubory v ní zůstanou.
+# Historie se stáhne bez obsahu souborů, ten si git dotáhne podle potřeby.
 napoj_prazdnou_kopii() {
+  find "$DIR/.git" -maxdepth 1 -name '*.lock' -type f -mmin +10 -delete 2>/dev/null
   git -C "$DIR" remote get-url origin >/dev/null 2>&1 || git -C "$DIR" remote add origin "$POZNAMKY_URL"
   VETEV=$(gp ls-remote --symref origin HEAD 2>/dev/null | sed -n 's|^ref: refs/heads/\([^[:space:]]*\)[[:space:]]*HEAD$|\1|p')
   VETEV=${VETEV:-main}
-  if gp fetch -q origin "$VETEV" && git -C "$DIR" checkout -q -B "$VETEV" "origin/$VETEV" \
+  if gp fetch -q --filter=blob:none origin "$VETEV" && vynech_velke "origin/$VETEV" \
+      && odloz_mistni "origin/$VETEV" \
+      && gp checkout -q -B "$VETEV" "origin/$VETEV" \
       && git -C "$DIR" branch -q --set-upstream-to="origin/$VETEV" "$VETEV"; then
+    [ "$POCET" = 0 ] || echo "soukrome: $POCET velkých souborů se nestáhlo, složku stáhneš: git -C poznamky sparse-checkout add '/složka/**'"
     return 0
   fi
   echo "soukrome: prázdnou kopii se nepodařilo napojit na větev $VETEV, pracuj s lokální kopií"
@@ -122,26 +165,22 @@ case "${1:-}" in
     for p in /poznamky/ /CLAUDE.md; do
       grep -qxF "$p" "$EXCLUDE" 2>/dev/null || echo "$p" >> "$EXCLUDE"
     done
-    if [ -d "$DIR/.git" ]; then
-      if ! git -C "$DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
-        napoj_prazdnou_kopii
-      elif ! gp pull -q --rebase --autostash; then
-        if zrus_rebase; then
-          echo "soukrome: pull má konflikty, lokální změny zůstaly nad starší verzí"
-        else
-          echo "soukrome: pull selhal, pracuj s lokální kopií"
-        fi
-      fi
-    else
-      if [ -n "${POZNAMKY_TOKEN:-}" ]; then
-        gs -c credential.helper= -c "credential.helper=$HELPER" clone -q "$POZNAMKY_URL" "$DIR" || { echo "soukrome: klonování selhalo"; exit 0; }
-      else
-        gs clone -q "$POZNAMKY_URL" "$DIR" || { echo "soukrome: klonování selhalo"; exit 0; }
-      fi
+    if [ ! -d "$DIR/.git" ]; then
+      git init -q "$DIR" || { echo "soukrome: kopii nejde založit"; exit 0; }
       NAME=$(git -C "$ROOT" config user.name || true)
       MAIL=$(git -C "$ROOT" config user.email || true)
       [ -n "$NAME" ] && git -C "$DIR" config user.name "$NAME"
       [ -n "$MAIL" ] && git -C "$DIR" config user.email "$MAIL"
+    fi
+    uklid_zbytky
+    if ! git -C "$DIR" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+      napoj_prazdnou_kopii
+    elif ! gp pull -q --rebase --autostash; then
+      if zrus_rebase; then
+        echo "soukrome: pull má konflikty, lokální změny zůstaly nad starší verzí"
+      else
+        echo "soukrome: pull selhal, pracuj s lokální kopií"
+      fi
     fi
     # Helper i do kopie, která ho nemá, aby prošel i ruční push mimo hook.
     if [ -n "${POZNAMKY_TOKEN:-}" ]; then
@@ -158,9 +197,11 @@ case "${1:-}" in
     if [ -n "$(git -C "$DIR" status --porcelain)" ]; then
       NAME=$(git -C "$DIR" config user.name || git -C "$ROOT" config user.name || echo cloud-session)
       MAIL=$(git -C "$DIR" config user.email || git -C "$ROOT" config user.email || echo cloud-session@localhost)
-      git -C "$DIR" add -A && git -C "$DIR" -c "user.name=$NAME" -c "user.email=$MAIL" commit -q -m "Uložení na konci session" \
+      git -C "$DIR" add -A --sparse && git -C "$DIR" -c "user.name=$NAME" -c "user.email=$MAIL" commit -q -m "Uložení na konci session" \
         || echo "soukrome: commit selhal, změny zůstávají nezapsané"
     fi
+    # Kopie, která se nestihla stáhnout, nemá co odeslat.
+    git -C "$DIR" rev-parse -q --verify HEAD >/dev/null 2>&1 || exit 0
     NEZAPSANO=$(git -C "$DIR" status --porcelain)
     UP=$(git -C "$DIR" rev-parse -q --verify '@{u}' 2>/dev/null || git -C "$DIR" rev-parse -q --verify origin/HEAD 2>/dev/null || true)
     if [ -z "$UP" ] || [ -n "$(git -C "$DIR" rev-list -n 1 "$UP..HEAD")" ]; then

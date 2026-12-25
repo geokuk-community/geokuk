@@ -12,6 +12,7 @@ import cz.geokuk.framework.MouseGestureContext;
 import cz.geokuk.plugins.cesty.akce.PridatDoCestyAction;
 import cz.geokuk.plugins.geocoding.OdkazyNaMapy;
 import cz.geokuk.plugins.geocoding.OtevritVMapeAction;
+import cz.geokuk.util.gui.CommandKey;
 import cz.geokuk.util.lang.FUtil;
 
 public class JPozicovnikSlide extends JSingleSlide0 {
@@ -32,6 +33,9 @@ public class JPozicovnikSlide extends JSingleSlide0 {
 	private static final int R_VNITRNI_KRUZNICE = 20;
 
 	private static final long serialVersionUID = -5858146658366237217L;
+
+	/** Klávesa pro kreslení cest: Ctrl, na macOS ⌘. */
+	CommandKey klavesaKresleni = CommandKey.CURRENT;
 
 	private Poziceq poziceq = new Poziceq();
 
@@ -118,7 +122,7 @@ public class JPozicovnikSlide extends JSingleSlide0 {
 			// Board.eveman.fire(new PoziceChangedEvent(new Pozice(), false));
 			poziceModel.clearPozice();
 		} else {
-			if (!e.isControlDown()) { // jen když není stisknut control
+			if (!e.isControlDown() && !klavesaKresleni.isDown(e)) { // jen když se nekreslí cesta
 				final boolean vystredovat = e.getClickCount() >= 2;
 				poziceModel.setPozice(getSoord().transform(e.getPoint()).toWgs());
 				if (vystredovat) {

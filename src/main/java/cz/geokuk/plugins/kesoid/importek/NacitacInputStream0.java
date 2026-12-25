@@ -10,7 +10,7 @@ import cz.geokuk.framework.ProgressModel;
 public abstract class NacitacInputStream0 extends Nacitac0 {
 
 	@Override
-	protected final void nacti(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel progressModel) throws IOException {
+	protected void nacti(final File file, final IImportBuilder builder, final Future<?> future, final ProgressModel progressModel) throws IOException {
 		if (!umiNacist(file)) {
 			throw new IllegalArgumentException("Cannot load file " + file);
 		}

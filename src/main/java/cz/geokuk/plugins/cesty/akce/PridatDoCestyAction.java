@@ -3,13 +3,12 @@ package cz.geokuk.plugins.cesty.akce;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
-import javax.swing.KeyStroke;
-
 import cz.geokuk.core.coord.PoziceChangedEvent;
 import cz.geokuk.core.coord.Poziceq;
 import cz.geokuk.core.coordinates.Mouable;
 import cz.geokuk.plugins.cesty.data.Bod;
 import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.util.gui.CommandKey;
 
 public class PridatDoCestyAction extends CestyAction0 {
 
@@ -24,7 +23,7 @@ public class PridatDoCestyAction extends CestyAction0 {
 		putValue(NAME, "Přidat do cesty");
 		putValue(SHORT_DESCRIPTION, "Zařadí waypoint nebo pozici do vybrané cesty. Když žádná cesta není vybraná, vybere se nejbližší cesta, a když žádná cesta neexistuje, založí se.");
 		putValue(MNEMONIC_KEY, KeyEvent.VK_P);
-		putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke("INSERT"));
+		putValue(ACCELERATOR_KEY, CommandKey.CURRENT.insertShortcut());
 	}
 
 	@Override

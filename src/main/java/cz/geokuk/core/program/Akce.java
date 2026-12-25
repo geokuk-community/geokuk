@@ -23,6 +23,7 @@ import cz.geokuk.plugins.cesty.akce.soubor.*;
 import cz.geokuk.plugins.geocoding.GeocodingAdrAction;
 import cz.geokuk.plugins.kesoid.EZobrazeniKesi;
 import cz.geokuk.plugins.kesoid.filtr.FiltrIkonyAction;
+import cz.geokuk.plugins.kesoid.kind.photo.FiltrFotekAction;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 import cz.geokuk.plugins.kesoid.kind.kes.JenDoTerenuUNenalezenychAction;
 import cz.geokuk.plugins.kesoid.kind.kes.JenFinalUNalezenychAction;
@@ -109,6 +110,7 @@ public class Akce {
 	public final JenFinalUNalezenychAction jenFinalUNalezenychAction = new JenFinalUNalezenychAction();
 	public final JenDoTerenuUNenalezenychAction jenDoTerenuUNenalezenychAction = new JenDoTerenuUNenalezenychAction();
 	public final FiltrIkonyAction filtrIkonyAction = new FiltrIkonyAction();
+	public final FiltrFotekAction filtrFotekAction = new FiltrFotekAction();
 
 	public final FenotypIkonyAction fenotypIkonyAction = new FenotypIkonyAction();
 
@@ -147,6 +149,7 @@ public class Akce {
 	public final PrepniZdrojAction prepniZdrojGeogetAction = new PrepniZdrojAction(TypZdroje.GEOGET);
 	public final PrepniZdrojAction prepniZdrojGsakAction = new PrepniZdrojAction(TypZdroje.GSAK);
 	public final PrepniZdrojAction prepniZdrojOpensakAction = new PrepniZdrojAction(TypZdroje.OPENSAK);
+	public final PrepniZdrojAction prepniZdrojFotkyAction = new PrepniZdrojAction(TypZdroje.FOTKY);
 	public final PrejdiNaKesoidZeSchrankyAction prejdiNaKesoidZeSchrankyAction = new PrejdiNaKesoidZeSchrankyAction();
 
 	public final NapovedaAction napovedaAction = new NapovedaAction(null);
@@ -216,7 +219,7 @@ public class Akce {
 				throw new IllegalStateException(e);
 			}
 		}
-		for (final PrepniZdrojAction zdroj : new PrepniZdrojAction[] { prepniZdrojGpxAction, prepniZdrojGeogetAction, prepniZdrojGsakAction, prepniZdrojOpensakAction }) {
+		for (final PrepniZdrojAction zdroj : new PrepniZdrojAction[] { prepniZdrojGpxAction, prepniZdrojGeogetAction, prepniZdrojGsakAction, prepniZdrojOpensakAction, prepniZdrojFotkyAction }) {
 			final KeyStroke numpad = ZkratkyZdroju.zkratkaNumpad(zdroj.getTyp());
 			if (numpad != null) {
 				zkratky.put(numpad, "akce " + zdroj.getValue(Action.NAME));

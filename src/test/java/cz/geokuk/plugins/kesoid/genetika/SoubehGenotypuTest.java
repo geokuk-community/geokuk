@@ -31,8 +31,9 @@ public class SoubehGenotypuTest {
 				druhe.add(f);
 				try {
 					f.get(300, TimeUnit.MILLISECONDS);
+					Assert.fail("druhé vlákno nečekalo, až první genotyp vznikne");
 				} catch (final TimeoutException e) {
-					// Druhé vlákno čeká, až první genotyp vznikne.
+					// Druhé vlákno správně čeká.
 				} catch (final InterruptedException | ExecutionException e) {
 					throw new IllegalStateException(e);
 				}

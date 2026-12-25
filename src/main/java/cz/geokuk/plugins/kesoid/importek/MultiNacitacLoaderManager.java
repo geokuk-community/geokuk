@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class MultiNacitacLoaderManager {
 
-	/** Jak často se kontrolují soubory známých databází, i když je program na pozadí. */
+	/** Jak často se kontrolují soubory známých databází a složky s fotkami, i když je program na pozadí. */
 	private static final int HLIDANI_DATABAZI_S = 5;
 
 	private final MultiNacitac multiNacitac;
@@ -31,6 +31,7 @@ public class MultiNacitacLoaderManager {
 	private final KesoidModel kesoidModel;
 
 	private Genom posledniGenom;
+	private File kesDir;
 
 	private final HlidaniDatabazi hlidani;
 	/** Běžící zjišťování otisků databází; další se nespustí, dokud nedoběhne (odpojený síťový disk může odpovídat dlouho). */
@@ -50,8 +51,10 @@ public class MultiNacitacLoaderManager {
 		final KesoidUmisteniSouboru u = kesoidModel.getUmisteniSouboru();
 		// Uložená cesta ani ikony nejsou keše; leží-li v datové složce, každé uložení by přenačetlo všechna data.
 		final Set<File> vynechane = vynechane(u.getCestyDir(), u.getImageMyDir(), u.getImage3rdPartyDir());
-		multiNacitac.setRootDirs(prenacti, u.getKesDir().getEffectiveFileIfActive(), u.getGeogetDataDir().getEffectiveFileIfActive(), u.getGsakDataDir().getEffectiveFileIfActive(),
-				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR, vynechane);
+		kesDir = u.getKesDir().getEffectiveFileIfActive();
+		multiNacitac.setRootDirs(prenacti, kesDir, u.getGeogetDataDir().getEffectiveFileIfActive(), u.getGsakDataDir().getEffectiveFileIfActive(),
+				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR,
+				u.getFotkyDir().getEffectiveFileIfActive(), u.getPriponyFotek(), vynechane);
 		if (prenacti && klsw != null && !klsw.isDone()) {
 			// Rozběhnuté načítání by doběhlo se starým nastavením; začne se znovu s novým.
 			klsw.cancel(false);
@@ -108,20 +111,23 @@ public class MultiNacitacLoaderManager {
 		return multiNacitac.jeZamcena(databaze);
 	}
 
-	/** Změna souboru známé databáze spustí kontrolu změn hned, nečeká se na průchod disku. */
+	/** Změna souboru známé databáze nebo složky s fotkami spustí kontrolu změn hned, nečeká se na průchod disku. */
 	void zkontrolujDatabaze(final Genom genom) {
 		if (zjistovani != null && !zjistovani.isDone() || klsw != null && !klsw.isDone()) {
 			return;
 		}
-		final List<File> databaze = HlidaniDatabazi.hlidane(multiNacitac.getRegistr().getSnimek(), multiNacitac::jeZamcena);
-		if (databaze.isEmpty()) {
+		final StavZdroju stav = multiNacitac.getRegistr().getSnimek();
+		final List<File> hlidane = HlidaniDatabazi.hlidane(stav, multiNacitac::jeZamcena);
+		if (hlidane.isEmpty() && stav.getPolozky().isEmpty()) {
 			return;
 		}
 		final Timer timer = iTimer;
+		final File koren = kesDir;
 		zjistovani = new SwingWorker<Map<File, HlidaniDatabazi.Otisk>, Void>() {
 			@Override
 			protected Map<File, HlidaniDatabazi.Otisk> doInBackground() {
-				return HlidaniDatabazi.otisky(databaze);
+				hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, koren, multiNacitac.getSlozkaFotek()));
+				return HlidaniDatabazi.otisky(hlidane);
 			}
 
 			@Override
@@ -137,7 +143,7 @@ public class MultiNacitacLoaderManager {
 				} catch (final InterruptedException e) {
 					Thread.currentThread().interrupt();
 				} catch (final ExecutionException e) {
-					log.warn("Změnu databází nejde zjistit", e.getCause());
+					log.warn("Změnu databází a složek s fotkami nejde zjistit", e.getCause());
 				}
 			}
 		};

@@ -166,7 +166,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Vrstva tématu** | Přepínatelná část tématu offline mapy; téma může mít víc stylů a v každém vrstvy (Mapy > Téma offline mapy > Vrstvy tématu). Ukládají se jen odchylky od výběru autora tématu. | `VrstvyTematu`, `VolbaVrstev` |
 | **Vrstva k mapě** | Data stahovaná k offline mapě: turistické a cyklotrasy, vrstevnice, výškový model pro stínování terénu. | `KatalogovaVrstva`, `KatalogVrstev`, `SouboryVrstev`, `StinovaniTerenu` |
 | **Přehledová mapa** | Hrubá mapa světa `prehled-svet-ne.map` (Natural Earth) přibalená v zipu; dává data jen tam, kde není podrobná mapa. | `PrehledovaMapa`, `SouborMapy` |
-| **Správce offline map** | Popup (menu Mapy > Správce offline map…, blok Mapy ve stavovém řádku) se staženými mapami, mapami pro zobrazené místo a mapami ke stažení i s vrstvami. Obrys mapy se ukazuje v mapě. | `plugins/mapy/sprava`, `SpravaMapModel`, `JMapyPopup`, `JBlokMap`, `OfflineMapyAction`, `JObrysMapSlide` |
+| **Správce offline map** | Popup (menu Mapy > Správce offline map…, blok Mapy ve stavovém řádku) se staženými mapami, mapami pro zobrazené místo a mapami ke stažení i s vrstvami. Obrys mapy se ukazuje v mapě. Popup jde ovládat i klávesnicí. | `plugins/mapy/sprava`, `SpravaMapModel`, `JMapyPopup`, `KlavesnicePopupu`, `JBlokMap`, `OfflineMapyAction`, `JObrysMapSlide` |
 | **Katalog map** | Seznam offline map zemí a regionů ke stažení (vestavěný `katalog-map.json`) a katalog vrstev (`layers.json` z projektu geokuk-maps). | `KatalogMap`, `KatalogovaMapa`, `MatriceMap`, `StahovacMapy`, `StahovacVrstev` |
 | **Průvodce nastavením map** | Dialog (Soubor > Průvodce nastavením map, při první instalaci sám): země, podklad, vrstvy, shrnutí; stáhne, co chybí. | `plugins/mapy/pruvodce`, `JPruvodceMap`, `PruvodceMapAction` |
 | **Nastavení podle podkladu** | Nastavení kreseb nad mapou ukládané zvlášť pro každý podklad (např. jiné barvy popisků na letecké a turistické mapě). | `PodkladMapSpecificModel0` (potomci `KruhyModel`, `PopiskyModel`, `ObsazenostModel`) |
@@ -174,7 +174,8 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Kaputer** | Výpočty vztahu kachlí a zobrazení (kachle + computer). | `Kaputer` |
 | **Získávač kachlí** | Získání kachle z paměti, disku, sítě nebo vykreslením offline mapy. | `KachleZiskavac`, `KachloDownloader` |
 | **Záznam cache kachle** | Položka paměťové cache získávače: řídí získání jedné kachle a eviduje příjemce, kteří na ni čekají. Cache má limit podle velikosti obrázků v paměti: čtvrtina paměti programu, nejvýš 1 GB. | `KachleZiskavac.Kachlice` (vnitřní třída) |
-| **Cache dlaždic** | Disková cache kachlí: databáze `tiles.sqlite` ve složce `data/cache`. Klíčem je lokace kachle a typ (id podkladu, u offline mapy klíč z tématu, měřítka, písma a otisků souborů map). Soubor > Optimalizace cache dlaždic… ji zhutní a odstraní zastaralé kachle offline map. | `KachleDBManager`, `CacheDb`, `OblastniKlic`, `UklidOfflineCache`, `OptimalizaceDatabaze` |
+| **Cache dlaždic** | Disková cache kachlí ve složce `data/cache`: databáze `tiles.sqlite` s kachlemi online podkladů a soubory generací `tiles-offline-N.sqlite` s kachlemi offline map. Klíčem je lokace kachle a typ (id podkladu, u uživatelské mapy po změně adresy i její otisk, u offline mapy klíč z tématu, měřítka, písma a otisků souborů map). Soubor > Optimalizace cache dlaždic… ji zhutní a odstraní zastaralé kachle offline map. | `KachleDBManager`, `CacheDb`, `KliceUzivatelskychMap`, `OblastniKlic`, `UklidOfflineCache`, `OptimalizaceDatabaze` |
+| **Generace cache** | Soubor kachlí offline map s číslem N, číslo aktuální generace je v `generace.txt`. Když aktuální generace přeroste 300 MB, založí se při startu další a smaže se ta před předchozí. Čte se z aktuální, předchozí a nakonec z `tiles.sqlite`. | `KachleGeneraceManager`, `RotaceGeneraci` |
 | **Priorita kachle** | `KACHLE` (zobrazení na mapě) × `STAHOVANI` (offliner, render). Stahování se brzdí, dokud čekají kachle k zobrazení. Kachle se navíc získávají od středu výřezu ven. | `Priority`, `PrioritniFronta` |
 | **Náhled dlaždice** | Výřez už hotové kachle z jiného moumeru, který se ukáže, dokud se kachle získává. | `NahledDlazdice` |
 | **Předvykreslení** | Vykreslení kachlí offline mapy do cache předem: těsně za okrajem výřezu a v nečinnosti pro oddálená měřítka. | `PredvykresleniOkoli`, `PredvykresleniPrehledu` |
@@ -212,19 +213,28 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Hodnocení, BestOf, favority, známka** | Hodnocení z geocaching.cz a geocaching.com, přichází přes GeoGet. | `Kes`, `Gpxg` |
 | **Nick** | Přezdívka uživatele na geocaching.com, určuje vlastní keše. | `GccomNick` |
 | **Zdroj (zdroj keší)** | Soubor nebo databáze, odkud byly kešoidy načteny. Zobrazují se v tabulce zdrojů (stavový řádek, okno Přehled zdrojů) a dají se vypnout. Keš, která je ve více zdrojích, se zobrazí ze zdroje s nejnovějšími daty. | `InformaceOZdroji`, `KeFile`, `JTabulkaZdroju`, `InformaceoZdrojichAction`, při načítání `Zdroj` (`sestaveni`) |
-| **Typ zdroje** | GPX, GeoGet, GSAK, OpenSAK podle datové složky, ze které zdroj pochází. Typ jde celý zapnout a vypnout (Ctrl+1 až Ctrl+4, menu Kešoidy > Zdroje keší, přepínače ve stavovém řádku). | `TypZdroje`, `PrepniZdrojAction`, `JPrepinaceZdroju`, `ZkratkyZdroju` |
-| **Stav zdroje** | Čeká na načtení, načítá se, čeká na zápis (databázi drží jiný program), načteno, chyba čtení, vypnuto. | `StavZdroje`, `RegistrStavuZdroju`, `StavZdrojuEvent` |
-| **Hlídání databází** | Kontrola známých databází jiných programů po 5 s podle času změny a velikosti souborů, bez průchodu disku. Nové a zmizelé soubory najde až průchod disku. | `HlidaniDatabazi`, `MultiNacitacLoaderManager` |
+| **Typ zdroje** | GPX, GeoGet, GSAK, OpenSAK, Fotky podle datové složky, ze které zdroj pochází. Typ jde celý zapnout a vypnout (Ctrl+1 až Ctrl+5, menu Kešoidy > Zdroje keší, přepínače ve stavovém řádku). | `TypZdroje`, `PrepniZdrojAction`, `JPrepinaceZdroju`, `ZkratkyZdroju` |
+| **Stav zdroje** | Čeká na načtení, načítá se, čeká na zápis (databázi drží jiný program), stahuje se z cloudu, načteno, chyba čtení, vypnuto. | `StavZdroje`, `RegistrStavuZdroju`, `StavZdrojuEvent` |
+| **Zdroj jen v cloudu** | Zdroj, jehož obsah má OneDrive nebo iCloud jen na serveru a na disku je po něm zástupný soubor. Přečtením se stáhne, proto se zapnutý stahuje na pozadí a načte se až potom; vypnutý se neotevírá. | `StahovaniZCloudu`, `CloudFile` |
 | **Okno po zápisu** | Doba, po kterou se po posledním zápisu jiného programu čeká s načtením změněné databáze. Při více změněných databázích se čeká na poslední z nich (odpočet v přehledu zdrojů a stavovém řádku); klik na hodiny načte změny hned. Není to skupina zdrojů. | `DatabazeJinehoProgramu.OknoZapisu`, `StavZdroju.kontrolaZmenenych()` |
-| **Kořen zdrojů** | Místo, odkud se zdroje skenují: složka s GPX (rekurzivně: gpx, zip, jpg…, csv a txt jen jako export sbírky známek), GeoGet (`*.db3`), GSAK (`sqlite.db3`), OpenSAK (`*.db`) a stažený feed turistických známek (`data/znamky`). Soubor, který vyhoví vzoru, může kořen ještě odmítnout podle obsahu (predikát `Root.Def.prijmout`). | `Root`, `Root.Def`, `MultiNacitac` |
+| **Kořen zdrojů** | Místo, odkud se zdroje skenují: složka s GPX (rekurzivně: gpx, zip, jpg…, csv a txt jen jako export sbírky známek), GeoGet (`*.db3`), GSAK (`sqlite.db3`), OpenSAK (`*.db`), složka zdroje Fotky (rekurzivně, vybrané přípony) a stažený feed turistických známek (`data/znamky`). Soubor, který vyhoví vzoru, může kořen ještě odmítnout podle obsahu (predikát `Root.Def.prijmout`). | `Root`, `Root.Def`, `MultiNacitac` |
+| **Zdroj Fotky** | Složka s fotkami i s podsložkami, nastavená v Umístění souborů spolu s příponami. V přehledu zdrojů je jedna položka, ať je v ní fotek kolik chce. Fotka, která leží v ní i ve složce GPX, patří zdroji Fotky; fotky jinde ve složce GPX jsou dál samostatné zdroje typu GPX. | `TypZdroje.FOTKY`, `SlozkaFotek`, `PriponyFotek` |
 | **Blokovaný zdroj** | Zdroj, který uživatel vyřadil z načítání, i s celým podstromem. | `KesoidModel.blokovaneZdroje` |
+| **Hlídání změn** | Kontrola po 5 s, jestli se změnila známá databáze nebo složka s načtenou fotkou; disk se při ní neprochází, ostatní nové a zmizelé soubory najde až průchod disku. Změněné fotky se načtou, až se 5 s nic nezmění, nejpozději po minutě. | `HlidaniDatabazi`, `MultiNacitacLoaderManager`, `MultiNacitac.KLID_FOTEK_MS` |
 | **Načítat až po vybrání** | Volba zdrojů GeoGet, GSAK a OpenSAK: nová databáze se nenačte, dokud ji uživatel nezapne v tabulce zdrojů. | `FPref.NOVE_DATABAZE_HNED_value` v uzlech `GSAK_node`, `OPENSAK_node`, `GEOGET_node` |
 | **Detekce zdrojů** | Při prvním spuštění (složka zdroje v nastavení chybí) hledání datové složky GeoGetu, GSAKu a OpenSAKu v obvyklých umístěních a v jejich souborech nastavení; nalezený zdroj se zapne jen s poslední použitou databází a s volbou Načítat až po vybrání. | `DetekceZdroju`, `KesoidModel.detekujZdroje` |
 | **Načítač** | Importér jednoho formátu: GPX, DB GeoGetu, DB GSAKu, DB OpenSAKu, metadata fotek. | `Nacitac*`, `GeogetLoader`, `GsakDbLoader`, `OpensakDbLoader` |
+| **Index fotek** | Údaje z metadat fotek (poloha, čas pořízení, otočení) uložené v `data/cache/fotky.sqlite`. Klíčem je cesta, čas změny a velikost souboru, nezměněná fotka se proto znovu nečte. Údaje fotek, které už na disku nejsou, se smažou při prvním načtení po spuštění. Soubor jde smazat, naplní se znovu. | `IndexFotek`, `UdajeFotky` |
+| **Náhled fotky** | Zmenšený a podle EXIF otočený obrázek do bubliny na mapě a do detailu. Vzniká, až když je potřeba, a zůstává jen v paměti. | `NahledyFotek`, `ObrazekFotky` |
+| **Filtr fotek** | Které fotky se na mapě zobrazí: den pořízení od–do (včetně) a složky, vždy i s podsložkami. Přidává se k filtru kešoidů, ostatních druhů se netýká a do nastavení se neukládá. | `FiltrFotek`, `SlozkaVeStromu`, `JFiltrFotek` |
+| **Snímek (RAW a JPG)** | Soubory RAW a JPG se stejným jménem bez přípony ve stejné složce jsou jedna fotka, když se neliší čas pořízení. Kešoid je z JPG, RAW je jen v detailu. Když JPG nemá polohu, zobrazí se RAW. Se snímkem stavu zdrojů (`StavZdroju`) nesouvisí. | `PhotoGpxWptProcak`, `Photo.getRaw` |
+| **Barva skupiny** | Barva, která na mapě odliší fotky z různých složek: obarví se jí šedé plochy ikony a tečka. Osm barev se opakuje, při jediné složce zůstane ikona beze změny. Není to alela, ve filtru se neobjeví. Se skupinou zdrojů nesouvisí. | `Kesoid.getBarvaSkupiny`, `BarvySlozek`, `Imagant.obarveny` |
 | **Procák** | Část kešoidového pluginu, která v záznamu zdroje pozná svůj druh a volá sestavovač kešoidů. Procáky jsou řetězené podle pořadí pluginů, s koly pro záznamy, které zatím nejdou spárovat. Co nevezme žádný, skončí ve výlevce jako obecný waypoint. | `Procak`, `ZaznamProcak`, `*GpxWptProcak`, `ProcakDispatcher` |
 | **Nativní záznam** | Jeden řádek nebo prvek zdroje s údaji tak, jak jsou ve formátu, bez výkladu: waypoint GPX, řádek databáze, fotka, známka z feedu, řádek sbírky známek. O druhu kešoidu rozhodují procáky. | `Zaznam`, `GpxWpt`, `GeogetKes`, `GeogetWpt`, `GsakKes`, `GsakWpt`, `OpensakKes`, `OpensakWpt`, `Fotka`, `ZnamkaZFeedu`, `SouborSbirkyZnamek`, `ZnamkaZeSbirky` |
+| **Přehrání záznamů** | Nezměněný zdroj ze skupiny se po změně jiného zdroje nečte ze souboru, jeho nativní záznamy z paměti projdou znovu rozpoznáním duplicit a procáky. | `ZaznamyZdroju`, `ZabaleneZaznamy`, `KesoidImportBuilder.prehraj` |
 | **Záznam bez polohy** | Nativní záznam, který nenese polohu, jen údaje k jinému kešoidu (řádek sbírky známek). Nejde přes kontrolu souřadnic ani rozpoznání duplicit a nemá klíč jména. | `Zaznam.bezPolohy()` |
 | **Bod zdroje** | Údaje záznamu společné všem formátům: jméno (identita pro duplicity), souřadnice, název, výška, nález a zdroj. | `BodZdroje`, `Vyska`, `Nalez` |
+| **Zpracování na pozadí** | U velkých databází (GeoGet, GSAK, OpenSAK) načítač čte řádky na vlákně načítání a záznamy po dávkách zpracovává pomocné vlákno. Pořadí záznamů zůstává. | `ZpracovaniNaPozadi` |
 | **Rozpoznání duplicit** | Fáze mezi načítačem a procáky. Ze záznamů se stejným jménem bodu pustí dál jen první přečtený (z nejnovějšího zdroje), u ostatních si zapamatuje nález. | `RozpoznaniDuplicit` |
 | **Sestavovač kešoidů** | Z volání procáků vyrábí kešoidy a waypointy, vede jejich zdroje, přiloží nálezy duplicit, postaví bag a vyřeší souvislosti. | `KesoidyBuilder`, `KesoidBuilder`, `WptBuilder`, `SestavovacKesoidu` |
 | **Výlevka** | Poslední procák řetězu. Co nevezme žádný druh, udělá z toho obecný waypoint. Sym obecného waypointu z databáze je typ kešoidu ve zdroji (bez typu „Waypoint“), nález ho nemění. | `SimpleWaypointGpxWptProcak`, `KesoidPluginManager.sinkPlugin()` |
@@ -262,7 +272,7 @@ Vlastnosti waypointů a jejich zobrazení popisuje Geokuk pomocí **genetické m
 | **Druh** | Určuje, které geny daný druh kešoidu má a na kterých lokusech. | `Druh` |
 | **Lokus** | Pozice genu v DNA daného druhu. | `Druh.lokusy` |
 | **Genotyp** | Neměnná, internovaná (sdílená) kombinace alel jednoho waypointu. | `Genotyp` |
-| **DNA** | Pole alel genotypu indexované lokusem. | `Genotyp.dna` |
+| **DNA** | Pole alel genotypu indexované lokusem. Druh podle něj genotyp hledá. | `Genotyp.dna`, `Druh.Dna` |
 | **Fenotyp** | Projev genotypu navenek, tedy ikona. **Nefenotypované alely** se na ikoně neprojeví. | `jmenaNefenotypovanychAlel`, `JFenotypIkonyDialog` |
 | **Uživatelské geny** | Geny a alely vzniklé za běhu z tagů `geokuk_*` GeoGetu. | `Nacitac0.PREFIX_USERDEFINOANYCH_GENU` |
 | **Gen `vylet`, gen `cesty`** | Geny, kterými se výlet a cesty promítají do ikony: `lovime`, `ignoru`, výchozí `nevime` / `nacestejsou`, výchozí `mimocesticu`. | `Genom.GEN_vylet`, `GEN_cesty` |
@@ -319,6 +329,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Segment** | Souvislá část cesty mezi vzdušnými úseky, v GPX `trkseg`. | `Bod.isNaHraniciSegmentu` |
 | **Bousek** | Bod nebo úsek (bod + úsek), společný předek. | `Bousek0` |
 | **Blízký bousek** | Bod nebo úsek do 7 px od kurzoru, na který míří myš a kontextové menu. | `JCestySlide.blizkyBousek` |
+| **Kreslení cesty** | Přidávání bodů cesty klikáním do mapy s klávesou Ctrl, na macOS ⌘ (Ctrl s klikem tam otevírá kontextové menu). Od posledního bodu vede čára k myši. | `JCestySlide.klavesaKresleni`, `CommandKey` |
 | **Krajový bod** | Počáteční nebo koncový bod cesty. | `Bod.isKrajovy` |
 | **Uzavřená (kruhová) cesta** | Cesta, jejíž první a poslední bod leží na stejném místě. | `Cesta.isKruh` |
 | **Startocíl** | Krajový bod uzavřené cesty, který je startem i cílem. | `Bod.isStartocil` |
@@ -344,6 +355,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Stav vrstev kruhů** | Evidence, které zapnuté vrstvy kruhů (zvýrazňovací, v metrech, obsazenost) se nekreslí a proč; ve stavovém řádku štítek „Kruhy skryté“ nebo „Kruhy omezené“. | `StavVrstevModel`, `VrstvaNadMapou`, `DuvodNekresleni` |
 | **Obsazenost** | Kruhy o poloměru 161 m kolem **obsazujících waypointů** (final, stage multiny, tradiční keš, ne archivované): oblasti obsazené kešemi. | `JObsazenost`, `Wpt.obsazujeOblast()` |
 | **Malovadlo** | Kreslení cest. | `Malovadlo` |
+| **Úvodní obrázek** | Obrázek zobrazený při spuštění, než se otevře první okno. Na hlavním monitoru ho kreslí Java podle manifestu `geokuk.jar`. Když bylo okno naposledy na vedlejším monitoru, ukáže ho tam program sám. | `UvodniObrazek`, `Start` |
 | **Stavový řádek** | Souřadnice myši, počty kešoidů, vzdálenost a azimut od pozice, jméno aktivního výletu a počty v něm, soubor a počty cest, přepínače zdrojů keší, blok Mapy, štítky kruhů a plánovače. | `JStatusBar`, `JPrepinaceZdroju`, `JBlokMap`, `JPopisekVyletu` |
 | **Krátká zpráva (toast)** | Zpráva uprostřed dole nad měřítkem, která se po klávesové zkratce na chvíli ukáže s názvem akce a stavem („Kruhy v metrech – Zapnuto, 100 m“). Myš ani klávesy nezachytává. | `JToast`, `ToastModel`, `ToastEvent`, `ZpravyZkratek` |
 
@@ -355,7 +367,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Geocoding** | Hledání adres a míst (Jít > Adresa…, Ctrl+M) přes Nominatim nad daty OpenStreetMap. | `plugins/geocoding`, `Nominatim` |
 | **Otevření místa v mapě na webu** | Položky kontextového menu mapy: Mapy.com, Google Mapy, OpenStreetMap, ČÚZK Geoprohlížeč. | `OdkazyNaMapy`, `OtevritVMapeAction` |
 | **Street View** | Otevření Google Street View v prohlížeči. Třída se jmenuje zavádějícím způsobem `OpenStreetViewAction`, s projektem OpenStreetView nesouvisí. | `OpenStreetViewAction` |
-| **Umístění souborů** | Nastavitelné cesty k datům jiných programů a výstupům (keše z GPX, GeoGet, GSAK, OpenSAK, render, offline mapy). Ostatní složky jsou pevně ve složce `data`. | `*UmisteniSouboru`, `JUmisteniSouboruDialog`, `Filex` |
+| **Umístění souborů** | Nastavitelné cesty k datům jiných programů a výstupům (keše z GPX, GeoGet, GSAK, OpenSAK, fotky, render, offline mapy). Ostatní složky jsou pevně ve složce `data`. | `*UmisteniSouboru`, `JUmisteniSouboruDialog`, `Filex` |
 | **Profil nastavení** | Pojmenovaný podstrom nastavení vybraný parametrem `-Dprefroot`. Nedokončené. | `MyPreferences` |
 
 ### 3.9 Plánovač challenge
@@ -365,21 +377,23 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | Pojem | Význam | V kódu |
 |---|---|---|
 | **Challenge** | Definice úlohy jako data: název, typ, střed, oblast a pravidla. Zapnutá (aktivní) může být jen jedna. | `Challenge`, `ChallengeModel`, `ChallengeSeznam` |
-| **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), kalendář (nález v každém dni roku; v UI zatím vypnutý). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
-| **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
-| **Střed** | Bod, od kterého se u 360° měří azimut: domov, zadané souřadnice, nebo souřadnice keše podle kódu (listing). Není to střed výřezu. | `Challenge.Stred`, `Challenge.DruhStredu` |
+| **Typ challenge** | **360°** (nález v každém ze 360 úhlových sektorů kolem středu), **matice D/T** (nález v každém z 81 políček obtížnost × terén), **kalendář** (nález v každém z 365 dnů roku; kandidáty jsou budoucí eventy; v UI jen se zapnutým `ChallengeModel.setKalendarVUi`). | `Challenge.Typ`, `VypocetSektoru`, `VypocetMatice`, `VypocetKalendare` |
+| **Šablona** | Přednastavená definice jen ke čtení (360° od domova, GC4PCQB, GC56R49, Matice D/T, se zapnutým kalendářem i Kalendář). Vlastní challenge vzniká jako kopie. | `Sablony`, `JChallengeDialog` |
+| **Katalog 360°** | Soubor `katalog-360.json` s kódem, názvem, středem a oblastí challenge 360°; z každé položky je šablona. | `Katalog360` |
+| **Střed** | Bod, od kterého se u 360° měří azimut: domov, zadané souřadnice, nebo souřadnice keše podle kódu (listing; keš z katalogu 360° má střed z katalogu, i když je v načtených datech). Není to střed výřezu. | `Challenge.Stred`, `Challenge.DruhStredu` |
 | **Oblast** | Území, ve kterém se počítají nálezy a kandidáti (stát, sjednocení okresů). Hranice jsou ve zdrojích programu. | `Oblast`, `OblastPolygony`, `PoskytovatelOblasti`, `FormatOblasti`, `FormatRuian` |
 | **Pravidla** | Podle čeho se počítá: Project-GC (koule, bez Lab keší), nebo Stator (elipsoid WGS84, včetně Lab keší). | `Challenge.ZdrojPravidel`, `PravidlaTypu`, `Geodezie` |
 | **Sektor** | Jeden stupeň azimutu od středu (0 až 359). Je splněný, chybějící, nebo **nejistý** (azimut keše leží příliš blízko hranice stupně). | `VysledekSektoru`, `GeometrieSektoru` |
 | **Políčko** | Jedna kombinace obtížnosti a terénu matice D/T („D3/T4“), případně den kalendáře. | `VysledekPolicek`, `JMaticeDT` |
 | **Násobnost (Kolikrát splnit)** | Kolikrát se má každé políčko matice D/T splnit (1 až 9). | `ChallengeSeznam`, `VypocetMatice` |
-| **Kandidát** | Nenalezená keš, která by doplnila chybějící sektor nebo políčko. | `VysledekSektoru.Kandidati`, `KandidatPolicka`, `VybranyKandidat` |
+| **Kandidát** | Nenalezená keš, která by doplnila chybějící sektor nebo políčko; u kalendáře budoucí event v chybějícím dni. | `VysledekSektoru.Kandidati`, `KandidatPolicka`, `VybranyKandidat` |
 | **Jen kandidáti** | Filtr (F4), který na mapě nechá jen kandidáty; vybraný sektor nebo políčko jejich keše jen zvýrazní. | `FiltrKandidatu`, `ChallengeJenKandidatiAction` |
 | **Lišta (pruh) plánovače** | Lišta vlevo nahoře na mapě: výběr challenge, odznak s počtem chybějících, tlačítka ◀ ▶, přepínače Jen kandidáti, Sektory a Štítky. Vypnutá se smrskne na úchyt. | `JPruhPlanovace`, `StavPruhu`, `ChallengeZapnoutAction` |
 | **Odznak** | Tlačítko v liště s počtem chybějících sektorů nebo políček; otevírá popup plánovače. | `JPruhPlanovace`, `JPopupPlanovace` |
 | **Prstenec sektorů** | Kresba na mapě u 360°: kružnice kolem středu se stavem sektorů, klín vybraného sektoru a čára ke kandidátovi. | `JPlanovacPodKeskami`, `TvarPlanovace` |
 | **Štítek kandidáta** | Text u keše na mapě s číslem sektoru nebo políčkem D/T. | `StitekKese`, `JPlanovacNadKeskami`, `ZvyrazneniKese` |
 | **Posun výběru, skok** | ◀ ▶ (Shift+← a Shift+→) posouvají výběr na předchozí a další chybějící sektor nebo políčko. Ctrl+Shift+šipka skočí na nejbližšího kandidáta ve směru šipky. | `PosunVyberu`, `ChallengeDalsiAction`, `ChallengePredchoziAction`, `SkokVeSmeru`, `ChallengeSkokAction` |
+| **Export CSV pro GeoGet** | Soubor se sektorem každé keše oblasti (`GCkód;"NNN"`), který GeoGet importuje jako kategorii tagů. | `ExportCsvGeogetu` |
 | **Předpočet** | Výpočet polohy keší vůči středu a oblasti na pozadí, uložený do souboru v podsložce `challenge` složky cache. | `Predpocet`, `SouborPredpoctu`, `StavPredpoctu`, `PlanovacChallenge` |
 
 ### 3.10 Provoz programu
@@ -391,6 +405,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | **Soubor nastavení** | `data/nastaveni.xml` ve formátu exportu Java Preferences. Při prvním spuštění se jednou převezme nastavení starší verze z registru nebo ze souboru `geokuk-preferences.xml`. | `Nastaveni`, `SouborovePreferences` |
 | **Značka kořene** | `${GeoKuk}` na začátku uložené cesty: cesta uvnitř složky programu, která se při přesunu složky posune s ní. | `MyPreferences.ZNACKA_KORENE`, `Filex` |
 | **Spouštěč** | `start.jar`: nainstaluje staženou novou verzi, zvolí paměť a spustí `geokuk.jar`. Když nová verze při prvním startu spadne dřív, než otevře okno, vrátí předchozí. Nesmí používat žádné jiné třídy programu. | `start/Start`, `Cds`, `Restart`, `PametProgramuAction` |
+| **Seznam tříd pro start** | Třídy, které potřebuje okno při startu (`start-tridy.txt`). Program je načítá na vlastním vlákně souběžně se stavbou okna. Vyrábí ho `vykon/seznam_trid.py`. | `NacteniTrid` |
 | **Kontrola aktualizací** | Dotaz na GitHub Releases forku; nová verze se stáhne a nainstaluje při příštím spuštění. | `ZkontrolovatAktualizaceSwingWorker`, `StahnoutAktualizaciSwingWorker`, `FConst.LATEST_RELEASE_API_URL` |
 | **Beta kanál** | Nabízení testovacích verzí (Nápověda > Nabízet testovací verze). | `BetaKanalAction` |
 | **Informace pro hlášení chyby** | Text s verzí, prostředím, posledními událostmi a výkonem kreslení (Nápověda > Zadat problém); jde poslat do issue na GitHubu. V kódu „diagnostika“. | `Diagnostika`, `DiagnostikaAction`, `ZadatProblemAction`, `Vykon` |
@@ -419,6 +434,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | `framework/Dlg` | Dialogy ano/ne, chyba, info, přepsat soubor. |
 | `framework/NabidkyPoStartu` | Okna, která program otevře sám (nová verze, doporučení optimalizace, průvodce map, zástupce): po jednom, až není otevřené modální ani blokující okno, a po pauze 3 s. |
 | `util/gui`: `CornerLayoutManager`, `ERoh` | Layout: podklad přes celou plochu a komponenty v rozích. |
+| `util/gui/CommandKey` | Klávesa držená při práci s myší podle systému: Ctrl, na macOS ⌘. |
 | `util/exception`: `AExcId`, `FExceptionDumper`, `JErrorDialog` | Výjimky s identifikátorem, dump do složky `data/log/chyby`, dialog „Přehled problémů“. |
 | `core/program/JServiceFrame` | Servisní okno s počítadly (menu „Servis…“). |
 | `core/lookandfeel`, `LafSupport` | Volba vzhledu Swingu a tématu (menu „Skin“). |
@@ -590,7 +606,7 @@ Na tento kód nenavazujte, nebo ho při úpravách dokončete či odstraňte.
 - **Profily nastavení**: `PreferencesProfileChangedEvent` se nikdy nevysílá.
 - **Mrtvé třídy a pole**: `Imagant.computeInsets`, `KesoidModel.jmenaAlelNaToolbaru` (ukládá se, nikdo nečte). `Gpxg.czkraj`/`czokres` se načítají, ale používají se jen do otisku zdroje (`KliceZdroje`).
 - **Duplicity**: čtení formátu GGT je dvakrát (`Ggt` a `VyletPul`), předání kešoidů do GeoGetu přes schránku také dvakrát (`VyletPresClipboardDoGeogetuAction`, `CestyPresClipboardDoGeogetuAction`).
-- **Challenge kalendář**: typ `Challenge.Typ.KALENDAR` a `VypocetKalendare` existují, v UI je ale vypnutý (`ChallengeModel.setKalendarVUi` volají jen testy). Volba `ZdrojeNalezu.VSECHNY` je zatím bez účinku.
+- **Challenge kalendář**: v UI je vypnutý (`ChallengeModel.KALENDAR_VE_VYCHOZIM_STAVU`). Pro vyzkoušení ho zapne vlastnost Javy `-Dgeokuk.kalendar=true`. Hodnota `ZdrojeNalezu.VSECHNY` je bez účinku a v dialogu ji nejde zvolit; uložená v definici zůstává.
 - **Porušení vrstev**: `framework/PodkladMapSpecificModel0` a `JPresCelePrekryvnik` závisí na doméně, `api/mapicon/Imagant` na `plugins.kesoid`, a `KeFile`, `DirScanner`, `Root` leží v `util/file`, ačkoli je používá jen import kešoidů. Ve forku přibylo: `framework` → `core.napoveda` (`NapovedaAction`, `JPresCelePrekryvnik`) a `core.profile` (`MyPreferences`), `util/file/Filex` → `core.program.FConst`, `util/exception` → `core.napoveda.Diagnostika`, `core.program.UmisteniProgramu` a `PametProgramuAction`, `core/ovladani` a `core/napoveda` → `plugins`, `plugins/mapy` → `plugins/challenge` a `plugins.kesoid.mvc.KesoidModel`. Odkladiště `plugins/kesoid/mvc` narostlo z 36 na 54 souborů.
 
 ---

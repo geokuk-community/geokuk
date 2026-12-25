@@ -1,6 +1,9 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.util.List;
 import java.util.Set;
+
+import javax.swing.Icon;
 
 import com.google.common.collect.ImmutableSet;
 
@@ -14,22 +17,30 @@ public class PhotoPlugin implements KesoidPlugin {
 
 	public static final Kepodr PHOTO = Kepodr.of("photo");
 
+	private final NahledyFotek nahledy = new NahledyFotek();
+	private final List<Object> singletony = List.of(new BarvySlozek());
+
 	@Override
 	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {
+		nahledy.zapomen();
 		return new PhotoGpxWptProcak(builder);
 	}
 
-	@SuppressWarnings("serial")
 	@Override
 	public JKesoidDetail0 createDetail() {
-		return new JKesoidDetail0() {
-
-			@Override
-			public void napln(final Wpt wpt) {
-			}
-		};
+		return new JPhotoDetail(nahledy);
 	}
 
+	@Override
+	public Icon obrazekBubliny(final Wpt wpt, final Runnable poNacteni) {
+		return nahledy.najdi((Photo) wpt.getKesoid(), poNacteni);
+	}
+
+
+	@Override
+	public List<Object> singletony() {
+		return singletony;
+	}
 
 	@Override
 	public Set<Kepodr> getKepodrs() {

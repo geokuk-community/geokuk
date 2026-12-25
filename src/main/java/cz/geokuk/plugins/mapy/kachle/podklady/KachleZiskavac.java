@@ -59,7 +59,6 @@ public class KachleZiskavac {
 
 	class Kachlice {
 		private final Ka ka;
-		private final DvojiceExekucnichSluzeb des;
 		private final DiagnosticsData diagnosticsData;
 
 		// Dohromady stav kachlice.
@@ -76,13 +75,14 @@ public class KachleZiskavac {
 		/** Stahování už posílá požadavek na server: při zrušení doběhne, aby se tatáž dlaždice nestahovala dvakrát. */
 		private volatile boolean stahujeSe;
 		private final List<ImageReceiver> irs = new ArrayList<ImageReceiver>();
+		/** Příjemci z {@link #irs}, kteří dlaždici chtějí v dávce. */
+		private final Set<ImageReceiver> davkovi = Collections.newSetFromMap(new IdentityHashMap<>());
 		/** Kopie {@link #irs} pro výpočet pořadí ve frontách, který nesmí brát zámek dlaždice. */
 		private volatile ImageReceiver[] prijemciProRazeni = new ImageReceiver[0];
 
-		public Kachlice(final Ka ka, final DvojiceExekucnichSluzeb des, final DiagnosticsData diagnosticsData) {
+		public Kachlice(final Ka ka, final DiagnosticsData diagnosticsData) {
 			super();
 			this.ka = ka;
-			this.des = des;
 			this.diagnosticsData = diagnosticsData;
 			pocitKachlice.inc();
 			//System.out.println("Vytvořena kachlice pro: " + ka);
@@ -90,6 +90,12 @@ public class KachleZiskavac {
 
 		private void obnovPrijemceProRazeni() {
 			prijemciProRazeni = irs.toArray(new ImageReceiver[0]);
+			davkovi.retainAll(irs);
+		}
+
+		/** Dlaždici, kterou chce jen dávka, získávají fronty dávky s jejím omezením souběhu, i když ji předtím založilo prohlížení mapy. */
+		private DvojiceExekucnichSluzeb sluzby() {
+			return exekucniSluzby.get(davkovi.containsAll(irs) ? Priority.STAHOVANI : Priority.KACHLE);
 		}
 
 		/** Naléhavost nejnaléhavějšího příjemce, {@link ImageReceiver#ZASTARALA}, když dlaždici nikdo nechce. Bez zámků, volá ji fronta úloh. */
@@ -160,10 +166,10 @@ public class KachleZiskavac {
 			return image;
 		}
 
-		void ziskej(final ImageReceiver ir) {
+		void ziskej(final ImageReceiver ir, final Priority priorita) {
 			final Runnable spust;
 			synchronized (this) {
-				spust = zaregistruj(ir);
+				spust = zaregistruj(ir, priorita);
 			}
 			if (spust != null) {
 				spust.run();
@@ -171,13 +177,16 @@ public class KachleZiskavac {
 		}
 
 		/** Úlohu vrací ke spuštění mimo zámek: při plné frontě poběží ve volajícím vlákně a nesmí držet zámek dlaždice, který chce i obrazovka. */
-		private Runnable zaregistruj(final ImageReceiver ir) {
+		private Runnable zaregistruj(final ImageReceiver ir, final Priority priorita) {
 			if (image != null) {
 				// Když už ho máme, tak nás nic nezajímá, ani ho nemusíme zaregistrovávat do seznamu
 				ir.send(new KachloStav(image));
 				return null;
 			}
 			irs.add(ir);
+			if (priorita == Priority.STAHOVANI) {
+				davkovi.add(ir);
+			}
 			obnovPrijemceProRazeni();
 			return zahajNacteni();
 		}
@@ -186,6 +195,7 @@ public class KachleZiskavac {
 		private Runnable zahajNacteni() {
 			if (futura == null) { // nic se nezískává, začíná nutnost získat tu potvoru
 				pocitDiskLoadSubmit.inc();
+				final DvojiceExekucnichSluzeb des = sluzby();
 				final ListenableFutureTask<Image> future = ListenableFutureTask.create(this::nactiZDisku);
 				futura = future;
 
@@ -605,7 +615,9 @@ public class KachleZiskavac {
 
 	private final EnumMap<Priority, DvojiceExekucnichSluzeb> exekucniSluzby = new EnumMap<>(Priority.class);
 
-	private final ThreadPoolExecutor execDiskWrite = (ThreadPoolExecutor) Executors.newFixedThreadPool(1);
+	/** Při ukončení programu ještě dobíhá stahování; co přijde po uzavření fronty, se už nezapíše. */
+	private final ThreadPoolExecutor execDiskWrite = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(),
+			(uloha, fronta) -> log.debug("Zápis dlaždic do cache už je ukončený, další se nezapíšou"));
 
 	private final ScheduledExecutorService tikacVelikostiFront = Executors.newSingleThreadScheduledExecutor();
 	private final KachloDownloader downloader = new KachloDownloader();
@@ -1013,7 +1025,7 @@ public class KachleZiskavac {
 		final DvojiceExekucnichSluzeb dvojiceExekucnichSluzeb = exekucniSluzby.get(req.getPriorita());
 		final Logger log = dvojiceExekucnichSluzeb.log;
 		log.debug("ziskejObsah: {}", diagnosticsData);
-		final Kanceler kanceler = ziskejObsah(dvojiceExekucnichSluzeb, req, diagnosticsData);
+		final Kanceler kanceler = ziskejObsahJedne(req, diagnosticsData);
 		return kanceler;
 
 	}
@@ -1231,7 +1243,7 @@ public class KachleZiskavac {
 	 * @param aDiagnosticsData
 	 * @return
 	 */
-	private Kanceler ziskejObsah(final DvojiceExekucnichSluzeb dvojiceExekucnichSluzeb, final KaOneReq kaoneReq, final DiagnosticsData aDiagnosticsData) {
+	private Kanceler ziskejObsahJedne(final KaOneReq kaoneReq, final DiagnosticsData aDiagnosticsData) {
 		final ImageReceiver imageReceiver = kaoneReq.getImageReceiver();
 		pocitSubmitJednaDlazdice.inc();
 		final Ka kaone = kaoneReq.getKa();
@@ -1240,9 +1252,9 @@ public class KachleZiskavac {
 		}
 		final DiagnosticsData diagnosticsData = aDiagnosticsData.with("kaOne", kaoneReq);
 
-		final Kachlice kachlice = kachlmap.asMap().computeIfAbsent(kaone, k -> new Kachlice(k, dvojiceExekucnichSluzeb, diagnosticsData));
+		final Kachlice kachlice = kachlmap.asMap().computeIfAbsent(kaone, k -> new Kachlice(k, diagnosticsData));
 		(kachlice.image == null ? pocitMemMinuti : pocitMemZasah).inc();
-		kachlice.ziskej(imageReceiver);
+		kachlice.ziskej(imageReceiver, kaoneReq.getPriorita());
 		return () -> {
 			kachlice.kancluj(imageReceiver);
 		};

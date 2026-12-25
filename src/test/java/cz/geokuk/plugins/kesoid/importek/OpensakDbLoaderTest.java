@@ -169,6 +169,23 @@ public class OpensakDbLoaderTest {
 		Assert.assertNotNull("jen jedna souřadnice nulová", w.get("QA2222"));
 	}
 
+	/** Počet vynechaných waypointů je v logu dohromady: bez polohy, na 0, 0 i bez keše. */
+	@Test
+	public void vynechaneWaypointyJsouVLogu() throws Exception {
+		OpensakTestDb.vloz(db, "waypoints", "id", 10, "cache_id", 2, "prefix", "TR", "latitude", 0.0, "longitude", 0.0);
+		OpensakTestDb.vloz(db, "waypoints", "id", 11, "cache_id", 99, "prefix", "PK", "latitude", 49.5, "longitude", 15.5);
+		final ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(OpensakDbLoader.class);
+		final ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> zachycene = new ch.qos.logback.core.read.ListAppender<>();
+		zachycene.start();
+		logger.addAppender(zachycene);
+		try {
+			nacti(db);
+		} finally {
+			logger.detachAppender(zachycene);
+		}
+		Assert.assertEquals(1, zachycene.list.stream().filter(e -> e.getFormattedMessage().equals("Z OpenSAKu vynecháno 3 waypointů bez polohy (nebo na 0, 0) nebo bez keše")).count());
+	}
+
 	/** Kódy waypointů se v keši nesmí opakovat, ani když jsou její waypointy v tabulce prokládané waypointy jiné keše. */
 	@Test
 	public void prokladaneWaypointyMajiJedinecneKody() throws Exception {
@@ -415,7 +432,7 @@ public class OpensakDbLoaderTest {
 	}
 
 	private static void sql(final File db, final String... prikazy) throws SQLException {
-		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+		try (Connection c = OpensakTestDb.otevri(db); Statement s = c.createStatement()) {
 			for (final String p : prikazy) {
 				s.execute(p);
 			}

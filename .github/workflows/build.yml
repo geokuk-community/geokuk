@@ -23,8 +23,21 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      baleni: ${{ steps.zmeny.outputs.baleni }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Na runner s macOS se dlouho čeká; na PR se dmg zkouší, jen když se změnilo balení. Když to nejde zjistit, zkouší se.
+      - name: Týká se změna balení?
+        id: zmeny
+        if: github.event_name == 'pull_request'
+        run: |
+          BALENI=true
+          if git fetch -q --depth=2 origin "$GITHUB_SHA" && SOUBORY=$(git diff --name-only "$GITHUB_SHA^1" "$GITHUB_SHA"); then
+            grep -qE '^(distribuce/|licence/|priklady/|\.github/skripty/|\.github/workflows/build\.yml$|pom\.xml$|LICENSE$|src/main/java/cz/geokuk/start/|src/main/resources/(img/|java\.properties$))' <<< "$SOUBORY" || BALENI=false
+          fi
+          echo "baleni=$BALENI" >> "$GITHUB_OUTPUT"
 
       - name: JDK 21 (Temurin)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -210,6 +223,7 @@ jobs:
   # Balík pro macOS: jedna aplikace pro Apple Silicon i Intel se dvěma přibalenými Javami z Temurinu, spouštěč vybere tu pro procesor.
   macos:
     needs: build
+    if: github.event_name != 'pull_request' || needs.build.outputs.baleni == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -109,6 +109,13 @@ public class JListaPlanovaceTest {
 	}
 
 	@Test
+	public void kalendarSeVeVyberuNabizi() {
+		priprav(1280);
+		model.setKalendarVUi(true);
+		Assert.assertNotNull(polozka(pruh.sestavVyber(), Sablony.kalendar().nazev() + "  (šablona)"));
+	}
+
+	@Test
 	public void menuVyberuNemaVytvoritKopiiAMaNastaveni() {
 		priprav(1280);
 		model.aktivuj(Sablony.cesko360());

@@ -22,7 +22,12 @@ public final class Challenge {
 		/** Matice obtížnost × terén: každé z 81 políček (po půlkách 1 až 5) má mít nález. */
 		DT_MATICE,
 		/** Kalendář: každý den v roce má mít nález. */
-		KALENDAR
+		KALENDAR;
+
+		/** Skládá se z políček matice nebo dnů (výsledek {@link VysledekPolicek}), ne ze sektorů? */
+		public boolean maPolicka() {
+			return this != SEKTORY_360;
+		}
 	}
 
 	/** Odkud se měří azimut. */

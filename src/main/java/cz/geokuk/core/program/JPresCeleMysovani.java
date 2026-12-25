@@ -14,6 +14,7 @@ import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.coordinates.Mouable;
 import cz.geokuk.framework.FKurzory;
 import cz.geokuk.framework.MouseGestureContext;
+import cz.geokuk.util.gui.CommandKey;
 
 /**
  * Musí být úplně nahoře, je průhledná a chytá události myši a případně je distribuuje. Také zobrazuje myší kourzor.
@@ -21,6 +22,9 @@ import cz.geokuk.framework.MouseGestureContext;
 public final class JPresCeleMysovani extends JSingleSlide0 implements MouseInputListener, MouseWheelListener, KeyListener {
 
 	private static final long serialVersionUID = 4979888007463850390L;
+
+	/** Klávesa pro kreslení cest: Ctrl, na macOS ⌘ (Ctrl s klikem tam otevírá kontextové menu). */
+	CommandKey klavesaKresleni = CommandKey.CURRENT;
 
 	private boolean posouvameMapu;
 
@@ -62,7 +66,7 @@ public final class JPresCeleMysovani extends JSingleSlide0 implements MouseInput
 
 	@Override
 	public void keyPressed(final KeyEvent e) {
-		if (e.getKeyCode() == KeyEvent.VK_CONTROL) {
+		if (klavesaKresleni.isKey(e)) {
 			ctrlKeyPressed(ctx());
 			skutecneNastavMysiKurzor(getMouseCursor(false));
 		}
@@ -70,7 +74,7 @@ public final class JPresCeleMysovani extends JSingleSlide0 implements MouseInput
 
 	@Override
 	public void keyReleased(final KeyEvent e) {
-		if (e.getKeyCode() == KeyEvent.VK_CONTROL) {
+		if (klavesaKresleni.isKey(e)) {
 			ctrlKeyReleased(ctx());
 			skutecneNastavMysiKurzor(getMouseCursor(false));
 		}
@@ -125,8 +129,8 @@ public final class JPresCeleMysovani extends JSingleSlide0 implements MouseInput
 
 	@Override
 	public void mouseMoved(final MouseEvent e) {
-		if (e.isControlDown()) {
-			// to je proto, abychom při stiskuném Ctrl, kdy chceme začít kreslit cestu, tak dostali fokus
+		if (klavesaKresleni.isDown(e)) {
+			// to je proto, abychom při stisknutém Ctrl (na macOS ⌘), kdy chceme začít kreslit cestu, tak dostali fokus
 			requestFocus();
 		}
 		cur = e.getPoint();

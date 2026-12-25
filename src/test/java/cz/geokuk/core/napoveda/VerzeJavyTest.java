@@ -36,4 +36,22 @@ public class VerzeJavyTest {
 		Assert.assertNotNull(VerzeJavy.vlastni().getProperty("doporucena"));
 		Assert.assertNotNull(VerzeJavy.vlastni().getProperty("minimalni"));
 	}
+
+	@Test
+	public void ruznyPocetCisel() {
+		Assert.assertFalse(VerzeJavy.jeStarsi("21", "21.0.0"));
+		Assert.assertTrue(VerzeJavy.jeStarsi("21", "21.0.1"));
+		Assert.assertFalse(VerzeJavy.jeStarsi("21.0.1", "21"));
+		Assert.assertFalse("build a další čísla nerozhodují", VerzeJavy.jeStarsi("21.0.8.1", "21.0.8.2"));
+		Assert.assertFalse(VerzeJavy.jeStarsi(null, "21"));
+	}
+
+	@Test
+	public void cislaVerze() {
+		Assert.assertArrayEquals(new int[] { 8, 0, 392 }, VerzeJavy.cisla("1.8.0_392"));
+		Assert.assertArrayEquals(new int[] { 21, 0, 12 }, VerzeJavy.cisla(" 21.0.12+7 "));
+		Assert.assertArrayEquals(new int[] { 26 }, VerzeJavy.cisla("26-ea"));
+		Assert.assertArrayEquals(new int[] { 21, 0, 3 }, VerzeJavy.cisla("jdk-21.0.3"));
+		Assert.assertArrayEquals(new int[0], VerzeJavy.cisla("neznámá"));
+	}
 }

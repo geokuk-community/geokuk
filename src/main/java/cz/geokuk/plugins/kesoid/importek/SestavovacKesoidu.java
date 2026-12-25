@@ -37,7 +37,7 @@ class SestavovacKesoidu {
 	/** Waypointy sledovaných zdrojů podle souboru, aby šly příště převzít, když zdroj nepůjde přečíst. */
 	private final Map<File, List<Wpt>> wptyPodleZdroje = new HashMap<>();
 	/** Názvy přídavných waypointů (parkoviště, finálka …) se opakují, stejný text se drží jednou. */
-	private final Map<String, String> nazvyPridavnych = new HashMap<>();
+	private final Map<String, Object> nazvyPridavnych = new HashMap<>();
 	/** Ohlášené i převzaté souvislosti tohoto načtení; vyřeší se v {@link #done}. */
 	private final List<OhlasenaSouvislost> ohlaseni = new ArrayList<>();
 	/** Ohlášení sledovaných zdrojů podle souboru, aby šla příště převzít se skupinou nebo se zamčeným zdrojem. */
@@ -298,18 +298,18 @@ class SestavovacKesoidu {
 			}
 		}
 
-		Wpt vyrob(final KesoidPlugin plugin, final Kepodr kepodr, final BodZdroje bod) {
+		/** Názvy z {@code nazvy} se sdílejí, null je nesdílí. */
+		Wpt vyrob(final KesoidPlugin plugin, final Kepodr kepodr, final BodZdroje bod, final Map<String, Object> nazvy) {
 			final Wpt wpt = new Wpt();
-			wpt.setKepodr(kepodr);
 			wpt.setWgs(bod.wgs());
 			wpt.setElevation(metru(vyska != null ? vyska : bod.vyska()));
 			wpt.setName(jmeno != null ? jmeno : bod.jmeno());
-			wpt.setNazev(nazevNastaven ? nazev : bod.nazev());
-			wpt.setKesoidPlugin(plugin);
-			wpt.setSym(sym);
-			if (zorder != null) {
-				wpt.setZorder(zorder);
+			if (nazvy == null) {
+				wpt.setNazev(nazevNastaven ? nazev : bod.nazev());
+			} else {
+				wpt.setNazev(nazevNastaven ? nazev : bod.nazev(), nazvy);
 			}
+			wpt.setSpolecne(sym, plugin, kepodr, zorder);
 			wpt.setRucnePridany(rucnePridany);
 			hotovo = true;
 			return wpt;
@@ -385,7 +385,7 @@ class SestavovacKesoidu {
 		@Override
 		public void hotovo() {
 			udaje.hlidej();
-			final Wpt wpt = udaje.vyrob(plugin, kepodr, prvni);
+			final Wpt wpt = udaje.vyrob(plugin, kepodr, prvni, null);
 			kesoid.addWpt(wpt);
 			if (tagy != null) {
 				kesoid.setUserDefinedAlelas(uzivatelskeAlely(tagy));
@@ -476,10 +476,7 @@ class SestavovacKesoidu {
 		@Override
 		public Wpt hotovo() {
 			udaje.hlidej();
-			final Wpt wpt = udaje.vyrob(plugin, kepodr, bod);
-			if (wpt.getNazev() != null) {
-				wpt.setNazev(nazvyPridavnych.computeIfAbsent(wpt.getNazev(), n -> n));
-			}
+			final Wpt wpt = udaje.vyrob(plugin, kepodr, bod, nazvyPridavnych);
 			kesoid.addWpt(wpt);
 			vystav(wpt, bod.zdroj());
 			return wpt;

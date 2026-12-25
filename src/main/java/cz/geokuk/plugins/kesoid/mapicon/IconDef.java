@@ -41,8 +41,7 @@ public class IconDef {
 
 	synchronized Set<IconSubDef> getSubdefs() {
 		if (subdefs == null) {
-			subdefs = new HashSet<>();
-			rozmnoz(alelyx, subdefs);
+			subdefs = rozmnoz(alelyx);
 			alelyx = null;
 		}
 		return subdefs;
@@ -53,30 +52,30 @@ public class IconDef {
 	}
 
 	/**
-	 * Rozmnoží set alel tak, aby ve výsledých setech byla pro každý gen jedna alela.
-	 *
-	 * @param set
-	 * @return
+	 * Rozmnoží alely tak, aby ve výsledných množinách byla pro každý gen jedna alela. Každá kombinace vznikne jednou, {@link Vrstva} s tím při výběru ikony počítá.
 	 */
-	private void rozmnoz(final Set<Alela> set, final Set<IconSubDef> sese) {
-		// Set<Set<Alela>> sese = new HashSet<Set<Alela>>();
-		final Map<Gen, Alela> geny = new HashMap<>();
-		for (final Alela alela : set) {
-			final Gen gen = alela.getGen();
-			final Alela lastAlela = geny.get(gen);
-			if (lastAlela != null) { // duplicita
-				final Set<Alela> set1 = new HashSet<>(set);
-				final Set<Alela> set2 = new HashSet<>(set);
-				set1.remove(alela);
-				set2.remove(lastAlela);
-				rozmnoz(set1, sese);
-				rozmnoz(set2, sese);
-			}
-			geny.put(gen, alela);
+	private static Set<IconSubDef> rozmnoz(final Set<Alela> alely) {
+		final Map<Gen, Set<Alela>> podleGenu = new HashMap<>();
+		for (final Alela alela : alely) {
+			podleGenu.computeIfAbsent(alela.getGen(), gen -> new HashSet<>()).add(alela);
 		}
-		// Nebyly zjištěny žádné duplicity
-		sese.add(new IconSubDef(set));
-
+		List<Set<Alela>> kombinace = Collections.singletonList(Collections.emptySet());
+		for (final Set<Alela> alelyGenu : podleGenu.values()) {
+			final List<Set<Alela>> dalsi = new ArrayList<>();
+			for (final Set<Alela> zaklad : kombinace) {
+				for (final Alela alela : alelyGenu) {
+					final Set<Alela> s = new HashSet<>(zaklad);
+					s.add(alela);
+					dalsi.add(s);
+				}
+			}
+			kombinace = dalsi;
+		}
+		final Set<IconSubDef> vysledek = new HashSet<>();
+		for (final Set<Alela> s : kombinace) {
+			vysledek.add(new IconSubDef(s));
+		}
+		return vysledek;
 	}
 
 	void setSelektivniAlela(final Alela selektivniAlela) {

@@ -8,7 +8,7 @@ import javax.swing.KeyStroke;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 
 /**
- * Klávesové zkratky Ctrl+1 až Ctrl+9 pro zapnutí a vypnutí typů zdrojů. Číslo typu je pevné, určuje ho pořadí typu ve výčtu {@link TypZdroje} (GPX 1, GeoGet 2, GSAK 3, OpenSAK 4),
+ * Klávesové zkratky Ctrl+1 až Ctrl+9 pro zapnutí a vypnutí typů zdrojů. Číslo typu je pevné, určuje ho pořadí typu ve výčtu {@link TypZdroje} (GPX 1, GeoGet 2, GSAK 3, OpenSAK 4, Fotky 5),
  * takže nezávisí na tom, které zdroje jsou právě vidět ani zapnuté. Typy za devátým místem zkratku nemají. Zkratky se vážou na kód klávesy {@code VK_1} až {@code VK_9}
  * (a číselnou klávesnici), ne na znak, takže fungují i na rozloženích, kde horní řada bez Shiftu píše jiné znaky.
  */

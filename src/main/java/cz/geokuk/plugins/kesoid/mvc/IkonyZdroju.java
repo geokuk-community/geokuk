@@ -58,6 +58,13 @@ final class IkonyZdroju {
 		g.drawLine(7, 10, 7, 10);
 	});
 
+	private static final Icon STAHUJE_SE = ikona(g -> {
+		g.setColor(ORANZOVA);
+		g.drawLine(7, 1, 7, 9);
+		g.drawPolyline(new int[] { 4, 7, 10 }, new int[] { 6, 9, 6 }, 3);
+		g.drawLine(2, 12, 12, 12);
+	});
+
 	/** Změna databáze čeká na kontrolu. */
 	private static final Icon HODINY = ikona(g -> {
 		g.setColor(ORANZOVA);
@@ -108,6 +115,8 @@ final class IkonyZdroju {
 			return NACITA_SE;
 		case CEKA_NA_ZAPIS:
 			return ZAMEK;
+		case STAHUJE_SE:
+			return STAHUJE_SE;
 		case CHYBA:
 			return CHYBA;
 		default:

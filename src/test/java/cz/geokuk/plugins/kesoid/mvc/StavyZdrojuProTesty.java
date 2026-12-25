@@ -34,7 +34,7 @@ final class StavyZdrojuProTesty {
 		return registr.getSnimek();
 	}
 
-	/** Všechny čtyři typy po jedné až dvou položkách, vše načtené. */
+	/** Typy GPX, GeoGet, GSAK a OpenSAK po jedné až dvou položkách, vše načtené. */
 	static StavyZdrojuProTesty vzorek() {
 		final StavyZdrojuProTesty s = new StavyZdrojuProTesty();
 		final File gpx = s.pridej(TypZdroje.GPX, "praha.gpx");

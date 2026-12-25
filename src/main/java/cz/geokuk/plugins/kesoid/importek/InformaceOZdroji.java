@@ -6,33 +6,9 @@ import java.util.*;
 import cz.geokuk.util.file.KeFile;
 
 public class InformaceOZdroji {
-	private static class FileDirComparator implements Comparator<File> {
-		private static final FileDirComparator INSTANCE = new FileDirComparator();
-
-		@Override
-		public int compare(final File file1, final File file2) {
-			if (file1.isDirectory() && file2.isFile()) {
-				return -1;
-			} else if (file1.isFile() && file2.isDirectory()) {
-				return 1;
-			} else {
-				return compareNames(file1, file2);
-			}
-		}
-
-		private int compareNames(final File file1, final File file2) {
-			return file1.getName().compareToIgnoreCase(file2.getName());
-		}
-	}
-
-	private static class InformaceOZdrojiComparator implements Comparator<InformaceOZdroji> {
-		private static final InformaceOZdrojiComparator INSTANCE = new InformaceOZdrojiComparator();
-
-		@Override
-		public int compare(final InformaceOZdroji o1, final InformaceOZdroji o2) {
-			return FileDirComparator.INSTANCE.compare(o1.jmenoZdroje.getFile(), o2.jmenoZdroje.getFile());
-		}
-	}
+	/** Složky před soubory, pak podle jména. Složka se pozná podle potomků, aby se řazení neptalo disku. */
+	private static final Comparator<InformaceOZdroji> PORADI = Comparator.<InformaceOZdroji, Boolean> comparing(i -> i.children.isEmpty())
+			.thenComparing(i -> i.jmenoZdroje.getFile().getName(), String.CASE_INSENSITIVE_ORDER);
 
 	public final KeFile jmenoZdroje;
 	public int pocetWaypointuCelkem;
@@ -51,9 +27,13 @@ public class InformaceOZdroji {
 	}
 
 	public void addChild(final InformaceOZdroji child) {
-		// TODO : use a sane data structure for this
 		children.add(child);
-		Collections.sort(children, InformaceOZdrojiComparator.INSTANCE);
+	}
+
+	/** Seřadí potomky ve všech úrovních; volá se až po přidání všech, řazení po každém přidání by u tisíců souborů trvalo sekundy. */
+	void serad() {
+		children.sort(PORADI);
+		children.forEach(InformaceOZdroji::serad);
 	}
 
 	public String getDisplayName() {

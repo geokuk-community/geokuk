@@ -59,6 +59,10 @@ public final class Start {
 	public static final String ZVETSENI_KLIC = "zvetseniPodleSystemu";
 	/** Klíč nastavení, false = vykreslování bez Direct3D. */
 	public static final String DIRECT3D_KLIC = "direct3d";
+	/** Klíč nastavení: střed vedlejšího monitoru „x,y“, na kterém leželo okno; na hlavním monitoru je prázdný. */
+	public static final String UVOD_KLIC = "uvodniObrazekStred";
+	/** Systémová vlastnost, kterou spouštěč předá programu polohu vlastního úvodního obrázku. */
+	public static final String UVOD = "geokuk.uvod";
 	/** Systémová vlastnost, kterou spouštěč řekne GeoKuku, proč běží záloha {@code geokuk.jar.bak}. */
 	public static final String ZALOHA = "geokuk.zaloha";
 	public static final String ZALOHA_POSKOZENY = "poskozeny";
@@ -69,6 +73,8 @@ public final class Start {
 	static final String PRVNI_START = "geokuk.prvniStart";
 	/** Déle spouštěč na okno nové verze nečeká. */
 	static final long CEKANI_NA_OKNO_MS = 5 * 60_000;
+	/** Systémová vlastnost, podle které GeoKuk pozná, že ho pustil spouštěč. */
+	public static final String SPOUSTEC = "geokuk.spoustec";
 
 	public static void main(final String[] args) {
 		try {
@@ -115,9 +121,13 @@ public final class Start {
 		final List<String> prikaz = new ArrayList<>();
 		prikaz.add(java().getPath());
 		final File data = new File(koren(adresar), "data");
-		prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
+		final int pametMb = pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb());
+		prikaz.add("-Xmx" + pametMb + "m");
+		pridejVelikostBloku(prikaz, pametMb);
 		prikaz.add("-Djava.net.useSystemProxies=true");
+		prikaz.add("-D" + SPOUSTEC + "=true");
 		pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
+		pridejUvod(prikaz, new File(data, "nastaveni.xml"));
 		pridejDocasnouSlozku(prikaz, data);
 		prikaz.add("-XX:-UsePerfData");
 		pridejMac(prikaz, adresar);
@@ -227,6 +237,16 @@ public final class Start {
 		final File ikona = new File(adresar.getParentFile(), "geokuk.icns");
 		if (ikona.isFile()) {
 			prikaz.add("-Xdock:icon=" + ikona.getPath());
+		}
+	}
+
+	/**
+	 * Dlaždice offline mapy má na displeji s 200 % těsně přes 1 MB. Kus větší než půl bloku haldy zabere v G1 celé bloky, takže s výchozími 1 až 2 MB by dlaždice brala
+	 * dvojnásobek. Při větší paměti volí Java bloky aspoň 4 MB sama.
+	 */
+	static void pridejVelikostBloku(final List<String> prikaz, final int pametMb) {
+		if (pametMb <= 8192) {
+			prikaz.add("-XX:G1HeapRegionSize=4m");
 		}
 	}
 
@@ -547,6 +567,15 @@ public final class Start {
 		if ("false".equals(hodnotaZNastaveni(nastaveni, DIRECT3D_KLIC))) {
 			prikaz.add("-Dsun.java2d.d3d=false");
 			prikaz.add("-Dsun.java2d.noddraw=true");
+		}
+	}
+
+	/** Obrázek z manifestu kreslí Java jen na hlavním monitoru; u okna na vedlejším se vypne a program ukáže vlastní. */
+	static void pridejUvod(final List<String> prikaz, final File nastaveni) {
+		final String stred = hodnotaZNastaveni(nastaveni, UVOD_KLIC);
+		if (stred != null && stred.matches("-?\\d{1,6},-?\\d{1,6}")) {
+			prikaz.add("-splash:");
+			prikaz.add("-D" + UVOD + "=" + stred);
 		}
 	}
 

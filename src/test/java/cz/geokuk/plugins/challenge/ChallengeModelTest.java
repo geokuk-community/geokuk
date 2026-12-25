@@ -255,16 +255,19 @@ public class ChallengeModelTest {
 	}
 
 	@Test
-	public void vybranePolickoUKalendareA360NicNezmeni() throws Exception {
+	public void kalendarVybereJenDenSKandidatya360PolickaNema() throws Exception {
+		model.setKalendarVUi(true);
 		final Challenge kalendar = model.ulozVlastni(new Challenge("Kal", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.aktivuj(kalendar);
-		model.nastavVysledekPolicek(kalendar, policka("14. 3.", "15. 3."));
+		model.nastavVysledekPolicek(kalendar, new VysledekPolicek(365, java.util.Arrays.asList("14. 3.", "15. 3."),
+				Collections.singletonList(new KandidatPolicka("GC1", 50, 14, "14. 3.", "14. 3.", 5))));
 		pockejNaEdt();
-		udalosti.clear();
+		model.setVybranePolicko(kalendar, "15. 3.");
+		pockejNaEdt();
+		Assert.assertNull("den bez kandidátů", model.vybranePolicko(kalendar));
 		model.setVybranePolicko(kalendar, "14. 3.");
 		pockejNaEdt();
-		Assert.assertNull("kalendář políčka nevybírá", model.vybranePolicko(kalendar));
-		Assert.assertEquals(0, udalosti.size());
+		Assert.assertEquals("14. 3.", model.vybranePolicko(kalendar));
 		final Challenge sektory = model.ulozVlastni(vlastni("Sektory"));
 		model.aktivuj(sektory);
 		model.nastavVysledekPolicek(sektory, policka("D1/T1"));
@@ -837,5 +840,131 @@ public class ChallengeModelTest {
 		model.nastavPoctyVOkne(c, novy, Collections.singletonMap("D1/T1", 5));
 		pockejNaEdt();
 		Assert.assertEquals("stejné počty se neohlásí znovu", java.util.Arrays.asList(Druh.ZOBRAZENI), druhy());
+	}
+
+	@Test
+	public void noveNacteniNenechaStavAVysledky() throws Exception {
+		final Challenge moje = model.ulozVlastni(vlastni("Moje"));
+		model.aktivuj(moje);
+		model.nastavVysledek(moje, vysledek(10));
+		model.nastavStavPredpoctu(moje, new StavPredpoctu(StavPredpoctu.Faze.POCITA, 5, 10, null));
+		pockejNaEdt();
+		Assert.assertNotNull(model.vysledek(moje));
+		Assert.assertEquals(StavPredpoctu.Faze.POCITA, model.stavPredpoctu(moje).faze());
+		model.reloadPreferences();
+		Assert.assertEquals("definice zůstala", 1, model.vlastni().size());
+		Assert.assertNull(model.vysledek(moje));
+		Assert.assertEquals(StavPredpoctu.Faze.NEBEZI, model.stavPredpoctu(moje).faze());
+	}
+
+	@Test
+	public void klikMimoZrusiSektorIKandidataAZapamatujeSektor() throws Exception {
+		final Challenge c = model.ulozVlastni(vlastni("Moje"));
+		model.aktivuj(c);
+		model.nastavVysledek(c, sKandidaty(10, 200));
+		pockejNaEdt();
+		model.setVybranySektor(c, 10);
+		model.nastavVybranyKandidat(c, new VybranyKandidat("GC10", 50.1, 14.2, 10, 100));
+		pockejNaEdt();
+		udalosti.clear();
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		pockejNaEdt();
+		Assert.assertEquals(-1, model.vybranySektor(c));
+		Assert.assertNull(model.vybranyKandidat(c));
+		Assert.assertEquals(java.util.Arrays.asList(Druh.KANDIDAT, Druh.POLICKO), druhy());
+		Assert.assertTrue(model.maZapamatovanyVyber(c));
+		Assert.assertEquals("od zapamatovaného sektoru postupují šipky", 10, model.zapamatovanySektor(c));
+		udalosti.clear();
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		pockejNaEdt();
+		Assert.assertEquals("podruhé už není co rušit", Collections.emptyList(), druhy());
+		Assert.assertEquals(10, model.zapamatovanySektor(c));
+	}
+
+	@Test
+	public void klikMimoBezVyberuNicNeohlasi() throws Exception {
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		final Challenge c = model.ulozVlastni(vlastni("Moje"));
+		model.aktivuj(c);
+		model.nastavVysledek(c, sKandidaty(10));
+		pockejNaEdt();
+		udalosti.clear();
+		SwingUtilities.invokeAndWait(model::zrusZvyrazneniKlikemMimo);
+		pockejNaEdt();
+		Assert.assertEquals(Collections.emptyList(), druhy());
+		Assert.assertFalse(model.maZapamatovanyVyber(c));
+	}
+
+	@Test
+	public void kopieVlastniSeUloziAOhlasi() {
+		final Challenge c = model.ulozVlastni(vlastni("Moje"));
+		udalosti.clear();
+		final Challenge kopie = model.kopieVlastni(c);
+		Assert.assertEquals("Moje (kopie)", kopie.nazev());
+		Assert.assertEquals(Collections.singletonList(Druh.DEFINICE), druhy());
+		Assert.assertEquals(2, model.vlastni().size());
+		final ChallengeModel druhy = novyModel(uloziste);
+		druhy.initAfterInject();
+		Assert.assertEquals("kopie přežije nové načtení", 2, druhy.vlastni().size());
+	}
+
+	@Test
+	public void prepinacStitkuSeOhlasiJenPriZmene() {
+		final boolean puvodni = model.isKresliStitky();
+		model.setKresliStitky(puvodni);
+		Assert.assertEquals(Collections.emptyList(), druhy());
+		model.setKresliStitky(!puvodni);
+		Assert.assertEquals(!puvodni, model.isKresliStitky());
+		Assert.assertEquals(Collections.singletonList(Druh.ZOBRAZENI), druhy());
+	}
+
+	@Test
+	public void kalendarPriStartuUrciVlastnostJinakVychoziStav() {
+		final String pred = System.getProperty("geokuk.kalendar");
+		try {
+			System.clearProperty("geokuk.kalendar");
+			Assert.assertEquals(ChallengeModel.KALENDAR_VE_VYCHOZIM_STAVU, ChallengeModel.kalendarPriStartu());
+			System.setProperty("geokuk.kalendar", "true");
+			Assert.assertTrue(ChallengeModel.kalendarPriStartu());
+			System.setProperty("geokuk.kalendar", "false");
+			Assert.assertFalse(ChallengeModel.kalendarPriStartu());
+		} finally {
+			if (pred == null) {
+				System.clearProperty("geokuk.kalendar");
+			} else {
+				System.setProperty("geokuk.kalendar", pred);
+			}
+		}
+	}
+
+	/** Kalendář splněný celý rok nemá co vybírat ani filtrovat. */
+	@Test
+	public void splnenyKalendar() throws Exception {
+		model.setKalendarVUi(true);
+		final Challenge kal = Sablony.kalendar();
+		model.setZapnuto(true);
+		model.aktivuj(kal);
+		model.nastavVysledekPolicek(kal, new VysledekPolicek(365, Collections.<String> emptyList(), Collections.<KandidatPolicka> emptyList()));
+		pockejNaEdt();
+		Assert.assertEquals(0, model.pocetChybejicich(kal));
+		Assert.assertNull(model.dalsiPolicko(kal, true));
+		Assert.assertFalse(ChallengeAkce.jeKamPosunout(model, true));
+		Assert.assertEquals(0, FiltrKandidatu.pro(model, kal).pocet());
+	}
+
+	/** Vypínač se nastavuje před načtením nastavení i za běhu; pokaždé rozhodne, jestli je kalendář mezi šablonami. */
+	@Test
+	public void vypinacKalendareRozhodneOSablone() {
+		for (final boolean zapnuty : new boolean[] { true, false }) {
+			final ChallengeModel m = new ChallengeModel();
+			m.inject(event -> {});
+			final NastaveniChallengeTest.MapoveUloziste u = new NastaveniChallengeTest.MapoveUloziste();
+			m.setUloziste(() -> u);
+			m.setKalendarVUi(zapnuty);
+			m.initAfterInject();
+			Assert.assertEquals("po načtení nastavení", zapnuty, m.sablony().contains(Sablony.kalendar()));
+			m.setKalendarVUi(!zapnuty);
+			Assert.assertEquals("za běhu", !zapnuty, m.sablony().contains(Sablony.kalendar()));
+		}
 	}
 }

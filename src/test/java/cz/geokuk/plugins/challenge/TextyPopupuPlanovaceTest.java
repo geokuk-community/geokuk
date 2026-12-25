@@ -111,13 +111,20 @@ public class TextyPopupuPlanovaceTest {
 	}
 
 	@Test
+	public void nalezyBezData() {
+		assertEquals("1 nález nemá v načtených datech datum, do kalendáře se nepočítá.", TextyPopupuPlanovace.nalezyBezData(1));
+		assertEquals("3 nálezy nemají v načtených datech datum, do kalendáře se nepočítají.", TextyPopupuPlanovace.nalezyBezData(3));
+		assertEquals("300 nálezů nemá v načtených datech datum, do kalendáře se nepočítá.", TextyPopupuPlanovace.nalezyBezData(300));
+	}
+
+	@Test
 	public void policka() {
 		final VysledekPolicek p = new VysledekPolicek(81, Arrays.asList("D1/T1", "D5/T5"), java.util.Collections.emptyList());
 		assertEquals("Splněno 79 z 81 (98 %), chybí 2", TextyPopupuPlanovace.souhrn(p));
 		assertEquals("98 %", TextyPopupuPlanovace.procenta(p));
 		assertEquals("0 %", TextyPopupuPlanovace.procenta(new VysledekPolicek(0, java.util.Collections.emptyList(), java.util.Collections.emptyList())));
 		assertEquals("Chybějící políčka D/T s kandidáty (po řádcích):", TextyPopupuPlanovace.nadpisSeznamu(Challenge.Typ.DT_MATICE));
-		assertEquals("Chybějící dny:", TextyPopupuPlanovace.nadpisSeznamu(Challenge.Typ.KALENDAR));
+		assertEquals("Chybějící dny (od nejbližšího) a eventy, které je doplní:", TextyPopupuPlanovace.nadpisSeznamu(Challenge.Typ.KALENDAR));
 		assertEquals("Chybějící sektory s kandidáty (od severu po směru hodin):", TextyPopupuPlanovace.nadpisSeznamu(Challenge.Typ.SEKTORY_360));
 	}
 

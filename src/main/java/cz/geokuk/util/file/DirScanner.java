@@ -14,8 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DirScanner {
 
-	// case insensitive, TODO : other image formats than JPG, raw and tif
-
 	// TODO : Use file watchers
 	private volatile List<Root> roots;
 	private Set<String> lastScaned = null;

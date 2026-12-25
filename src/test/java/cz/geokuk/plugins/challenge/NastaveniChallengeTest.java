@@ -49,7 +49,7 @@ public class NastaveniChallengeTest {
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(new MapoveUloziste());
 		Assert.assertFalse(n.zapnuto);
 		Assert.assertEquals(0, n.preskoceno);
-		Assert.assertEquals(4, n.seznam.vsechny().size());
+		Assert.assertEquals(5, n.seznam.vsechny().size());
 		Assert.assertTrue(n.seznam.aktivni().isEmpty());
 	}
 
@@ -115,9 +115,10 @@ public class NastaveniChallengeTest {
 		u.put("definice.1.9.stred", "DOMOV");
 		u.put("definice.1.9.oblast", "ZADNA");
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u);
-		Assert.assertEquals(1, n.seznam.vlastni().size());
+		Assert.assertEquals(2, n.seznam.vlastni().size());
 		Assert.assertEquals("Dobrá", n.seznam.vlastni().get(0).nazev());
-		Assert.assertEquals("rozbitá, neúplná, nečíslovaná, bez čísla a kolize se šablonou", 5, n.preskoceno);
+		Assert.assertEquals("kolize se šablonou", Sablony.NAZEV_PRAHA + " (vlastní)", n.seznam.vlastni().get(1).nazev());
+		Assert.assertEquals("rozbitá, neúplná, nečíslovaná a bez čísla", 4, n.preskoceno);
 		Assert.assertTrue(n.zapnuto);
 	}
 
@@ -154,7 +155,7 @@ public class NastaveniChallengeTest {
 		u.put("zapnuto", "true");
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u);
 		Assert.assertFalse(n.zapnuto);
-		Assert.assertEquals(4, n.seznam.vsechny().size());
+		Assert.assertEquals(5, n.seznam.vsechny().size());
 		Assert.assertEquals("9", u.get("format"));
 	}
 
@@ -511,7 +512,7 @@ public class NastaveniChallengeTest {
 		NastaveniChallenge.uloz(s, true, u);
 		final NastaveniChallenge.Nacteno vse = NastaveniChallenge.nacti(u);
 		Assert.assertEquals("bez omezení první uložená", "Kal", vse.seznam.aktivni().get(0).nazev());
-		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u, c -> c.typ() != Typ.KALENDAR);
+		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u, false);
 		Assert.assertEquals(Arrays.asList("B"), Arrays.asList(n.seznam.aktivni().get(0).nazev()));
 		Assert.assertEquals(1, n.seznam.aktivni().size());
 		Assert.assertEquals("nenabízená není chyba", 0, n.preskoceno);
@@ -552,5 +553,25 @@ public class NastaveniChallengeTest {
 		final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(u);
 		Assert.assertEquals("definice nezmizí", 1, n.seznam.najdi("Matice").opakovani());
 		Assert.assertFalse("ukládání se kvůli tomu nezakáže", n.neznamyFormat);
+	}
+
+	/** Co by nastavení neuložilo, se odmítne dřív, než se cokoli zapíše; dosavadní nastavení zůstane. */
+	@Test
+	public void neulozitelnyNazevSablonyNicNezapise() {
+		final Challenge aktivni = new Challenge("A".repeat(ChallengeSeznam.NEJDELSI_HODNOTA + 1), Typ.SEKTORY_360, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC);
+		final Challenge matice = Sablony.maticeDT().sNazvem("B".repeat(81));
+		final ChallengeSeznam prvni = new ChallengeSeznam(Arrays.asList(aktivni, matice), 1);
+		prvni.aktivuj(aktivni.nazev());
+		odmitneBezZapisu(prvni);
+		final ChallengeSeznam druhy = new ChallengeSeznam(Arrays.asList(aktivni, matice), 1);
+		druhy.nastavNasobnostSablony(matice.nazev(), 3);
+		odmitneBezZapisu(druhy);
+	}
+
+	private static void odmitneBezZapisu(final ChallengeSeznam s) {
+		final MapoveUloziste u = new MapoveUloziste();
+		u.put("verze", "7");
+		Assert.assertThrows(ChallengeChyba.class, () -> NastaveniChallenge.uloz(s, true, u));
+		Assert.assertEquals(java.util.Collections.singletonMap("verze", "7"), u.m);
 	}
 }

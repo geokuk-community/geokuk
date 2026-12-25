@@ -11,6 +11,7 @@ import javax.swing.*;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.Souvislosti.Souvisejici;
 import cz.geokuk.plugins.kesoid.mapicon.IkonBag;
+import cz.geokuk.util.gui.JRolovaciRoh;
 import cz.geokuk.util.gui.ZalomeniTextu;
 
 /**
@@ -33,6 +34,8 @@ public class JSouvisi extends JPanel {
 	private final Consumer<Kesoid> prechod;
 	private final JLabel jNadpis = new JLabel("Souvisí");
 	private final Box jSkupiny = Box.createVerticalBox();
+	/** Šířka rohu mapy, do které se oddíl má vejít. */
+	private int nejvetsiSirka = Integer.MAX_VALUE;
 
 	/** Řádek seznamu: kešoid, jeho text, ikona (null bez ikon) a tooltip, spočítané jednou při naplnění. */
 	record Radek(Kesoid kesoid, String text, boolean viditelny, Icon ikona, String tooltip) {
@@ -129,6 +132,8 @@ public class JSouvisi extends JPanel {
 		list.setCellRenderer(renderer);
 		final JScrollPane scroll = new JScrollPane(list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+		// Karta detailu se posouvá v obalu; kolečko nad seznamem, který nemá co posouvat, posune ji.
+		JRolovaciRoh.predavejKolecko(scroll);
 
 		// Dlouhý řádek (prodejní místo s adresou) se zalomí do šířky oddílu, jinak by se konec usekl.
 		final int sirkaTextu = sirka() - sirkaOkraju(scroll) - sirkaOkraju(list) - sirkaOkraju(renderer)
@@ -160,8 +165,14 @@ public class JSouvisi extends JPanel {
 		return i.left + i.right;
 	}
 
-	private int sirka() {
-		return Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH);
+	/** Šířka oddílu: {@link #SIRKA_V_ZNACICH} násobků velikosti písma, v úzkém rohu mapy nejvýš šířka rohu. */
+	int sirka() {
+		return Math.min(Math.round(getFont().getSize2D() * SIRKA_V_ZNACICH), nejvetsiSirka);
+	}
+
+	/** Nastaví šířku, do které se oddíl má vejít; projeví se při dalším {@link #napln}. */
+	public void setNejvetsiSirka(final int sirka) {
+		nejvetsiSirka = sirka;
 	}
 
 	@Override

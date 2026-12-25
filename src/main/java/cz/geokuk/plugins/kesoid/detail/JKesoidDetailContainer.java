@@ -1,7 +1,8 @@
 package cz.geokuk.plugins.kesoid.detail;
 
-import java.awt.Color;
-import java.awt.Font;
+import java.awt.*;
+import java.awt.event.HierarchyBoundsAdapter;
+import java.awt.event.HierarchyEvent;
 import java.util.Map;
 
 import javax.swing.*;
@@ -23,11 +24,18 @@ import cz.geokuk.plugins.kesoid.mvc.KeskyVyfiltrovanyEvent;
 import cz.geokuk.plugins.kesoid.mvc.ZobrazNaGcComAction;
 import cz.geokuk.plugins.refbody.DomaciSouradniceSeZmenilyEvent;
 import cz.geokuk.plugins.refbody.RefbodyModel;
+import cz.geokuk.util.gui.JRolovaciRoh;
 import cz.geokuk.util.gui.JSmallPictureButton;
+import cz.geokuk.util.gui.JZkracenyLabel;
+import cz.geokuk.util.gui.ZalomeniTextu;
 import cz.geokuk.util.lang.FString;
 
 /**
  * Detailní informace o vybrané keši.
+ * <p>
+ * Karta se vejde do šířky rohu mapy ({@link JRolovaciRoh#nejvetsiSirkaObsahu()}): název, oddíl Souvisí a karty pluginů se do ní zalomí, autor se zkrátí výpustkou
+ * s celým jménem v tooltipu. Co se zalomit ani zkrátit nedá, je zarovnané vlevo a ořízne se vpravo. Při změně velikosti mapy se karta znovu naplní podle nové
+ * šířky.
  *
  * @author Spikodrob
  *
@@ -38,6 +46,13 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 	 *
 	 */
 	private static final long serialVersionUID = -3323887260932949747L;
+
+	/** Dlouhý název se zalomí nejvýš na tolik řádků. */
+	static final int RADKU_NAZVU = 3;
+	/** Mezera vpravo za názvem. */
+	private static final int MEZERA_ZA_NAZVEM = 10;
+	/** Okraj karty, jako dřív mezera FlowLayoutu. */
+	private static final int OKRAJ = 5;
 
 	//private Kesoid kesoid;
 
@@ -52,7 +67,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 	private JLabel jElevation;
 
 	private JLabel jType;
-	private JLabel jAuthor;
+	private JZkracenyLabel jAuthor;
 	private JLabel jHiddenTime;
 	private JLabel jVztah;
 
@@ -88,9 +103,20 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 	private Souvislosti souvislosti = Souvislosti.ZADNE;
 	private final ViditelnostFiltrem viditelnost = new ViditelnostFiltrem();
 	private final JSouvisi jSouvisi = new JSouvisi(this::prejdiNa);
+	/** Šířka obsahu, podle které je karta naplněná. */
+	private int nejvetsiSirka = Integer.MAX_VALUE;
 
 	{
 		jDoplnek.setVisible(false);
+		// Obsah na celou šířku karty; FlowLayout by širší obsah vystředil a ořízl z obou stran.
+		setLayout(new BorderLayout());
+		setBorder(BorderFactory.createEmptyBorder(OKRAJ, OKRAJ, OKRAJ, OKRAJ));
+		addHierarchyBoundsListener(new HierarchyBoundsAdapter() {
+			@Override
+			public void ancestorResized(final HierarchyEvent e) {
+				prenaplnPodleSirky();
+			}
+		});
 	}
 
 	static String formatuj(final String s, final EKesStatus status) {
@@ -173,44 +199,97 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 	}
 
 	public void onEvent(final PoziceChangedEvent aEvent) {
-		if (aEvent.poziceq.isNoPosition()) {
+		final Wpt w = aEvent.poziceq.isNoPosition() ? null : aEvent.poziceq.getWpt();
+		if (w == null) {
 			setVisible(false);
 		} else {
-			final Wpt w = aEvent.poziceq.getWpt();
-			if (w == null) {
-				setVisible(false);
-			} else {
-				if (wpt == null || w.getKesoidPlugin() != wpt.getKesoidPlugin()) {
-					if (wpt != null) {
-						jDetailyKesoidu.get(wpt.getKesoidPlugin()).setVisible(false);
-					}
-					wpt = w;
-					jDetailyKesoidu.get(wpt.getKesoidPlugin()).setVisible(true);
-				} else {
-					wpt = w;
-				}
-				jDetailyKesoidu.get(wpt.getKesoidPlugin()).napln(wpt);
-
-				final Kesoid kesoid = wpt.getKesoid();
-				if (kesoid.getUrlShow() != null) {
-					jOtevriUrl.setAction(new ZobrazNaGcComAction(kesoid));
-					jOtevriUrl.setVisible(true);
-				} else {
-					jOtevriUrl.setVisible(false);
-				}
-				jOtevriUrl.setText(null);
-				napln();
-				// boolean mameHint = kes.getHint() != null && ! kes.getHint().trim().isEmpty();
-				// zobrazHint.setEnabled(mameHint);
-				setVisible(true);
-			}
+			ukaz(w);
 		}
+	}
+
+	/** Naplní kartu waypointem vybraným na mapě a ukáže ji. */
+	void ukaz(final Wpt w) {
+		final boolean jinyWpt = w != wpt;
+		if (wpt == null || w.getKesoidPlugin() != wpt.getKesoidPlugin()) {
+			if (wpt != null) {
+				jDetailyKesoidu.get(wpt.getKesoidPlugin()).setVisible(false);
+			}
+			wpt = w;
+			jDetailyKesoidu.get(wpt.getKesoidPlugin()).setVisible(true);
+		} else {
+			wpt = w;
+		}
+		nejvetsiSirka = spoctiNejvetsiSirku();
+		naplnDetailPluginu();
+
+		final Kesoid kesoid = wpt.getKesoid();
+		if (kesoid.getUrlShow() != null) {
+			jOtevriUrl.setAction(new ZobrazNaGcComAction(kesoid));
+			jOtevriUrl.setVisible(true);
+		} else {
+			jOtevriUrl.setVisible(false);
+		}
+		jOtevriUrl.setText(null);
+		napln();
+		// boolean mameHint = kes.getHint() != null && ! kes.getHint().trim().isEmpty();
+		// zobrazHint.setEnabled(mameHint);
+		setVisible(true);
+		if (jinyWpt) {
+			// Karta v posuvném obalu začíná u nového waypointu nahoře.
+			scrollRectToVisible(new Rectangle(0, 0, 1, 1));
+		}
+	}
+
+	/** Šířka obsahu karty v rohu mapy; bez rohu (testy, před prvním rozvržením) neomezená. */
+	private int spoctiNejvetsiSirku() {
+		final JRolovaciRoh roh = (JRolovaciRoh) SwingUtilities.getAncestorOfClass(JRolovaciRoh.class, this);
+		final int sirka = roh == null ? Integer.MAX_VALUE : roh.nejvetsiSirkaObsahu();
+		if (sirka == Integer.MAX_VALUE) {
+			return sirka;
+		}
+		final Insets in = getInsets();
+		return Math.max(0, sirka - in.left - in.right);
+	}
+
+	/** Po změně velikosti mapy, která změní šířku rohu, naplní kartu znovu, aby se texty zalomily podle nové šířky. */
+	private void prenaplnPodleSirky() {
+		final int sirka = spoctiNejvetsiSirku();
+		if (sirka == nejvetsiSirka) {
+			return;
+		}
+		nejvetsiSirka = sirka;
+		if (wpt != null && jDetailyKesoidu != null && isVisible()) {
+			naplnDetailPluginu();
+			napln();
+			revalidate();
+			repaint();
+		}
+	}
+
+	private void naplnDetailPluginu() {
+		final JKesoidDetail0 detail = jDetailyKesoidu.get(wpt.getKesoidPlugin());
+		detail.setNejvetsiSirka(nejvetsiSirka);
+		detail.napln(wpt);
+	}
+
+	/** Šířka obsahu, podle které je karta naplněná (testy). */
+	int getNejvetsiSirka() {
+		return nejvetsiSirka;
+	}
+
+	/** Název kešoidu zalomený do šířky karty; text, který se vejde, beze změny. */
+	static String zalomenyNazev(final String html, final FontMetrics fm, final int sirka) {
+		return sirka == Integer.MAX_VALUE ? html : ZalomeniTextu.zalomHtml(html, fm, sirka - MEZERA_ZA_NAZVEM, RADKU_NAZVU);
 	}
 
 	protected void napln() {
 		final Kesoid kesoid = wpt.getKesoid();
 		jKesoidCode.setText(FString.text(kesoid.getKesoidKind() == EKesoidKind.CGP ? wpt.getName() : kesoid.getIdentifier()));
-		jKesoidNazev.setText(formatuj(kesoid.getNazev(), kesoid.getStatus()));
+		final String nazev = formatuj(kesoid.getNazev(), kesoid.getStatus());
+		final String zalomeny = zalomenyNazev(nazev, jKesoidNazev.getFontMetrics(jKesoidNazev.getFont()), nejvetsiSirka);
+		jKesoidNazev.setText(zalomeny);
+		// Celý název v tooltipu, když se zalomil (a třeba i zkrátil výpustkou).
+		jKesoidNazev.setToolTipText(zalomeny.equals(nazev) ? null : nazev);
 		jKesoidSym.setText(FString.text(kesoid.getFirstWpt().getSym()));
 
 		jWptName.setText(FString.text(wpt.getName()));
@@ -220,7 +299,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		jRucnePridany.setToolTipText(wpt.isRucnePridany() ? "Waypoint byl ručně přidán v Geogetu nebo podobném programu." : "Waypoint byl obsažen v PQ");
 		final int elevation = wpt.getElevation();
 		jElevation.setText(elevation == 0 ? null : elevation + " m n. m.");
-		jAuthor.setText(FString.text(kesoid.getAuthor()));
+		jAuthor.setPlnyText(FString.text(kesoid.getAuthor()));
 		jHiddenTime.setText(JKesoidDetail0.formatujDatum(kesoid.getHidden()));
 		jVztah.setIcon(vztah(kesoid.getVztah()));
 		if (ikonBag != null) {
@@ -264,6 +343,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 	 */
 	private void naplnSouvisi() {
 		final Kesoid stary = wpt.getKesoid();
+		jSouvisi.setNejvetsiSirka(nejvetsiSirka);
 		jSouvisi.napln(souvislosti.nastupce(stary), souvislosti, ikonBag, viditelnost);
 	}
 
@@ -296,7 +376,8 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		jWptSym = new JLabel();
 
 		jType = new JLabel();
-		jAuthor = new JLabel();
+		// Dlouhé jméno autora se zkrátí výpustkou, celé je v tooltipu.
+		jAuthor = new JZkracenyLabel(Integer.MAX_VALUE);
 		jHiddenTime = new JLabel();
 		jVztah = new JLabel();
 

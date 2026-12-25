@@ -26,6 +26,8 @@ public class DiagnostikaMapyTest {
 		Files.write(new File(slozka, "rozbita.map").toPath(), new byte[] { 1, 2, 3 });
 		final File cache = tmp.newFolder("cache");
 		Files.write(new File(cache, "tiles.sqlite").toPath(), new byte[2 * 1024 * 1024]);
+		Files.write(new File(cache, "tiles-offline-1.sqlite").toPath(), new byte[1024 * 1024]);
+		Files.write(new File(cache, "tiles-offline-2.sqlite").toPath(), new byte[512 * 1024]);
 
 		final String text = DiagnostikaMapy.popis(slozka, TemaOfflineMapy.VYCHOZI, null, "Ve složce " + slozka.getPath() + " nejsou offline mapy", cache);
 
@@ -35,7 +37,7 @@ public class DiagnostikaMapyTest {
 		assertTrue(text, text.contains("  téma: Mapsforge (původní) (vestavěné)\n"));
 		assertTrue(text, text.contains("  poslední chyba mapy: Ve složce " + Diagnostika.bezDomova(slozka) + " nejsou"));
 		assertTrue(text, text.contains("  přehledová mapa: ano\n"));
-		assertTrue(text, text.contains("  cache dlaždic: 2.0 MB, symboly témat 0.0 MB\n"));
+		assertTrue(text, text.contains("  cache dlaždic: 2.0 MB, vykreslené z offline map 1.5 MB, symboly témat 0.0 MB\n"));
 		assertTrue(text, text.contains("  mapy (3):\n"));
 		assertTrue(text, text.contains("    kukov.map: 0.0 MB, data 8. 10. 2026, oblast 49.99,14.39 – 50.01,14.42, zoom 0–21, formát v3, geokuk-test\n"));
 		assertTrue(text, text.contains("    rozbita.map: 0.0 MB, nejde přečíst: "));

@@ -1,0 +1,41 @@
+name: Hlídač main
+
+# Build a Smoke po sloučení do main: červený výsledek založí issue, zelený ho zavře.
+on:
+  workflow_run:
+    workflows: [Build, Smoke]
+    types: [completed]
+    branches: [main]
+  # Ruční běh nic nezakládá, jen vypíše stav do souhrnu.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hlidac-main-${{ github.event.workflow_run.workflow_id || 'rucne' }}
+
+jobs:
+  stav:
+    # Název main může mít i větev ve forku, proto jen události push.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/skripty
+
+      - name: Stav main a issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEH: ${{ github.event.workflow_run.id }}
+          WORKFLOWY: ${{ github.event.workflow_run.workflow_id || 'build.yml smoke.yml' }}
+          ZKOUSKA: ${{ github.event_name == 'workflow_dispatch' }}
+        run: python3 -I .github/skripty/hlidac_main.py $WORKFLOWY | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

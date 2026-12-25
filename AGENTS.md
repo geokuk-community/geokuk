@@ -20,12 +20,12 @@ Vyžaduje JDK 21. Maven se stáhne sám přes Maven Wrapper (`./mvnw`, ve Window
 
 ```sh
 ./mvnw -B clean verify                    # překlad + testy + SpotBugs
-java -Xmx2g -jar target/geokuk-6.5.1.jar  # spuštění
+java -Xmx2g -jar target/geokuk-6.6.0.jar  # spuštění
 ```
 
 - Překládá se s `--release 21`, program běží na Javě 21 a novější. API a jazyk Javy 21 (recordy, `switch` výrazy, textové bloky, `var`…) používat lze, novější ne.
 - Varování překladače sestavení shodí (`failOnWarning`), stejně jako nový nález SpotBugs (výjimky a základ jsou ve složce `spotbugs/`) a nezachycená výjimka v testu.
-- Testy: JUnit 4, Truth a Mockito, `src/test/java`. Testovací data v `testData/`. Testy běží nad datovou složkou `target/test-data` (vlastnost `geokuk.data`).
+- Testy: JUnit 4, Truth a Mockito, `src/test/java`. Testovací data v `testData/`. Třídy testů běží souběžně ve 4 procesech (`-Dgeokuk.testy.procesu=1` je pustí po jedné), každý proces má datovou složku `target/test-data/<číslo procesu>` (vlastnost `geokuk.data`). Test proto nesmí spoléhat na pevný port ani na soubor společný s jinou třídou.
 - Smoke test celého programu (`./mvnw -B -P smoke verify`) potřebuje displej, viz `README.md`, oddíl Build.
 - Kód používá **Lombok** (`@Data`, `@Slf4j`…). IDE potřebuje Lombok plugin.
 - Program si vše ukládá do složky `data` vedle jaru (při spuštění z `target/` tedy do `target/data`, kterou `clean` smaže). Vydává se jako `geokuk.jar`, spouštěč `start.jar` a zip pro Windows s Javou.
@@ -93,7 +93,7 @@ Tyto změny tiše rozbijí data nebo nastavení uživatelů. Dělej je jen zám�
 - **Klíče nastavení** v `FPref` a názvy vlastností tříd s `@Preferenceble`: přejmenování ztratí uložené nastavení. Totéž platí pro klíče definic challenge (`NastaveniChallenge`) a pro textové podoby ukládané do nastavení (`TemaOfflineMapy`, `VolbaVrstev`, `Zvyrazneni`).
 - **Názvy konstant výčtů ukládaných do nastavení:** `MyPreferences.putEnum` ukládá `name()`, definice challenge také (`Challenge.Typ` a další).
 - **Pořadí konstant `EVylet`:** do nastavení se ukládá `ordinal()` (práh výletu ve filtru).
-- **Id podkladu** (`EKaType.name()`, u uživatelské mapy `user-` a název souboru `.mapa`): je klíčem v cache dlaždic (`data/cache/tiles.sqlite`), ukládá se jako vybraný podklad a podle něj se ukládá nastavení podle podkladu.
+- **Id podkladu** (`EKaType.name()`, u uživatelské mapy `user-` a název souboru `.mapa`): je klíčem v cache dlaždic (`data/cache/tiles.sqlite`; u uživatelské mapy s jinou adresou ještě s otiskem, viz `KliceUzivatelskychMap`), ukládá se jako vybraný podklad a podle něj se ukládá nastavení podle podkladu.
 - **Klíč dlaždic offline mapy v cache** (`OblastniKlic`, `UklidOfflineCache`): změna zneplatní vykreslené dlaždice všem uživatelům.
 - **Formát souborů ve složce `data`:** `nastaveni.xml`, výlety (`vylety/lovim.ggt`, `tedne.ggt`, `vylety.txt`, `ulozene/<id>/`), dokument cest (GPX v `cesty`), uživatelské mapy (`mapy/*.mapa`, názvy vlastností), struktura složky `offline-mapy` se staženými mapami a vrstvami.
 - **Formáty cizích programů:** `geohome.ini` a seznamy GGT GeoGetu, schémata databází GeoGetu, GSAKu a OpenSAKu. Jsou to data uživatele a jiných programů.

@@ -3,6 +3,7 @@ package cz.geokuk.util.file;
 import java.io.File;
 
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Test;
 
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
@@ -55,5 +56,41 @@ public class FilexTest {
 		Assert.assertSame(prvni, f.getEffectiveFile());
 		Assert.assertEquals(Filex.canonize(new File(zaklad, "b")), prvni);
 		Assert.assertEquals(f, new Filex(new File(zaklad, "a/../b"), false, true));
+	}
+
+	@Test
+	public void kanonizaceCesty() {
+		final File koren = new File("/tmp/GeoKuk").getAbsoluteFile();
+		Assert.assertEquals(Filex.canonize(new File(koren, "a/c")), Filex.canonize(new File(koren, "./a/b/.././c/")));
+		Assert.assertEquals("nad kořen se nejde", Filex.canonize(new File("/a").getAbsoluteFile()), Filex.canonize(new File("/../../a").getAbsoluteFile()));
+		Assert.assertEquals("relativní od pracovní složky", new File("pokus").getAbsoluteFile(), Filex.canonize(new File("jinde/../pokus")));
+		Assert.assertEquals(new File("/").getAbsoluteFile(), Filex.canonize(new File("/").getAbsoluteFile()));
+	}
+
+	@Test
+	public void kanonizaceVeWindows() {
+		Assume.assumeTrue("jen Windows", File.separatorChar == '\\');
+		Assert.assertEquals("C:\\GeoGet\\data", Filex.canonize(new File("c:\\GeoGet\\x\\..\\data")).getPath());
+		Assert.assertEquals("C:\\", Filex.canonize(new File("c:\\")).getPath());
+		Assert.assertEquals("\\\\server\\kese\\data", Filex.canonize(new File("\\\\server\\kese\\.\\data")).getPath());
+	}
+
+	@Test
+	public void vypnutaSlozkaSeNepouzije() {
+		final File slozka = new File("/tmp/kese").getAbsoluteFile();
+		Assert.assertNull(new Filex(slozka, false, false).getEffectiveFileIfActive());
+		Assert.assertEquals(Filex.canonize(slozka), new Filex(slozka, false, true).getEffectiveFileIfActive());
+	}
+
+	@Test
+	public void rovnostPodleVsechSlozek() {
+		final File a = new File("/a");
+		Assert.assertNotEquals(new Filex(a, false, true), new Filex(new File("/b"), false, true));
+		Assert.assertNotEquals(new Filex(a, false, true), new Filex(a, true, true));
+		Assert.assertNotEquals(new Filex(null, false, true), new Filex(a, false, true));
+		Assert.assertNotEquals(new Filex(a, false, true), new Filex(null, false, true));
+		Assert.assertEquals(new Filex(null, false, true), new Filex(null, false, true));
+		Assert.assertNotEquals(new Filex(a, false, true), null);
+		Assert.assertNotEquals(new Filex(a, false, true), a);
 	}
 }

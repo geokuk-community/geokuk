@@ -78,6 +78,29 @@ public class SmokeIT {
 		assertTrue(pocitadlo(druhy, "ka22 DISK cache #zásahů") > 100);
 	}
 
+	/** Zobrazení zvětšené na 200 %: mapa se načte a okna z menu mají rozumnou velikost. */
+	@Test
+	public void zvetseneZobrazeni() throws Exception {
+		zvetseneZobrazeni("2");
+	}
+
+	/** Zlomkové zvětšení umí Java jen ve Windows. */
+	@Test
+	public void zvetseneZobrazeniZlomkem() throws Exception {
+		Assume.assumeTrue("zlomkové zvětšení jen ve Windows", System.getProperty("os.name").startsWith("Windows"));
+		zvetseneZobrazeni("1.5");
+	}
+
+	private void zvetseneZobrazeni(final String zvetseni) throws Exception {
+		final File adresar = pripravAdresar("zvetseni-" + zvetseni);
+		vlastnosti.add("-Dsun.java2d.uiScale=" + zvetseni);
+		final Properties zprava = spust(adresar, "zvetseni", "posun,menu");
+		zkontrolujBezChyb(adresar, zprava);
+		assertEquals("Zvětšení se má použít", Double.parseDouble(zvetseni), Double.parseDouble(zprava.getProperty("obrazovka.zvetseni")), 0.01);
+		assertEquals("Načtené waypointy", String.valueOf(pocetWpt), zprava.getProperty("kese.wpt"));
+		assertEquals(0, pocitadlo(zprava, "ka33 WEB #chyb"));
+	}
+
 	@Test
 	public void zlobivyServer() throws Exception {
 		final File adresar = pripravAdresar("zlobivy");
@@ -114,6 +137,23 @@ public class SmokeIT {
 		assertTrue("ka33 WEB #chyb má výpadek zachytit", pocitadlo(zprava, "ka33 WEB #chyb") > 0);
 		final long oken = zprava.stringPropertyNames().stream().filter(k -> k.startsWith("okno.")).count();
 		assertTrue("Bez sítě zůstalo otevřených " + oken + " oken: " + zprava, oken <= 2);
+	}
+
+	/** Upozornění na malou paměť se ukáže při prvním startu, při dalším se stejnou pamětí už ne. */
+	@Test
+	public void malaPamet() throws Exception {
+		final File adresar = pripravAdresar("malapamet");
+		vlastnosti.add("-Xmx512m");
+		final Properties prvni = spust(adresar, "prvni", "posun");
+		zkontrolujBezChyb(adresar, prvni);
+		assertEquals(prvni.toString(), 1, upozorneni(prvni));
+		final Properties druhy = spust(adresar, "druhy", "posun");
+		zkontrolujBezChyb(adresar, druhy);
+		assertEquals(druhy.toString(), 0, upozorneni(druhy));
+	}
+
+	private static long upozorneni(final Properties zprava) {
+		return zprava.stringPropertyNames().stream().filter(k -> k.startsWith("okno.") && zprava.getProperty(k).contains("GeoKuk: Upozornění")).count();
 	}
 
 	@Test
@@ -615,7 +655,8 @@ public class SmokeIT {
 	private List<String> jvm(final File adresar) {
 		final List<String> prikaz = new ArrayList<>();
 		prikaz.add(new File(System.getProperty("java.home"), "bin/java").getPath());
-		prikaz.add("-Xmx768m");
+		// Nejméně, co dává spouštěč; s menší pamětí by se v každém scénáři ukázalo upozornění.
+		prikaz.add("-Xmx1024m");
 		prikaz.add("-Duser.home=" + new File(adresar, "home"));
 		prikaz.add("-Djava.io.tmpdir=" + new File(adresar, "tmp"));
 		prikaz.add("-Djava.util.prefs.userRoot=" + new File(adresar, "prefs"));
@@ -627,6 +668,8 @@ public class SmokeIT {
 		prikaz.add("-Dhttp.proxyPort=" + proxyPort);
 		prikaz.add("-Dhttp.nonProxyHosts=localhost|127.*");
 		prikaz.add("-Dfile.encoding=UTF-8");
+		// Třídy testů mají vlastní nastavení logu, program má běžet se svým.
+		prikaz.add("-Dlogback.configurationFile=logback.xml");
 		prikaz.addAll(vlastnosti);
 		return prikaz;
 	}
@@ -681,6 +724,10 @@ public class SmokeIT {
 		final long pamet = Long.parseLong(zprava.getProperty("pamet.mb", "0"));
 		if (pamet > 400) {
 			problemy.add("Po scénáři zůstalo obsazeno " + pamet + " MB paměti");
+		}
+		final File logProgramu = new File(adresar, "data/log/geokuk.log");
+		if (logProgramu.length() == 0) {
+			problemy.add("Program nezapsal log " + logProgramu);
 		}
 		final File excrep = new File(adresar, "data/log/chyby");
 		final String[] vypisy = excrep.list();

@@ -11,7 +11,7 @@ import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 import cz.geokuk.util.index2d.Indexator;
 
 /**
- * Všechny keše z indexu, které patří do zvýrazněného sektoru 360° nebo políčka D/T. Nezávisí na výřezu mapy, takže se staví jednou pro výběr (mimo EDT, když je k dispozici
+ * Všechny keše z indexu, které patří do zvýrazněného sektoru 360°, políčka D/T nebo dne kalendáře. Nezávisí na výřezu mapy, takže se staví jednou pro výběr (mimo EDT, když je k dispozici
  * vlákno) a posun mapy už jen filtruje tento seznam.
  */
 final class CleniVyberu {
@@ -90,6 +90,10 @@ final class CleniVyberu {
 			final double lat = wpt.getWgs().lat;
 			final double lon = wpt.getWgs().lon;
 			return p.sektorBodu(lat, lon) == vyber.sektor && p.jeVOblasti(lat, lon);
+		}
+		if (p.typ() == Challenge.Typ.KALENDAR) {
+			final StitekKese s = p.stitek(kesoid.getIdentifier());
+			return s != null && vyber.stitek.equals(s.text());
 		}
 		final Kes kes = (Kes) kesoid;
 		final EKesDiffTerRating d = kes.getDifficulty();

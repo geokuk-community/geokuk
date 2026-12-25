@@ -1,5 +1,132 @@
 # Změny
 
+## 6.6.0
+
+### Změny
+- Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
+  které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
+  zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
+- Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
+  NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
+  spuštění znovu nečtou.
+- Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
+  JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
+- RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
+  fotka. Zobrazí se JPG, RAW je uvedený v detailu.
+- Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
+  z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
+  na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Barev
+  je osm, při víc složkách se opakují.
+- Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
+  pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
+  nejpozději po minutě.
+- Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
+- Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
+  ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
+  je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.
+- Velké databáze GeoGetu, GSAKu a OpenSAKu se načítají rychleji na
+  počítačích se 2 a více jádry.
+- GPX z geocaching.com: datum nálezu se načte z vašeho logu, pokud je
+  v souboru. Log se pozná podle nicku nebo čísla v Soubor > Nastavit nick.
+- Zdroj keší, který je na OneDrivu nebo iCloudu jen v cloudu, se stáhne na
+  pozadí a pak načte, stejně tak fotky ze zdroje Fotky. Ostatní zdroje na něj
+  nečekají, vypnuté se nestahují.
+  Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
+  objeví po stažení souboru.
+- Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu
+  říká, že po změně datové složky jsou blokované všechny databáze.
+- Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící
+  složky založí, až když jsou ostatní v pořádku.
+- Plánovač challenge: nastavení nemá volbu Nálezy. Počítají se vždy nálezy
+  ze zapnutých zdrojů.
+- Plánovač challenge: jako kandidáti na chybějící sektor nebo políčko D/T se
+  nenabízejí mega eventy, oslavy a Block Party Geocaching HQ ani keš v sídle
+  Geocaching HQ. Nálezy se počítají dál.
+- Plánovač challenge: šablony 360° GC4PCQB a GC56R49 mají pevný střed,
+  fungují tedy i bez načtené keše a její opravené souřadnice ho neposunou.
+- Plánovač challenge: u 360° jde v nastavení plánovače uložit směr od středu
+  ke každé keši v oblasti do CSV (Export CSV pro GeoGet…).
+- Hledání keší: sloupec Stav ukazuje nedostupné a archivované keše. Výsledky
+  jde řadit klikem na záhlaví sloupce, třetí klik vrátí původní pořadí.
+- Samotný geokuk.jar (bez start.jar) se spustí rychleji: třídy programu se
+  načítají souběžně s přípravou okna, ikony okna, číselné formáty a písmo
+  měřítka se připraví vedle a obsah popupu plánovače challenge a stav map
+  v popupu Mapy až po zobrazení okna nebo při prvním otevření.
+- Start s offline mapou: okno se otevře dřív, mapa a téma se načítají až po
+  jeho zobrazení.
+- Když má program k dispozici málo paměti (třeba spuštěný přímo bez
+  start.jar), po startu na to jednou upozorní a poradí, jak ji zvýšit.
+  Informace pro hlášení chyby uvádějí, jestli byl program spuštěný přes
+  start.jar.
+- Offline mapa se při velkém přiblížení vykresluje rychleji (místa s hodně
+  názvy ulic asi o desetinu).
+- Offline mapa na displeji se zvětšením 200 % potřebuje při spuštění přes
+  start.jar méně paměti.
+- Offline mapy: bublina u vrstev celé země říká, kolik zbývá stáhnout a kolik
+  je to celkem. Rozpracované stahování hlásí, jen když opravdu nějaké je.
+- Správce offline map jde ovládat klávesnicí: Tab přechází mezi odkazy,
+  políčky a zeměmi, mezerník nebo Enter je použije.
+- Dlaždice vykreslené z offline map se ukládají do vlastních souborů. Když
+  jich je hodně, program při startu smaže nejstarší a podle potřeby je z map
+  vykreslí znovu. Dlaždice stažené z internetu zůstávají.
+- Rendrování a tisk z map, které nejde stahovat hromadně (například
+  OpenStreetMap, Mapy.cz a ČÚZK), dovolí nejvýš 1500 dlaždic. Nad limit
+  GeoKuk napíše, kolik jich výstup má. Offline map se limit netýká.
+- Mapy se nezdržují, když do stejné cache dlaždic zrovna zapisuje jiný
+  program: čtení dlaždice čeká nejdéle čtvrt sekundy, pak se dlaždice stáhne.
+- Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
+
+### Opravy
+- Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
+  uloženou jinou verzí), zůstane při další změně nastavení uložená.
+- Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
+  z listingu, ne na opravených (Final Location) souřadnicích načtené keše.
+- Plánovač challenge: delší názvy tlačítek a štítek políčka se v liště
+  neoříznou ani s jiným nebo větším písmem a šipka ke středu se nepřekrývá
+  s měřítkem ani s panely.
+- Po restartu (nová verze, změna paměti nebo zobrazení programu) běží GeoKuk
+  se stejnými parametry, takže zůstane zapnuté i `--ovladani`. Parametr
+  `--reset` se neopakuje.
+- Soubor `geohome.ini` v UTF-8 s nečitelným znakem (například useknutý) se
+  čte správně: neztratí se první bod a názvy nejsou zkomolené.
+- Vlastní ikona pro tři a více hodnot jedné vlastnosti (například
+  `_large_hugex_other.png`) už nezpůsobí chybu při kreslení keší. Fungují
+  i vlastní ikony s krátkým jménem terénu nebo obtížnosti v názvu souboru
+  (například `_ter45` nebo `_dif25`).
+- Offline mapy: do zbývající velikosti vrstev celé země se nepočítají
+  regiony, které mají staženou starší verzi vrstvy. Když se stahuje vrstva
+  jednoho regionu, průběh ukazuje jen vrstva, ne řádek celé země.
+- Atribuce offline mapy uvádí zdroj dat vrstevnic a stínování jednou, celý
+  a bez anglického označení vrstvy (například „Zdroj: ČÚZK, CC BY 4.0“).
+  Ani hláška, že starou verzi vrstvy nejde nahradit, anglický název vrstvy
+  neobsahuje.
+- Po změně adresy (`url`) uživatelské mapy se nemíchají dlaždice ze staré
+  a nové adresy.
+- Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
+  i u dlaždic, které se předtím zobrazovaly na mapě.
+- Když GeoKuk skončí uprostřed stahování mapy, do logu se nezapisují chyby
+  ukládání dlaždic.
+- Export do KMZ: zrušený nebo nepovedený export po sobě ve Windows nenechá
+  neúplný soubor. Nejmenší nabízená velikost dlaždice je 20 px.
+- Dva spuštěné GeoKuky si navzájem nesmažou rozepsaný soubor při stahování
+  turistických známek.
+- Přesně svislý nebo vodorovný úsek cesty jde myší trefit po celé délce.
+- macOS: cesty jde kreslit myší s klávesou ⌘ (Ctrl s klikem tam otevírá
+  kontextové menu) a místo klávesy Insert funguje ⌘+I.
+- Úvodní obrázek se při spuštění přes start.jar ukáže na monitoru, na kterém
+  bylo okno programu naposledy.
+- Tmavý vzhled Charcoal: verze programu vpravo nahoře je čitelná.
+- Karta detailu kešoidu se vejde do šířky rohu mapy: dlouhý název, popis
+  a řádky Souvisí se zalomí, místo aby se v menším okně ořízly zleva
+  i zprava. Dlouhé jméno autora se zkrátí a celé je v tooltipu.
+- Karta detailu kešoidu vpravo dole se v nízkém okně posouvá svislým
+  posuvníkem a nic z ní se neuřízne (odkazy Web a Wikipedie, popis známky).
+  Kolečko myši nad kartou posouvá kartu, mapu nepřibližuje.
+- Krátká zpráva na mapě při prvním zobrazení překresluje jen svou oblast.
+- Chyba v obsahu popupu ve stavovém řádku (zdroje, mapy, výlety) se nahlásí
+  jednou a popup se zavře, nezůstane viset otevřený. Popupy se dál otevírají,
+  ne až po restartu.
+
 ## 6.5.1
 
 ### Změny

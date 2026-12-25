@@ -83,7 +83,7 @@ public class InkrementalniNacitaniTest {
 		Assert.assertNull("beze změny se nenačítá", nacitac.nacti(null, genom));
 	}
 
-	/** Změněná databáze dostane nový čas dat; čte se se zdroji, se kterými se překrývá, jednou a bez opakování. */
+	/** Změněná databáze dostane nový čas dat; čte se jednou a bez opakování, databáze, se kterou se překrývá, se nečte. */
 	@Test
 	public void zmenaPrekryvajiciSeDatabazeSeCteJednou() throws Exception {
 		final File a = zalozGeoget("a.db3", "GC0001", "GC0002");
@@ -95,8 +95,8 @@ public class InkrementalniNacitaniTest {
 		nacti();
 		pridejKes(a, "GC0004");
 		Assert.assertEquals(set("GC0001", "GC0002", "GC0003", "GC0004", "GC0009"), kody(nacti()));
-		Assert.assertEquals(soubory(a, b), nacitac.getPosledniPrectene());
-		Assert.assertEquals("bez opakování běhu", 2, nacitac.getPosledniPocetCteni());
+		Assert.assertEquals(soubory(a), nacitac.getPosledniPrectene());
+		Assert.assertEquals("bez opakování běhu", 1, nacitac.getPosledniPocetCteni());
 	}
 
 	/** Hint a výška se čtou až při zobrazení a do otisku obsahu nejdou; po shodě obsahu se přečtou znovu. */
@@ -166,7 +166,7 @@ public class InkrementalniNacitaniTest {
 		vypnute.add(db("b.db3"));
 		final KesBag bezB = nacti();
 		Assert.assertEquals(set("GC0001", "GC0002", "GC0009"), kody(bezB));
-		Assert.assertEquals("skupina a+b se rozpadla, c je nezávislý", soubory(db("a.db3")), nacitac.getPosledniPrectene());
+		Assert.assertEquals("a se po rozpadu skupiny přehraje z paměti, c je nezávislý", soubory(), nacitac.getPosledniPrectene());
 		Assert.assertEquals(3, brano(bezB));
 
 		vypnute.clear();

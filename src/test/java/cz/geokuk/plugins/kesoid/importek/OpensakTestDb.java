@@ -37,7 +37,7 @@ final class OpensakTestDb {
 	 */
 	static void zaloz(final File db, final int userVersion, final String... bez) throws Exception {
 		final Set<String> vynechat = new HashSet<>(Arrays.asList(bez));
-		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db); Statement s = c.createStatement()) {
+		try (Connection c = otevri(db); Statement s = c.createStatement()) {
 			for (final Map.Entry<String, List<String>> e : schema().entrySet()) {
 				if (vynechat.contains(e.getKey())) {
 					continue;
@@ -55,6 +55,11 @@ final class OpensakTestDb {
 		}
 	}
 
+	/** Zápis nečeká na disk: testy zakládají stovky databází a ve Windows by čekání při souběžných procesech trvalo minuty. */
+	static Connection otevri(final File db) throws SQLException {
+		return DriverManager.getConnection("jdbc:sqlite:" + db + "?synchronous=OFF");
+	}
+
 	/** Vloží řádek; hodnoty jsou dvojice sloupec, hodnota. */
 	static void vloz(final File db, final String tabulka, final Object... hodnoty) throws SQLException {
 		final StringBuilder sloupce = new StringBuilder();
@@ -63,7 +68,7 @@ final class OpensakTestDb {
 			sloupce.append(i == 0 ? "" : ", ").append(hodnoty[i]);
 			otazniky.append(i == 0 ? "?" : ", ?");
 		}
-		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db);
+		try (Connection c = otevri(db);
 				PreparedStatement ps = c.prepareStatement("INSERT INTO " + tabulka + " (" + sloupce + ") VALUES (" + otazniky + ")")) {
 			for (int i = 1; i < hodnoty.length; i += 2) {
 				ps.setObject(i / 2 + 1, hodnoty[i]);

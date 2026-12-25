@@ -19,20 +19,22 @@ public final class TextovySoubor {
 		return dekoduj(Files.readAllBytes(soubor.toPath()));
 	}
 
-	/** Text z bajtů: UTF-16 podle značky BOM, jinak UTF-8 a při neplatném UTF-8 cp1250. */
+	/** Text z bajtů: UTF-16 nebo UTF-8 podle značky BOM, bez ní UTF-8 a při neplatném UTF-8 cp1250. */
 	public static String dekoduj(final byte[] bajty) {
 		if (bajty.length >= 2 && (bajty[0] == (byte) 0xFF && bajty[1] == (byte) 0xFE || bajty[0] == (byte) 0xFE && bajty[1] == (byte) 0xFF)) {
 			final String text = new String(bajty, StandardCharsets.UTF_16);
 			return text.startsWith("\uFEFF") ? text.substring(1) : text;
 		}
-		String text;
+		// Se značkou je kódování jisté; cp1250 by kvůli jednomu vadnému znaku zkomolilo celý soubor i se značkou.
+		if (bajty.length >= 3 && bajty[0] == (byte) 0xEF && bajty[1] == (byte) 0xBB && bajty[2] == (byte) 0xBF) {
+			return new String(bajty, 3, bajty.length - 3, StandardCharsets.UTF_8);
+		}
 		try {
-			text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+			return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
 					.decode(ByteBuffer.wrap(bajty)).toString();
 		} catch (final CharacterCodingException e) {
-			text = new String(bajty, CP1250);
+			return new String(bajty, CP1250);
 		}
-		return text.startsWith("﻿") ? text.substring(1) : text;
 	}
 
 	private TextovySoubor() {}

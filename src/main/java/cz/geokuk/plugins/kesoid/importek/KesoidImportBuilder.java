@@ -2,6 +2,7 @@ package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
 import java.util.*;
+import java.util.concurrent.Future;
 import java.util.function.Predicate;
 
 import cz.geokuk.framework.ProgressModel;
@@ -19,7 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Vstup načítání kešoidů. Vede zdroje, jejich počty, otisk obsahu a klíče vazeb, pouští záznamy přes rozpoznání duplicit k procákům a skládá převzetí z minulého
- * načtení. Rozpoznání duplicit ({@link RozpoznaniDuplicit}) a sestavení kešoidů ({@link SestavovacKesoidu}) vlastní a {@link MultiNacitac} mu přes ně dává výsledky. Jen z vlákna načítání.
+ * načtení. Rozpoznání duplicit ({@link RozpoznaniDuplicit}) a sestavení kešoidů ({@link SestavovacKesoidu}) vlastní a {@link MultiNacitac} mu přes ně dává výsledky. Jen z vlákna načítání;
+ * během čtení velké databáze za něj záznamy předává pomocné vlákno ({@link ZpracovaniNaPozadi}), nikdy obě najednou.
  */
 @Slf4j
 public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
@@ -42,6 +44,8 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 
 	private final Map<File, KliceZdroje.Sberac> kliceZdroju = new HashMap<>();
 	private KliceZdroje.Sberac sberacKlicu = new KliceZdroje.Sberac();
+	/** Kam se ukládají záznamy právě čteného zdroje, null když se nepamatují. */
+	private ZaznamyZdroju.Sber sberZaznamu;
 
 	public KesoidImportBuilder(final Genom genom, final GccomNick gccomNick, final ProgressModel progressModel, final KesoidPluginManager kesoidPluginManager) {
 		this.gccomNick = gccomNick;
@@ -54,6 +58,9 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		final BodZdroje bod = zaznam.bod();
 		if (bod.zdroj() == null) {
 			throw new IllegalStateException("Načítač nedoplnil záznamu zdroj: " + zaznam);
+		}
+		if (sberZaznamu != null) {
+			sberZaznamu.pridej(zaznam);
 		}
 		sberacKlicu.obsah(zaznam);
 		if (zaznam.bezPolohy()) {
@@ -74,6 +81,22 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 		if (duplicity.pust(bod)) {
 			infoOCurrentnimZdroji.pocetWaypointuBranych++;
 			dispatcher.dispatch(zaznam);
+		}
+	}
+
+	void setSberZaznamu(final ZaznamyZdroju.Sber sberZaznamu) {
+		this.sberZaznamu = sberZaznamu;
+	}
+
+	/** Zdroj se od minulého čtení nezměnil: jeho záznamy projdou stejnou cestou, jako by se četly ze souboru. */
+	void prehraj(final KeFile zdroj, final Iterable<Zaznam> zaznamy, final Future<?> future) {
+		setCurrentlyLoading(zdroj, true);
+		int n = 0;
+		for (final Zaznam zaznam : zaznamy) {
+			if (n++ % 1000 == 0 && future != null && future.isCancelled()) {
+				return;
+			}
+			pridej(zaznam);
 		}
 	}
 
@@ -126,6 +149,12 @@ public class KesoidImportBuilder implements IImportBuilder, GpxToWptContext {
 			vysledek.put(e.getKey(), e.getValue().hotovo());
 		}
 		return vysledek;
+	}
+
+	/** Zdroj má záznamy s vygenerovaným jménem. */
+	boolean maBezejmenne(final File zdroj) {
+		final KliceZdroje.Sberac s = kliceZdroju.get(zdroj);
+		return s != null && s.maBezejmenne();
 	}
 
 	/** Nálezy zahozených duplicit po zdrojích. */

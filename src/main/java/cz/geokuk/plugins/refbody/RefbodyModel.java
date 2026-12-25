@@ -3,7 +3,9 @@ package cz.geokuk.plugins.refbody;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import javax.swing.SwingUtilities;
 
@@ -14,6 +16,8 @@ import cz.geokuk.framework.Model0;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.util.exception.EExceptionSeverity;
 import cz.geokuk.util.exception.FExceptionDumper;
+import cz.geokuk.util.file.CloudFile;
+import cz.geokuk.util.file.Filex;
 import cz.geokuk.util.file.TextovySoubor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,14 +47,20 @@ public class RefbodyModel extends Model0 {
 		this.kesoidModel = kesoidModel;
 	}
 
-	/** Referenční body z geohome.ini GeoGetu; soubor se čte mimo EDT (složka může být na neodpovídajícím disku), akce pak dostane {@code hotovo} na EDT. */
+	/** Za jak dlouho se zkusí znovu přečíst soubor, který se nestáhl z cloudu. */
+	private static final long ZNOVU_Z_CLOUDU_MS = 60_000;
+
+	/**
+	 * Referenční body z geohome.ini GeoGetu; soubor se čte mimo EDT (složka může být na neodpovídajícím disku), akce pak dostane {@code hotovo} na EDT. Na soubor,
+	 * který je jen v cloudu, se čeká, dokud se nestáhne nebo se nezmění složka GeoGetu.
+	 */
 	public void nactiNaPozadi(final Consumer<List<NaKonkretniBodAction>> hotovo) {
-		if (!kesoidModel.getUmisteniSouboru().getGeogetDataDir().isActive()) {
+		final File file = geohome();
+		if (file == null) {
 			return;
 		}
-		final File file = new File(kesoidModel.getUmisteniSouboru().getGeogetDataDir().getEffectiveFile(), "geohome.ini");
 		final Thread vlakno = new Thread(() -> {
-			final List<RefBod> body = precti(file);
+			final List<RefBod> body = precti(file, TextovySoubor::nacti, f -> !CloudFile.onlineOnly(List.of(f)).isEmpty(), () -> pockej() && file.equals(geohome()));
 			SwingUtilities.invokeLater(() -> {
 				final List<NaKonkretniBodAction> akce = new ArrayList<>();
 				for (final RefBod bod : body) {
@@ -61,6 +71,27 @@ public class RefbodyModel extends Model0 {
 		}, "Referenční body z GeoGetu");
 		vlakno.setDaemon(true);
 		vlakno.start();
+	}
+
+	/** Soubor pojmenovaných bodů GeoGetu; null, když se GeoGet nepoužívá. */
+	private File geohome() {
+		final Filex slozka = kesoidModel.getUmisteniSouboru().getGeogetDataDir();
+		return slozka.isActive() ? new File(slozka.getEffectiveFile(), "geohome.ini") : null;
+	}
+
+	private static boolean pockej() {
+		try {
+			Thread.sleep(ZNOVU_Z_CLOUDU_MS);
+			return true;
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
+		}
+	}
+
+	/** Čtení textu souboru, v testu náhradní. */
+	interface CteniTextu {
+		String nacti(File soubor) throws IOException;
 	}
 
 	static final class RefBod {
@@ -74,11 +105,15 @@ public class RefbodyModel extends Model0 {
 	}
 
 	static List<RefBod> precti(final File file) {
+		return precti(file, TextovySoubor::nacti, f -> false, () -> false);
+	}
+
+	static List<RefBod> precti(final File file, final CteniTextu cteni, final Predicate<File> jenVCloudu, final BooleanSupplier znovu) {
 		final List<RefBod> list = new ArrayList<>();
 		try {
 			if (file.canRead()) {
 				// GeoGet ukládá soubor v cp1250 i v UTF-8 se značkou BOM.
-				try (BufferedReader br = new BufferedReader(new StringReader(TextovySoubor.nacti(file)))) {
+				try (BufferedReader br = new BufferedReader(new StringReader(nacti(file, cteni, jenVCloudu, znovu)))) {
 					String line;
 					while ((line = br.readLine()) != null) {
 						final String[] aa = line.split(" +", 3);
@@ -100,6 +135,22 @@ public class RefbodyModel extends Model0 {
 			FExceptionDumper.dump(e, EExceptionSeverity.WORKARROUND, "Čtení souboru " + file + ", řádek " + (list.size() + 1));
 		}
 		return list;
+	}
+
+	/** Čtením se soubor uložený jen v cloudu stáhne. Když se to nepovede, zkouší se znovu, dokud {@code znovu} po čekání vrací true. */
+	private static String nacti(final File file, final CteniTextu cteni, final Predicate<File> jenVCloudu, final BooleanSupplier znovu) throws IOException {
+		do {
+			final boolean zCloudu = jenVCloudu.test(file);
+			try {
+				return cteni.nacti(file);
+			} catch (final IOException e) {
+				if (!zCloudu) {
+					throw e;
+				}
+				log.info("Soubor {} je jen v cloudu a zatím se nestáhl: {}", file, e.toString());
+			}
+		} while (znovu.getAsBoolean());
+		return "";
 	}
 
 	public void setHc(final Wgs hc) {

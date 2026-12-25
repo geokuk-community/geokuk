@@ -3,9 +3,14 @@ package cz.geokuk.plugins.kesoid;
 import java.util.*;
 
 import org.junit.*;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 import cz.geokuk.framework.MyPreferences;
+import cz.geokuk.plugins.kesoid.genetika.*;
 import cz.geokuk.plugins.kesoid.importek.ImportKesiTestPristup;
+import cz.geokuk.plugins.vylety.EVylet;
+import cz.geokuk.plugins.vylety.VyletModel;
 
 /** Filtr zobrazených waypointů nad kešemi z importu GPX. */
 public class KesoidFilterTest {
@@ -26,14 +31,7 @@ public class KesoidFilterTest {
 	}
 
 	private Set<String> zobrazene(final FilterDefinition definice) {
-		final KesoidFilter filtr = new KesoidFilter(definice, null, null);
-		final Set<String> vysledek = new TreeSet<>();
-		for (final Wpt w : wpts) {
-			if (filtr.isFiltered(w)) {
-				vysledek.add(w.getName());
-			}
-		}
-		return vysledek;
+		return zobrazene(new KesoidFilter(definice, null, null));
 	}
 
 	private static FilterDefinition definice(final boolean jenFinalUNalezenych, final boolean jenDoTerenuUNenalezenych) {
@@ -41,6 +39,26 @@ public class KesoidFilterTest {
 		d.setJenFinalUNalezenych(jenFinalUNalezenych);
 		d.setJenDoTerenuUNenalezenych(jenDoTerenuUNenalezenych);
 		return d;
+	}
+
+	/** Filtr fotek platí současně s podmínkou plánovače challenge, ne místo ní. */
+	@Test
+	public void filtrFotekSePridaKDoplnkovemu() {
+		final KesoidFilterModel model = new KesoidFilterModel();
+		model.setFilterDefinition(definice(false, false));
+		final Map<String, Wpt> podleKodu = new HashMap<>();
+		wpts.forEach(w -> podleKodu.put(w.getName(), w));
+		final Wpt prvni = podleKodu.get("GC1111");
+		final Wpt treti = podleKodu.get("GC3333");
+
+		model.setFiltrFotek(k -> k != prvni.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertTrue(model.createKesoidFilter().isFiltered(treti));
+		model.setDoplnkovyFiltr(k -> k != treti.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(treti));
+		model.setFiltrFotek(null);
+		Assert.assertTrue(model.createKesoidFilter().isFiltered(prvni));
 	}
 
 	@Test
@@ -80,6 +98,10 @@ public class KesoidFilterTest {
 		final FilterDefinition d = definice(false, false);
 		d.setPrahFavorit(20);
 		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC2222", "FI2222", "PK2222")), zobrazene(d));
+		d.setPrahFavorit(50);
+		Assert.assertTrue("přesně na prahu", zobrazene(d).contains("GC2222"));
+		d.setPrahFavorit(51);
+		Assert.assertFalse(zobrazene(d).contains("GC2222"));
 	}
 
 	/**
@@ -113,5 +135,43 @@ public class KesoidFilterTest {
 		Assert.assertFalse(z.contains("GC4444"));
 		final KesoidFilter bez = new KesoidFilter(definice(false, false), null, null).doplnkovy(null);
 		Assert.assertTrue(bez.isFiltered(wpts.get(0)));
+	}
+
+	private Set<String> zobrazene(final KesoidFilter filtr) {
+		final Set<String> vysledek = new TreeSet<>();
+		for (final Wpt w : wpts) {
+			if (filtr.isFiltered(w)) {
+				vysledek.add(w.getName());
+			}
+		}
+		return vysledek;
+	}
+
+	private static Set<String> mnozina(final String... jmena) {
+		return new TreeSet<>(Arrays.asList(jmena));
+	}
+
+	@Test
+	public void nechtenaAlelaSkryjeJenSvojeWaypointy() {
+		final QualAlelaNames parkoviste = new QualAlelaNames(Collections.singleton("Parking Area:sym"));
+		Assert.assertEquals(mnozina("GC1111", "GC2222", "FI2222", "GC3333", "GC4444"), zobrazene(new KesoidFilter(definice(false, false), parkoviste, null)));
+		final QualAlelaNames neznama = new QualAlelaNames(new HashSet<>(Arrays.asList("", "neni:sym")));
+		Assert.assertEquals("neznámá alela neskryje nic", 7, zobrazene(new KesoidFilter(definice(false, false), neznama, null)).size());
+	}
+
+	@Test
+	public void prahVyletu() {
+		final VyletModel vylet = Mockito.mock(VyletModel.class);
+		Mockito.when(vylet.get(ArgumentMatchers.any(Kesoid.class))).thenAnswer(v -> {
+			final String kod = ((Kesoid) v.getArgument(0)).getIdentifier();
+			return "GC1111".equals(kod) ? EVylet.ANO : "GC2222".equals(kod) ? EVylet.NE : EVylet.NEVIM;
+		});
+		final FilterDefinition d = definice(false, false);
+		d.setPrahVyletu(EVylet.NE);
+		Assert.assertEquals("všechny", 7, zobrazene(new KesoidFilter(d, null, vylet)).size());
+		d.setPrahVyletu(EVylet.NEVIM);
+		Assert.assertEquals("bez vynechaných", mnozina("GC1111", "PK1111", "GC3333", "GC4444"), zobrazene(new KesoidFilter(d, null, vylet)));
+		d.setPrahVyletu(EVylet.ANO);
+		Assert.assertEquals("jen lovené", mnozina("GC1111", "PK1111"), zobrazene(new KesoidFilter(d, null, vylet)));
 	}
 }

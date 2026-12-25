@@ -353,7 +353,8 @@ public class JPruhPolickoTest {
 
 	@Test
 	public void plnePolickoMa50Plus() {
-		Assert.assertEquals("<html>Zrušit výběr políčka D1/T1 (Esc)<br>na mapě jsou zvýrazněné jeho keše (50 nejbližších ke středu mapy)</html>", JPruhPlanovace.tipPolicka("D1/T1", 50, true, true));
+		Assert.assertEquals("<html>Zrušit výběr políčka D1/T1 (Esc)<br>na mapě jsou zvýrazněné jeho keše (50 nejbližších ke středu mapy)</html>", JPruhPlanovace.tipPolicka(Challenge.Typ.DT_MATICE, "D1/T1", 50, true));
+		Assert.assertEquals("<html>Zrušit výběr dne 24. 12. (Esc)<br>na mapě jsou zvýrazněné jeho keše (1 kandidát)</html>", JPruhPlanovace.tipPolicka(Challenge.Typ.KALENDAR, "24. 12.", 1, false));
 	}
 
 	private javax.swing.Action esc() {
@@ -431,20 +432,27 @@ public class JPruhPolickoTest {
 		Assert.assertFalse(esc().isEnabled());
 	}
 
+	/** Celý text je vidět i s písmem platformy, které je širší než výchozí. */
 	@Test
 	public void nejdelsiStitekSeVejde() throws Exception {
-		final javax.swing.LookAndFeel puvodni = javax.swing.UIManager.getLookAndFeel();
+		final javax.swing.LookAndFeel puvodni = UIManager.getLookAndFeel();
 		try {
-			javax.swing.UIManager.setLookAndFeel(new javax.swing.plaf.metal.MetalLookAndFeel());
-			final javax.swing.JButton b = new javax.swing.JButton("D4,5/T4,5 ✕");
-			b.setMargin(new java.awt.Insets(0, 2, 0, 2));
-			Assert.assertTrue(b.getPreferredSize().width + " > " + JPruhPlanovace.SIRKA_POLICKA, b.getPreferredSize().width <= JPruhPlanovace.SIRKA_POLICKA);
-			if (java.util.Arrays.asList(java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()).contains("DejaVu Sans")) {
-				b.setFont(new java.awt.Font("DejaVu Sans", b.getFont().getStyle(), b.getFont().getSize()));
-				Assert.assertTrue("DejaVu Sans: " + b.getPreferredSize().width, b.getPreferredSize().width <= JPruhPlanovace.SIRKA_POLICKA);
+			UIManager.setLookAndFeel(new javax.swing.plaf.metal.MetalLookAndFeel());
+			final java.awt.Font vychozi = UIManager.getFont("Button.font");
+			for (final float zvetseni : new float[] { 1f, 1.2f, 1.35f }) {
+				UIManager.put("Button.font", new javax.swing.plaf.FontUIResource(vychozi.deriveFont(vychozi.getSize2D() * zvetseni)));
+				priprav(1280);
+				final List<KandidatPolicka> k = java.util.Collections.singletonList(new KandidatPolicka("GC1", 50, 14, "D4,5/T4,5", "D4,5/T4,5", null));
+				model.nastavVysledekPolicek(dt, new VysledekPolicek(81, java.util.Collections.singletonList("D4,5/T4,5"), k, 50));
+				SwingUtilities.invokeAndWait(() -> {});
+				vyber("D4,5/T4,5");
+				final AbstractButton p = policko();
+				Assert.assertEquals("D4,5/T4,5 ✕", p.getText());
+				Assert.assertTrue("písmo × " + zvetseni + ": " + p.getPreferredSize().width + " > " + p.getWidth(), p.getPreferredSize().width <= p.getWidth());
 			}
 		} finally {
-			javax.swing.UIManager.setLookAndFeel(puvodni);
+			UIManager.put("Button.font", null);
+			UIManager.setLookAndFeel(puvodni);
 		}
 	}
 }

@@ -105,7 +105,11 @@ public class StahnoutAktualizaciSwingWorker extends MySwingWorker0<Void, Void> {
 	 * nabídne stránka ke stažení.
 	 */
 	static boolean lzeInstalovat() {
-		return FConst.JAR_DIR_EXISTUJE && (prenosna(FConst.JAR_DIR) || !windows()) && Start.lzeZapsat(FConst.JAR_DIR);
+		return FConst.JAR_DIR_EXISTUJE && lzeInstalovat(FConst.JAR_DIR, windows());
+	}
+
+	static boolean lzeInstalovat(final File adresar, final boolean windows) {
+		return (prenosna(adresar) || !windows) && Start.lzeZapsat(adresar);
 	}
 
 	/**

@@ -215,4 +215,37 @@ public class NacitaniGpxSouboruTest {
 		Assert.assertTrue("soubor je opravdu velký", f.length() > 20_000_000L);
 		Assert.assertEquals(pocet, nacti(slozka).getKesoidy().size());
 	}
+
+	/** UTF-16 s malým koncem, jak ho ukládá Windows. */
+	@Test
+	public void diakritikaVUtf16SMalymKoncem() throws Exception {
+		final File slozka = tmp.newFolder();
+		zapis(new File(slozka, "a.gpx"), ("\uFEFF" + hlava("UTF-16") + kes("GC1A") + "</gpx>").getBytes(StandardCharsets.UTF_16LE));
+		final KesBag bag = nacti(slozka);
+		Assert.assertEquals(Collections.singleton("GC1A"), kody(bag));
+		Assert.assertEquals(Collections.singleton(NAZEV), nazvy(bag));
+	}
+
+	/** Bajt neplatný v UTF-8 uprostřed souboru: keše před ním zůstanou a ostatní soubory se načtou. */
+	@Test
+	public void neplatneBajtyVUtf8NezastaviJinySoubor() throws Exception {
+		final File slozka = tmp.newFolder();
+		final byte[] vadny = gpx("GC1A", "GC2B", "GC3C");
+		final int misto = new String(vadny, StandardCharsets.ISO_8859_1).indexOf("GC2B<") - 3;
+		Assert.assertTrue(misto > 0);
+		vadny[misto] = (byte) 0xFF;
+		zapis(new File(slozka, "a.gpx"), vadny);
+		zapis(new File(slozka, "b.gpx"), gpx("GC4D"));
+		final Set<String> kody = kody(nacti(slozka));
+		Assert.assertTrue("keš před chybou a druhý soubor: " + kody, kody.containsAll(Arrays.asList("GC1A", "GC4D")));
+		Assert.assertFalse("poškozená keš: " + kody, kody.contains("GC2B"));
+	}
+
+	@Test
+	public void prazdnyGpxNezastaviJinySoubor() throws Exception {
+		final File slozka = tmp.newFolder();
+		zapis(new File(slozka, "a.gpx"), new byte[0]);
+		zapis(new File(slozka, "b.gpx"), gpx("GC4D"));
+		Assert.assertEquals(Collections.singleton("GC4D"), kody(nacti(slozka)));
+	}
 }

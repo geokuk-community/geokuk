@@ -3,6 +3,7 @@ package cz.geokuk.core.program;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.io.File;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
@@ -11,6 +12,7 @@ import javax.swing.*;
 
 import cz.geokuk.core.render.*;
 import cz.geokuk.framework.Dlg;
+import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.mapy.KachleUmisteniSouboru;
@@ -50,6 +52,9 @@ public class JPrehledSouboru extends JPanel {
 	private JJedenSouborPanel jOpensakDataDir;
 	private JCheckBox jOpensakNacitatAzPoVybrani;
 	private JCheckBox jGeogetNacitatAzPoVybrani;
+
+	private JJedenSouborPanel jFotkyDir;
+	private JTextField jPriponyFotek;
 
 	private JJedenSouborPanel jOziDir;
 	private JJedenSouborPanel jKmzDir;
@@ -98,6 +103,8 @@ public class JPrehledSouboru extends JPanel {
 		jGeogetDataDir.setFilex(u.getGeogetDataDir());
 		jGsakDataDir.setFilex(u.getGsakDataDir());
 		jOpensakDataDir.setFilex(u.getOpensakDataDir());
+		jFotkyDir.setFilex(u.getFotkyDir());
+		jPriponyFotek.setText(PriponyFotek.text(u.getPriponyFotek()));
 	}
 
 	public void onEvent(final GsakParametryNacitaniChangedEvent event) {
@@ -134,11 +141,12 @@ public class JPrehledSouboru extends JPanel {
 		jTabbedPane = new JTabbedPane();
 
 		final JComponent tab1 = createTab();
-		jTabbedPane.addTab("Zdroje keší", null, jenSPosuvnikem(tab1), "Odkud program načítá keše: GPX, GeoGet, GSAK a OpenSAK; u každého zdroje je jeho klávesová zkratka.");
+		jTabbedPane.addTab("Zdroje keší", null, jenSPosuvnikem(tab1), "Odkud program načítá keše: GPX, GeoGet, GSAK, OpenSAK a fotky; u každého zdroje je jeho klávesová zkratka.");
 		final JComponent sekceGpx = vytvorSekci(tab1, TypZdroje.GPX);
 		final JComponent sekceGeoget = vytvorSekci(tab1, TypZdroje.GEOGET);
 		final JComponent sekceGsak = vytvorSekci(tab1, TypZdroje.GSAK);
 		final JComponent sekceOpensak = vytvorSekci(tab1, TypZdroje.OPENSAK);
+		final JComponent sekceFotky = vytvorSekci(tab1, TypZdroje.FOTKY);
 		final JComponent tab2 = createTab();
 		jTabbedPane.addTab("Mapy", null, jenSPosuvnikem(tab2), "Offline mapy v počítači.");
 		final JComponent tab3 = createTab();
@@ -152,7 +160,8 @@ public class JPrehledSouboru extends JPanel {
 		jGeogetNacitatAzPoVybrani = pridejLogickePole(jGeogetDataDir, "Nové databáze načíst až po vybrání",
 		        "<html>Databáze GeoGetu, které GeoKuk ještě neviděl, se nenačtou hned, ale zůstanou blokované," //
 		                + "<br/>dokud je nevyberete v tabulce zdrojů: najeďte myší na „Zdroje:“ ve stavovém řádku" //
-		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů.</html>");
+		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů." //
+		                + "<br/>Po změně datové složky GeoGetu jsou blokované všechny databáze.</html>");
 		dorovnejVysku(jGeogetDataDir);
 
 		jGsakDataDir = pridejJednuPolozkuproEdit(null, sekceGsak, "Datová složka GSAK.", true, true).nezakladat();
@@ -176,9 +185,22 @@ public class JPrehledSouboru extends JPanel {
 		jOpensakNacitatAzPoVybrani = pridejLogickePole(jOpensakDataDir, "Nové databáze načíst až po vybrání",
 		        "<html>Databáze OpenSAKu, které GeoKuk ještě neviděl, se nenačtou hned, ale zůstanou blokované," //
 		                + "<br/>dokud je nevyberete v tabulce zdrojů: najeďte myší na „Zdroje:“ ve stavovém řádku" //
-		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů.</html>");
+		                + "<br/>nebo otevřete Soubor &gt; Přehled zdrojů." //
+		                + "<br/>Po změně datové složky OpenSAKu jsou blokované všechny databáze.</html>");
 
 		dorovnejVysku(jOpensakDataDir);
+
+		jFotkyDir = pridejJednuPolozkuproEdit(null, sekceFotky, "Složka s fotkami, i s podsložkami.", true, true).nezakladat();
+		jPriponyFotek = pridejTextovePole(jFotkyDir, "Přípony", "Které soubory se ze složky načtou; přípony oddělte mezerou.");
+		final JButton vychoziPripony = new JButton("Výchozí");
+		vychoziPripony.setToolTipText("Všechny přípony, ze kterých program umí přečíst polohu.");
+		vychoziPripony.addActionListener(e -> jPriponyFotek.setText(PriponyFotek.text(PriponyFotek.VYCHOZI)));
+		final Box radekPripon = Box.createHorizontalBox();
+		radekPripon.setAlignmentX(LEFT_ALIGNMENT);
+		radekPripon.add(jPriponyFotek);
+		radekPripon.add(vychoziPripony);
+		jFotkyDir.add(radekPripon);
+		dorovnejVysku(jFotkyDir);
 
 		jOfflineMapyDir = pridejJednuPolozkuproEdit(null, tab2, "Offline mapy: soubory .map (třeba z osm.paws.cz) a k nim stažená témata (.zip, .xml).", true, false);
 
@@ -191,10 +213,10 @@ public class JPrehledSouboru extends JPanel {
 		pridejJednuPolozkuProCteni(null, tab4, "Cesty: výchozí složka pro ukládání cest", KesoidUmisteniSouboru.CESTY_DIR, true);
 		pridejJednuPolozkuProCteni(null, tab4, "Ikony: vlastní ikony (moje) a ikony od jiných geokolegů (ostatni)", new Filex(KesoidUmisteniSouboru.IKONY_DIR, false, true), true);
 		pridejJednuPolozkuProCteni(null, tab4, "Výlety: keše, které jdeme lovit (lovim.ggt) a na které teď nepůjdeme (tedne.ggt)", new Filex(KesoidUmisteniSouboru.VYLETY_DIR, false, true), true);
-		pridejJednuPolozkuProCteni(null, tab4, "Cache: dlaždice map uložené na disk (lze smazat)", KachleUmisteniSouboru.KACHLE_CACHE_DIR, true);
+		pridejJednuPolozkuProCteni(null, tab4, "Cache: dlaždice map a údaje fotek uložené na disk (lze smazat)", KachleUmisteniSouboru.KACHLE_CACHE_DIR, true);
 		pridejJednuPolozkuProCteni(null, tab4, "Log a chybová hlášení", new Filex(UmisteniProgramu.log(), false, true), true);
 		ukonciPanel(tab1);
-		for (final JComponent sekce : new JComponent[] { sekceGpx, sekceGeoget, sekceGsak, sekceOpensak }) {
+		for (final JComponent sekce : new JComponent[] { sekceGpx, sekceGeoget, sekceGsak, sekceOpensak, sekceFotky }) {
 			sekce.remove(sekce.getComponentCount() - 1); // mezera za poslední položkou
 			sekce.setMaximumSize(new Dimension(Integer.MAX_VALUE, sekce.getPreferredSize().height));
 		}
@@ -356,9 +378,35 @@ public class JPrehledSouboru extends JPanel {
 			return f;
 		}
 
+		/** Ohlásí všechny vadné složky najednou; chybějící zakládá, jen když jsou ostatní v pořádku. */
 		void prover() throws YNejdeTo {
+			final Set<String> nezname = PriponyFotek.nezname(u1.getPriponyFotek());
+			if (!nezname.isEmpty()) {
+				throw new YNejdeTo("Fotky s příponou " + String.join(", ", nezname) + " program neumí přečíst. Opravte pole Přípony.");
+			}
+			final Map<JJedenSouborPanel, File> kZalozeni = new LinkedHashMap<>();
+			final List<String> chyby = new ArrayList<>();
 			for (final Map.Entry<JJedenSouborPanel, Filex> e : kProvereni.entrySet()) {
-				e.getKey().prover(e.getValue());
+				try {
+					final File chybejici = e.getKey().over(e.getValue());
+					if (chybejici != null) {
+						kZalozeni.put(e.getKey(), chybejici);
+					}
+				} catch (final YNejdeTo ex) {
+					chyby.add(ex.getMessage());
+				}
+			}
+			if (chyby.isEmpty()) {
+				for (final Map.Entry<JJedenSouborPanel, File> e : kZalozeni.entrySet()) {
+					try {
+						e.getKey().zaloz(e.getValue());
+					} catch (final YNejdeTo ex) {
+						chyby.add(ex.getMessage());
+					}
+				}
+			}
+			if (!chyby.isEmpty()) {
+				throw new YNejdeTo(String.join("\n", chyby));
 			}
 		}
 
@@ -383,6 +431,9 @@ public class JPrehledSouboru extends JPanel {
 		u.u1.setGeogetDataDir(u.vezmi(jGeogetDataDir));
 		u.u1.setGsakDataDir(u.vezmi(jGsakDataDir));
 		u.u1.setOpensakDataDir(u.vezmi(jOpensakDataDir));
+		u.u1.setFotkyDir(u.vezmi(jFotkyDir));
+		final Set<String> pripony = PriponyFotek.rozeber(jPriponyFotek.getText());
+		u.u1.setPriponyFotek(pripony.isEmpty() ? PriponyFotek.VYCHOZI : pripony);
 		u.u1.setImage3rdPartyDir(KesoidUmisteniSouboru.IMAGE_3RDPARTY_DIR);
 		u.u1.setImageMyDir(KesoidUmisteniSouboru.IMAGE_MY_DIR);
 		u.u1.setNeGgtFile(KesoidUmisteniSouboru.NE_GGT);

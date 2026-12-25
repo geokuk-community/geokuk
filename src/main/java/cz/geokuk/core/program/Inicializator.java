@@ -55,6 +55,7 @@ public class Inicializator {
 	private final MainFrameHolder mainFrameHolder = new MainFrameHolder();
 	private NapovedaModel napovedaModel;
 	private SpravaMapModel spravaMapModel;
+	private KachleModel kachleModel;
 	private DalkoveOvladani dalkoveOvladani;
 	private ZachranaCest zachranaCest;
 	private Akce akce;
@@ -93,7 +94,9 @@ public class Inicializator {
 		bb.registerSigleton(new MrizkaModel("Meritkovnik", true));
 
 		bb.registerSigleton(new RefbodyModel());
-		bb.registerSigleton(new KachleModel());
+		kachleModel = new KachleModel();
+		kachleModel.odlozPripravuDoStartu();
+		bb.registerSigleton(kachleModel);
 		spravaMapModel = bb.registerSigleton(new SpravaMapModel());
 		bb.registerSigleton(new KachloDownloader());
 
@@ -108,7 +111,9 @@ public class Inicializator {
 		napovedaModel = bb.registerSigleton(new NapovedaModel());
 		bb.registerSigleton(new OnofflineModel());
 		bb.registerSigleton(new GeocodingModel());
-		bb.registerSigleton(new ChallengeModel());
+		final ChallengeModel challengeModel = new ChallengeModel();
+		challengeModel.setKalendarVUi(ChallengeModel.kalendarPriStartu());
+		bb.registerSigleton(challengeModel);
 		bb.registerSigleton(new PlanovacChallengeSluzba());
 		bb.registerSigleton(new DoplnekDetailuSektoru());
 
@@ -176,6 +181,7 @@ public class Inicializator {
 
 	/** Okno je zobrazené, spustí se věci, které nemají zdržovat jeho stavbu. */
 	public void poStartu() {
+		kachleModel.poStartu();
 		spravaMapModel.poStartu();
 	}
 

@@ -1,13 +1,16 @@
 package cz.geokuk.core.coord;
 
 import java.awt.Dimension;
+import java.awt.Insets;
 import java.awt.Point;
 import java.awt.Rectangle;
 
 import org.junit.Assert;
 import org.junit.Test;
 
+import cz.geokuk.core.coordinates.FGeoKonvertor;
 import cz.geokuk.core.coordinates.Mou;
+import cz.geokuk.core.coordinates.MouRect;
 import cz.geokuk.core.coordinates.Moud;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.util.index2d.BoundingRect;
@@ -147,5 +150,107 @@ public class CoordTest {
 		final Point p = c2.transform(podKurzorem);
 		Assert.assertEquals(kurzor.x, p.x, 2);
 		Assert.assertEquals(kurzor.y, p.y, 2);
+	}
+
+	@Test
+	public void odvozeniMeniJenZadane() {
+		final Coord c = new Coord(12, PRAHA, OKNO, 0.3);
+		final Mou jinde = new Wgs(49.2, 16.6).toMou();
+		final Dimension jine = new Dimension(400, 200);
+		Assert.assertEquals(c, new Coord(12, PRAHA, OKNO, 0.3));
+		Assert.assertEquals(new Coord(12, PRAHA, jine, 0.3), c.derive(jine));
+		Assert.assertEquals(new Coord(12, PRAHA, jine, 1), c.derive(jine, 1));
+		Assert.assertEquals(new Coord(12, PRAHA, OKNO, 1), c.derive(1.0));
+		Assert.assertEquals(new Coord(9, PRAHA, OKNO, 0.3), c.derive(9));
+		Assert.assertEquals(new Coord(9, PRAHA, jine, 0.3), c.derive(9, jine));
+		Assert.assertEquals(new Coord(9, PRAHA, jine, 1), c.derive(9, jine, 1));
+		Assert.assertEquals(new Coord(9, PRAHA, OKNO, 1), c.derive(9, 1.0));
+		Assert.assertEquals(new Coord(9, jinde, OKNO, 0.3), c.derive(9, jinde));
+		Assert.assertEquals(new Coord(9, jinde, jine, 0.3), c.derive(9, jinde, jine));
+		Assert.assertEquals(new Coord(9, jinde, jine, 1), c.derive(9, jinde, jine, 1));
+		Assert.assertEquals(new Coord(9, jinde, OKNO, 1), c.derive(9, jinde, 1.0));
+		Assert.assertEquals(new Coord(12, jinde, OKNO, 0.3), c.derive(jinde));
+		Assert.assertEquals(new Coord(12, jinde, jine, 0.3), c.derive(jinde, jine));
+		Assert.assertEquals(new Coord(12, jinde, jine, 1), c.derive(jinde, jine, 1));
+		Assert.assertEquals(new Coord(12, jinde, OKNO, 1), c.derive(jinde, 1.0));
+		Assert.assertSame("beze změny tatáž instance", c, c.derive(12, new Mou(PRAHA), new Dimension(OKNO), 0.3));
+	}
+
+	@Test
+	public void rovnostPodleVsechSlozek() {
+		final Coord c = new Coord(12, PRAHA, OKNO, 0);
+		Assert.assertEquals(c.hashCode(), new Coord(12, new Mou(PRAHA), new Dimension(OKNO), 0).hashCode());
+		for (final Coord jiny : new Coord[] { c.derive(13), c.derive(new Dimension(800, 601)), c.derive(new Mou(PRAHA.xx, PRAHA.yy + 1)), c.derive(0.1) }) {
+			Assert.assertNotEquals(c, jiny);
+		}
+		Assert.assertNotEquals(c, null);
+		Assert.assertNotEquals(c, "Coord");
+	}
+
+	/** Okraje výřezu odpovídají bodům na okrajích okna. */
+	@Test
+	public void rohyAStredyStran() {
+		final Coord c = new Coord(12, PRAHA, OKNO, 0);
+		Assert.assertEquals(c.transform(new Point(0, 0)), c.getMouSZ());
+		Assert.assertEquals(c.transform(new Point(800, 0)), c.getMouSV());
+		Assert.assertEquals(c.transform(new Point(0, 600)), c.getMouJZ());
+		Assert.assertEquals(c.transform(new Point(800, 600)), c.getMouJV());
+		Assert.assertEquals(c.transform(new Point(400, 0)), c.getMouS());
+		Assert.assertEquals(c.transform(new Point(400, 600)), c.getMouJ());
+		Assert.assertEquals(c.transform(new Point(0, 300)), c.getMouZ());
+		Assert.assertEquals(c.transform(new Point(800, 300)), c.getMouV());
+	}
+
+	@Test
+	public void obdelnikTamAZpetSOkraji() {
+		final Coord c = new Coord(12, PRAHA, OKNO, 0);
+		final Rectangle r = new Rectangle(100, 150, 300, 200);
+		final MouRect mou = c.transform(r);
+		Assert.assertEquals(r, c.transform(mou));
+		Assert.assertEquals(new Rectangle(98, 149, 306, 204), c.transform(mou, new Insets(1, 2, 3, 4)));
+		Assert.assertNull(c.transform(null, new Insets(1, 2, 3, 4)));
+	}
+
+	/** Vzdálenost spočítaná z měřítka mapy odpovídá skutečné vzdálenosti v terénu. */
+	@Test
+	public void rozmeryOknaVMetrech() {
+		final Coord c = new Coord(14, PRAHA, OKNO, 0);
+		Assert.assertEquals(FGeoKonvertor.dalka(c.getMouZ().toWgs(), c.getMouV().toWgs()), c.getWidthMetru(), c.getWidthMetru() * 0.01);
+		Assert.assertEquals(FGeoKonvertor.dalka(c.getMouS().toWgs(), c.getMouJ().toWgs()), c.getHeightMetru(), c.getHeightMetru() * 0.01);
+		Assert.assertEquals(1 / PRAHA.toWgs().metryNaMou(), c.getMouboduNaMetr(), 1e-6 / PRAHA.toWgs().metryNaMou());
+		Assert.assertEquals(500, c.pixleDalka(c.transform(new Point(100, 100)), c.transform(new Point(400, 500))), 0);
+	}
+
+	@Test
+	public void prazdneOknoNemaNatoceni() {
+		Assert.assertEquals(0, new Coord(12, PRAHA, new Dimension(0, 0), 0).computNataceciUhel(), 0);
+	}
+
+	/** Kladné natočení otáčí mapu kolem středu okna po směru hodinových ručiček. */
+	@Test
+	public void smerNatoceniMapy() {
+		final Coord rovne = new Coord(12, PRAHA, OKNO, 0);
+		final Coord otocene = rovne.derive(Math.PI / 2);
+		final Point stred = otocene.transform(PRAHA);
+		Assert.assertEquals(400, stred.x, 1);
+		Assert.assertEquals(300, stred.y, 1);
+		final Point sever = otocene.transform(rovne.transform(new Point(400, 200)));
+		Assert.assertEquals("sever je vpravo", 500, sever.x, 1);
+		Assert.assertEquals(300, sever.y, 1);
+	}
+
+	@Test
+	public void vyrezVMouradnicich() {
+		final Coord c = new Coord(12, PRAHA, OKNO, 0);
+		final BoundingRect r = c.getBoundingRect();
+		Assert.assertEquals(c.getMouJZ().xx, r.xx1);
+		Assert.assertEquals(c.getMouJZ().yy, r.yy1);
+		Assert.assertEquals(c.getMouSV().xx, r.xx2);
+		Assert.assertEquals(c.getMouSV().yy, r.yy2);
+		final BoundingRect cele = c.transforToBounding(new Rectangle(OKNO));
+		Assert.assertEquals(r.xx1, cele.xx1);
+		Assert.assertEquals(r.yy1, cele.yy1);
+		Assert.assertEquals(r.xx2, cele.xx2);
+		Assert.assertEquals(r.yy2, cele.yy2);
 	}
 }

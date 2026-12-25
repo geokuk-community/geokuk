@@ -22,6 +22,7 @@ public final class VysledekPolicek {
 	private final int splnenoNalezu;
 	/** Polohy hledatelných keší chybějících políček pro počet ve výřezu; null, když je výsledek nenese. */
 	private final PolohyHledatelnych polohy;
+	private final int nalezuBezData;
 
 	VysledekPolicek(final int celkem, final List<String> chybejici, final List<KandidatPolicka> kandidati) {
 		this(celkem, chybejici, kandidati, 0);
@@ -29,7 +30,7 @@ public final class VysledekPolicek {
 
 	/** {@code limitKandidatu}: nejvíc kandidátů na políčko, které výpočet ponechal; 0 = neznámý. */
 	VysledekPolicek(final int celkem, final List<String> chybejici, final List<KandidatPolicka> kandidati, final int limitKandidatu) {
-		this(celkem, chybejici, kandidati, null, limitKandidatu, 1, null, null);
+		this(celkem, chybejici, kandidati, null, limitKandidatu, 1, null, null, 0);
 	}
 
 	/**
@@ -39,16 +40,17 @@ public final class VysledekPolicek {
 	 *            počet nálezů každého ze 81 políček v pořadí {@link VypocetMatice#stitek(int, int)}; políčko s počtem pod {@code cil} je chybějící
 	 */
 	VysledekPolicek(final int celkem, final List<String> chybejici, final List<KandidatPolicka> kandidati, final int limitKandidatu, final int cil, final int[] nalezu) {
-		this(celkem, chybejici, kandidati, null, limitKandidatu, cil, nalezu, null);
+		this(celkem, chybejici, kandidati, null, limitKandidatu, cil, nalezu, null, 0);
 	}
 
 	private VysledekPolicek(final int celkem, final List<String> chybejici, final List<KandidatPolicka> kandidati, final Object vstup, final int limitKandidatu, final int cil,
-			final int[] nalezu, final PolohyHledatelnych polohy) {
+			final int[] nalezu, final PolohyHledatelnych polohy, final int nalezuBezData) {
 		if (cil < 1) {
 			throw new IllegalArgumentException("Cíl musí být alespoň 1: " + cil);
 		}
 		this.cil = cil;
 		this.polohy = polohy;
+		this.nalezuBezData = nalezuBezData;
 		this.nalezu = nalezu == null ? null : nalezu.clone();
 		int splneno = 0;
 		if (nalezu == null) {
@@ -71,11 +73,20 @@ public final class VysledekPolicek {
 	 * pokračuje v kole; výsledek bez označení je vlastním vstupem.
 	 */
 	VysledekPolicek sVstupem(final Object klic) {
-		return new VysledekPolicek(celkem, stitky, kandidati, Objects.requireNonNull(klic, "klic"), limitKandidatu, cil, nalezu, polohy);
+		return new VysledekPolicek(celkem, stitky, kandidati, Objects.requireNonNull(klic, "klic"), limitKandidatu, cil, nalezu, polohy, nalezuBezData);
 	}
 
 	VysledekPolicek sPolohami(final PolohyHledatelnych nove) {
-		return new VysledekPolicek(celkem, stitky, kandidati, vstup == this ? null : vstup, limitKandidatu, cil, nalezu, nove);
+		return new VysledekPolicek(celkem, stitky, kandidati, vstup == this ? null : vstup, limitKandidatu, cil, nalezu, nove, nalezuBezData);
+	}
+
+	VysledekPolicek sNalezyBezData(final int pocet) {
+		return new VysledekPolicek(celkem, stitky, kandidati, vstup == this ? null : vstup, limitKandidatu, cil, nalezu, polohy, pocet);
+	}
+
+	/** Kolik nálezů se do kalendáře nezapočítalo, protože u nich zdroj dat nemá datum nálezu; u matice 0. */
+	public int nalezuBezData() {
+		return nalezuBezData;
 	}
 
 	/**

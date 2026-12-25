@@ -88,7 +88,13 @@ public class JToast extends JSlide0 {
 	private void prekresliZpravu() {
 		final Rectangle oblast = new Rectangle(naposledy);
 		if (!bublinka.getText().isEmpty()) {
-			oblast.add(oblastZpravy(getFontMetrics(font())));
+			final Rectangle nova = oblastZpravy(getFontMetrics(font()));
+			// Sjednocení s prázdným obdélníkem by sahalo až k levému hornímu rohu mapy.
+			if (oblast.isEmpty()) {
+				oblast.setBounds(nova);
+			} else {
+				oblast.add(nova);
+			}
 		}
 		if (oblast.isEmpty()) {
 			repaint();

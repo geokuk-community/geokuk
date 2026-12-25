@@ -117,7 +117,13 @@ public class ChallengeTest {
 	}
 
 	@Test
-	public void sablonyNemajiKalendar() {
+	public void sablonaKalendareJenKdyzSeNabizi() {
+		final Challenge kalendar = Sablony.kalendar();
+		Assert.assertEquals("Kalendář", kalendar.nazev());
+		Assert.assertEquals(kalendar, Challenge.zMapy(kalendar.naMapu()));
+		Assert.assertEquals(Sablony.vse(), Sablony.vse(false));
+		Assert.assertEquals(5, Sablony.vse(true).size());
+		Assert.assertEquals(kalendar, Sablony.vse(true).get(4));
 		for (final Challenge c : Sablony.vse()) {
 			Assert.assertNotEquals(c.nazev(), Typ.KALENDAR, c.typ());
 		}

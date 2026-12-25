@@ -46,6 +46,8 @@ public class ChallengeModel extends Model0 {
 	private volatile String zobrazena;
 	/** Uložené nastavení je novější nebo nečitelné; nepřepisuje se, aby o něj uživatel nepřišel. */
 	private boolean ukladaniZakazano;
+	/** Uložené definice, které se při načtení přeskočily. */
+	private List<Map<String, String>> preskocene = java.util.Collections.emptyList();
 	private Supplier<ChallengeUloziste> uloziste = () -> new PreferenceUloziste(currPrefe().node(UZEL));
 
 	/** Pro test: úložiště místo preferencí. */
@@ -69,18 +71,21 @@ public class ChallengeModel extends Model0 {
 
 	private void nactiNastaveni() {
 		try {
-			final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(uloziste.get(), this::jeVUi);
+			final NastaveniChallenge.Nacteno n = NastaveniChallenge.nacti(uloziste.get(), kalendarVUi);
 			seznam = n.seznam;
 			zapnuto = n.zapnuto;
 			ukladaniZakazano = n.neznamyFormat;
+			preskocene = n.preskocene;
 			kresliSektory = nactiPrepinac(KRESLI_SEKTORY);
 			kresliStitky = nactiPrepinac(KRESLI_STITKY);
 			radaZobrazena = "true".equals(uloziste.get().get(RADA_ZOBRAZENA));
 		} catch (final RuntimeException e) {
 			log.warn("Nastavení challenge nejde načíst, použijí se výchozí hodnoty a ukládání se vypne: {}", e.toString());
 			seznam = new ChallengeSeznam();
+			seznam.setSablony(Sablony.vse(kalendarVUi));
 			zapnuto = false;
 			ukladaniZakazano = true;
+			preskocene = java.util.Collections.emptyList();
 			kresliSektory = true;
 			kresliStitky = true;
 			radaZobrazena = true;
@@ -106,7 +111,7 @@ public class ChallengeModel extends Model0 {
 			return;
 		}
 		try {
-			NastaveniChallenge.uloz(seznam, zapnuto, uloziste.get());
+			NastaveniChallenge.uloz(seznam, zapnuto, preskocene, uloziste.get());
 		} catch (final RuntimeException e) {
 			log.warn("Nastavení challenge nejde uložit: {}", e.toString());
 		}
@@ -268,7 +273,7 @@ public class ChallengeModel extends Model0 {
 		if (kes != null) {
 			final PrehledChallenge p = prehled();
 			final int sektor = p == null ? -1 : p.sektorBodu(kes.lat(), kes.lon());
-			final String policko = p == null ? null : p.stitekPolicka(kes.obtiznostPulek(), kes.terenPulek());
+			final String policko = p == null ? null : p.stitekPolicka(kes);
 			final String klic = p == null ? null : klic(p.challenge());
 			posledniKlicKes = klic;
 			posledniSektorKese = sektor;
@@ -652,12 +657,12 @@ public class ChallengeModel extends Model0 {
 	}
 
 	/**
-	 * Vybere políčko D/T matice aktivní challenge (null = všechna). Vybrat lze jen chybějící políčko, které má podle posledního výsledku kandidáty; jiné se ignoruje. Vybraný kandidát mimo
+	 * Vybere políčko D/T matice nebo den kalendáře aktivní challenge (null = všechna). Vybrat lze jen chybějící políčko, které má podle posledního výsledku kandidáty; jiné se ignoruje. Vybraný kandidát mimo
 	 * nové políčko se zruší. Z kteréhokoli vlákna.
 	 */
 	public void setVybranePolicko(final Challenge c, final String stitek) {
 		naEdt(() -> {
-			if (!seznam.jeAktivni(c.nazev()) || c.typ() != Challenge.Typ.DT_MATICE) {
+			if (!seznam.jeAktivni(c.nazev()) || !c.typ().maPolicka()) {
 				return;
 			}
 			if (stitek != null) {
@@ -854,11 +859,11 @@ public class ChallengeModel extends Model0 {
 	}
 
 	/**
-	 * Posune výběr u matice D/T na další (vpřed) nebo předchozí chybějící políčko s kandidáty po řádcích a vrátí jeho štítek; null, když žádné není nebo challenge není matice.
+	 * Posune výběr na další (vpřed) nebo předchozí chybějící políčko matice D/T (po řádcích) nebo den kalendáře s kandidáty a vrátí jeho štítek; null, když žádné není nebo jde o 360°.
 	 * Nevybírá keš a nevystřeďuje mapu. Volat ve vlákně Swingu.
 	 */
 	public String dalsiPolicko(final Challenge c, final boolean dopredu) {
-		final VysledekPolicek v = c.typ() == Challenge.Typ.DT_MATICE ? vysledkyPolicek.get(klic(c)) : null;
+		final VysledekPolicek v = c.typ().maPolicka() ? vysledkyPolicek.get(klic(c)) : null;
 		if (v == null) {
 			return null;
 		}
@@ -931,11 +936,22 @@ public class ChallengeModel extends Model0 {
 		return null;
 	}
 
-	/** Kalendář se v rozhraní zatím neukazuje (pruh, popup, nabídka v dialogu), i když je uložený a aktivní z dřívějška; zapnout ho jde jen v testech. */
+	/** Nabízí se kalendář v rozhraní? Jediné místo, kde se zapíná všem. */
+	static final boolean KALENDAR_VE_VYCHOZIM_STAVU = false;
+
+	/** Stav kalendáře při startu programu; výchozí stav změní vlastnost Javy {@code geokuk.kalendar} (true nebo false). */
+	public static boolean kalendarPriStartu() {
+		final String hodnota = System.getProperty("geokuk.kalendar");
+		return hodnota == null ? KALENDAR_VE_VYCHOZIM_STAVU : Boolean.parseBoolean(hodnota);
+	}
+
+	/** Vypnutý kalendář se v rozhraní neukazuje (pruh, popup, šablona a nabídka v dialogu), i když je uložený a aktivní z dřívějška. */
 	private volatile boolean kalendarVUi;
 
+	/** Nabídne kalendář v rozhraní. Volat před načtením nastavení, aby se zapnul i uložený aktivní kalendář. */
 	public void setKalendarVUi(final boolean kalendarVUi) {
 		this.kalendarVUi = kalendarVUi;
+		seznam.setSablony(Sablony.vse(kalendarVUi));
 	}
 
 	/** Typy, které se v rozhraní nabízejí a ukazují v pruhu a popupu. */

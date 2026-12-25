@@ -307,6 +307,10 @@ public class ShodaPostupnehoNacteniTest {
 			} else if (op == 5 && f.getName().endsWith(".gpx") && f.getName().startsWith("pq")) {
 				gpxKesi(f.getName(), f.getName() + k, "GC0001", "GC002" + r.nextInt(3), "GC0003");
 				denik.append(", změň ").append(f.getName());
+			} else if (op == 5 && f.getName().endsWith(".db3")) {
+				Files.delete(f.toPath());
+				geoget(f.getName(), new String[] { "GC000" + (1 + r.nextInt(5)), "GC002" + r.nextInt(3) }, new String[] { "GC000" + (1 + r.nextInt(5)) + ":PK" });
+				denik.append(", změň ").append(f.getName());
 			} else if (op == 6) {
 				final File g = zdroje.get(r.nextInt(zdroje.size()));
 				Files.setLastModifiedTime(g.toPath(), FileTime.fromMillis(f.lastModified()));

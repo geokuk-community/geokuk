@@ -121,6 +121,10 @@ final class KliceZdroje {
 			bezejmenne = true;
 		}
 
+		boolean maBezejmenne() {
+			return bezejmenne;
+		}
+
 		/** Do otisku jde vše, co ze záznamu může ovlivnit výsledek. */
 		void obsah(final Zaznam zaznam) {
 			switch (zaznam) {
@@ -237,7 +241,7 @@ final class KliceZdroje {
 
 		/** Název a výška fotky jsou pevné. */
 		private void obsah(final Fotka f) {
-			obsah = hash(bod(obsah, f.bod()), f.cesta());
+			obsah = hash(hash(hash(bod(obsah, f.bod()), f.cesta()), f.porizeno()), f.orientace());
 		}
 
 		/** Odvozené údaje bodu (název, výška, nález) a dotahovač do otisku nejdou, jdou údaje, ze kterých vznikly. */
@@ -324,6 +328,7 @@ final class KliceZdroje {
 				h = hash(h, s.difficulty);
 				h = hash(h, s.container);
 				h = hash(h, s.shortDescription);
+				h = hash(h, s.denNalezuZLogu);
 			}
 			obsah = h;
 		}

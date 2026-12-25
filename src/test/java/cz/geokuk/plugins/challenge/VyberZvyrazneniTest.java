@@ -107,14 +107,36 @@ public class VyberZvyrazneniTest {
 	}
 
 	@Test
-	public void kalendarNicNezvyraznuje() throws Exception {
-		final Challenge k = model.ulozVlastni(new Challenge("K", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
+	public void kalendarZvyrazniVybranyDenADenVybranehoEventu() throws Exception {
 		model.setKalendarVUi(true);
+		final Challenge k = model.ulozVlastni(new Challenge("K", Typ.KALENDAR, Stred.domov(), OblastDef.zadna(), ZdrojPravidel.PGC));
 		model.aktivuj(k);
-		model.nastavVysledekPolicek(k, new VysledekPolicek(366, new ArrayList<String>(), new ArrayList<KandidatPolicka>()), 50, 14);
-		javax.swing.SwingUtilities.invokeAndWait(() -> model.setVybranaKes(new VybranaKes("GC1", 50.1, 14, 4, 6)));
-		final PrehledChallenge p = model.prehled();
-		Assert.assertNotNull(p);
-		Assert.assertTrue(VyberZvyrazneni.vyres(p, model, 0, -1).jeNic());
+		model.nastavVysledekPolicek(k, new VysledekPolicek(365, java.util.Arrays.asList("24. 12.", "25. 12."), java.util.Arrays.asList(
+				new KandidatPolicka("GCA", 50, 14, "24. 12.", "24. 12.", 0), new KandidatPolicka("GCB", 50, 14, "25. 12.", "25. 12.", 1))), 50, 14);
+		javax.swing.SwingUtilities.invokeAndWait(() -> model.setVybranePolicko(k, "24. 12."));
+		Assert.assertEquals("24. 12.", model.zvyraznenePolicko(k));
+		javax.swing.SwingUtilities.invokeAndWait(() -> model.setVybranaKes(new VybranaKes("GCX", 50.1, 14, 4, 6)));
+		Assert.assertEquals("keš, která není kandidát, výběr dne nemění", "24. 12.", model.zvyraznenePolicko(k));
+		javax.swing.SwingUtilities.invokeAndWait(() -> model.setVybranaKes(new VybranaKes("GCB", 50, 14, 4, 6)));
+		Assert.assertEquals("event vybere svůj den", "25. 12.", model.zvyraznenePolicko(k));
+	}
+
+	@Test
+	public void rovnostZahrnujeIKesPodleKtereSeVybralo() {
+		final VybranaKes kes = new VybranaKes("GC1", 50.1, 14.2, 4, 6);
+		final VyberZvyrazneni sektor = new VyberZvyrazneni(5, null, null);
+		Assert.assertEquals(sektor, new VyberZvyrazneni(5, null, null));
+		Assert.assertEquals(sektor.hashCode(), new VyberZvyrazneni(5, null, null).hashCode());
+		Assert.assertNotEquals(sektor, new VyberZvyrazneni(6, null, null));
+		Assert.assertNotEquals(sektor, new VyberZvyrazneni(5, null, kes));
+		Assert.assertTrue(sektor.maStejnyVyberJako(new VyberZvyrazneni(5, null, kes)));
+		Assert.assertNotEquals(sektor, "5");
+		final VyberZvyrazneni policko = new VyberZvyrazneni(-1, "D2/T3", kes);
+		Assert.assertEquals(policko, new VyberZvyrazneni(-1, "D2/T3", new VybranaKes("GC1", 50.1, 14.2, 4, 6)));
+		Assert.assertNotEquals(policko, new VyberZvyrazneni(-1, "D2/T4", kes));
+		Assert.assertNotEquals(policko, new VyberZvyrazneni(-1, null, kes));
+		Assert.assertEquals(policko.hashCode(), new VyberZvyrazneni(-1, "D2/T3", null).hashCode());
+		Assert.assertNotEquals("štítek je součástí otisku", policko.hashCode(), new VyberZvyrazneni(-1, null, null).hashCode());
+		Assert.assertNotEquals("sektor je součástí otisku", sektor.hashCode(), new VyberZvyrazneni(6, null, null).hashCode());
 	}
 }

@@ -43,6 +43,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          # Cache plní Smoke na main.
+          cache-dependency-path: ${{ runner.os == 'Linux' && format('pom.xml{0}.github/workflows/smoke.yml', fromJSON('"\n"')) || 'pom.xml' }}
 
       - name: Program s velkými daty
         shell: bash

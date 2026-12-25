@@ -16,6 +16,7 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
 
 import cz.geokuk.core.lookandfeel.LafSupport;
 import cz.geokuk.core.napoveda.Diagnostika;
+import cz.geokuk.core.napoveda.Restart;
 import cz.geokuk.core.napoveda.Vykon;
 import cz.geokuk.core.ovladani.DalkoveOvladani;
 import cz.geokuk.core.profile.Nastaveni;
@@ -37,6 +38,9 @@ public class GeokukMain {
 	private static FileLock zamek;
 
 	public static void main(final String[] args) {
+		if (!Boolean.getBoolean(NacteniTrid.VYPNUTO)) {
+			NacteniTrid.spust();
+		}
 		cz.geokuk.plugins.mapy.kachle.podklady.KachloDownloader.nastavMaxSpojeni();
 		try {
 			new GeokukMain().execute(args);
@@ -56,6 +60,7 @@ public class GeokukMain {
 	public void execute(final String[] args) {
 		FConst.logInit();
 		Diagnostika.znackaStartu("log připraven");
+		UvodniObrazek.ukaz();
 		if (!GraphicsEnvironment.isHeadless()) {
 			PredehrevaniStartu.spust();
 		}
@@ -87,9 +92,11 @@ public class GeokukMain {
 		nastavSkin();
 		Thread.setDefaultUncaughtExceptionHandler(new MyExceptionHandler());
 		promazPreferencePokudJeToPrikazano(args);
+		Restart.setParametry(args);
 		final Integer portOvladani = DalkoveOvladani.portZParametru(args);
 		final boolean vyvojoveOvladani = DalkoveOvladani.vyvojovaZParametru(args);
 
+		UvodniObrazek.pockejNaZarazeni();
 		SwingUtilities.invokeLater(() -> {
 			try {
 				otevriOkno(zaloha, portOvladani, vyvojoveOvladani);
@@ -149,6 +156,9 @@ public class GeokukMain {
 			inicializator.nabidniZachraneneCesty(automatizace);
 			inicializator.nabidniPruvodceMap(automatizace);
 			VytvoritZastupceAction.nabidniStart(automatizace);
+			if (!automatizace) {
+				MalaPamet.zkontroluj();
+			}
 		});
 		if (portOvladani != null) {
 			inicializator.spustDalkoveOvladani(portOvladani, vyvojoveOvladani);
@@ -203,7 +213,7 @@ public class GeokukMain {
 
 	private void promazPreferencePokudJeToPrikazano(final String[] args) {
 		for (final String s : args) {
-			if (s.trim().equalsIgnoreCase("--reset")) {
+			if (s.trim().equalsIgnoreCase(Restart.RESET)) {
 				try {
 					MyPreferences.root().removeNode();
 				} catch (final BackingStoreException e) {

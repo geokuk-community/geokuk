@@ -28,6 +28,9 @@ public class JChallengeDialogTest {
 	private ChallengeModel model;
 	private JChallengeDialog dialog;
 
+	@org.junit.Rule
+	public org.junit.rules.TemporaryFolder tmp = new org.junit.rules.TemporaryFolder();
+
 	@Before
 	public void setUp() throws Exception {
 		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
@@ -134,6 +137,16 @@ public class JChallengeDialogTest {
 	}
 
 	@Test
+	public void exportCsvJeJenU360() throws Exception {
+		naEdt(() -> {
+			for (int i = 0; i < dialog.polozky().size(); i++) {
+				seznam().setSelectedIndex(i);
+				Assert.assertEquals(dialog.polozky().get(i).nazev(), dialog.polozky().get(i).typ() == Challenge.Typ.SEKTORY_360, dialog.export.isVisible());
+			}
+		});
+	}
+
+	@Test
 	public void klikNaZnackuZapneAVypneChallengeABezVyberuRadku() throws Exception {
 		naEdt(() -> {
 			final Challenge b = dialog.polozky().get(1);
@@ -202,6 +215,22 @@ public class JChallengeDialogTest {
 			Assert.assertEquals("360° od domova (vlastní)", seznam().getSelectedValue().nazev());
 			Assert.assertFalse("u vlastní definice rada není", dialog.radaSablony.isVisible());
 			Assert.assertTrue(tlacitko("Uložit změny").isEnabled());
+		});
+	}
+
+	/** Volba Nálezy v dialogu není (vypnuté zdroje se nenačítají); hodnota uložená v definici se úpravou nezmění. */
+	@Test
+	public void volbaNalezuNeniAUlozenaHodnotaZustane() throws Exception {
+		naEdt(() -> {
+			model.ulozVlastni(new Challenge("Moje", Challenge.Typ.SEKTORY_360, Challenge.Stred.souradnice(50, 14), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC,
+					Challenge.ZdrojeNalezu.VSECHNY));
+			Assert.assertTrue(najdi(dialog.getContentPane(), JLabel.class, new ArrayList<JLabel>()).stream().noneMatch(l -> "Nálezy".equals(l.getText())));
+			seznam().setSelectedIndex(4);
+			pole(0).setText("Přejmenovaná");
+			tlacitko("Uložit změny").doClick();
+			Assert.assertEquals("", chyba());
+			Assert.assertEquals("Přejmenovaná", model.vlastni().get(0).nazev());
+			Assert.assertEquals(Challenge.ZdrojeNalezu.VSECHNY, model.vlastni().get(0).nalezy());
 		});
 	}
 
@@ -731,6 +760,102 @@ public class JChallengeDialogTest {
 			final java.util.List<AbstractButton> tlacitka = najdi(dialog.getRootPane(), AbstractButton.class, new ArrayList<AbstractButton>());
 			Assert.assertTrue(tlacitka.stream().anyMatch(b -> "Nápověda".equals(b.getText())));
 			Assert.assertEquals("PlanovacChallenge", dialog.getTemaNapovedyDialogu());
+		});
+	}
+
+	/** Spustí export vybrané šablony do souboru a počká na výsledek; vrací hlášky dialogu. */
+	private List<String> exportuj(final java.util.Collection<VypocetSektoruTest.Kes> kese, final java.io.File soubor) throws Exception {
+		final List<String> hlasky = new ArrayList<>();
+		final PlanovacChallenge planovac = new PlanovacChallenge(model, new ZdrojovyPoskytovatelOblasti(), () -> new cz.geokuk.core.coordinates.Wgs(50, 14), () -> soubor.toPath().resolveSibling("predpocet"), () -> null, w -> {});
+		try {
+			if (kese != null) {
+				planovac.keseNacteny(kese);
+			}
+			naEdt(() -> {
+				dialog.inject(new PlanovacChallengeSluzba() {
+					@Override
+					public PlanovacChallenge planovac() {
+						return planovac;
+					}
+				});
+				dialog.oznam = (text, titulek) -> hlasky.add("hotovo: " + text);
+				dialog.oznamChybu = text -> hlasky.add("chyba: " + text);
+				dialog.exportuj(Sablony.od360Domova(), soubor);
+				Assert.assertFalse("během exportu nejde spustit další", dialog.export.isEnabled());
+			});
+			final long konec = System.currentTimeMillis() + 10_000;
+			final boolean[] hotovo = new boolean[1];
+			while (!hotovo[0] && System.currentTimeMillis() < konec) {
+				Thread.sleep(10);
+				naEdt(() -> hotovo[0] = dialog.export.isEnabled());
+			}
+			Assert.assertTrue("export skončil", hotovo[0]);
+			return hlasky;
+		} finally {
+			planovac.zavri();
+		}
+	}
+
+	@Test
+	public void exportUloziSouborAOhlasiPocet() throws Exception {
+		final java.io.File soubor = new java.io.File(tmp.getRoot(), "360.csv");
+		final List<String> hlasky = exportuj(java.util.Arrays.asList(ExportCsvGeogetuTest.kes("GC1", 50.1, 14), ExportCsvGeogetuTest.kes("GC2", 49.9, 14)), soubor);
+		Assert.assertEquals(1, hlasky.size());
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("hotovo: Počet uložených keší: 2\n" + soubor));
+		Assert.assertEquals(2, java.nio.file.Files.readAllLines(soubor.toPath()).size());
+	}
+
+	@Test
+	public void exportBezNactenychKesiUkazeDuvodVeFormulari() throws Exception {
+		final java.io.File soubor = new java.io.File(tmp.getRoot(), "360.csv");
+		Assert.assertTrue(exportuj(null, soubor).isEmpty());
+		naEdt(() -> Assert.assertEquals("Keše ještě nejsou načtené.", chyba()));
+		Assert.assertFalse(soubor.exists());
+	}
+
+	@Test
+	public void exportDoNezapisovatelnehoSouboruOhlasiChybu() throws Exception {
+		final java.io.File soubor = tmp.newFolder("slozka.csv");
+		final List<String> hlasky = exportuj(java.util.Arrays.asList(ExportCsvGeogetuTest.kes("GC1", 50.1, 14)), soubor);
+		Assert.assertEquals(1, hlasky.size());
+		Assert.assertTrue(hlasky.get(0), hlasky.get(0).startsWith("chyba: Soubor " + soubor));
+	}
+
+	/** Exportuje se uložená definice, proto tlačítko s neuloženou úpravou jen řekne, co s tím. */
+	@Test
+	public void exportSNeulozenouUpravouChceNejdrivUlozit() throws Exception {
+		naEdt(() -> {
+			dialog.inject(new PlanovacChallengeSluzba());
+			tlacitko("Vytvořit kopii…").doClick();
+			final Challenge kopie = vybrana(dialog);
+			Assert.assertFalse(model.jeSablona(kopie));
+			pole(0).setText(kopie.nazev() + " 2");
+			dialog.export.doClick();
+			Assert.assertEquals("Před exportem uložte změny.", chyba());
+			tlacitko("Souřadnice").doClick();
+			pole(1).setText("nesmysl");
+			dialog.export.doClick();
+			Assert.assertTrue(chyba(), chyba().contains("Souřadnice neznám"));
+		});
+	}
+
+	@Test
+	public void kalendarJdeVDialoguZapnoutUpravitASmazat() throws Exception {
+		model.setKalendarVUi(true);
+		naEdt(() -> {
+			final Challenge kal = model.ulozVlastni(new Challenge("Kal", Challenge.Typ.KALENDAR, Challenge.Stred.domov(), Challenge.OblastDef.zadna(), Challenge.ZdrojPravidel.PGC));
+			seznam().setSelectedValue(kal, true);
+			Assert.assertEquals("Kalendář", dialog.typ.getText());
+			Assert.assertFalse("pole 360° jsou skrytá", viditelne(tlacitko("Domov")));
+			Assert.assertTrue(tlacitko("Uložit změny").isEnabled());
+			Assert.assertTrue(tlacitko("Smazat").isEnabled());
+			tlacitko("Aktivní challenge").doClick();
+			Assert.assertTrue(model.jeAktivni(kal));
+			pole(0).setText("Můj rok");
+			tlacitko("Uložit změny").doClick();
+			Assert.assertEquals("", chyba().trim());
+			Assert.assertEquals("Můj rok", model.vlastni().get(0).nazev());
+			Assert.assertEquals(Challenge.Typ.KALENDAR, model.vlastni().get(0).typ());
 		});
 	}
 }

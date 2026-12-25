@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -243,5 +244,87 @@ public class DetekceZdrojuTest {
 
 	private static String json(final String s) {
 		return s.replace("\\", "\\\\").replace("\"", "\\\"");
+	}
+
+	// ---------------------------------------------------------------- pořadí a vadné soubory
+
+	@Test
+	public void geogetBezPouzitelnehoBootuVAppData() throws Exception {
+		final File db = soubor("domov/AppData/Roaming/GeoGet/geoget.db3", "x");
+		soubor("c/GeoGet/data/geoget.db3", "x");
+		for (final String boot : new String[] { "", "[boot]\r\ndatadir=\r\n", "[boot]\r\ndatadir=.\\neni\r\n" }) {
+			soubor("pf/GeoGet/geogetboot.ini", boot);
+			Assert.assertEquals(boot, kanon(db.getParentFile()), DetekceZdroju.geoget(windows()).getSlozka());
+		}
+	}
+
+	@Test
+	public void bezPromennychSeHledaNaDiskuC() {
+		promenne.clear();
+		promenne.put("ProgramFiles", " ");
+		Assert.assertEquals(Collections.singletonList(new File("C:" + File.separator, "GeoGet")), DetekceZdroju.slozkyGeogetu(windows()));
+	}
+
+	@Test
+	public void lastDBSPriponou() throws Exception {
+		final File db = soubor("domov/AppData/Roaming/GeoGet/Vylet.db3", "x");
+		soubor("domov/AppData/Roaming/GeoGet/geoget.ini", "[geoget]\r\nlastDB=Vylet.db3\r\nlastDBmode=1\r\n");
+		Assert.assertEquals(kanon(db), DetekceZdroju.geoget(windows()).getPosledniDatabaze());
+		soubor("domov/AppData/Roaming/GeoGet/geoget.ini", "[geoget]\r\nlastDB=\r\nlastDBmode=1\r\n");
+		Assert.assertNull(DetekceZdroju.geoget(windows()).getPosledniDatabaze());
+	}
+
+	@Test
+	public void slozkaSPriponouDatabazeNeniDatabaze() throws Exception {
+		tmp.newFolder("domov", "AppData", "Roaming", "GeoGet", "zaloha.db3");
+		Assert.assertNull(DetekceZdroju.geoget(windows()));
+		tmp.newFolder("domov", "AppData", "Roaming", "opensak", "zaloha.db");
+		Assert.assertNull(DetekceZdroju.opensak(windows()));
+	}
+
+	@Test
+	public void gsakBezJmenaPosledniDatabaze() throws Exception {
+		soubor("domov/AppData/Roaming/gsak/data/Default/sqlite.db3", "x");
+		for (final String ini : new String[] { "", "[TfmOffline]\r\nlblDbase.Caption=\r\n", "[TfmOffline]\r\nlblDbase.Caption=../data/Default\r\n",
+				"[TfmOffline]\r\nlblDbase.Caption=..\r\n" }) {
+			soubor("domov/AppData/Roaming/gsak/gsak.ini", ini);
+			Assert.assertNull(ini, DetekceZdroju.gsak(windows()).getPosledniDatabaze());
+		}
+		Assert.assertNull("mimo Windows", DetekceZdroju.gsak(new DetekceZdroju.Prostredi("Linux", domov, promenne)));
+	}
+
+	@Test
+	public void opensakSlozkaDatabaziZNastaveni() throws Exception {
+		final File db = soubor("kese/Vylet.DB", "x");
+		soubor("domov/AppData/Roaming/opensak/Default.db", "x");
+		soubor("domov/AppData/Roaming/opensak/opensak.json", "{\"databases.dir\": \"" + json(db.getParentFile().getAbsolutePath()) + "\"}");
+		final DetekceZdroju.Nalez n = DetekceZdroju.opensak(windows());
+		Assert.assertEquals(kanon(db.getParentFile()), n.getSlozka());
+		Assert.assertNull(n.getPosledniDatabaze());
+		soubor("domov/AppData/Roaming/opensak/opensak.json", "{\"databases.dir\": \"" + json(new File(tmp.getRoot(), "neni").getAbsolutePath()) + "\"}");
+		Assert.assertEquals("bez databází ve složce z nastavení složka instalace", kanon(new File(domov, "AppData/Roaming/opensak")), DetekceZdroju.opensak(windows()).getSlozka());
+	}
+
+	@Test
+	public void opensakNaMacuPodleBootstrapu() throws Exception {
+		final File db = soubor("jinde/opensak/Default.db", "x");
+		soubor("domov/Library/Application Support/opensak/Default.db", "x");
+		soubor("domov/Library/Application Support/opensak/bootstrap.json", "{\"install_dir\": \"" + json(db.getParent()) + "\"}");
+		Assert.assertEquals(kanon(db.getParentFile()), DetekceZdroju.opensak(new DetekceZdroju.Prostredi("Mac OS X", domov, new HashMap<>())).getSlozka());
+	}
+
+	@Test
+	public void rozbaleniPromennych() {
+		promenne.put("KDE", "C:\\$1");
+		Assert.assertEquals("C:\\$1\\opensak", DetekceZdroju.rozbal("%KDE%\\opensak", windows()));
+		Assert.assertEquals("neznámá zůstane", "%NENI%\\C:\\$1", DetekceZdroju.rozbal("%NENI%\\%KDE%", windows()));
+	}
+
+	@Test
+	public void vsechnyZnakySEscape() throws Exception {
+		final File f = soubor("a.json", "{\"a\": \"\\n\\t\\r\\b\\f\\/\\\"\\u010d\", \"b\": \"\\u01\", \"c\": \"\\uzzzz\"}");
+		Assert.assertEquals("\n\t\r\b\f/\"č", DetekceZdroju.jsonText(f, "a"));
+		Assert.assertNotNull("neúplný zápis nespadne", DetekceZdroju.jsonText(f, "b"));
+		Assert.assertNull("vadný zápis je jako chybějící klíč", DetekceZdroju.jsonText(f, "c"));
 	}
 }

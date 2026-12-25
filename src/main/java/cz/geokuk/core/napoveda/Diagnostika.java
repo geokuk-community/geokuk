@@ -16,6 +16,7 @@ import cz.geokuk.core.program.FConst;
 import cz.geokuk.core.program.FPref;
 import cz.geokuk.core.program.UmisteniProgramu;
 import cz.geokuk.framework.MyPreferences;
+import cz.geokuk.start.Start;
 import cz.geokuk.util.exception.FExceptionDumper;
 import cz.geokuk.util.pocitadla.Pocitadlo;
 import cz.geokuk.util.pocitadla.SpravcePocitadel;
@@ -357,7 +358,8 @@ public final class Diagnostika {
 		}
 		sb.append("Složka programu: ").append(bezDomova(FConst.JAR_DIR)).append(FConst.JAR_DIR_EXISTUJE ? "" : " (nerozpoznána)").append('\n');
 		sb.append("Data: ").append(bezDomova(FConst.DATA_DIR)).append('\n');
-		sb.append("Přenosná verze (start.jar): ").append(ano(new File(FConst.JAR_DIR, "start.jar").exists())).append(", přibalená Java: ").append(ano(VerzeJavy.jePribalena())).append('\n');
+		sb.append("Přenosná verze (start.jar): ").append(ano(new File(FConst.JAR_DIR, "start.jar").exists())).append(", spuštěno přes start.jar: ").append(ano(spustenoPresSpoustec()))
+				.append(", přibalená Java: ").append(ano(VerzeJavy.jePribalena())).append('\n');
 		sb.append("Výpisy chyb: ").append(bezDomova(FExceptionDumper.getExcrepFolder())).append('\n');
 		sb.append("Log: ").append(bezDomova(LOG)).append('\n');
 		sb.append("Běží: ").append((System.currentTimeMillis() - START) / 60000).append(" min\n");
@@ -377,6 +379,11 @@ public final class Diagnostika {
 		vypisPocitadla(sb);
 		vypis(sb, "Konec logu", konecLogu(LOG, radkuLogu), radkuLogu);
 		return sb.toString();
+	}
+
+	/** Program pustil spouštěč, který nastavuje paměť a zobrazení. */
+	public static boolean spustenoPresSpoustec() {
+		return Boolean.getBoolean(Start.SPOUSTEC);
 	}
 
 	/** Skutečně použité zvětšení a vykreslování, nejen uložené nastavení (spouštěč ho předá až po restartu). */

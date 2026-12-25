@@ -12,7 +12,6 @@ import cz.geokuk.core.coord.*;
 import cz.geokuk.core.napoveda.Diagnostika;
 import cz.geokuk.core.render.JRenderSlide;
 import cz.geokuk.framework.*;
-import cz.geokuk.img.ImageLoader;
 import cz.geokuk.plugins.cesty.JCestySlide;
 import cz.geokuk.plugins.kesoid.JToast;
 import cz.geokuk.plugins.cesty.JPanelCesty;
@@ -29,11 +28,14 @@ import cz.geokuk.plugins.mapy.kachle.gui.*;
 import cz.geokuk.plugins.mapy.sprava.gui.JObrysMapSlide;
 import cz.geokuk.plugins.mrizky.*;
 import cz.geokuk.util.gui.CornerLayoutManager;
+import cz.geokuk.util.gui.JRolovaciRoh;
 import cz.geokuk.util.gui.ERoh;
 
 public class JMainFrame extends JFrame implements SlideListProvider {
 
 	private static final long serialVersionUID = 1L;
+	/** Velikosti ikony okna; systém si vybere nejbližší pro titulek, hlavní panel a přepínač oken. */
+	static final int[] VELIKOSTI_IKON = { 16, 24, 32, 48, 64, 128, 256 };
 	private JStatusBar statusbar;
 	private JToolBar toolBar;
 	private Factory factory;
@@ -65,14 +67,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 	public void init() {
 		// umistitOkno();
 		setTitle("GeoKuk");
-		final List<Image> imgs = new ArrayList<>();
-		imgs.add(ImageLoader.seekResImage("geokuk32.png", 32, 32));
-		imgs.add(ImageLoader.seekResImage("geokuk16.png", 16, 16));
-		imgs.add(ImageLoader.seekResImage("geokuk48.png", 48, 48));
-		imgs.add(ImageLoader.seekResImage("geokuk64.png", 64, 64));
-		imgs.add(ImageLoader.seekResImage("geokuk128.png", 128, 128));
-		imgs.add(ImageLoader.seekResImage("geokuk256.png", 256, 256));
-		setIconImages(imgs);
+		setIconImages(PredehrevaniStartu.ikonyOkna());
 		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
 		// Jen kvůli tomu, aby se nezničilo a chodili eventy
@@ -383,15 +378,10 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 	}
 
 	private JComponent createKesInfoRoh() {
-		JComponent detailRoh;
-		// JComponent sv = new JPrekryvnik();
-		detailRoh = new JPanel();
-		detailRoh.setLayout(new BorderLayout());
-
-		JComponent kesDatail;
-		kesDatail = factory.init(new JKesoidDetailContainer());
+		// Karta se do nízkého okna nemusí vejít, posouvá se v obalu svisle; obal je vidět jen s kartou.
+		final JComponent kesDatail = factory.init(new JKesoidDetailContainer());
+		final JRolovaciRoh detailRoh = new JRolovaciRoh(kesDatail);
 		detailRoh.setBorder(BorderFactory.createEtchedBorder(EtchedBorder.RAISED));
-		detailRoh.add(kesDatail);
 		return detailRoh;
 	}
 
@@ -426,7 +416,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 		return new Rectangle(x, y, w, h);
 	}
 
-	private void ulozeStav() {
+	void ulozeStav() {
 		final int extendedState = getExtendedState();
 		if (extendedState == NORMAL) {
 			// pozici a veliksot ukládáme jen v normálním stavu
@@ -439,6 +429,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 			// System.out.println("Ukladam stav: " + extendedState);
 		}
 		oknoModel.setStavOkna(extendedState);
+		UvodniObrazek.zapamatujMonitor(this);
 	}
 
 	private void zkontrolujALoadni() {

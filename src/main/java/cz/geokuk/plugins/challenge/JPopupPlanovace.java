@@ -32,7 +32,10 @@ public class JPopupPlanovace extends JSlide0 {
 	/** Aspoň tolik, aby popup u 360° nebyl nižší než u D/T; výška řádku závisí na písmu, proto řádek rezervy (na macOS chyběl 1 px). */
 	static final int RADKU_SEZNAMU = 12;
 
-	final transient Obsah obsah = new Obsah();
+	/** Vznikne až při prvním otevření, ať nezdržuje start. */
+	private transient Obsah obsah;
+	private transient Supplier<Wgs> stredMapy = () -> null;
+	private transient Supplier<Wgs> domov = () -> null;
 	private transient ChallengeModel model;
 	private boolean otevreno;
 	private transient AWTEventListener mimo;
@@ -41,7 +44,6 @@ public class JPopupPlanovace extends JSlide0 {
 	public JPopupPlanovace() {
 		setOpaque(false);
 		setLayout(null);
-		add(obsah);
 		setVisible(false);
 		getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "zavriPopupPlanovace");
 		getActionMap().put("zavriPopupPlanovace", new AbstractAction() {
@@ -57,10 +59,20 @@ public class JPopupPlanovace extends JSlide0 {
 				zavri();
 			}
 		});
-		obsah.setNaKlikRadku(this::klikNaRadek);
-		obsah.matice.setNaVyber(this::vyberPolicko);
-		obsah.nasobnostMin.addActionListener(e -> zmenNasobnost(-1));
-		obsah.nasobnostPlus.addActionListener(e -> zmenNasobnost(1));
+	}
+
+	Obsah obsah() {
+		if (obsah == null) {
+			obsah = new Obsah();
+			obsah.stredMapy = () -> stredMapy.get();
+			obsah.domov = () -> domov.get();
+			obsah.setNaKlikRadku(this::klikNaRadek);
+			obsah.matice.setNaVyber(this::vyberPolicko);
+			obsah.nasobnostMin.addActionListener(e -> zmenNasobnost(-1));
+			obsah.nasobnostPlus.addActionListener(e -> zmenNasobnost(1));
+			add(obsah);
+		}
+		return obsah;
 	}
 
 	public void inject(final ChallengeModel model) {
@@ -77,12 +89,12 @@ public class JPopupPlanovace extends JSlide0 {
 
 	/** Střed mapy pro dovětek „mimo výřez“. */
 	void setStredMapy(final Supplier<Wgs> stredMapy) {
-		obsah.stredMapy = stredMapy;
+		this.stredMapy = stredMapy;
 	}
 
 	/** Domovské souřadnice pro řádek „Střed: domov …“. */
 	void setDomov(final Supplier<Wgs> domov) {
-		obsah.domov = domov;
+		this.domov = domov;
 	}
 
 	/** Dovětek „mimo výřez“ s šipkou a vzdáleností se po posunu mapy přepočítá. */
@@ -198,6 +210,9 @@ public class JPopupPlanovace extends JSlide0 {
 
 	@Override
 	public void doLayout() {
+		if (obsah == null) {
+			return;
+		}
 		final Dimension pref = obsah.getPreferredSize();
 		Rectangle r = poloha(getSize(), pref, prekazky.get());
 		if (r.height < pref.height) {
@@ -239,7 +254,7 @@ public class JPopupPlanovace extends JSlide0 {
 		final int zaklad = casovacNasobnosti.isRunning() ? cekajiciNasobnost : c.opakovani();
 		cekajiciChallenge = c;
 		cekajiciNasobnost = Math.max(1, Math.min(Challenge.NEJVETSI_OPAKOVANI, zaklad + delta));
-		obsah.nastavNasobnost(cekajiciNasobnost);
+		obsah().nastavNasobnost(cekajiciNasobnost);
 		casovacNasobnosti.restart();
 	}
 
@@ -261,6 +276,7 @@ public class JPopupPlanovace extends JSlide0 {
 	}
 
 	void obnov() {
+		final Obsah obsah = obsah();
 		final Challenge c = challenge();
 		obsah.omezeniStitku.setText(model == null ? " " : TextyPopupuPlanovace.omezeniStitku(model.kandidatuVeVyrezu()));
 		// Prázdný řádek by v popupu nechal mezeru nad tlačítky.
@@ -301,7 +317,7 @@ public class JPopupPlanovace extends JSlide0 {
 		if (polozka instanceof Integer) {
 			final int s = (Integer) polozka;
 			model.setVybranySektor(c, model.zvyraznenySektor(c) == s ? PosunVyberu.ZADNY_SEKTOR : s);
-		} else if (c.typ() == Challenge.Typ.DT_MATICE) {
+		} else {
 			model.setVybranePolicko(c, polozka.equals(model.zvyraznenePolicko(c)) ? null : (String) polozka);
 		}
 	}
@@ -350,7 +366,7 @@ public class JPopupPlanovace extends JSlide0 {
 		final JLabel nejiste = new JLabel();
 		final JLabel omezeniStitku = new JLabel(" ");
 		final JLabel dosahKandidatu = new JLabel(" ");
-		/** Sektor (Integer) nebo štítek políčka (String) každého řádku seznamu, null u řádku, který nejde vybrat (den kalendáře). */
+		/** Sektor (Integer) nebo štítek políčka (String) každého řádku seznamu, null u řádku, který nejde vybrat (den kalendáře bez kandidátů). */
 		final List<Object> polozky = new ArrayList<>();
 		private Challenge.Typ typSeznamu = Challenge.Typ.SEKTORY_360;
 		private int podMysi = -1;
@@ -575,13 +591,13 @@ public class JPopupPlanovace extends JSlide0 {
 			radekStredu.setVisible(stred.isVisible());
 			nadpisSeznamu.setText(TextyPopupuPlanovace.nadpisSeznamu(c.typ()));
 			napoveda.setText(html(TextyPopupuPlanovace.napovedaSeznamu(c.typ()), SIRKA_NAPOVEDY));
-			napoveda.setVisible(c.typ() != Challenge.Typ.KALENDAR);
+			napoveda.setVisible(true);
 			typSeznamu = c.typ();
 			final boolean matice = c.typ() == Challenge.Typ.DT_MATICE;
 			posuvnik.setVisible(!matice);
 			this.matice.setVisible(matice);
 			legenda.setVisible(matice);
-			bezKandidatu.setVisible(!matice);
+			bezKandidatu.setVisible(c.typ() == Challenge.Typ.SEKTORY_360);
 			if (matice) {
 				this.matice.nastav(null);
 			}
@@ -672,10 +688,18 @@ public class JPopupPlanovace extends JSlide0 {
 				}
 				return;
 			}
+			int vybrany = -1;
 			for (final String s : p.stitkyChybejicich()) {
-				radky.addElement(s);
-				polozky.add(null);
+				if (s.equals(vybranePolicko)) {
+					vybrany = radky.size();
+				}
+				radky.addElement(TextyPopupuPlanovace.radekDne(p, s) + (s.equals(vybranePolicko) && vyberMimoVyrez ? "  " + TextyPopupuPlanovace.MIMO_VYREZ_SEKTORU : ""));
+				polozky.add(p.pocetKandidatu(s) > 0 ? s : null);
 			}
+			vyberRadek(vybrany);
+			bezKandidatu.setVisible(p.nalezuBezData() > 0);
+			bezKandidatu.setText(TextyPopupuPlanovace.nalezyBezData(p.nalezuBezData()));
+			bezKandidatu.setToolTipText(null);
 		}
 
 		void setNaKlikRadku(final java.util.function.Consumer<Object> naKlikRadku) {

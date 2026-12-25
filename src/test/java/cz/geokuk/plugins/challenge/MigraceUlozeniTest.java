@@ -30,7 +30,12 @@ public class MigraceUlozeniTest {
 	private final MapoveUloziste uloziste = new MapoveUloziste();
 
 	private ChallengeModel model() {
+		return model(false);
+	}
+
+	private ChallengeModel model(final boolean kalendar) {
 		final ChallengeModel m = new ChallengeModel();
+		m.setKalendarVUi(kalendar);
 		m.inject(new EventFirer() {
 			@Override
 			public void fire(final Event0<?> event) {
@@ -182,6 +187,57 @@ public class MigraceUlozeniTest {
 		Assert.assertFalse(m.jeZapnuto());
 	}
 
+	// ---- Přeskočené definice
+
+	/** Definice bez povinného údaje a se středem mimo rozsah se nenačtou, ale uložení je nesmaže. Definice s názvem šablony se načte jako „název (vlastní)“. */
+	@Test
+	public void preskoceneDefinicePrezijiUlozeniBezeZmeny() {
+		beta32(STARY_PRAHA, true);
+		definice(3, "Bez zdroje", Typ.SEKTORY_360, "DOMOV", null);
+		uloziste.remove("definice.7.3.zdroj");
+		uloziste.put("definice.7.3.novy.klic", "hodnota");
+		definice(4, "Střed mimo", Typ.SEKTORY_360, "SOURADNICE", null);
+		uloziste.put("definice.7.4.stred.lat", "99");
+		uloziste.put("definice.7.4.stred.lon", "14");
+		final Map<String, String> pred = sada("definice.7.");
+		final ChallengeModel m = model();
+		final int vlastnich = m.vlastni().size();
+		m.ulozVlastni(m.vlastni().get(0));
+		Assert.assertEquals(pred, sada("definice.8."));
+		final ChallengeModel znovu = model();
+		Assert.assertEquals(vlastnich, znovu.vlastni().size());
+		znovu.ulozVlastni(znovu.vlastni().get(0));
+		Assert.assertEquals("ani druhé uložení nic neztratí", pred, sada("definice.9."));
+	}
+
+	@Test
+	public void preskocenouDefiniciNahradiVlastniStejnehoNazvu() {
+		beta32(STARY_PRAHA, true);
+		definice(3, "Bez zdroje", Typ.SEKTORY_360, "DOMOV", null);
+		uloziste.remove("definice.7.3.zdroj");
+		final ChallengeModel m = model();
+		m.ulozVlastni(m.vlastni().get(0).sNazvem("BEZ ZDROJE"));
+		int stejnych = 0;
+		for (final Map.Entry<String, String> e : sada("definice.8.").entrySet()) {
+			if (e.getKey().endsWith(".nazev") && "bez zdroje".equalsIgnoreCase(e.getValue())) {
+				stejnych++;
+			}
+		}
+		Assert.assertEquals(1, stejnych);
+		Assert.assertTrue(nazvy(model().vlastni()).contains("BEZ ZDROJE"));
+	}
+
+	/** Klíče uložené sady bez její předpony. */
+	private Map<String, String> sada(final String predpona) {
+		final Map<String, String> v = new java.util.TreeMap<>();
+		for (final Map.Entry<String, String> e : kopieUloziste().entrySet()) {
+			if (e.getKey().startsWith(predpona)) {
+				v.put(e.getKey().substring(predpona.length()), e.getValue());
+			}
+		}
+		return v;
+	}
+
 	// ---- Neznámé hodnoty
 
 	@Test
@@ -283,10 +339,53 @@ public class MigraceUlozeniTest {
 			throw new AssertionError(e);
 		}
 		// Starší program mohl mít až pět aktivních a četl stejný formát: ze stejných klíčů se bez ztráty složí totéž.
-		final NastaveniChallenge.Nacteno stary = NastaveniChallenge.nacti(uloziste, c -> true);
+		final NastaveniChallenge.Nacteno stary = NastaveniChallenge.nacti(uloziste);
 		Assert.assertEquals(Collections.singletonList("A"), nazvy(stary.seznam.aktivni()));
 		Assert.assertEquals(0, stary.preskoceno);
 		Assert.assertTrue(stary.zapnuto);
 		Assert.assertFalse(stary.neznamyFormat);
+	}
+
+	@Test
+	public void ulozenyAktivniKalendarSeZapne() {
+		beta32("Můj kalendář\nMoje matice\n" + STARY_PRAHA, true);
+		final ChallengeModel m = model(true);
+		Assert.assertEquals(Collections.singletonList("Můj kalendář"), nazvy(m.aktivni()));
+		Assert.assertEquals("Můj kalendář", m.zobrazena().nazev());
+	}
+
+	/** Název šablony, která v dřívější verzi nebyla, mohl uživatel dát vlastní definici. */
+	@Test
+	public void vlastniDefiniceSNazvemSablonySeNactePodVolnymNazvemAZustaneAktivni() {
+		beta32("Kalendář", true);
+		definice(3, "Kalendář", Typ.DT_MATICE, "DOMOV", null);
+		definice(4, "kalendář (vlastní)", Typ.SEKTORY_360, "DOMOV", null);
+		final ChallengeModel m = model(true);
+		Assert.assertEquals(Collections.singletonList("Kalendář (vlastní 2)"), nazvy(m.aktivni()));
+		Assert.assertEquals(Typ.DT_MATICE, m.zobrazena().typ());
+		Assert.assertEquals(5, m.vlastni().size());
+		m.setKresliStitky(false);
+		m.ulozVlastni(m.vlastni().get(0));
+		Assert.assertEquals("definice přežije uložení a nové načtení", nazvy(m.vlastni()), nazvy(model(true).vlastni()));
+	}
+
+	/** Bez kalendáře v rozhraní se vlastní definice s názvem jeho šablony nemění. */
+	@Test
+	public void bezKalendareZustaneNazevDefinice() {
+		beta32("Kalendář", true);
+		definice(3, "Kalendář", Typ.DT_MATICE, "DOMOV", null);
+		final ChallengeModel m = model();
+		Assert.assertEquals(Collections.singletonList("Kalendář"), nazvy(m.aktivni()));
+		Assert.assertEquals(4, m.sablony().size());
+	}
+
+	@Test
+	public void vypnutimKalendareSeVypneIJehoSablona() throws Exception {
+		final ChallengeModel m = model(true);
+		javax.swing.SwingUtilities.invokeAndWait(() -> m.aktivuj(Sablony.kalendar()));
+		Assert.assertEquals(Sablony.kalendar(), m.zobrazena());
+		m.setKalendarVUi(false);
+		Assert.assertTrue(m.aktivni().isEmpty());
+		Assert.assertNull(m.zobrazena());
 	}
 }
