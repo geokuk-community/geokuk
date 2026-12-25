@@ -10,7 +10,7 @@ import javax.swing.border.EtchedBorder;
 import org.junit.Assert;
 import org.junit.Test;
 
-/** Karta v pravém dolním rohu mapy se v nízkém okně posouvá a nic z ní se neuřízne (RC16). */
+/** Karta v pravém dolním rohu mapy se v nízkém okně posouvá a nic z ní se neuřízne (okno 1280 × 800). */
 public class JRolovaciRohTest {
 
 	private final JPanel mapa = new JPanel();
