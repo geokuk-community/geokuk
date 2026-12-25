@@ -107,8 +107,7 @@
 - Když GeoKuk skončí uprostřed stahování mapy, do logu se nezapisují chyby
   ukládání dlaždic.
 - Export do KMZ: zrušený nebo nepovedený export po sobě ve Windows nenechá
-  neúplný soubor. Nejmenší velikost dlaždice je 20 px, s dříve nabízenými
-  10 px export skončil chybou.
+  neúplný soubor. Nejmenší nabízená velikost dlaždice je 20 px.
 - Dva spuštěné GeoKuky si navzájem nesmažou rozepsaný soubor při stahování
   turistických známek.
 - Přesně svislý nebo vodorovný úsek cesty jde myší trefit po celé délce.
