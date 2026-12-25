@@ -1,5 +1,12 @@
 # Změny
 
+## 6.6.0
+
+### Opravy
+- Karta detailu kešoidu vpravo dole se v nízkém okně posouvá svislým
+  posuvníkem a nic z ní se neuřízne (odkazy Web a Wikipedie, popis známky).
+  Kolečko myši nad kartou posouvá kartu, mapu nepřibližuje.
+
 ## 6.5.1
 
 ### Změny

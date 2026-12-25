@@ -2,6 +2,7 @@ package cz.geokuk.plugins.kesoid.detail;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.Rectangle;
 import java.util.Map;
 
 import javax.swing.*;
@@ -180,6 +181,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 			if (w == null) {
 				setVisible(false);
 			} else {
+				final boolean jinyWpt = w != wpt;
 				if (wpt == null || w.getKesoidPlugin() != wpt.getKesoidPlugin()) {
 					if (wpt != null) {
 						jDetailyKesoidu.get(wpt.getKesoidPlugin()).setVisible(false);
@@ -203,6 +205,10 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 				// boolean mameHint = kes.getHint() != null && ! kes.getHint().trim().isEmpty();
 				// zobrazHint.setEnabled(mameHint);
 				setVisible(true);
+				if (jinyWpt) {
+					// Karta v posuvném obalu začíná u nového waypointu nahoře.
+					scrollRectToVisible(new Rectangle(0, 0, 1, 1));
+				}
 			}
 		}
 	}

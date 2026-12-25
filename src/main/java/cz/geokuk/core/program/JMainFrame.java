@@ -29,6 +29,7 @@ import cz.geokuk.plugins.mapy.kachle.gui.*;
 import cz.geokuk.plugins.mapy.sprava.gui.JObrysMapSlide;
 import cz.geokuk.plugins.mrizky.*;
 import cz.geokuk.util.gui.CornerLayoutManager;
+import cz.geokuk.util.gui.JRolovaciRoh;
 import cz.geokuk.util.gui.ERoh;
 
 public class JMainFrame extends JFrame implements SlideListProvider {
@@ -383,15 +384,10 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 	}
 
 	private JComponent createKesInfoRoh() {
-		JComponent detailRoh;
-		// JComponent sv = new JPrekryvnik();
-		detailRoh = new JPanel();
-		detailRoh.setLayout(new BorderLayout());
-
-		JComponent kesDatail;
-		kesDatail = factory.init(new JKesoidDetailContainer());
+		// Karta se do nízkého okna nemusí vejít, posouvá se v obalu svisle; obal je vidět jen s kartou.
+		final JComponent kesDatail = factory.init(new JKesoidDetailContainer());
+		final JRolovaciRoh detailRoh = new JRolovaciRoh(kesDatail);
 		detailRoh.setBorder(BorderFactory.createEtchedBorder(EtchedBorder.RAISED));
-		detailRoh.add(kesDatail);
 		return detailRoh;
 	}
 
