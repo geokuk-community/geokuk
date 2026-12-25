@@ -473,16 +473,12 @@ public class JBlokMap extends JLabel {
 				|| !popup.sDialogem(() -> potvrzeni.apply(titulek, "Smažou se tyto soubory:\n" + SmazaniSouboru.popis(soubory) + "\nSmazání nejde vrátit."))) {
 			return;
 		}
-		final cz.geokuk.plugins.mapy.kachle.podklady.KachleZiskavac ziskavac = kachleModel == null ? null : kachleModel.getZiskavac();
+		final cz.geokuk.plugins.mapy.kachle.KachleModel model = kachleModel;
 		new SwingWorker<List<File>, Void>() {
 			@Override
 			protected List<File> doInBackground() {
 				// Zavření čeká, až doběhne rozdělané otevírání map (i sekundy), proto až tady mimo EDT.
-				if (ziskavac != null) {
-					ziskavac.getOfflineMapy().zavri();
-					ziskavac.getOfflineTrasy().zavri();
-				}
-				return SmazaniSouboru.smaz(soubory);
+				return SmazaniSouboru.smaz(soubory, model == null ? () -> {} : model::uvolniOfflineMapy);
 			}
 
 			@Override

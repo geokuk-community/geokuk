@@ -40,7 +40,7 @@ class HledaciRunnableSwingWorker<T extends Nalezenec0> extends MySwingWorker0<Vy
 		if (!isCancelled()) {
 			vysledekHledani = get();
 		}
-		finishor.finish(vysledekHledani);
+		finishor.finish(this, vysledekHledani);
 	}
 
 }

@@ -51,10 +51,12 @@ public class IkonNacitacSada {
 				}
 				final String[] dvoj = line.split("\\.", 2);
 				final String skloName = dvoj[0];
-				final String aplikaceSklaName = dvoj[1];
-
 				final SkloAplikant skloAplikant = new SkloAplikant();
-				skloAplikant.aplikaceSkla = Enum.valueOf(EAplikaceSkla.class, aplikaceSklaName);
+				skloAplikant.aplikaceSkla = dvoj.length < 2 ? null : aplikaceSkla(dvoj[1]);
+				if (skloAplikant.aplikaceSkla == null) {
+					error("Neplatný řádek \"" + line + "\" v " + sadyTxt.getData().url + ", vynechá se");
+					continue;
+				}
 
 				Sklo sklo = nactenaSkla.get(skloName);
 				if (sklo == null) {
@@ -70,7 +72,20 @@ public class IkonNacitacSada {
 				sada.skloAplikanti.add(skloAplikant);
 			}
 		}
+		if (sada.skloAplikanti.isEmpty()) {
+			error("V " + sadyTxt.getData().url + " není žádné použitelné sklo");
+			return null;
+		}
 		return sada;
+	}
+
+	private static EAplikaceSkla aplikaceSkla(final String jmeno) {
+		for (final EAplikaceSkla aplikace : EAplikaceSkla.values()) {
+			if (aplikace.name().equals(jmeno)) {
+				return aplikace;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -175,6 +190,8 @@ public class IkonNacitacSada {
 		if (gropNamesNode != null) {
 			try (InputStream stm = gropNamesNode.getData().url.openStream()) {
 				groupDisplayNames.load(stm);
+			} catch (final IllegalArgumentException e) {
+				error("Vadný soubor " + gropNamesNode.getData().url + ": " + e.getMessage());
 			}
 		}
 	}

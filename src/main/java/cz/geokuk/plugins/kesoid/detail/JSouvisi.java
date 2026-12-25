@@ -11,10 +11,11 @@ import javax.swing.*;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.Souvislosti.Souvisejici;
 import cz.geokuk.plugins.kesoid.mapicon.IkonBag;
+import cz.geokuk.util.gui.ZalomeniTextu;
 
 /**
  * Oddíl „Souvisí“ v detailu keše: pro každou skupinu souvisejících kešoidů nadpis s počtem a seznam s ikonou, kódem, názvem a stavem. Kešoid skrytý filtrem je
- * šedý s příponou „(skryté filtrem)“. Klik levým tlačítkem na řádek přejde na kešoid. Seznam fokus nebere, šipky tak dál posouvají mapu. Bez souvislostí je oddíl skrytý. Oddíl kontejner nerozšiřuje, šířku si nárokuje
+ * šedý s příponou „(skryté filtrem)“. Klik levým tlačítkem na řádek přejde na kešoid. Dlouhá položka se zalomí do šířky oddílu. Seznam fokus nebere, šipky tak dál posouvají mapu. Bez souvislostí je oddíl skrytý. Oddíl kontejner nerozšiřuje, šířku si nárokuje
  * jako karty pluginů.
  */
 public class JSouvisi extends JPanel {
@@ -23,6 +24,8 @@ public class JSouvisi extends JPanel {
 
 	/** Nejvýš tolik řádků seznamu najednou, delší seznam se posouvá. */
 	static final int MAX_RADKU = 6;
+	/** Dlouhá položka seznamu (název prodejního místa s adresou) se zalomí nejvýš na tolik řádků. */
+	static final int RADKU_POLOZKY = 5;
 	static final String PRIPONA_SKRYTEHO = FormatKesoidu.PRIPONA_SKRYTEHO;
 	/** Šířka oddílu jako násobek velikosti písma, jako karty pluginů. */
 	private static final float SIRKA_V_ZNACICH = 25f;
@@ -77,7 +80,7 @@ public class JSouvisi extends JPanel {
 	}
 
 	private JComponent seznam(final Souvisejici g, final IkonBag ikony, final Predicate<Kesoid> viditelny) {
-		final DefaultListModel<Radek> model = new DefaultListModel<>();
+		final List<Radek> radky = new java.util.ArrayList<>();
 		// Pořadí má seřazený typ u druhého konce (dobrodružství vypisuje zastávky), stejně jako řazení v Souvislosti.
 		final boolean sPoradim = g.typ().serazena() && !g.prvniKonec();
 		for (final Souvislost sv : g.souvislosti()) {
@@ -85,15 +88,33 @@ public class JSouvisi extends JPanel {
 			final boolean vid = viditelny.test(p);
 			final Wpt hlavni = p.getMainWpt();
 			final Icon ikona = ikony == null || hlavni == null ? null : ikony.seekIkon(hlavni.getGenotyp());
-			model.addElement(new Radek(p, FormatKesoidu.souvisejici(p, sPoradim ? sv.poradi() : null, FormatKesoidu.popisStavu(p), vid), vid, ikona,
+			radky.add(new Radek(p, FormatKesoidu.souvisejici(p, sPoradim ? sv.poradi() : null, FormatKesoidu.popisStavu(p), vid), vid, ikona,
 					hlavni == null ? null : hlavni.textToolTipu()));
 		}
-		final JList<Radek> list = new JList<>(model);
+		final DefaultListModel<Radek> model = new DefaultListModel<>();
+		final JList<Radek> list = new JList<>(model) {
+			private static final long serialVersionUID = 1L;
+
+			/**
+			 * Výška podle skutečných řádků: JList počítá viditelné řádky z výšky prvního, a když je první na jeden řádek a další zalomené, seznam by se posouval
+			 * i při pár položkách.
+			 */
+			@Override
+			public Dimension getPreferredScrollableViewportSize() {
+				final Dimension d = super.getPreferredScrollableViewportSize();
+				final int n = Math.min(getModel().getSize(), getVisibleRowCount());
+				final Rectangle r = n > 0 ? getCellBounds(0, n - 1) : null;
+				if (r != null) {
+					d.height = r.y + r.height + getInsets().bottom;
+				}
+				return d;
+			}
+		};
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		// Seznam v detailu nebere fokus: šipky posouvají mapu (PosouvejSipkamiAction) a přechod je jen klikem.
 		list.setFocusable(false);
-		list.setVisibleRowCount(Math.min(model.size(), MAX_RADKU));
-		list.setCellRenderer(new DefaultListCellRenderer() {
+		list.setVisibleRowCount(Math.min(radky.size(), MAX_RADKU));
+		final DefaultListCellRenderer renderer = new DefaultListCellRenderer() {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -104,7 +125,20 @@ public class JSouvisi extends JPanel {
 				setToolTipText(r.tooltip());
 				return this;
 			}
-		});
+		};
+		list.setCellRenderer(renderer);
+		final JScrollPane scroll = new JScrollPane(list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+		scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+		// Dlouhý řádek (prodejní místo s adresou) se zalomí do šířky oddílu, jinak by se konec usekl.
+		final int sirkaTextu = sirka() - sirkaOkraju(scroll) - sirkaOkraju(list) - sirkaOkraju(renderer)
+				- (radky.size() > MAX_RADKU ? scroll.getVerticalScrollBar().getPreferredSize().width : 0);
+		final FontMetrics fm = list.getFontMetrics(list.getFont());
+		for (final Radek r : radky) {
+			final int sirka = sirkaTextu - (r.ikona() == null ? 0 : r.ikona().getIconWidth() + renderer.getIconTextGap());
+			model.addElement(new Radek(r.kesoid(), ZalomeniTextu.zalomHtml(r.text(), fm, sirka, RADKU_POLOZKY), r.viditelny(), r.ikona(), r.tooltip()));
+		}
+
 		list.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(final MouseEvent e) {
@@ -118,9 +152,12 @@ public class JSouvisi extends JPanel {
 				}
 			}
 		});
-		final JScrollPane scroll = new JScrollPane(list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
 		return scroll;
+	}
+
+	private static int sirkaOkraju(final JComponent c) {
+		final Insets i = c.getInsets();
+		return i.left + i.right;
 	}
 
 	private int sirka() {

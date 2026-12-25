@@ -93,4 +93,13 @@ public class KmzWriter {
 		zos.close();
 	}
 
+	/** Zavře rozepsaný soubor po chybě, aby šel smazat (ve Windows nejde smazat otevřený soubor). */
+	void zavri() {
+		try {
+			zos.close();
+		} catch (final IOException e) {
+			// Soubor se stejně maže, chyba zápisu konce zipu nevadí.
+		}
+	}
+
 }

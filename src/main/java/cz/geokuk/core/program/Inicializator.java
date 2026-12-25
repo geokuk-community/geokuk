@@ -43,6 +43,7 @@ import cz.geokuk.plugins.mrizky.MrizkaModel;
 import cz.geokuk.plugins.refbody.HlidacReferencnihoBodu;
 import cz.geokuk.plugins.refbody.RefbodyModel;
 import cz.geokuk.plugins.vylety.*;
+import cz.geokuk.util.exception.MyExceptionHandler;
 import cz.geokuk.util.lang.FString;
 
 /**
@@ -55,6 +56,7 @@ public class Inicializator {
 	private NapovedaModel napovedaModel;
 	private SpravaMapModel spravaMapModel;
 	private DalkoveOvladani dalkoveOvladani;
+	private ZachranaCest zachranaCest;
 	private Akce akce;
 
 	public void inicializace() {
@@ -70,6 +72,7 @@ public class Inicializator {
 		bb.registerSigleton(new PoziceModel());
 		bb.registerSigleton(new VyrezModel());
 		bb.registerSigleton(new CestyModel());
+		zachranaCest = bb.registerSigleton(new ZachranaCest());
 		bb.registerSigleton(new VyletModel());
 		bb.registerSigleton(new CestyNacitaniKesoiduWatchDog());
 		bb.registerSigleton(new VyletNacitaniKesoiduWatchDog());
@@ -129,6 +132,7 @@ public class Inicializator {
 		//
 		bb.registerSigleton(mainFrameHolder);
 		bb.init();
+		MyExceptionHandler.setZachrana(zachranaCest::zachran);
 		// Board.eveman = eveman;
 	}
 
@@ -158,6 +162,11 @@ public class Inicializator {
 			Dlg.error(DalkoveOvladani.popisChyby(port, e));
 		}
 		akce.dalkoveOvladaniAction.ukazStav();
+	}
+
+	/** Cesty zachráněné při došlé paměti se nabídnou k otevření. */
+	public void nabidniZachraneneCesty(final boolean automatizace) {
+		zachranaCest.nabidni(automatizace);
 	}
 
 	/** Nová instalace: průvodce nastavením map se otevře sám. */

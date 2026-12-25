@@ -92,11 +92,11 @@ public class VyletovyZperzistentnovac {
 		try {
 			return uloha.proved(ulozisko());
 		} catch (final IOException e) {
-			throw new RuntimeException("Výlety nelze zpracovat: " + e.getMessage(), e);
+			throw new UncheckedIOException("Výlety nelze zpracovat: " + e.getMessage(), e);
 		}
 	}
 
-	private VyletyUlozisko ulozisko() {
+	VyletyUlozisko ulozisko() {
 		return new VyletyUlozisko(kesoidModel.getUmisteniSouboru().getAnoGgtFile().getEffectiveFile(), kesoidModel.getUmisteniSouboru().getNeGgtFile().getEffectiveFile());
 	}
 

@@ -726,6 +726,42 @@ public class KachleDBManagerTest {
 		}
 	}
 
+	/** Vlákno otevře spojení těsně před tím, než jiné vlákno poškozenou cache odloží; spojení se starým souborem nesmí odložit i novou cache. */
+	@Test(timeout = 60000)
+	public void spojeniOtevrenePredOdlozenimNeodloziNovouCache() throws Exception {
+		Assume.assumeFalse("ve Windows otevřený soubor odložit nejde", System.getProperty("os.name").startsWith("Windows"));
+		ulozKachle();
+		final byte[] obsah = Files.readAllBytes(soubor.toPath());
+		// Hlavička a schéma na první stránce zůstanou čitelné.
+		Arrays.fill(obsah, 4096, obsah.length, (byte) 7);
+		Files.write(soubor.toPath(), obsah);
+		final KachleDBManager spravce = new TichyKachleDBManager(manager.folderHolder);
+		final ExecutorService jine = Executors.newSingleThreadExecutor();
+		try {
+			final Thread otevirajici = Thread.currentThread();
+			final java.util.concurrent.atomic.AtomicBoolean poprve = new java.util.concurrent.atomic.AtomicBoolean(true);
+			spravce.predRegistraciSpojeni = () -> {
+				if (Thread.currentThread() == otevirajici && poprve.getAndSet(false)) {
+					try {
+						jine.submit(() -> {
+							Assert.assertNull(spravce.load(KACHLE));
+							Assert.assertTrue(spravce.save(Collections.singleton(new ItemToSave(KACHLE, new byte[] { 1 }))));
+							return null;
+						}).get();
+					} catch (final InterruptedException | ExecutionException e) {
+						throw new IllegalStateException(e);
+					}
+				}
+			};
+			spravce.exists(KACHLE);
+			Assert.assertTrue("nová cache zůstala", spravce.exists(KACHLE));
+			Assert.assertFalse("nová cache se neodložila", new File(soubor.getPath() + ".vadna.1").exists());
+		} finally {
+			jine.shutdownNow();
+			spravce.pozastav();
+		}
+	}
+
 	/** Stránka (od 1, záporná od konce) dostane neplatný typ; schéma na první stránce zůstane čitelné. */
 	private void poskodStranku(final int cislo) throws Exception {
 		ulozKachle();

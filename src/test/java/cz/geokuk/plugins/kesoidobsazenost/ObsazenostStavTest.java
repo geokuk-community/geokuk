@@ -52,6 +52,28 @@ public class ObsazenostStavTest {
 		return o;
 	}
 
+	/** Kopie pro export běží mimo EDT a hlásit nesmí: událost mimo EDT export shodí a výřez exportu není výřez okna. */
+	@Test
+	public void kopieProRendrovaniStavNehlasi() {
+		stav.inject((EventFirer) udalosti::add);
+		final KesBag bag = mock(KesBag.class);
+		final Wpt bod = mock(Wpt.class);
+		when(bod.getMou()).thenReturn(MISTO);
+		final Indexator<Wpt> indexator = Indexator.postav(BoundingRect.ALL, List.of(bod), w -> w.getMou().xx, w -> w.getMou().yy);
+		when(bag.getIndexator()).thenReturn(indexator);
+		final JObsazenost kopie = (JObsazenost) new JObsazenost().createRenderableSlide();
+		kopie.inject(stav);
+		kopie.setSoord(new Coord(HRANICNI_ZOOM - 1, MISTO, new Dimension(800, 600), 0));
+		kopie.onEvent(new KeskyNactenyEvent(bag));
+		final ObsazenostOnoffEvent onoff = new ObsazenostOnoffEvent();
+		onoff.onoff = true;
+		kopie.onEvent(onoff);
+		kopie.onVyrezChanged();
+		Assert.assertEquals("kopie kreslí podle stejných pravidel", DuvodNekresleni.POLOMER_PRILIS_MALY, kopie.aktualniDuvod());
+		Assert.assertFalse(stav.getStav().maSkryte());
+		Assert.assertTrue(udalosti.isEmpty());
+	}
+
 	@Test
 	public void rozhodnutiHranice() {
 		Assert.assertEquals(DuvodNekresleni.POLOMER_PRILIS_MALY, JObsazenost.rozhodni(2, 1));

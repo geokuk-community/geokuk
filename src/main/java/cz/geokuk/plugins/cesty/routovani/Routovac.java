@@ -296,6 +296,12 @@ public class Routovac implements AutoCloseable {
 		mapy = Collections.emptyList();
 	}
 
+	/** Zavře soubory map, další hledání si je znovu otevře. Čeká na rozdělané hledání, nevolat z EDT. */
+	public synchronized void uvolniMapy() {
+		zavriMapy();
+		otiskMap = null;
+	}
+
 	@Override
 	public void close() {
 		final ExecutorService v;
@@ -306,9 +312,6 @@ public class Routovac implements AutoCloseable {
 		if (v != null) {
 			v.shutdownNow();
 		}
-		synchronized (this) {
-			zavriMapy();
-			otiskMap = null;
-		}
+		uvolniMapy();
 	}
 }

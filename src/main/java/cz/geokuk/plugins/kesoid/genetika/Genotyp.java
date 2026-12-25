@@ -40,7 +40,14 @@ public class Genotyp implements Indexable {
 	 * @return Nový genetyp s vyměněou alelou.
 	 */
 	public Genotyp with(final Alela alela) {
-		return prechod.computeIfAbsent(alela, a -> druh.genotyp(vymenAlelu(a)));
+		final Genotyp g = prechod.get(alela);
+		if (g != null) {
+			return g;
+		}
+		// Genotypy zakládá načítání, vlákno ikon i EDT.
+		synchronized (druh) {
+			return prechod.computeIfAbsent(alela, a -> druh.genotyp(vymenAlelu(a)));
+		}
 	}
 
 	/**
@@ -192,7 +199,7 @@ public class Genotyp implements Indexable {
 	}
 
 
-	private Set<Alela> alely;
+	private volatile Set<Alela> alely;
 	private int minulyPocetGenu;
 	private PoleAlel poleAlel;
 

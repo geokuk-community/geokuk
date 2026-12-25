@@ -14,8 +14,7 @@ import cz.geokuk.util.file.Filex;
 
 public class MultiNacitacLoaderManagerTest {
 
-	/** Uložená neplatná cesta ke složce cest nebo ikon nesmí zastavit načítání keší. */
-	/** Po konci okna se změna zkontroluje hned, ne až při dalším průchodu diskem. */
+	/** Změněné databáze se zkontrolují hned po konci okna poslední z nich, ne až při dalším průchodu diskem. */
 	@Test
 	public void kontrolaZmenyVTerminu() {
 		final RegistrStavuZdroju registr = new RegistrStavuZdroju();
@@ -25,15 +24,19 @@ public class MultiNacitacLoaderManagerTest {
 		zmeny.put(new File("b.db3"), 175_000L);
 		zmeny.put(new File("c.db3"), StavZdroju.ZMENA_ZAPIS);
 		registr.setZmeny(zmeny);
-		Assert.assertEquals(115_000L, registr.getSnimek().nejblizsiKontrola());
-		Assert.assertFalse(MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 114_999));
-		Assert.assertTrue(MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 115_000));
+		Assert.assertFalse("do jedné se zapisuje", MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 1_000_000));
+		zmeny.remove(new File("c.db3"));
+		registr.setZmeny(zmeny);
+		Assert.assertEquals(175_000L, registr.getSnimek().kontrolaZmenenych());
+		Assert.assertFalse("jedné okno uplynulo, druhé ne", MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 174_999));
+		Assert.assertTrue(MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 175_000));
 		registr.setZmeny(Collections.singletonMap(new File("c.db3"), StavZdroju.ZMENA_ZAPIS));
 		Assert.assertFalse("při zápisu se nečeká na termín", MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 1_000_000));
 		registr.setZmeny(Collections.singletonMap(new File("a.db3"), StavZdroju.ZMENA_KONTROLA));
 		Assert.assertFalse(MultiNacitacLoaderManager.kontrolaVTerminu(registr.getSnimek(), 1_000_000));
 	}
 
+	/** Uložená neplatná cesta ke složce cest nebo ikon nesmí zastavit načítání keší. */
 	@Test
 	public void neplatnaVynechanaSlozkaSePreskoci() {
 		final File platna = new File("cesty").getAbsoluteFile();

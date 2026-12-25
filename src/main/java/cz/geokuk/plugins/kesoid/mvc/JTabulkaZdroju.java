@@ -192,6 +192,10 @@ public class JTabulkaZdroju extends JPanel {
 					if (e.getClickCount() == 1) {
 						otevriSlozku(slozky.get(radky.get(r).typ));
 					}
+				} else if (cekaNaKontrolu(e.getPoint())) {
+					if (e.getClickCount() == 1 && ovladani != null) {
+						ovladani.nactiZmenyHned();
+					}
 				} else if (r >= 0) {
 					final List<StavPolozky> chybne = chybne(radky.get(r));
 					if (!chybne.isEmpty()) {
@@ -203,7 +207,7 @@ public class JTabulkaZdroju extends JPanel {
 		tabulka.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
 			@Override
 			public void mouseMoved(final MouseEvent e) {
-				tabulka.setCursor(jeNaCeste(e.getPoint()) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : null);
+				tabulka.setCursor(jeNaCeste(e.getPoint()) || cekaNaKontrolu(e.getPoint()) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : null);
 			}
 		});
 		sloupecVelikost = tabulka.getColumnModel().getColumn(SL_VELIKOST);
@@ -235,8 +239,7 @@ public class JTabulkaZdroju extends JPanel {
 		}
 		tm.fireTableDataChanged();
 		prepocitejVelikost();
-		tocitko.nastav(radky.stream().anyMatch(r -> r.polozka != null ? r.polozka.isNacitat() && r.polozka.getStav() == StavZdroje.NACITA_SE
-				: stav.getStavTypu(r.typ) == StavZdroje.NACITA_SE));
+		tocitko.nastav(radky.stream().anyMatch(r -> IkonyZdroju.proZdroj(stav, r.typ, r.polozka) == IkonyZdroju.pro(StavZdroje.NACITA_SE)));
 		final boolean zmeny = radky.stream().anyMatch(r -> r.polozka != null && stav.getZmena(r.polozka.getSoubor()) != null);
 		final boolean nabizet = radky.stream().anyMatch(r -> {
 			final Long z = r.polozka == null ? null : stav.getZmena(r.polozka.getSoubor());
@@ -276,7 +279,23 @@ public class JTabulkaZdroju extends JPanel {
 		if (kdy == StavZdroju.ZMENA_KONTROLA) {
 			return KONTROLA_ZMENY;
 		}
-		return KONTROLA_ZMENY + " za " + odpocet(kdy);
+		return cekaNaDalsi(stav, kdy, hodiny.getAsLong()) ? CEKA_NA_DALSI : KONTROLA_ZMENY + " za " + odpocet(stav.kontrolaZmenenych());
+	}
+
+	/**
+	 * Databázi už okno po zápisu uplynulo, nebo do jiné ze změněných databází pořád zapisuje jiný program: načte se až s ní a vlastní odpočet nemá.
+	 */
+	static boolean cekaNaDalsi(final StavZdroju stav, final long kdy, final long ted) {
+		final long spolecna = stav.kontrolaZmenenych();
+		return kdy != spolecna && (kdy <= ted || spolecna == StavZdroju.ZMENA_ZAPIS);
+	}
+
+	/** Bod je v buňce Stav s hodinami (změna databáze čeká na kontrolu); klik na ni změny načte hned. */
+	boolean cekaNaKontrolu(final java.awt.Point bod) {
+		final int r = tabulka.rowAtPoint(bod);
+		final int c = tabulka.columnAtPoint(bod);
+		return r >= 0 && c >= 0 && tabulka.convertColumnIndexToModel(c) == SL_STAV
+				&& IkonyZdroju.proZdroj(stav, radky.get(r).typ, radky.get(r).polozka) == IkonyZdroju.hodiny();
 	}
 
 	/** Bublina ke stavu změny; null bez čekající změny. */
@@ -286,12 +305,15 @@ public class JTabulkaZdroju extends JPanel {
 			return null;
 		}
 		if (kdy == StavZdroju.ZMENA_ZAPIS) {
-			return "Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje.";
+			return "Do databáze teď zapisuje jiný program. Po skončení zápisu se změna zkontroluje. " + RADA_NACIST_HNED;
 		}
 		if (kdy == StavZdroju.ZMENA_KONTROLA) {
 			return "Čte se jen tato databáze a porovnává se s minulým načtením.";
 		}
-		return "Databáze se změnila. Za " + odpocet(kdy) + " se zkontroluje, a pokud se liší obsah, načte se znovu.";
+		if (cekaNaDalsi(stav, kdy, hodiny.getAsLong())) {
+			return "Databáze se změnila. Zkontroluje se spolu s ostatními změněnými databázemi. " + RADA_NACIST_HNED;
+		}
+		return "Databáze se změnila. Za " + odpocet(stav.kontrolaZmenenych()) + " se zkontroluje, a pokud se liší obsah, načte se znovu. " + RADA_NACIST_HNED;
 	}
 
 	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst. */
@@ -316,6 +338,8 @@ public class JTabulkaZdroju extends JPanel {
 
 	static final String DETEKOVANA_ZMENA = "Detekována změna";
 	static final String KONTROLA_ZMENY = "Kontrola změny";
+	static final String CEKA_NA_DALSI = "Čeká na další změněnou databázi";
+	static final String RADA_NACIST_HNED = "Kliknutím načíst hned.";
 
 	boolean animuje() {
 		return tocitko.bezi();
@@ -791,12 +815,11 @@ public class JTabulkaZdroju extends JPanel {
 				final StavVyberu volba = p == null ? stav.getStavVyberuTypu(radek.typ) : p.isZapnuto() ? StavVyberu.ZAPNUTO : StavVyberu.VYPNUTO;
 				setIcon(p != null && p.isTypVypnut() ? IkonyZdroju.zaskrtavatkoSede(volba) : IkonyZdroju.zaskrtavatko(volba));
 			} else if (c == SL_STAV && p == null && stav.getProblemSlozky(radek.typ) != null) {
-				setIcon(IkonyZdroju.pro(StavZdroje.CHYBA));
+				setIcon(IkonyZdroju.proZdroj(stav, radek.typ, null));
 				setForeground(t.getForeground());
 			} else if (c == SL_STAV && aktivni) {
-				final StavZdroje s = p != null ? p.getStav() : stav.getStavTypu(radek.typ);
-				setIcon(IkonyZdroju.pro(s));
-				if (s == StavZdroje.CHYBA) {
+				setIcon(IkonyZdroju.proZdroj(stav, radek.typ, p));
+				if (getIcon() == IkonyZdroju.pro(StavZdroje.CHYBA)) {
 					setForeground(BARVA_CHYBY);
 				}
 			} else if (c == SL_WP && maDuplicity(radek)) {

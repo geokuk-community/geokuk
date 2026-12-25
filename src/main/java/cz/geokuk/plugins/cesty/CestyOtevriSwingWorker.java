@@ -29,11 +29,18 @@ public class CestyOtevriSwingWorker extends MySwingWorker0<Doc, Void> {
 	private final KesBag kesBag;
 	private final CestyModel cestyModel;
 	private final File file;
+	/** Ze zachráněných cest je neuložený dokument bez souboru. */
+	private final boolean zachranene;
 
 	/** Ukáže hlášku, že se cesty nepodařilo otevřít; v testech se dá nahradit. */
 	static Consumer<String> oznamChybu = Dlg::error;
 
 	public CestyOtevriSwingWorker(final CestyZperzistentnovac cestyZperzistentnovac, final KesBag vsechny, final CestyModel cestyModel, final File file) {
+		this(cestyZperzistentnovac, vsechny, cestyModel, file, false);
+	}
+
+	CestyOtevriSwingWorker(final CestyZperzistentnovac cestyZperzistentnovac, final KesBag vsechny, final CestyModel cestyModel, final File file, final boolean zachranene) {
+		this.zachranene = zachranene;
 		this.cestyZperzistentnovac = cestyZperzistentnovac;
 		kesBag = vsechny;
 		this.cestyModel = cestyModel;
@@ -48,10 +55,12 @@ public class CestyOtevriSwingWorker extends MySwingWorker0<Doc, Void> {
 	@Override
 	public Doc doInBackground() throws Exception {
 		final Doc doc = new Doc();
-		doc.setOtevrenyZeSouboru(file);
-		// Cizí GPX by uložení ochudilo o výšky, časy a body, proto ho Uložit nesmí přepsat bez dotazu.
-		if (Ukladac.jeZGeokuku(file)) {
-			doc.setFile(file);
+		if (!zachranene) {
+			doc.setOtevrenyZeSouboru(file);
+			// Cizí GPX by uložení ochudilo o výšky, časy a body, proto ho Uložit nesmí přepsat bez dotazu.
+			if (Ukladac.jeZGeokuku(file)) {
+				doc.setFile(file);
+			}
 		}
 		final List<Cesta> cesty = cestyZperzistentnovac.nacti(Collections.singletonList(file), kesBag);
 		for (final Cesta cesta : cesty) {
@@ -80,7 +89,11 @@ public class CestyOtevriSwingWorker extends MySwingWorker0<Doc, Void> {
 			return; // asi zkanclváno
 		}
 		log.info("Načten dokument {}.", file);
-		cestyModel.prevezmiNoveOtevrenyDokument(doc);
+		if (zachranene) {
+			cestyModel.prevezmiZachranenyDokument(doc);
+		} else {
+			cestyModel.prevezmiNoveOtevrenyDokument(doc);
+		}
 	}
 
 	static String hlaska(final File file, final Throwable pricina) {

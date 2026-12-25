@@ -135,7 +135,7 @@ public class CestyModel extends Model0 {
 
 	private KachleModel kachleModel;
 	/** Hledání tras úseků po cestě; založí se, až je potřeba. */
-	private TrasyUseku trasyUseku;
+	private volatile TrasyUseku trasyUseku;
 	/** Úseky, které dostaly typ podle {@link #getTypNovychUseku()}, ne volbou uživatele; bez offline mapy z nich budou úseky rovně. */
 	private final Set<Usek> automatickyPoCeste = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -192,7 +192,7 @@ public class CestyModel extends Model0 {
 	}
 
 	public File defaultAktualnihoVyletuFile() {
-		final File defaultFile = new File(kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile(), "Můj výlet.gpx");
+		final File defaultFile = new File(slozkaCest(), "Můj výlet.gpx");
 		return currPrefe().node(FPref.VYLET_node).getFile(FPref.AKTUALNI_SOUBOR_value, defaultFile);
 	}
 
@@ -229,6 +229,11 @@ public class CestyModel extends Model0 {
 				return f.getParentFile();
 			}
 		}
+		return slozkaCest();
+	}
+
+	/** Složka cest podle umístění souborů. */
+	File slozkaCest() {
 		return kesoidModel.getUmisteniSouboru().getCestyDir().getEffectiveFile();
 	}
 
@@ -272,6 +277,7 @@ public class CestyModel extends Model0 {
 
 	public void inject(final KachleModel kachleModel) {
 		this.kachleModel = kachleModel;
+		kachleModel.pridejUvolneniOfflineMap(this::uvolniOfflineMapy);
 	}
 
 	public void inject(final KesoidModel kesoidModel) {
@@ -347,6 +353,11 @@ public class CestyModel extends Model0 {
 		wrk.execute();
 	}
 
+	/** Otevře zachráněné cesty jako neuložený dokument cest bez souboru: Uložit se zeptá kam. */
+	void otevriZachranene(final File file) {
+		new CestyOtevriSwingWorker(cestyZperzistentnovac, kesBag, this, file, true).execute();
+	}
+
 	public void pospojujVzdusneUseky(final Cesta cesta) {
 		updator.pospojujVzdusneUseky(cesta);
 		fireCesta();
@@ -401,6 +412,14 @@ public class CestyModel extends Model0 {
 			trasyUseku = new TrasyUseku(this::slozkaOfflineMap, this::poVypoctuTrasy);
 		}
 		return trasyUseku;
+	}
+
+	/** Volá se mimo EDT. */
+	private void uvolniOfflineMapy() {
+		final TrasyUseku trasy = trasyUseku;
+		if (trasy != null) {
+			trasy.uvolniMapy();
+		}
 	}
 
 	/** Složka offline map; null, dokud mapy nemají načtené umístění souborů (při startu). */
@@ -475,8 +494,8 @@ public class CestyModel extends Model0 {
 			Cesta cesta = doc.findNejblizsiCesta(mouable.getMou());
 			if (cesta == null) {
 				cesta = Cesta.create();
+				updator.xadd(doc, cesta);
 			}
-			updator.xadd(doc, cesta);
 			curta = cesta;
 		}
 		final Bod startPred = getCurta().getStart();
@@ -661,6 +680,13 @@ public class CestyModel extends Model0 {
 			doc.xadd(cesta);
 		}
 		invalidate(doc);
+		fireCesta();
+	}
+
+	void prevezmiZachranenyDokument(final Doc doc) {
+		invalidate(doc);
+		invalidate(this.doc);
+		this.doc = doc;
 		fireCesta();
 	}
 

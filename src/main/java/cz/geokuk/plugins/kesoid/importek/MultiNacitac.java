@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
@@ -82,11 +83,11 @@ public class MultiNacitac {
 	/** Načítání se v tomto běhu odložilo kvůli zápisu; čekající změny v přehledu zdrojů zůstanou. */
 	private boolean odlozeno;
 	/** Uživatel chce změny načíst hned, bez okna po zápisu. */
-	private volatile boolean nacistHned;
+	private final AtomicBoolean nacistHned = new AtomicBoolean();
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
 	LongSupplier hodiny = System::currentTimeMillis;
 	/** Otisky zapnutých zdrojů z posledního dokončeného načtení. */
-	private Map<File, String> posledniOtisky = Collections.emptyMap();
+	private volatile Map<File, String> posledniOtisky = Collections.emptyMap();
 	/** Waypointy zobrazených databází; keše databáze, kterou jiný program zamkne, se z nich převezmou do dalšího výsledku. */
 	private Map<File, List<Wpt>> zobrazeneWpty = Collections.emptyMap();
 	private Map<File, Map<String, Nalez>> zobrazeneNalezy = Collections.emptyMap();
@@ -208,8 +209,10 @@ public class MultiNacitac {
 	public synchronized KesBag nacti(final Future<?> future, final Genom genom) throws IOException {
 		DatabazeJinehoProgramu.setNacitani(future);
 		odlozeno = false;
+		// Přání z doby před tímto během platí jen pro něj; klik během běhu zůstane pro další.
+		final boolean hned = nacistHned.getAndSet(false);
 		try {
-			return nactiZmeny(future, genom);
+			return nactiZmeny(future, genom, hned);
 		} finally {
 			DatabazeJinehoProgramu.setNacitani(null);
 			// Kontrola změny skončila načtením, nebo se nic číst nemuselo.
@@ -225,14 +228,24 @@ public class MultiNacitac {
 		return desetiny / 10.0;
 	}
 
-	private KesBag nactiZmeny(final Future<?> future, final Genom genom) throws IOException {
+	private KesBag nactiZmeny(final Future<?> future, final Genom genom, final boolean hned) throws IOException {
 		List<KeFile> list = ds.coMamNacist();
+		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(DatabazeJinehoProgramu::jeZamcena)) {
 				ds.nulujLastScaned();
 				list = ds.coMamNacist();
 			} else if (list != null && bezZamcenych(list).equals(bezZamcenych(posledniSeznam)) && zapnute(list).equals(posledniZapnute) && kontext(genom).equals(posledniKontext)) {
-				return null; // změnila se jen zamčená databáze, jiný program do ní pořád zapisuje
+				final List<KeFile> zmenene = zmeneneNezamcene(list);
+				if (zmenene.isEmpty()) {
+					return null; // změnila se jen zamčená databáze, jiný program do ní pořád zapisuje
+				}
+				if (zmenene.stream().allMatch(f -> typ(f) != TypZdroje.GPX) && odlozitKvuliZapisu(zmenene, hned)) {
+					ds.nulujLastScaned();
+					return null;
+				}
+				prvniZapisSerie.clear();
+				oknoUplynulo = true;
 			}
 		}
 		if (list == null && zmenilaSeSledovana()) {
@@ -243,7 +256,7 @@ public class MultiNacitac {
 			return null;
 		}
 		final List<KeFile> zmeneneDatabaze = jenZmeneneDatabaze(list, kontext(genom));
-		if (odlozitKvuliZapisu(zmeneneDatabaze)) {
+		if (!oknoUplynulo && odlozitKvuliZapisu(zmeneneDatabaze, hned)) {
 			// Sken změnu ohlásí znovu, načte se v klidu najednou.
 			ds.nulujLastScaned();
 			return null;
@@ -821,13 +834,13 @@ public class MultiNacitac {
 
 	/**
 	 * Od posledního zápisu do některé změněné databáze ještě neuplynulo okno ({@link DatabazeJinehoProgramu.OknoZapisu}), nebo do ní jiný program právě zapisuje;
-	 * načítání počká. Po {@link #nactiHned()} se nečeká.
+	 * načítání počká. S {@code hned} se nečeká.
 	 */
-	private boolean odlozitKvuliZapisu(final List<KeFile> zmenene) {
+	private boolean odlozitKvuliZapisu(final List<KeFile> zmenene, final boolean hned) {
 		final long ted = hodiny.getAsLong();
 		long nacteSe = 0;
 		final Map<File, Long> zmeny = new HashMap<>();
-		if (zmenene != null && !nacistHned) {
+		if (zmenene != null && !hned) {
 			for (final KeFile f : zmenene) {
 				final long kdy = nacteSeV(f.getFile(), ted);
 				zmeny.put(f.getFile(), kdy);
@@ -840,7 +853,6 @@ public class MultiNacitac {
 			return true;
 		}
 		prvniZapisSerie.clear();
-		nacistHned = false;
 		return false;
 	}
 
@@ -860,9 +872,14 @@ public class MultiNacitac {
 		return zapis + okno;
 	}
 
+	/** Otisk zapnutého zdroje z posledního dokončeného načtení; null, když se ještě nenačetl. */
+	String getPosledniOtisk(final File soubor) {
+		return posledniOtisky.get(soubor);
+	}
+
 	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */
 	public void nactiHned() {
-		nacistHned = true;
+		nacistHned.set(true);
 	}
 
 	/**
@@ -1036,6 +1053,18 @@ public class MultiNacitac {
 		return vysledek;
 	}
 
+	/** Zapnuté zdroje, které jiný program nedrží a které se od posledního načtení změnily. */
+	private List<KeFile> zmeneneNezamcene(final List<KeFile> list) {
+		final List<KeFile> vysledek = new ArrayList<>();
+		for (final KeFile f : bezZamcenych(list)) {
+			final String minule = posledniOtisky.get(f.getFile());
+			if (minule != null && !otisk(f.getFile()).equals(minule)) {
+				vysledek.add(f);
+			}
+		}
+		return vysledek;
+	}
+
 	private List<KeFile> bezZamcenych(final List<KeFile> seznam) {
 		if (seznam == null) {
 			return null;
@@ -1148,11 +1177,24 @@ public class MultiNacitac {
 		}
 	}
 
+	/** Databáze, kterou drží jiný program bez sdílení, se načte, až ji pustí, stejně jako zamčená. */
+	private boolean jeZip(final KeFile kefile) {
+		final File file = kefile.getFile();
+		try {
+			return isZipFile(file);
+		} catch (final UncheckedIOException e) {
+			if (typ(kefile) != TypZdroje.GPX && kesoidModel.maSeNacist(kefile) && DatabazeJinehoProgramu.drziJinyProces(file)) {
+				throw new DatabazeJinehoProgramu.Zamcena(file, e);
+			}
+			throw e;
+		}
+	}
+
 	/** @return popisy chyb ze souborů a položek zipu, které se nepřečetly celé; prázdný, když se přečetlo vše */
 	private List<String> zpracujJedenFile(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) throws IOException {
 		final List<String> chyby = new ArrayList<>();
 		final File file = kefile.getFile();
-		if (isZipFile(file)) {
+		if (jeZip(kefile)) {
 			try (ZipFile zipFile = otevriZip(file)) {
 				Nacitac0.prectenCely(file);
 				final boolean nacitat = kesoidModel.maSeNacist(kefile);

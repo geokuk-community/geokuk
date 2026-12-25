@@ -34,7 +34,8 @@ public class Kes extends Kesoid {
 	private int hodnoceniPocet = Kes.NENI_HODNOCENI;
 	private int znamka = Kes.NENI_HODNOCENI;
 	private int favorit = Kes.NENI_HODNOCENI;
-	private String hint;
+	/** Z databáze ho čte vlákno na pozadí. */
+	private volatile String hint;
 	private DotahovacZDatabaze hintZDatabaze;
 	private EKesSize size;
 	private EKesDiffTerRating difficulty;
@@ -96,11 +97,14 @@ public class Kes extends Kesoid {
 	 * @return the hint
 	 */
 	public String getHint() {
-		if (hint == null && hintZDatabaze != null) {
+		final String znamy = hint;
+		if (znamy == null && hintZDatabaze != null) {
 			final String nacteny = hintZDatabaze.apply(getIdentifier());
-			hint = nacteny == null ? "" : nacteny;
+			final String vysledek = nacteny == null ? "" : nacteny;
+			hint = vysledek;
+			return vysledek;
 		}
-		return hint;
+		return znamy;
 	}
 
 	@Override
@@ -126,7 +130,8 @@ public class Kes extends Kesoid {
 
 	/** Keš hint má, nebo se teprve načte z databáze. */
 	public boolean moznaMaHint() {
-		return hint != null ? !hint.trim().isEmpty() : hintZDatabaze != null;
+		final String znamy = hint;
+		return znamy != null ? !znamy.trim().isEmpty() : hintZDatabaze != null;
 	}
 
 	/**

@@ -12,6 +12,7 @@ import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
@@ -49,6 +50,9 @@ public final class Start {
 	/** Zámek, který běžící GeoKuk drží ve složce data. */
 	public static final String ZAMEK = "bezi.lock";
 	static final long CEKANI_NA_UKONCENI_MS = 60_000;
+	/** Zámek ve složce data, který drží spouštěč při výměně jaru. */
+	static final String ZAMEK_VYMENY = "vymena.lock";
+	static final long CEKANI_NA_VYMENU_MS = 10_000;
 	/** Klíč nastavení v uzlu {@code geokuk/current/vseobecne}, 0 = zvolí spouštěč. */
 	public static final String PAMET_KLIC = "pametMb";
 	/** Klíč nastavení, false = bez zvětšení podle systému (Java zobrazí v 100 %). */
@@ -59,6 +63,12 @@ public final class Start {
 	public static final String ZALOHA = "geokuk.zaloha";
 	public static final String ZALOHA_POSKOZENY = "poskozeny";
 	public static final String ZALOHA_CHYBI = "chybi";
+	/** Nová verze skončila při prvním startu s chybou, spouštěč vrátil předchozí na místo {@code geokuk.jar}. */
+	public static final String ZALOHA_PADLA = "padla";
+	/** Systémová vlastnost při prvním startu nové verze: soubor, který GeoKuk smaže, až otevře okno. */
+	static final String PRVNI_START = "geokuk.prvniStart";
+	/** Déle spouštěč na okno nové verze nečeká. */
+	static final long CEKANI_NA_OKNO_MS = 5 * 60_000;
 
 	public static void main(final String[] args) {
 		try {
@@ -72,7 +82,14 @@ public final class Start {
 				chyba(NELZE_ZAPSAT_MAC);
 				return;
 			}
-			final File jar = vyberJar(adresar, Start::vymenJar);
+			final boolean novaVerze = new File(adresar, JAR + ".new").isFile();
+			final File jar;
+			try {
+				jar = vyberJar(adresar, Start::vymenJar);
+			} catch (final ProbihaVymena e) {
+				chyba("GeoKuk se právě aktualizuje.\nChvíli počkejte a spusťte ho znovu.");
+				return;
+			}
 			if (jar == null) {
 				chyba(new File(adresar, JAR + ".new").isFile()
 						? "Novou verzi GeoKuku se nepodařilo nainstalovat.\nZavřete GeoKuk, pokud ještě běží, a spusťte ho znovu."
@@ -80,26 +97,116 @@ public final class Start {
 								+ (aplikaceMac(adresar) != null ? "Přetáhněte znovu GeoKuk.app z dmg s programem GeoKuk." : "Rozbalte znovu celý zip s programem GeoKuk."));
 				return;
 			}
-			final List<String> prikaz = new ArrayList<>();
-			prikaz.add(java().getPath());
-			final File data = new File(koren(adresar), "data");
-			prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
-			prikaz.add("-Djava.net.useSystemProxies=true");
-			pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
-			pridejDocasnouSlozku(prikaz, data);
-			prikaz.add("-XX:-UsePerfData");
-			pridejMac(prikaz, adresar);
-			pridejVraceniPameti(prikaz, System.getProperty("java.specification.version"));
-			pridejZalohu(prikaz, adresar, jar);
-			prikaz.addAll(Cds.prepinace(System.getProperty("java.specification.version"), new File(System.getProperty("java.home")), System.getProperty("java.runtime.version", "java"), data, jar,
-					new File(data, ZAMEK), Cds.overeniJavou(java(), jar, adresar, new File(data, "log")), System.currentTimeMillis()));
-			prikaz.add("-jar");
-			prikaz.add(jar.getPath());
-			prikaz.addAll(parametry);
-			final File nic = new File(System.getProperty("os.name", "").startsWith("Windows") ? "NUL" : "/dev/null");
-			new ProcessBuilder(prikaz).directory(adresar).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(nic)).start();
+			if (novaVerze && jar.getName().equals(JAR) && !new File(adresar, JAR + ".new").isFile()) {
+				spustNovouVerzi(adresar, jar, parametry, CEKANI_NA_OKNO_MS);
+			} else {
+				final List<String> navic = new ArrayList<>();
+				pridejZalohu(navic, adresar, jar);
+				spust(adresar, jar, navic, parametry);
+			}
 		} catch (final Exception e) {
 			chyba("GeoKuk se nepodařilo spustit:\n" + e);
+		}
+	}
+
+	/** @param navic
+	 *            další přepínače Javy */
+	private static Process spust(final File adresar, final File jar, final List<String> navic, final List<String> parametry) throws IOException {
+		final List<String> prikaz = new ArrayList<>();
+		prikaz.add(java().getPath());
+		final File data = new File(koren(adresar), "data");
+		prikaz.add("-Xmx" + pametMb(new File(data, "nastaveni.xml"), fyzickaPametMb()) + "m");
+		prikaz.add("-Djava.net.useSystemProxies=true");
+		pridejGrafiku(prikaz, new File(data, "nastaveni.xml"));
+		pridejDocasnouSlozku(prikaz, data);
+		prikaz.add("-XX:-UsePerfData");
+		pridejMac(prikaz, adresar);
+		pridejVraceniPameti(prikaz, System.getProperty("java.specification.version"));
+		prikaz.addAll(navic);
+		prikaz.addAll(Cds.prepinace(System.getProperty("java.specification.version"), new File(System.getProperty("java.home")), System.getProperty("java.runtime.version", "java"), data, jar,
+				new File(data, ZAMEK), Cds.overeniJavou(java(), jar, adresar, new File(data, "log")), System.currentTimeMillis()));
+		prikaz.add("-jar");
+		prikaz.add(jar.getPath());
+		prikaz.addAll(parametry);
+		final File nic = new File(System.getProperty("os.name", "").startsWith("Windows") ? "NUL" : "/dev/null");
+		return new ProcessBuilder(prikaz).directory(adresar).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(nic)).start();
+	}
+
+	/** První start po výměně jaru: když nová verze skončí s chybou dřív, než otevře okno, vrátí se a spustí předchozí. */
+	static void spustNovouVerzi(final File adresar, final File jar, final List<String> parametry, final long cekaniMs) throws IOException, InterruptedException {
+		final File data = new File(koren(adresar), "data");
+		final File znacka = new File(data, "prvni-start.tmp");
+		if (!lzeZapsat(data) || !znacka.isFile() && !znacka.createNewFile()) {
+			spust(adresar, jar, new ArrayList<>(), parametry);
+			return;
+		}
+		try {
+			final Process nova = spust(adresar, jar, new ArrayList<>(Arrays.asList("-D" + PRVNI_START + "=" + znacka.getPath())), parametry);
+			if (!padlaPredOknem(nova, znacka, cekaniMs)) {
+				return;
+			}
+			zapisDoLogu(adresar, "Nová verze skončila při startu s kódem " + nova.exitValue());
+			if (vratPredchozi(adresar, CEKANI_NA_VYMENU_MS)) {
+				spust(adresar, jar, new ArrayList<>(Arrays.asList("-D" + ZALOHA + "=" + ZALOHA_PADLA)), parametry);
+			} else {
+				chyba("Nová verze GeoKuku se při startu ukončila s chybou\na předchozí verzi se nepodařilo vrátit.");
+			}
+		} finally {
+			Files.deleteIfExists(znacka.toPath());
+		}
+	}
+
+	static boolean padlaPredOknem(final Process nova, final File znacka, final long maxMs) throws InterruptedException {
+		final long konec = System.nanoTime() + maxMs * 1_000_000;
+		while (znacka.isFile() && System.nanoTime() < konec) {
+			if (nova.waitFor(200, TimeUnit.MILLISECONDS)) {
+				return nova.exitValue() != 0 && znacka.isFile();
+			}
+		}
+		return false;
+	}
+
+	/** GeoKuk běží poprvé po výměně jaru a okno ještě neotevřel. */
+	public static boolean jePrvniStart() {
+		final String znacka = System.getProperty(PRVNI_START);
+		return znacka != null && new File(znacka).isFile();
+	}
+
+	/** GeoKuk otevřel okno, spouštěč ho přestane hlídat. */
+	public static void oknoOtevreno() {
+		final String znacka = System.getProperty(PRVNI_START);
+		if (znacka != null) {
+			try {
+				Files.deleteIfExists(Paths.get(znacka));
+			} catch (final IOException e) {
+				// spouštěč přestane čekat sám
+			}
+		}
+	}
+
+	/** Vadná nová verze se odloží jako {@code geokuk.jar.vadny} a na její místo přijde záloha. Vrátí false, když záloha není nebo výměna nejde. */
+	static boolean vratPredchozi(final File adresar, final long cekaniMs) {
+		final File bak = new File(adresar, JAR + ".bak");
+		final Path jar = new File(adresar, JAR).toPath();
+		final Path vadny = new File(adresar, JAR + ".vadny").toPath();
+		try (FileChannel kanal = otevriZamekVymeny(new File(koren(adresar), "data"))) {
+			if (kanal != null) {
+				pockejNaZamek(kanal, cekaniMs);
+			}
+			if (!jeSpustitelny(bak)) {
+				return false;
+			}
+			Files.move(jar, vadny, StandardCopyOption.REPLACE_EXISTING);
+			try {
+				Files.move(bak.toPath(), jar);
+			} catch (final IOException e) {
+				Files.move(vadny, jar);
+				throw e;
+			}
+			return true;
+		} catch (final IOException e) {
+			zapisDoLogu(adresar, "Návrat předchozí verze selhal: " + e);
+			return false;
 		}
 	}
 
@@ -258,19 +365,36 @@ public final class Start {
 		void vymen(File adresar) throws IOException;
 	}
 
+	/** Novou verzi právě instaluje jiný spouštěč. */
+	static final class ProbihaVymena extends IOException {
+		private static final long serialVersionUID = 1L;
+
+		ProbihaVymena() {
+			super("novou verzi instaluje jiný spouštěč");
+		}
+	}
+
 	/**
 	 * Vymění staženou novou verzi a vrátí jar ke spuštění. Když výměna selže (soubor drží jiný program), spustí se stávající verze, a když
 	 * chybí, předchozí verze z .bak; nová verze se zkusí nainstalovat při dalším spuštění. Vrátí null, když není co spustit.
+	 *
+	 * @throws ProbihaVymena
+	 *             jiný spouštěč je uprostřed výměny a jar zrovna není na místě; záloha se nespouští, instalace se nepokazila
 	 */
-	static File vyberJar(final File adresar, final Vymena vymena) {
+	static File vyberJar(final File adresar, final Vymena vymena) throws ProbihaVymena {
+		ProbihaVymena probiha = null;
 		try {
 			vymena.vymen(adresar);
 		} catch (final IOException e) {
+			probiha = e instanceof ProbihaVymena ? (ProbihaVymena) e : null;
 			System.err.println("Výměna " + JAR + " selhala: " + e);
 			zapisDoLogu(adresar, "Výměna " + JAR + " selhala: " + e);
 		}
 		final File jar = new File(adresar, JAR);
 		final File bak = new File(adresar, JAR + ".bak");
+		if (probiha != null && !jeSpustitelny(jar)) {
+			throw probiha;
+		}
 		if (jar.isFile()) {
 			// Poškozený jar (třeba přerušený zápis po aktualizaci) by se nespustil a uživatel by nic neviděl.
 			if (!jeSpustitelny(jar) && bak.isFile() && jeSpustitelny(bak)) {
@@ -311,8 +435,67 @@ public final class Start {
 		}
 	}
 
-	/** Stažená nová verze nahradí starou, ta zůstane jako .bak, když jde spustit. */
+	/** Stažená nová verze nahradí starou. Při dvojím spuštění mění jar jen jeden spouštěč, druhý na něj počká. */
 	static void vymenJar(final File adresar) throws IOException {
+		vymenJar(adresar, CEKANI_NA_VYMENU_MS);
+	}
+
+	static void vymenJar(final File adresar, final long cekaniMs) throws IOException {
+		if (!new File(adresar, JAR + ".new").isFile()) {
+			return;
+		}
+		final File data = new File(koren(adresar), "data");
+		if (!lzeZapsat(data)) {
+			// Bez zapisovatelné složky data není kam dát zámek.
+			vymenJarBezZamku(adresar);
+			return;
+		}
+		try (FileChannel kanal = otevriZamekVymeny(data)) {
+			if (kanal != null) {
+				pockejNaZamek(kanal, cekaniMs);
+			}
+			vymenJarBezZamku(adresar);
+		}
+	}
+
+	/** Null, když zámek nejde otevřít (třeba patří jinému uživateli); nová verze se pak nainstaluje bez něj. */
+	private static FileChannel otevriZamekVymeny(final File data) {
+		try {
+			return new RandomAccessFile(new File(data, ZAMEK_VYMENY), "rw").getChannel();
+		} catch (final IOException e) {
+			return null;
+		}
+	}
+
+	/** Zámek drží až do zavření kanálu. */
+	private static void pockejNaZamek(final FileChannel kanal, final long maxMs) throws IOException {
+		final long konec = System.nanoTime() + maxMs * 1_000_000;
+		while (!zkusZamknout(kanal)) {
+			if (System.nanoTime() > konec) {
+				throw new ProbihaVymena();
+			}
+			try {
+				Thread.sleep(50);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new InterruptedIOException("čekání na jiný spouštěč bylo přerušeno");
+			}
+		}
+	}
+
+	/** Když souborový systém zamykat neumí, nikdo jiný zámek nedrží. */
+	static boolean zkusZamknout(final FileChannel kanal) {
+		try {
+			return kanal.tryLock() != null;
+		} catch (final OverlappingFileLockException e) {
+			return false;
+		} catch (final IOException e) {
+			return true;
+		}
+	}
+
+	/** Stará verze zůstane jako .bak, když jde spustit. */
+	private static void vymenJarBezZamku(final File adresar) throws IOException {
 		final Path nova = new File(adresar, JAR + ".new").toPath();
 		if (!Files.isRegularFile(nova)) {
 			return;

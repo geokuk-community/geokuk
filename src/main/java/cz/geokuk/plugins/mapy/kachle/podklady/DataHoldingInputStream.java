@@ -18,9 +18,12 @@ class DataHoldingInputStream extends FilterInputStream {
 
 	private final long limitMs;
 
-	protected DataHoldingInputStream(final InputStream in, final long limitMs) {
+	private final int limitBajtu;
+
+	protected DataHoldingInputStream(final InputStream in, final long limitMs, final int limitBajtu) {
 		super(in);
 		this.limitMs = limitMs;
+		this.limitBajtu = limitBajtu;
 		konecNanos = System.nanoTime() + limitMs * 1_000_000;
 	}
 
@@ -33,6 +36,7 @@ class DataHoldingInputStream extends FilterInputStream {
 		hlidejCas();
 		final int c = super.read();
 		if (c >= 0) { // konec streamu není data
+			hlidejVelikost(1);
 			baos.write(c);
 		}
 		return c;
@@ -43,9 +47,16 @@ class DataHoldingInputStream extends FilterInputStream {
 		hlidejCas();
 		final int delka = super.read(b, off, len);
 		if (delka > 0) {
+			hlidejVelikost(delka);
 			baos.write(b, off, delka);
 		}
 		return delka;
+	}
+
+	private void hlidejVelikost(final int pribylo) throws IOException {
+		if (baos.size() + pribylo > limitBajtu) {
+			throw new IOException("Dlaždice je větší než " + limitBajtu / 1024 + " kB.");
+		}
 	}
 
 	private void hlidejCas() throws IOException {

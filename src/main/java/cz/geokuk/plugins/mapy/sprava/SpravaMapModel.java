@@ -697,12 +697,10 @@ public class SpravaMapModel extends Model0 {
 		}
 	}
 
-	/** Zavře otevřené offline mapy, aby šlo starou mapu nahradit (Windows otevřený soubor nepřepíše); otevřou se znovu při dalším kreslení. */
 	private void uvolniOfflineMapy() {
 		final KachleModel k = kachleModel;
-		if (k != null && k.getZiskavac() != null) {
-			k.getZiskavac().getOfflineMapy().zavri();
-			k.getZiskavac().getOfflineTrasy().zavri();
+		if (k != null) {
+			k.uvolniOfflineMapy();
 		}
 	}
 

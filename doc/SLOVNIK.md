@@ -154,7 +154,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 
 | Pojem | Význam | V kódu |
 |---|---|---|
-| **Kachle** | Čtvercový obrázek mapy (256 px) v pevné mřížce podle moumeru: stažený z mapového serveru, nebo vykreslený z offline mapy. Získává se, ukládá do cache, zobrazuje. Podle původního slovníku **to není dlaždice**; texty UI a kód z verzí 6.x jí ale říkají „dlaždice“ (kapitola 7, bod 1). | `Ka`, `JKachle`, `plugins/mapy/kachle` |
+| **Kachle** | Čtvercový obrázek mapy (256 px, z offline mapy na displeji s měřítkem víc, při 200 % 512 px) v pevné mřížce podle moumeru: stažený z mapového serveru, nebo vykreslený z offline mapy. Získává se, ukládá do cache, zobrazuje. Podle původního slovníku **to není dlaždice**; texty UI a kód z verzí 6.x jí ale říkají „dlaždice“ (kapitola 7, bod 1). | `Ka`, `JKachle`, `plugins/mapy/kachle` |
 | **Lokace kachle** | Moumer a souřadnice kachle v mřížce. | `KaLoc` |
 | **Podklad** | Mapový zdroj kachlí, který uživatel volí v menu Mapy (OSM, mapy.cz, ortofoto, offline mapa…). Od 11/2019 je podklad totéž co typ kachle. Skládání vrstev (dekorace, popisky) bylo tehdy zrušeno. Podklady jsou vestavěné (konstanty v kódu) a uživatelské. | `EKaType`, `MapyModel.podklad`, `PodkladAction` |
 | **Id podkladu** | Jméno podkladu (`BASE_M`, `OFFLINE_MF`…, u uživatelské mapy `user-` a označení). Je zároveň klíčem v cache dlaždic, ukládá se jako vybraný podklad a podle něj se ukládá nastavení podle podkladu, takže jeho přejmenování osiří uložené kachle i nastavení. | `EKaType.name()`, `Ka.typToString()` |
@@ -173,7 +173,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Kachlovník** | Vrstva skládající kachle do zobrazení. | `JKachlovnik*` |
 | **Kaputer** | Výpočty vztahu kachlí a zobrazení (kachle + computer). | `Kaputer` |
 | **Získávač kachlí** | Získání kachle z paměti, disku, sítě nebo vykreslením offline mapy. | `KachleZiskavac`, `KachloDownloader` |
-| **Záznam cache kachle** | Položka paměťové cache získávače: řídí získání jedné kachle a eviduje příjemce, kteří na ni čekají. | `KachleZiskavac.Kachlice` (vnitřní třída) |
+| **Záznam cache kachle** | Položka paměťové cache získávače: řídí získání jedné kachle a eviduje příjemce, kteří na ni čekají. Cache má limit podle velikosti obrázků v paměti: čtvrtina paměti programu, nejvýš 1 GB. | `KachleZiskavac.Kachlice` (vnitřní třída) |
 | **Cache dlaždic** | Disková cache kachlí: databáze `tiles.sqlite` ve složce `data/cache`. Klíčem je lokace kachle a typ (id podkladu, u offline mapy klíč z tématu, měřítka, písma a otisků souborů map). Soubor > Optimalizace cache dlaždic… ji zhutní a odstraní zastaralé kachle offline map. | `KachleDBManager`, `CacheDb`, `OblastniKlic`, `UklidOfflineCache`, `OptimalizaceDatabaze` |
 | **Priorita kachle** | `KACHLE` (zobrazení na mapě) × `STAHOVANI` (offliner, render). Stahování se brzdí, dokud čekají kachle k zobrazení. Kachle se navíc získávají od středu výřezu ven. | `Priority`, `PrioritniFronta` |
 | **Náhled dlaždice** | Výřez už hotové kachle z jiného moumeru, který se ukáže, dokud se kachle získává. | `NahledDlazdice` |
@@ -182,7 +182,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Kanceler** | Zrušení požadavku na kachli, která mezitím opustila výřez. | `Kanceler` |
 | **Zástupná kachle** | Obrázek zobrazený místo chybějící kachle (offline, chyba stažení). | `KachloDownloader.EPraznyObrazek` |
 | **Ukládanec** | Kachle ve frontě na uložení na disk. | `Ukladanec` |
-| **Offliner** | Hromadné stažení kachlí oblasti pro offline použití (Mapy > Postahovat dlaždice…). U podkladů, jejichž provozovatel to zakazuje, je vypnutý. | `JKachleOflinerDialog`, `KachleOflinerAction`, `DavkaStahovani`, `EKaType.SERVERY_BEZ_HROMADNEHO_STAHOVANI` |
+| **Offliner** | Hromadné stažení kachlí oblasti pro offline použití (Mapy > Postahovat dlaždice…). Jde jen u podkladů, které ho mají výslovně povolené, a nikdy ze serverů, jejichž provozovatel ho zakazuje. | `JKachleOflinerDialog`, `KachleOflinerAction`, `DavkaStahovani`, `EKaType.isHromadneStahovaniPovoleno()`, `EKaType.SERVERY_BEZ_HROMADNEHO_STAHOVANI` |
 | **Online/offline režim** | Zda smí aplikace na síť. Řídí stahování kachlí, geocoding i kontrolu aktualizací. S offline mapou nesouvisí. | `OnofflineModel` |
 | **Render** | Export výřezu mapy do souboru: obrázek, KMZ (Google Earth), OziExplorer, tisk. | `core/render` |
 | **Rendrovadlo** | Jádro renderování do obrázku. | `Rendrovadlo` |
@@ -214,6 +214,8 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Zdroj (zdroj keší)** | Soubor nebo databáze, odkud byly kešoidy načteny. Zobrazují se v tabulce zdrojů (stavový řádek, okno Přehled zdrojů) a dají se vypnout. Keš, která je ve více zdrojích, se zobrazí ze zdroje s nejnovějšími daty. | `InformaceOZdroji`, `KeFile`, `JTabulkaZdroju`, `InformaceoZdrojichAction`, při načítání `Zdroj` (`sestaveni`) |
 | **Typ zdroje** | GPX, GeoGet, GSAK, OpenSAK podle datové složky, ze které zdroj pochází. Typ jde celý zapnout a vypnout (Ctrl+1 až Ctrl+4, menu Kešoidy > Zdroje keší, přepínače ve stavovém řádku). | `TypZdroje`, `PrepniZdrojAction`, `JPrepinaceZdroju`, `ZkratkyZdroju` |
 | **Stav zdroje** | Čeká na načtení, načítá se, čeká na zápis (databázi drží jiný program), načteno, chyba čtení, vypnuto. | `StavZdroje`, `RegistrStavuZdroju`, `StavZdrojuEvent` |
+| **Hlídání databází** | Kontrola známých databází jiných programů po 5 s podle času změny a velikosti souborů, bez průchodu disku. Nové a zmizelé soubory najde až průchod disku. | `HlidaniDatabazi`, `MultiNacitacLoaderManager` |
+| **Okno po zápisu** | Doba, po kterou se po posledním zápisu jiného programu čeká s načtením změněné databáze. Při více změněných databázích se čeká na poslední z nich (odpočet v přehledu zdrojů a stavovém řádku); klik na hodiny načte změny hned. Není to skupina zdrojů. | `DatabazeJinehoProgramu.OknoZapisu`, `StavZdroju.kontrolaZmenenych()` |
 | **Kořen zdrojů** | Místo, odkud se zdroje skenují: složka s GPX (rekurzivně: gpx, zip, jpg…, csv a txt jen jako export sbírky známek), GeoGet (`*.db3`), GSAK (`sqlite.db3`), OpenSAK (`*.db`) a stažený feed turistických známek (`data/znamky`). Soubor, který vyhoví vzoru, může kořen ještě odmítnout podle obsahu (predikát `Root.Def.prijmout`). | `Root`, `Root.Def`, `MultiNacitac` |
 | **Blokovaný zdroj** | Zdroj, který uživatel vyřadil z načítání, i s celým podstromem. | `KesoidModel.blokovaneZdroje` |
 | **Načítat až po vybrání** | Volba zdrojů GeoGet, GSAK a OpenSAK: nová databáze se nenačte, dokud ji uživatel nezapne v tabulce zdrojů. | `FPref.NOVE_DATABAZE_HNED_value` v uzlech `GSAK_node`, `OPENSAK_node`, `GEOGET_node` |
@@ -322,6 +324,7 @@ Ikona waypointu je fenotyp: skládá se z vrstev podle alel genotypu.
 | **Startocíl** | Krajový bod uzavřené cesty, který je startem i cílem. | `Bod.isStartocil` |
 | **Jednobodová cesta** | Cesta s jediným bodem. Maže se akcí „Promazat jednobodové cesty“. | `Cesta` |
 | **Dokument cest** | GPX soubor se všemi cestami, výchozí složka `data/cesty`. V UI a kódu se místy nepřesně nazývá „výlet“. | `Doc` |
+| **Záchrana cest** | Zápis neuložených změn dokumentu cest do samostatného GPX ve složce cest, když programu dojde paměť. Po startu se jednou nabídne; otevře se jako neuložený dokument. | `ZachranaCest`, `MyExceptionHandler` |
 | **Zperzistentňovač** | Ukládání a načítání výletu a cest ze souborů. | `VyletovyZperzistentnovac`, `CestyZperzistentnovac` |
 
 ### 3.7 Mapové okno a kresby
@@ -387,7 +390,7 @@ Plánovač pomáhá plnit challenge keše: z nálezů spočítá, co chybí, a z
 | **Složka data** | `nastaveni.xml`, `mapy`, `mapy-priklady`, `cache`, `offline-mapy`, `gpx`, `cesty`, `ikony` (`moje`, `ostatni`), `vylety`, `render`, `log`. Data verze 5.x ve složce `~/geokuk` program nečte. | `FConst`, `KesoidUmisteniSouboru`, `KachleUmisteniSouboru`, `RenderUmisteniSouboru` |
 | **Soubor nastavení** | `data/nastaveni.xml` ve formátu exportu Java Preferences. Při prvním spuštění se jednou převezme nastavení starší verze z registru nebo ze souboru `geokuk-preferences.xml`. | `Nastaveni`, `SouborovePreferences` |
 | **Značka kořene** | `${GeoKuk}` na začátku uložené cesty: cesta uvnitř složky programu, která se při přesunu složky posune s ní. | `MyPreferences.ZNACKA_KORENE`, `Filex` |
-| **Spouštěč** | `start.jar`: nainstaluje staženou novou verzi, zvolí paměť a spustí `geokuk.jar`. Nesmí používat žádné jiné třídy programu. | `start/Start`, `Cds`, `Restart`, `PametProgramuAction` |
+| **Spouštěč** | `start.jar`: nainstaluje staženou novou verzi, zvolí paměť a spustí `geokuk.jar`. Když nová verze při prvním startu spadne dřív, než otevře okno, vrátí předchozí. Nesmí používat žádné jiné třídy programu. | `start/Start`, `Cds`, `Restart`, `PametProgramuAction` |
 | **Kontrola aktualizací** | Dotaz na GitHub Releases forku; nová verze se stáhne a nainstaluje při příštím spuštění. | `ZkontrolovatAktualizaceSwingWorker`, `StahnoutAktualizaciSwingWorker`, `FConst.LATEST_RELEASE_API_URL` |
 | **Beta kanál** | Nabízení testovacích verzí (Nápověda > Nabízet testovací verze). | `BetaKanalAction` |
 | **Informace pro hlášení chyby** | Text s verzí, prostředím, posledními událostmi a výkonem kreslení (Nápověda > Zadat problém); jde poslat do issue na GitHubu. V kódu „diagnostika“. | `Diagnostika`, `DiagnostikaAction`, `ZadatProblemAction`, `Vykon` |

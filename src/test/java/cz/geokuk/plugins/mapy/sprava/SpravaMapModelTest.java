@@ -314,4 +314,17 @@ public class SpravaMapModelTest {
 		model.pockej();
 		assertEquals(Mistni.MAME, model.getStav(mapa).getMistni());
 	}
+
+	/** Stahovač před výměnou mapy uvolní i mapy, které má otevřené jiný modul. */
+	@Test
+	public void vymenaMapyUvolniVsechnyOfflineMapy() throws IOException {
+		final cz.geokuk.plugins.mapy.kachle.KachleModel kachle = new cz.geokuk.plugins.mapy.kachle.KachleModel();
+		kachle.inject(new cz.geokuk.plugins.mapy.kachle.podklady.KachleZiskavac());
+		final int[] uvolneno = { 0 };
+		kachle.pridejUvolneniOfflineMap(() -> uvolneno[0]++);
+		final SpravaMapModel model = new SpravaMapModel(KatalogVrstevTest.mapy());
+		model.inject(kachle);
+		model.getStahovac().uvolniMapy.run();
+		assertEquals(1, uvolneno[0]);
+	}
 }

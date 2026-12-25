@@ -17,7 +17,7 @@ Potřebujete JDK 21 a Git. Maven se stáhne sám.
 
 ```sh
 ./mvnw -B clean package     # sestavení, výsledek v target/
-./mvnw -B test              # testy
+./mvnw -B clean verify      # testy a SpotBugs, totéž kontroluje Build
 ```
 
 Ve Windows místo `./mvnw` použijte `.\mvnw.cmd`.

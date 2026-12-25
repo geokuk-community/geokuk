@@ -32,8 +32,8 @@ public final class EKaType {
 //	OPEN_STREAT(false, 0, 18, 18, "Openstreetmap", "Openstreetmap.", KeyEvent.VK_O, KeyStroke.getKeyStroke('o'), new OpenStreatMapUrlBuilder("https://b.tile.openstreetmap.org/")),
 //    // http://otile{switch:1,2,3,4}.mqcdn.com/tiles/1.0.0/osm/{zoom}/{x}/{y}.png
 //	MAPBOX(false, 0, 18, 18, "Map box", "Open streat map box.", KeyEvent.VK_O, KeyStroke.getKeyStroke('o'), new OpenStreatMapUrlBuilder("http://otile1.mqcdn.com/tiles/1.0.0/osm/")),
-	public static final EKaType TUR_FREEMAP_SK_T = new EKaType("TUR_FREEMAP_SK_T", false, 0, 18, 18, "Slovensko turistická", "Freemap Slovakia - turistická mapa", 0, null, new OpenStreatMapUrlBuilder("https://outdoor.tiles.freemap.sk/", ".png"));
-	public static final EKaType TUR_FREEMAP_SK_F = new EKaType("TUR_FREEMAP_SK_F", false, 0, 18, 18, "Slovensko ortofoto", "Freemap Slovakia - letecká mapa", 0, null, new OpenStreatMapUrlBuilder("https://ortofoto.tiles.freemap.sk/", ".jpg"));
+	public static final EKaType TUR_FREEMAP_SK_T = hromadneStahovani(new EKaType("TUR_FREEMAP_SK_T", false, 0, 18, 18, "Slovensko turistická", "Freemap Slovakia - turistická mapa", 0, null, new OpenStreatMapUrlBuilder("https://outdoor.tiles.freemap.sk/", ".png")));
+	public static final EKaType TUR_FREEMAP_SK_F = hromadneStahovani(new EKaType("TUR_FREEMAP_SK_F", false, 0, 18, 18, "Slovensko ortofoto", "Freemap Slovakia - letecká mapa", 0, null, new OpenStreatMapUrlBuilder("https://ortofoto.tiles.freemap.sk/", ".jpg")));
 //	TUR_FREEMAP_SK_A(false, 0, 18, 18, "Slovensko automapa", "turistika.freemap.sk - automapa", 0, null, new OpenStreatMapUrlBuilder("http://c.freemap.sk/A/")),
 //	TUR_FREEMAP_SK_C(false, 0, 18, 18, "Slovensko cyklomapa", "turistika.freemap.sk - cyklomapa", 0, null, new OpenStreatMapUrlBuilder("http://c.freemap.sk/C/")),
 //	TUR_FREEMAP_SK_K(false, 0, 18, 18, "Slovensko lyžařská  ", "turistika.freemap.sk - lyžařská mapa", 0, null, new OpenStreatMapUrlBuilder("http://c.freemap.sk/K/")),
@@ -49,8 +49,8 @@ public final class EKaType {
 
 	public static final EKaType DE_TOPPLUS = omezeneUzemi(new EKaType("DE_TOPPLUS", false, 0, 18, 18, "DE topografická mapa (BKG)", "Topografická mapa Německa TopPlusOpen, Bundesamt für Kartographie und Geodäsie",
 			0, null, new UzivatelskyUrlBuilder("https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png")), 404);
-	public static final EKaType AT_BASEMAP = omezeneUzemi(new EKaType("AT_BASEMAP", false, 6, 19, 19, "AT mapa (basemap.at)", "Základní mapa Rakouska basemap.at", 0, null,
-			new UzivatelskyUrlBuilder("https://maps.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png")), 404);
+	public static final EKaType AT_BASEMAP = hromadneStahovani(omezeneUzemi(new EKaType("AT_BASEMAP", false, 6, 19, 19, "AT mapa (basemap.at)", "Základní mapa Rakouska basemap.at", 0, null,
+			new UzivatelskyUrlBuilder("https://maps.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png")), 404));
 	public static final EKaType CH_SWISSTOPO = omezeneUzemi(new EKaType("CH_SWISSTOPO", false, 6, 18, 18, "CH topografická mapa (swisstopo)", "Národní mapa Švýcarska, swisstopo", 0, null,
 			new UzivatelskyUrlBuilder("https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg")), new double[] { 662_351, 5_749_954, 1_168_855, 6_075_304 }, 404, 400);
 
@@ -139,6 +139,12 @@ public final class EKaType {
 	static EKaType omezeneUzemi(final EKaType mapa, final double[] rozsah, final Integer... kody) {
 		mapa.kodyMimoUzemi = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(kody)));
 		mapa.rozsah = rozsah;
+		return mapa;
+	}
+
+	/** Vestavěný podklad, jehož poskytovatel hromadné stahování dovoluje. */
+	private static EKaType hromadneStahovani(final EKaType mapa) {
+		mapa.hromadne = true;
 		return mapa;
 	}
 
@@ -267,12 +273,9 @@ public final class EKaType {
 		return "© OpenStreetMap contributors";
 	}
 
-	/** Hromadně jde stahovat jen online mapa, jejíž poskytovatel to dovoluje; uživatelská mapa jen se zapnutým hromadným stahováním. */
+	/** Hromadně jde stahovat jen online mapa, která to má výslovně zapnuté a jejíž server to nezakazuje. */
 	public boolean isHromadneStahovaniPovoleno() {
-		if (isOffline() || jeServerBezHromadnehoStahovani(hostitel())) {
-			return false;
-		}
-		return isUzivatelska() ? hromadne : this != OPEN_STREET && this != CUZK_ORTO && this != CUZK_ZTM && this != RELIEF_CUZK && this != SK_ZBGIS_ORTO && !(urlBuilder instanceof MapyCzUrlBuilder);
+		return hromadne && !isOffline() && !jeServerBezHromadnehoStahovani(hostitel());
 	}
 
 	/** Souběh dávkového stahování z jednoho serveru, kde je hromadné stahování nežádoucí; OpenStreetMap povoluje 2 spojení. */

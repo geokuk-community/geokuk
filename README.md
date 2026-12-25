@@ -125,6 +125,7 @@ GeoKuk
     ├── cesty
     ├── ikony                    vlastní ikony (moje) a od jiných (ostatni)
     ├── vylety                   lovim.ggt a tedne.ggt
+    ├── znamky                   seznam turistických známek, jen se sbírkou
     ├── render
     └── log                      log a chybová hlášení
 ```
@@ -149,6 +150,9 @@ zůstává pevná.
 
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
 3 GB, od 16 GB paměti počítače 4 GB), změnit ji jde v Soubor > Paměť programu.
+Když paměť přesto dojde, GeoKuk před ukončením zapíše neuložené změny v cestách
+do souboru `zachrana-cest-….gpx` ve složce cest a při příštím spuštění je nabídne
+k otevření.
 
 ### Přechod ze starší verze
 
@@ -373,8 +377,9 @@ menu a otevřené dialogy) potřebuje displej, na Linuxu třeba přes xvfb:
 xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B -P smoke verify
 ```
 
-Na GitHubu běží workflow Smoke každou noc na Linuxu, ručně ho jde
-spustit pro Linux i Windows.
+Na GitHubu běží workflow Smoke na Linuxu každou noc, po sloučení změny
+kódu do `main` a u pull requestů, které mění závislosti nebo smoke testy.
+Ruční běh zkouší Linux, Windows i macOS.
 
 ### Vydání
 
