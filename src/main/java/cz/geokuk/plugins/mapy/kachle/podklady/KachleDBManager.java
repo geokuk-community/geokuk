@@ -265,6 +265,7 @@ class KachleDBManager implements KachleManager {
 			try {
 				uspani.spi(Math.min(Math.min(1L << Math.min(number, 5), NEJDELSI_PRODLEVA_MS), zbyva));
 			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
 				return false;
 			}
 			return true;
