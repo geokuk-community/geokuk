@@ -127,4 +127,42 @@ public class JRolovaciRohTest {
 		}
 		Assert.assertTrue(roh.getViewport().getViewPosition().y > 0);
 	}
+
+	/** Po změně obsahu (jiný kešoid na kartě) se musí přepočítat roh, ne jen obal: revalidace obsahu proto nesmí skončit u obalu. */
+	@Test
+	public void zmenaKartyPrepocitaRoh() {
+		final JPanel karta = karta(250, 150);
+		final JRolovaciRoh roh = doRohu(karta);
+		rozvrhni(roh, 800);
+		Assert.assertFalse(roh.isValidateRoot());
+		Assert.assertSame(rohy, nejblizsiKorenValidace(karta));
+	}
+
+	/** Komponenta, kterou Swing při {@code revalidate()} znovu rozvrhne; bez kořene validace nejvyšší předek. */
+	private static Component nejblizsiKorenValidace(final Component c) {
+		Component k = c;
+		while (k.getParent() != null && !(k instanceof JComponent && ((JComponent) k).isValidateRoot())) {
+			k = k.getParent();
+		}
+		return k;
+	}
+
+	/** Kolečko nad vnořeným seznamem, který nemá co posouvat (oddíl Souvisí), posune kartu. */
+	@Test
+	public void koleckoNadVnorenymSeznamemPosouvaKartu() {
+		final JPanel karta = new JPanel(new BorderLayout());
+		karta.setPreferredSize(new Dimension(250, 600));
+		final JScrollPane seznam = new JScrollPane(new JList<>(new String[] { "a", "b", "c" }), ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+				ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+		JRolovaciRoh.predavejKolecko(seznam);
+		karta.add(seznam, BorderLayout.SOUTH);
+		final JRolovaciRoh roh = doRohu(karta);
+		rozvrhni(roh, 800);
+		karta.doLayout();
+		seznam.doLayout();
+		Assert.assertFalse(seznam.getVerticalScrollBar().isVisible());
+
+		seznam.dispatchEvent(new MouseWheelEvent(seznam, MouseWheelEvent.MOUSE_WHEEL, 0, 0, 10, 10, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1));
+		Assert.assertTrue(roh.getViewport().getViewPosition().y > 0);
+	}
 }

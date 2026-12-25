@@ -3,6 +3,7 @@ package cz.geokuk.util.gui;
 import java.awt.*;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseWheelEvent;
 
 import javax.swing.*;
 
@@ -36,6 +37,32 @@ public class JRolovaciRoh extends JScrollPane {
 		});
 	}
 
+	/**
+	 * Vnořený posuvný panel (seznam na kartě) spolkne kolečko myši, i když nemá co posouvat, a karta se pak kolečkem nad ním neposune. Tady kolečko předá nejbližšímu
+	 * posuvnému předkovi, když vnořený panel v daném směru posouvat nemůže.
+	 */
+	public static void predavejKolecko(final JScrollPane vnoreny) {
+		vnoreny.addMouseWheelListener(e -> {
+			if (e.getWheelRotation() == 0 || muzePosunout(vnoreny.getVerticalScrollBar(), e.getWheelRotation())) {
+				return;
+			}
+			final JScrollPane predek = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, vnoreny);
+			if (predek != null) {
+				final MouseWheelEvent p = (MouseWheelEvent) SwingUtilities.convertMouseEvent(vnoreny, e, predek);
+				predek.dispatchEvent(p);
+			}
+		});
+	}
+
+	/** Zda posuvník může posunout daným směrem (záporný nahoru, kladný dolů); skrytý posuvník nemůže. */
+	static boolean muzePosunout(final JScrollBar posuvnik, final int smer) {
+		if (!posuvnik.isVisible()) {
+			return false;
+		}
+		final BoundedRangeModel m = posuvnik.getModel();
+		return smer < 0 ? m.getValue() > m.getMinimum() : m.getValue() + m.getExtent() < m.getMaximum();
+	}
+
 	private void zmenViditelnost(final boolean viditelny) {
 		if (isVisible() != viditelny) {
 			setVisible(viditelny);
@@ -45,6 +72,15 @@ public class JRolovaciRoh extends JScrollPane {
 				rodic.repaint();
 			}
 		}
+	}
+
+	/**
+	 * JScrollPane je kořen validace, takže by změna obsahu (jiný kešoid na kartě) přepočítala jen obal a rozměr v rohu by zůstal podle předchozího obsahu. Obal proto
+	 * validaci předá rodiči.
+	 */
+	@Override
+	public boolean isValidateRoot() {
+		return false;
 	}
 
 	/** Obsah v plné preferované výšce s okrajem obalu; bez posuvníku. */
