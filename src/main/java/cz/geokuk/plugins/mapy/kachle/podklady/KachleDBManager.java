@@ -1,6 +1,5 @@
 package cz.geokuk.plugins.mapy.kachle.podklady;
 
-import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -14,8 +13,6 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 
-import javax.swing.SwingUtilities;
-
 import org.tmatesoft.sqljet.core.SqlJetErrorCode;
 import org.tmatesoft.sqljet.core.SqlJetException;
 import org.tmatesoft.sqljet.core.SqlJetTransactionMode;
@@ -24,7 +21,6 @@ import org.tmatesoft.sqljet.core.table.*;
 
 import cz.geokuk.core.coordinates.Mou;
 import cz.geokuk.core.program.FConst;
-import cz.geokuk.framework.Dlg;
 import cz.geokuk.plugins.mapy.kachle.data.EKaType;
 import cz.geokuk.plugins.mapy.kachle.data.Ka;
 import cz.geokuk.plugins.mapy.kachle.data.KaLoc;
@@ -44,7 +40,7 @@ class KachleDBManager implements KachleManager {
 	/**
 	 * The name of the SQLite file
 	 */
-	private static final String FILE_NAME = "tiles.sqlite";
+	static final String FILE_NAME = "tiles.sqlite";
 
 	/**
 	 * The name of the table with tiles
@@ -73,6 +69,11 @@ class KachleDBManager implements KachleManager {
 	 */
 	final KachleCacheFolderHolder folderHolder;
 
+	/** Jméno souboru cache ve složce cache. */
+	private final String nazevSouboru;
+
+	private final KliceUzivatelskychMap kliceUzivatelskychMap = new KliceUzivatelskychMap();
+
 	private final OpakovaneChyby chybyCteni = new OpakovaneChyby("Nepodařilo se přečíst dlaždici z databáze");
 
 	private final OpakovaneChyby chybyZavreni = new OpakovaneChyby("Nepodařilo se zavřít kurzor databáze dlaždic");
@@ -95,12 +96,10 @@ class KachleDBManager implements KachleManager {
 	/** Nezapisovatelnou složku (třeba odpojený disk) zkouší po chvíli znovu. */
 	private final Map<File, Long> nezapisovatelneDo = new ConcurrentHashMap<>();
 
-	private boolean uzivatelUpozornen;
+	private final UpozorneniCache upozorneni;
 
 	/** Volné místo, pod které se do cache nezapisuje; plný disk cache poškodí. */
 	static final long MIN_VOLNE_MISTO = 100L << 20;
-
-	private boolean upozornenoNaMisto;
 
 	/** Cache je zavřená, soubor upravuje optimalizace; dlaždice se čtou a ukládají jen v paměti. */
 	private volatile boolean optimalizuje;
@@ -127,8 +126,20 @@ class KachleDBManager implements KachleManager {
 	 * Constructs a new instance of the DB Manager.
 	 */
 	public KachleDBManager(final KachleCacheFolderHolder holder) {
+		this(holder, FILE_NAME);
+	}
+
+	/** Správce cache v souboru {@code nazevSouboru} ve složce cache. */
+	KachleDBManager(final KachleCacheFolderHolder holder, final String nazevSouboru) {
+		this(holder, nazevSouboru, new UpozorneniCache());
+	}
+
+	/** Správce jednoho z více souborů cache; na potíže s cache upozorňují společně. */
+	KachleDBManager(final KachleCacheFolderHolder holder, final String nazevSouboru, final UpozorneniCache upozorneni) {
 		log.trace("Constructor " + Thread.currentThread().getName());
 		folderHolder = holder;
+		this.nazevSouboru = nazevSouboru;
+		this.upozorneni = upozorneni;
 	}
 
 	/**
@@ -195,6 +206,7 @@ class KachleDBManager implements KachleManager {
 		if (database == null) {
 			return null;
 		}
+		final String typVCache = typVCache(ki, typ, database.getFile().getParentFile());
 		byte[] data = null;
 		boolean poskozena = false;
 		zamek.readLock().lock();
@@ -202,7 +214,7 @@ class KachleDBManager implements KachleManager {
 			if (odlozeniPred != odlozeni) {
 				return null; // spojení k odložené cache je zavřené
 			}
-			data = nactiData(database, ki, typ, obrazek);
+			data = nactiData(database, ki, typVCache, obrazek);
 		} catch (final RuntimeException e) {
 			if (!(e.getCause() instanceof SqlJetException) || !jePoskozena((SqlJetException) e.getCause())) {
 				throw e;
@@ -224,6 +236,11 @@ class KachleDBManager implements KachleManager {
 
 	/** Zkouší zámek po několika milisekundách, výchozí čekání SqlJet až po 100 ms. */
 	private static final ISqlJetBusyHandler CEKANI_CTENI = new SqlJetTimeoutBusyHandler(CEKANI_CTENI_MS);
+
+	/** Typ dlaždice v souboru cache; u uživatelské mapy závisí i na adrese. */
+	private String typVCache(final Ka ki, final String typ, final File slozka) {
+		return ki.getType().isUzivatelska() && typ.equals(ki.typToString()) ? kliceUzivatelskychMap.typ(ki.getType(), slozka) : typ;
+	}
 
 	/** Čtecí transakce blokuje zápis, proto se v ní jen přečtou bajty a obrázek se dekóduje až po ní. */
 	private byte[] nactiData(final SqlJetDb database, final Ka ki, final String typ, final boolean obrazek) {
@@ -514,8 +531,9 @@ class KachleDBManager implements KachleManager {
 				final int kx = kaloc.getFromSzUnsignedX();
 				final int ky = kaloc.getFromSzUnsignedY();
 				log.debug("Adding {} {} {} {}", kx, ky, kaloc.getMoumer(), imageToSave.typ);
-				smazJineVerze(database, kx, ky, kaloc.getMoumer(), imageToSave.typ);
-				database.getTable(TABLE_NAME).insertOr(SqlJetConflictAction.REPLACE, kx, ky, kaloc.getMoumer(), imageToSave.typ, dataToSave);
+				final String typ = typVCache(ki, imageToSave.typ, database.getFile().getParentFile());
+				smazJineVerze(database, kx, ky, kaloc.getMoumer(), typ);
+				database.getTable(TABLE_NAME).insertOr(SqlJetConflictAction.REPLACE, kx, ky, kaloc.getMoumer(), typ, dataToSave);
 			}
 			database.commit();
 		} catch (final SqlJetException e) {
@@ -552,11 +570,9 @@ class KachleDBManager implements KachleManager {
 		if (volne < 0 || volne >= potreba) {
 			return true;
 		}
-		if (upozornenoNaMisto) {
-			return false;
+		if (upozorneni.poprveMaloMista()) {
+			upozorniNaMisto(slozka, volne);
 		}
-		upozornenoNaMisto = true;
-		upozorniNaMisto(slozka, volne);
 		return false;
 	}
 
@@ -580,7 +596,7 @@ class KachleDBManager implements KachleManager {
 	/** Soubor cache podle aktuálního umístění; null, když umístění není známé. */
 	File souborCache() {
 		final cz.geokuk.util.file.Filex slozka = folderHolder.getKachleCacheFolder();
-		return slozka == null ? null : new File(slozka.getEffectiveFile(), FILE_NAME);
+		return slozka == null ? null : new File(slozka.getEffectiveFile(), nazevSouboru);
 	}
 
 	/**
@@ -667,7 +683,7 @@ class KachleDBManager implements KachleManager {
 		if (!lzePouzit(folder)) {
 			return null; // dlaždice zůstanou jen v paměti
 		}
-		final File f = new File(folder, FILE_NAME);
+		final File f = new File(folder, nazevSouboru);
 		final AbstractMap.SimpleImmutableEntry<Thread, File> mapKey = new AbstractMap.SimpleImmutableEntry<>(t, f);
 
 		if (connections.containsKey(mapKey)) {
@@ -743,21 +759,17 @@ class KachleDBManager implements KachleManager {
 
 	/** Na nezapisovatelnou složku data už upozorňuje kontrola umístění programu. */
 	private synchronized void upozorniNaZapis(final File slozka) {
-		if (uzivatelUpozornen) {
-			return;
-		}
 		if (slozka.toPath().toAbsolutePath().startsWith(FConst.DATA_DIR.toPath().toAbsolutePath()) && !lzeZapsat(FConst.DATA_DIR)) {
 			return;
 		}
-		uzivatelUpozornen = true;
-		upozorni("Do složky " + slozka + " nelze zapisovat, mapy se budou pokaždé stahovat znovu.");
+		if (upozorneni.poprveNepouzitelna()) {
+			upozorni("Do složky " + slozka + " nelze zapisovat, mapy se budou pokaždé stahovat znovu.");
+		}
 	}
 
 	/** Upozornění uživateli dialogem; testy ho přepisují, aby jim při běhu s displejem nevyskakovala okna. */
 	void upozorni(final String text) {
-		if (!GraphicsEnvironment.isHeadless()) {
-			SwingUtilities.invokeLater(() -> Dlg.upozorneni(text));
-		}
+		upozorneni.ukaz(text);
 	}
 
 	boolean lzeZapsat(final File slozka) {
@@ -848,8 +860,7 @@ class KachleDBManager implements KachleManager {
 	/** Opakované selhání znamená, že cache nejde použít (odpojený disk, chybějící práva), a to se uživateli řekne jednou. */
 	private synchronized void neslaOtevrit(final File f, final SqlJetException e) {
 		chybyOtevreni.ohlas(e);
-		if (++neuspesnychOtevreniZaSebou == 3 && !uzivatelUpozornen) {
-			uzivatelUpozornen = true;
+		if (++neuspesnychOtevreniZaSebou == 3 && upozorneni.poprveNepouzitelna()) {
 			upozorni("Cache dlaždic ve složce " + f.getParent() + " nejde použít, mapy se budou pokaždé stahovat znovu.\n"
 					+ "Zkontrolujte disk a práva ke složce, cache můžete i smazat.");
 		}

@@ -3,6 +3,9 @@
 ## 6.6.0
 
 ### Změny
+- Dlaždice vykreslené z offline map se ukládají do vlastních souborů. Když
+  jich je hodně, program při startu smaže nejstarší a podle potřeby je z map
+  vykreslí znovu. Dlaždice stažené z internetu zůstávají.
 - Nastavení plánovače challenge nemá volbu Nálezy. Počítají se vždy nálezy
   ze zapnutých zdrojů.
 - Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu
@@ -77,6 +80,8 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Po změně adresy (`url`) uživatelské mapy se nemíchají dlaždice ze staré
+  a nové adresy.
 - Chyba při hlídání popupu ve stavovém řádku popup zavře, nenechá ho viset
   otevřený.
 - Zapnutý zdroj Fotky už nezpůsobí, že se při načítání drží v paměti

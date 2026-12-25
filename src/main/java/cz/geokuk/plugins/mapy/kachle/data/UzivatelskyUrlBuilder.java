@@ -2,6 +2,9 @@ package cz.geokuk.plugins.mapy.kachle.data;
 
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+import com.google.common.hash.Hashing;
 
 import cz.geokuk.util.net.Urls;
 
@@ -9,9 +12,16 @@ import cz.geokuk.util.net.Urls;
 class UzivatelskyUrlBuilder implements KachleUrlBuilder {
 
 	private final String vzor;
+	private final String otisk;
 
 	UzivatelskyUrlBuilder(final String vzor) {
 		this.vzor = vzor;
+		otisk = Hashing.sha256().hashString(vzor, StandardCharsets.UTF_8).toString().substring(0, 8);
+	}
+
+	/** Krátký otisk vzoru adresy. */
+	String getOtisk() {
+		return otisk;
 	}
 
 	@Override
