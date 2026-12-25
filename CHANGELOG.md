@@ -118,6 +118,9 @@
   Nejmenší je teď 20 px.
 - Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
   z listingu, ne na opravených (Final Location) souřadnicích načtené keše.
+- Když obsah popupu ve stavovém řádku (zdroje, mapy, výlety) skončil chybou,
+  popupy se po najetí myší do restartu už neotevřely. Teď se chyba nahlásí
+  jednou a popupy se dál otevírají.
 
 ### Vývoj
 - Testy vadných vstupů: useknuté nebo prázdné GPX, geohome.ini, nastavení,
