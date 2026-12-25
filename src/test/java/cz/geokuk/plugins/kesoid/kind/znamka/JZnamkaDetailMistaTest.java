@@ -2,9 +2,11 @@ package cz.geokuk.plugins.kesoid.kind.znamka;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import java.awt.Canvas;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +97,15 @@ public class JZnamkaDetailMistaTest {
 				}
 			});
 		}
+	}
+
+	/** Název přesně na šířku zůstane prostým textem, o pixel širší se zalomí do HTML. */
+	@Test
+	public void nazevPresneNaSirkuSeNezalomi() {
+		final FontMetrics fm = new Canvas().getFontMetrics(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+		final String nazev = "Chata pod rozhlednou";
+		assertThat(JZnamkaDetail.zalomenyText(nazev, fm, fm.stringWidth(nazev), 5)).isEqualTo(nazev);
+		assertThat(JZnamkaDetail.zalomenyText(nazev, fm, fm.stringWidth(nazev) - 1, 5)).isEqualTo("<html>Chata pod<br>rozhlednou");
 	}
 
 	/** Rozvržení celého stromu komponent bez okna. */
