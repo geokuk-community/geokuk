@@ -177,6 +177,10 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 	private final JList<File> jVynechane = new JList<>(vynechaneModel);
 	private final JButton jPridatVynechanou = new JButton("Přidat složku…");
 	private final JButton jOdebratVynechanou = new JButton("Odebrat složku");
+	private long zapnutychDrive;
+	/** Zapnutí Fotek v pořadí {@link ZapnutiOddilu}. */
+	final List<JRadioButton> jZapnuti = List.of(new JRadioButton("Zapnuté"), new JRadioButton("Vypnuté, ve stavovém řádku nabídnout zapnutí"),
+			new JRadioButton("Vypnuté a nenabízet"));
 	final JCheckBox jNahledy = new JCheckBox("Vynechat skryté složky a složky náhledů (@eaDir, thumbnails.exfoto)");
 	/** První barva vzhledu, vybraná je stisknutá. */
 	final List<JToggleButton> jBarvy = new ArrayList<>();
@@ -193,7 +197,29 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 		setBorder(JPrehledSouboru.ramecekSekce(ZkratkyZdroju.nazevSeZkratkou(TypZdroje.FOTKY)));
 		final JLabel uvod = new JLabel("<html>Složky, ze kterých se načítají fotky s polohou, i s podsložkami. Jedna složka může být ve víc zdrojích,"
 				+ "<br>fotky pak rozdělí masky jmen souborů (třeba <tt>PXL_*</tt>). Fotka, kterou přijme víc zdrojů, patří prvnímu zapnutému.</html>");
-		add(uvod, BorderLayout.NORTH);
+		final JPanel nahore = new JPanel();
+		nahore.setLayout(new BoxLayout(nahore, BoxLayout.Y_AXIS));
+		uvod.setAlignmentX(LEFT_ALIGNMENT);
+		nahore.add(uvod);
+		final JPanel zapnuti = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+		zapnuti.setAlignmentX(LEFT_ALIGNMENT);
+		zapnuti.add(new JLabel("Fotky na mapě:"));
+		final ButtonGroup skupinaZapnuti = new ButtonGroup();
+		for (final JRadioButton b : jZapnuti) {
+			skupinaZapnuti.add(b);
+			zapnuti.add(b);
+		}
+		jZapnuti.get(ZapnutiOddilu.NEZVOLENO.ordinal()).setSelected(true);
+		model.addTableModelListener(e -> {
+			// Zapnutý nebo přidaný zdroj zapne i Fotky.
+			final long zapnutych = model.zdroje.stream().filter(ZdrojFotek::jeZapnuty).count();
+			if (zapnutych > zapnutychDrive) {
+				setZapnuti(ZapnutiOddilu.ZAPNUTO);
+			}
+			zapnutychDrive = zapnutych;
+		});
+		nahore.add(zapnuti);
+		add(nahore, BorderLayout.NORTH);
 
 		tabulka.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		tabulka.setPreferredScrollableViewportSize(new Dimension(640, 130));
@@ -577,11 +603,26 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 	@Override
 	public void nastav(final KesoidUmisteniSouboru umisteni) {
 		setZdroje(umisteni.getZdrojeFotek());
+		setZapnuti(umisteni.getZapnutiFotek());
 	}
 
 	@Override
 	public void zapis(final KesoidUmisteniSouboru umisteni) {
 		umisteni.setZdrojeFotek(getZdroje());
+		umisteni.setZapnutiFotek(getZapnuti());
+	}
+
+	public void setZapnuti(final ZapnutiOddilu zapnuti) {
+		jZapnuti.get(zapnuti.ordinal()).setSelected(true);
+	}
+
+	public ZapnutiOddilu getZapnuti() {
+		for (final ZapnutiOddilu z : ZapnutiOddilu.values()) {
+			if (jZapnuti.get(z.ordinal()).isSelected()) {
+				return z;
+			}
+		}
+		return ZapnutiOddilu.NEZVOLENO;
 	}
 
 	@Override

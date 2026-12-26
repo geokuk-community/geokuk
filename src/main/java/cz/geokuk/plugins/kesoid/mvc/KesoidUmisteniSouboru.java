@@ -9,6 +9,7 @@ import java.util.Objects;
 
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.core.program.UmisteniSouboru0;
+import cz.geokuk.plugins.kesoid.importek.ZapnutiOddilu;
 import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.util.file.Filex;
 
@@ -47,6 +48,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	private Filex gsakDataDir;
 	private Filex opensakDataDir;
 	private List<ZdrojFotek> zdrojeFotek = List.of(ZdrojFotek.novy("f1", "Fotky", FOTKY_DIR));
+	private ZapnutiOddilu zapnutiFotek = ZapnutiOddilu.NEZVOLENO;
 	private Filex image3rdPartyDir;
 	private Filex imageMyDir;
 
@@ -82,7 +84,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 		if (that == null || !bezBarev(zdrojeFotek).equals(bezBarev(that.zdrojeFotek))) {
 			return false;
 		}
-		return true;
+		return zapnutiFotek == that.zapnutiFotek;
 	}
 
 	private static List<ZdrojFotek> bezBarev(final List<ZdrojFotek> zdroje) {
@@ -154,9 +156,39 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 		return zdrojeFotek;
 	}
 
-	/** Složka prvního zapnutého zdroje fotek, null, když je vypnutý každý. */
+	/** Zdroje fotek, které se načítají: jen se zapnutými Fotkami. */
+	public List<ZdrojFotek> getZdrojeFotekKNacteni() {
+		return zapnutiFotek == ZapnutiOddilu.ZAPNUTO ? zdrojeFotek : List.of();
+	}
+
+	/** Složka prvního zapnutého zdroje fotek, null, když jsou Fotky nebo každý zdroj vypnuté. */
 	public File getPrvniSlozkaFotek() {
-		return zdrojeFotek.stream().filter(ZdrojFotek::jeZapnuty).map(ZdrojFotek::koren).findFirst().orElse(null);
+		return getZdrojeFotekKNacteni().stream().filter(ZdrojFotek::jeZapnuty).map(ZdrojFotek::koren).findFirst().orElse(null);
+	}
+
+	public ZapnutiOddilu getZapnutiFotek() {
+		return zapnutiFotek;
+	}
+
+	public void setZapnutiFotek(final ZapnutiOddilu zapnutiFotek) {
+		this.zapnutiFotek = Objects.requireNonNull(zapnutiFotek);
+	}
+
+	/** Kopie, kterou jde změnit bez změny tohoto umístění. */
+	public KesoidUmisteniSouboru kopie() {
+		final KesoidUmisteniSouboru k = new KesoidUmisteniSouboru();
+		k.kesDir = kesDir;
+		k.cestyDir = cestyDir;
+		k.geogetDataDir = geogetDataDir;
+		k.gsakDataDir = gsakDataDir;
+		k.opensakDataDir = opensakDataDir;
+		k.zdrojeFotek = zdrojeFotek;
+		k.zapnutiFotek = zapnutiFotek;
+		k.image3rdPartyDir = image3rdPartyDir;
+		k.imageMyDir = imageMyDir;
+		k.neGgtFile = neGgtFile;
+		k.anoGgtFile = anoGgtFile;
+		return k;
 	}
 
 	public Filex getImage3rdPartyDir() {

@@ -732,6 +732,7 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		pref.putFilex(FPref.GSAK_DATA_DIR_value, aUmisteniSouboru.getGsakDataDir());
 		pref.putFilex(FPref.OPENSAK_DATA_DIR_value, aUmisteniSouboru.getOpensakDataDir());
 		ZdrojeFotekVNastaveni.uloz(pref, aUmisteniSouboru.getZdrojeFotek());
+		ZdrojeFotekVNastaveni.ulozZapnuti(pref, aUmisteniSouboru.getZapnutiFotek());
 		pref.remove("vyjimkyDir"); // mazat ze starých verzí
 		nactiVyberZdroju();
 		fire(new KesoidUmisteniSouboruChangedEvent(aUmisteniSouboru));
@@ -888,6 +889,7 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		u.setGsakDataDir(pref.getFilex("gsakDataDir", KesoidUmisteniSouboru.GSAK_DATA_DIR));
 		u.setOpensakDataDir(pref.getFilex(FPref.OPENSAK_DATA_DIR_value, KesoidUmisteniSouboru.OPENSAK_DATA_DIR));
 		u.setZdrojeFotek(ZdrojeFotekVNastaveni.nacti(pref, KesoidUmisteniSouboru.FOTKY_DIR));
+		u.setZapnutiFotek(ZdrojeFotekVNastaveni.nactiZapnuti(pref, u.getZdrojeFotek()));
 		u.setImage3rdPartyDir(KesoidUmisteniSouboru.IMAGE_3RDPARTY_DIR);
 		u.setImageMyDir(KesoidUmisteniSouboru.IMAGE_MY_DIR);
 		u.setAnoGgtFile(KesoidUmisteniSouboru.ANO_GGT);

@@ -51,6 +51,11 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 		return slozka != null && slozka.isActive() && slozka.getFile() != null;
 	}
 
+	/** Zdroj má složku, i vypnutou. */
+	public boolean maSlozku() {
+		return slozka != null && slozka.getFile() != null;
+	}
+
 	/** Složka zdroje, jak se skenuje. */
 	public File koren() {
 		return slozka == null ? null : slozka.getEffectiveFile();
@@ -73,6 +78,15 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 
 	public ZdrojFotek sNazvem(final String novyNazev) {
 		return new ZdrojFotek(id, novyNazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, vzhled);
+	}
+
+	/** Zdroj zapnutý nebo vypnutý; bez složky zůstane beze změny. */
+	public ZdrojFotek sZapnutim(final boolean zapnuto) {
+		if (!maSlozku() || slozka.isActive() == zapnuto) {
+			return this;
+		}
+		return new ZdrojFotek(id, nazev, new Filex(slozka.getFile(), slozka.isRelativeToProgram(), zapnuto), pripony, zahrnout, vyloucit, vynechaneSlozky,
+				vynechatNahledy, vzhled);
 	}
 
 	public ZdrojFotek sId(final String noveId) {

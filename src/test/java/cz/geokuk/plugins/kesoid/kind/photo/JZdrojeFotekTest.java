@@ -8,7 +8,9 @@ import java.util.List;
 import org.junit.Test;
 
 import cz.geokuk.plugins.kesoid.VzhledZdroje;
+import cz.geokuk.plugins.kesoid.importek.ZapnutiOddilu;
 import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.util.file.Filex;
 
 /** Tabulka zdrojů fotek: nejvýš deset zdrojů, pořadí, úpravy v podrobnostech a vzhled. */
@@ -89,5 +91,28 @@ public class JZdrojeFotekTest {
 		panel.zapis(ulozit);
 		assertThat(ulozit.getZdrojeFotek()).containsExactly(a.sNazvem("B"));
 		assertThat(panel.nazev()).isEqualTo("Fotky");
+	}
+
+	/** Zapnutí Fotek jde v záložce zvolit vždy; zapnutý nebo přidaný zdroj zapne i Fotky. */
+	@Test
+	public void zapnutiFotekVZalozce() {
+		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
+		u.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", new Filex(new File("a").getAbsoluteFile(), false, false))));
+		u.setZapnutiFotek(ZapnutiOddilu.SKRYTO);
+		panel.nastav(u);
+		assertThat(panel.getZapnuti()).isEqualTo(ZapnutiOddilu.SKRYTO);
+
+		panel.jZapnuti.get(ZapnutiOddilu.NEZVOLENO.ordinal()).doClick();
+		panel.zapis(u);
+		assertThat(u.getZapnutiFotek()).isEqualTo(ZapnutiOddilu.NEZVOLENO);
+
+		panel.model.setValueAt(Boolean.TRUE, 0, JZdrojeFotek.SL_ZAPNUTO);
+		assertThat(panel.getZapnuti()).isEqualTo(ZapnutiOddilu.ZAPNUTO);
+
+		panel.setZapnuti(ZapnutiOddilu.SKRYTO);
+		panel.model.pridej(new File("b").getAbsoluteFile());
+		assertThat(panel.getZapnuti()).isEqualTo(ZapnutiOddilu.ZAPNUTO);
+		panel.zapis(u);
+		assertThat(u.getZapnutiFotek()).isEqualTo(ZapnutiOddilu.ZAPNUTO);
 	}
 }

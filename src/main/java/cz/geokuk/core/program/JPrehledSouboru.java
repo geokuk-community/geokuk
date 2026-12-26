@@ -87,6 +87,14 @@ public class JPrehledSouboru extends JPanel {
 		panel.fokusniSe();
 	}
 
+	/** Vybere záložku podle názvu; neznámý název nic nezmění. */
+	public void vyberZalozku(final String nazev) {
+		final int index = jTabbedPane.indexOfTab(nazev);
+		if (index >= 0) {
+			jTabbedPane.setSelectedIndex(index);
+		}
+	}
+
 	public void inject(final KesoidModel kesoidModel) {
 		this.kesoidModel = kesoidModel;
 	}

@@ -20,6 +20,7 @@ import cz.geokuk.plugins.cesty.data.Doc;
 import cz.geokuk.plugins.kesoid.Ikonizer;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.LimityKresleni;
+import cz.geokuk.plugins.kesoid.PodpanelOddilu;
 import cz.geokuk.plugins.kesoid.StavVrstev;
 import cz.geokuk.plugins.kesoid.StavVrstevEvent;
 import cz.geokuk.plugins.kesoid.mvc.*;
@@ -353,6 +354,12 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 		prepinaceZdroju.obnov(kesoidModel.getStavZdroju());
 		prepinaceZdroju.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
 		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+		prepinaceZdroju.setZastupne(JPrepinaceZdroju.zastupne(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
+	}
+
+	@MultiInjection
+	public void inject(final PodpanelOddilu podpanel) {
+		prepinaceZdroju.pridejPodpanel(podpanel);
 	}
 
 	public void inject(final Akce akce) {
@@ -380,6 +387,7 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
 		prepinaceZdroju.setPovoleneTypy(JPrepinaceZdroju.povoleneTypy(event.getUmisteniSouboru()));
 		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(event.getUmisteniSouboru()));
+		prepinaceZdroju.setZastupne(JPrepinaceZdroju.zastupne(event.getUmisteniSouboru()));
 	}
 
 	public void onEvent(final CestyChangedEvent aEvent) {

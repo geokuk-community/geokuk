@@ -84,6 +84,15 @@ public final class ZdrojeFotekVNastaveni {
 		return String.format("%06X", rgb & 0xFFFFFF);
 	}
 
+	/** Zapnutí Fotek; bez uložené hodnoty (starší verze) jsou Fotky zapnuté, když je zapnutý některý ze zdrojů. */
+	public static ZapnutiOddilu nactiZapnuti(final MyPreferences umisteni, final List<ZdrojFotek> zdroje) {
+		return ZapnutiOddilu.z(umisteni.node(UZEL).get(FPref.ZDROJE_FOTEK_ZAPNUTI_value, null), zdroje.stream().anyMatch(ZdrojFotek::jeZapnuty));
+	}
+
+	public static void ulozZapnuti(final MyPreferences umisteni, final ZapnutiOddilu zapnuti) {
+		umisteni.node(UZEL).put(FPref.ZDROJE_FOTEK_ZAPNUTI_value, zapnuti.name());
+	}
+
 	public static void uloz(final MyPreferences umisteni, final List<ZdrojFotek> zdroje) {
 		final MyPreferences uzel = umisteni.node(UZEL);
 		final StringJoiner poradi = new StringJoiner(" ");

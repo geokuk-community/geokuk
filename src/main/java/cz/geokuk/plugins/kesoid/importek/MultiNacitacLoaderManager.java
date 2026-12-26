@@ -65,7 +65,7 @@ public class MultiNacitacLoaderManager {
 		kesDir = u.getKesDir().getEffectiveFileIfActive();
 		multiNacitac.setRootDirs(prenacti, kesDir, u.getGeogetDataDir().getEffectiveFileIfActive(), u.getGsakDataDir().getEffectiveFileIfActive(),
 				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR,
-				u.getZdrojeFotek(), vynechane);
+				u.getZdrojeFotekKNacteni(), vynechane);
 		if (zrusitBezici && klsw != null && !klsw.isDone()) {
 			// Rozběhnuté načítání by doběhlo se starým nastavením; začne se znovu s novým.
 			klsw.cancel(false);

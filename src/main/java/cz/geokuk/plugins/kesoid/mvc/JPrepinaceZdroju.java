@@ -11,6 +11,7 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.border.Border;
 
+import cz.geokuk.plugins.kesoid.PodpanelOddilu;
 import cz.geokuk.plugins.kesoid.importek.*;
 import cz.geokuk.plugins.kesoid.importek.StavZdroju.StavVyberu;
 import cz.geokuk.util.file.Filex;
@@ -53,6 +54,11 @@ public class JPrepinaceZdroju extends JPanel {
 	private final List<Component> leveMezery = new ArrayList<>();
 	private final Map<TypZdroje, JPanel> bunky = new EnumMap<>(TypZdroje.class);
 	private final PopupNadBlokem popup = new PopupNadBlokem(this, this::prizpusob);
+	private final Map<TypZdroje, PodpanelOddilu> podpanely = new EnumMap<>(TypZdroje.class);
+	/** Zástupný symbol nezvoleného oddílu: čárkovaný rámeček s názvem, najetí ukáže nabídku. */
+	private final Map<TypZdroje, JLabel> zastupneSymboly = new EnumMap<>(TypZdroje.class);
+	private final Map<TypZdroje, JComponent> nabidky = new EnumMap<>(TypZdroje.class);
+	private Set<TypZdroje> zastupne = EnumSet.noneOf(TypZdroje.class);
 
 	private static final Border RAMECEK_POPUPU = BorderFactory.createLineBorder(new Color(0x8AA0C0));
 
@@ -239,7 +245,15 @@ public class JPrepinaceZdroju extends JPanel {
 			final JTabulkaZdroju detail = new JTabulkaZdroju(typ);
 			nastav(detail);
 			detaily.put(typ, detail);
-			popup = obal(detail);
+			final PodpanelOddilu podpanel = podpanely.get(typ);
+			if (podpanel == null) {
+				popup = obal(detail);
+			} else {
+				final JPanel spolu = new JPanel(new BorderLayout(0, 4));
+				spolu.add(podpanel.obsah(), BorderLayout.NORTH);
+				spolu.add(detail, BorderLayout.CENTER);
+				popup = obal(spolu);
+			}
 			popupyTypu.put(typ, popup);
 		}
 		return popup;
@@ -301,6 +315,91 @@ public class JPrepinaceZdroju extends JPanel {
 			revalidate();
 			repaint();
 		}
+	}
+
+	/**
+	 * Podpanel oddílu: ukáže se nad zdroji typu v popupu typu. Dokud oddíl není zvolený, je místo buňky typu zástupný symbol s nabídkou zapnutí.
+	 */
+	public void pridejPodpanel(final PodpanelOddilu podpanel) {
+		final TypZdroje typ = podpanel.oddil().typ();
+		podpanely.put(typ, podpanel);
+		popupyTypu.remove(typ);
+		detaily.remove(typ);
+		if (zastupneSymboly.containsKey(typ)) {
+			return;
+		}
+		final JLabel symbol = new JNatazenyPopisek(podpanel.oddil().nazev());
+		symbol.setForeground(sedaNazvu());
+		symbol.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(2, MEZERA_BUNEK / 2, 2, MEZERA_BUNEK / 2),
+				BorderFactory.createCompoundBorder(BorderFactory.createDashedBorder(sedaNazvu(), 3, 2), BorderFactory.createEmptyBorder(0, PADDING, 0, PADDING))));
+		symbol.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseEntered(final MouseEvent e) {
+				naCil(nabidka(typ), () -> ukaz(nabidka(typ), symbol, false), System.currentTimeMillis());
+			}
+
+			@Override
+			public void mouseExited(final MouseEvent e) {
+				opustenCil(nabidky.get(typ));
+			}
+		});
+		symbol.setVisible(zastupne.contains(typ));
+		zastupneSymboly.put(typ, symbol);
+		add(symbol);
+		revalidate();
+	}
+
+	/** Nabídka zástupného symbolu: co oddíl ukáže, kde se zapíná, a tlačítka Zapnout… a Neukazovat. */
+	private JComponent nabidka(final TypZdroje typ) {
+		return nabidky.computeIfAbsent(typ, t -> {
+			final PodpanelOddilu podpanel = podpanely.get(t);
+			final OddilZdroju oddil = podpanel.oddil();
+			final JPanel panel = new JPanel(new BorderLayout(0, 6));
+			panel.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+			panel.add(new JLabel("<html><b>" + FString.html(oddil.nazev()) + "</b><br>" + FString.html(oddil.coDela()) + "<br><font color=gray>"
+					+ FString.html(oddil.kdeZapnout()) + "</font></html>"), BorderLayout.CENTER);
+			final JPanel tlacitka = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+			final JButton zapnout = new JButton("Zapnout…");
+			zapnout.addActionListener(e -> {
+				zavriPopupy();
+				podpanel.otevriNastaveni();
+			});
+			final JButton neukazovat = new JButton("Neukazovat");
+			neukazovat.setToolTipText("Symbol skrýt natrvalo; zapnout půjde dál v Umístění souborů.");
+			neukazovat.addActionListener(e -> {
+				zavriPopupy();
+				podpanel.neukazovat();
+			});
+			tlacitka.add(zapnout);
+			tlacitka.add(neukazovat);
+			panel.add(tlacitka, BorderLayout.SOUTH);
+			return obal(panel);
+		});
+	}
+
+	/** Typy, jejichž oddíl uživatel ještě nezvolil; místo buňky typu mají zástupný symbol. */
+	public void setZastupne(final Set<TypZdroje> nove) {
+		zastupne = nove.isEmpty() ? EnumSet.noneOf(TypZdroje.class) : EnumSet.copyOf(nove);
+		boolean zmena = false;
+		for (final Map.Entry<TypZdroje, JLabel> e : zastupneSymboly.entrySet()) {
+			final boolean videt = zastupne.contains(e.getKey());
+			zmena |= e.getValue().isVisible() != videt;
+			e.getValue().setVisible(videt);
+		}
+		if (zmena) {
+			zavriSeznam();
+			revalidate();
+			repaint();
+		}
+	}
+
+	/** Typy, jejichž oddíl uživatel ještě nezvolil. */
+	public static Set<TypZdroje> zastupne(final KesoidUmisteniSouboru u) {
+		final Set<TypZdroje> vysledek = EnumSet.noneOf(TypZdroje.class);
+		if (u != null && u.getZapnutiFotek() == ZapnutiOddilu.NEZVOLENO) {
+			vysledek.add(TypZdroje.FOTKY);
+		}
+		return vysledek;
 	}
 
 	/** Datové složky typů; ukazují se v řádcích typů tabulek a v bublině ikony. */
@@ -368,7 +467,8 @@ public class JPrepinaceZdroju extends JPanel {
 		pridejKdyzAktivni(povolene, TypZdroje.GEOGET, u.getGeogetDataDir());
 		pridejKdyzAktivni(povolene, TypZdroje.GSAK, u.getGsakDataDir());
 		pridejKdyzAktivni(povolene, TypZdroje.OPENSAK, u.getOpensakDataDir());
-		if (u.getPrvniSlozkaFotek() != null) {
+		if (u.getZapnutiFotek() == ZapnutiOddilu.ZAPNUTO && u.getZdrojeFotek().stream().anyMatch(ZdrojFotek::maSlozku)) {
+			// I se všemi zdroji vypnutými, aby je šlo v podpanelu zase zapnout.
 			povolene.add(TypZdroje.FOTKY);
 		}
 		return povolene;
@@ -794,6 +894,14 @@ public class JPrepinaceZdroju extends JPanel {
 
 	JLabel getPopisek() {
 		return popisek;
+	}
+
+	JLabel getZastupnySymbol(final TypZdroje typ) {
+		return zastupneSymboly.get(typ);
+	}
+
+	JComponent getNabidka(final TypZdroje typ) {
+		return nabidka(typ);
 	}
 
 	boolean jsouTabulkyVytvoreny() {

@@ -20,6 +20,11 @@ public class JUmisteniSouboruDialog extends JMyDialog0 implements AfterInjectIni
 		jPrehledSoubor.fokusni(panelName);
 	}
 
+	/** Vybere záložku podle názvu, i záložku modulu. */
+	public void vyberZalozku(final String nazev) {
+		jPrehledSoubor.vyberZalozku(nazev);
+	}
+
 	/*
 	 * (non-Javadoc)
 	 *

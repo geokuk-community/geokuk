@@ -16,6 +16,7 @@ import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
+import cz.geokuk.plugins.kesoid.importek.ZapnutiOddilu;
 import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.util.file.Filex;
 
@@ -113,6 +114,7 @@ public class FotkyNastaveniTest {
 		final ZdrojFotek fotak = new ZdrojFotek("f1", "Foťák", new Filex(slozka, false, true), Set.of("jpg"), "", "PXL_*", List.of(vynechana), false, null);
 		final ZdrojFotek mobil = new ZdrojFotek("f3", "Mobil", new Filex(slozka, false, false), PriponyFotek.VYCHOZI, "PXL_*", "", List.of(), true, new VzhledZdroje(0x123456, 0xABCDEF, VzhledZdroje.Vzor.UHLOPRICKA));
 		u.setZdrojeFotek(List.of(mobil, fotak));
+		u.setZapnutiFotek(ZapnutiOddilu.ZAPNUTO);
 		model.setUmisteniSouboru(u);
 
 		final KesoidUmisteniSouboru nactene = model.loadUmisteniSouboru();
@@ -209,5 +211,72 @@ public class FotkyNastaveniTest {
 		assertThat((Iterable<String>) jediny(model.loadUmisteniSouboru()).pripony()).containsExactly("jpg");
 		umisteni().put(FPref.PRIPONY_FOTEK_value, "xyz");
 		assertThat((Iterable<String>) jediny(model.loadUmisteniSouboru()).pripony()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
+	}
+
+	/** Nový uživatel Fotky nezvolil: nic se nečte a stavový řádek místo Fotek nabízí zástupný symbol. */
+	@Test
+	public void novyUzivatelMaFotkyNezvolene() {
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		assertThat(u.getZapnutiFotek()).isEqualTo(ZapnutiOddilu.NEZVOLENO);
+		assertThat(u.getZdrojeFotekKNacteni()).isEmpty();
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.zastupne(u)).containsExactly(TypZdroje.FOTKY);
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(u)).doesNotContain(TypZdroje.FOTKY);
+	}
+
+	/** Uživatel se složkou fotek z bety (stará složka i zdroje fotek bez uloženého zapnutí) začíná se zapnutými Fotkami a o zdroje nepřijde. */
+	@Test
+	public void stavajiciUzivatelSeSlozkouFotekMaFotkyZapnute() {
+		final File slozka = new File("fotky-stavajici").getAbsoluteFile();
+		umisteni().putFilex(FPref.FOTKY_DIR_value, new Filex(slozka, false, true));
+		final KesoidUmisteniSouboru zeStareSlozky = model.loadUmisteniSouboru();
+		assertThat(zeStareSlozky.getZapnutiFotek()).isEqualTo(ZapnutiOddilu.ZAPNUTO);
+		assertThat(zeStareSlozky.getZdrojeFotekKNacteni()).hasSize(1);
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.zastupne(zeStareSlozky)).isEmpty();
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(zeStareSlozky)).contains(TypZdroje.FOTKY);
+
+		umisteni().node(FPref.ZDROJE_FOTEK_node).put(FPref.ZDROJE_FOTEK_PORADI_value, "f2");
+		umisteni().node(FPref.ZDROJE_FOTEK_node).node("f2").putFilex(FPref.ZDROJ_FOTEK_SLOZKA_value, new Filex(slozka, false, true));
+		final KesoidUmisteniSouboru zeZdroju = model.loadUmisteniSouboru();
+		assertThat(zeZdroju.getZapnutiFotek()).isEqualTo(ZapnutiOddilu.ZAPNUTO);
+		assertThat(zeZdroju.getZdrojeFotekKNacteni().get(0).id()).isEqualTo("f2");
+	}
+
+	/** Zapnutí se ukládá jako název konstanty a po uložení platí, i když zapnutý zdroj je. */
+	@Test
+	public void zapnutiSeUloziJakoNazevKonstanty() {
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		u.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", new Filex(new File("skryte").getAbsoluteFile(), false, true))));
+		u.setZapnutiFotek(ZapnutiOddilu.SKRYTO);
+		model.setUmisteniSouboru(u);
+		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).get(FPref.ZDROJE_FOTEK_ZAPNUTI_value, null)).isEqualTo("SKRYTO");
+
+		final KesoidUmisteniSouboru nactene = model.loadUmisteniSouboru();
+		assertThat(nactene.getZapnutiFotek()).isEqualTo(ZapnutiOddilu.SKRYTO);
+		assertThat(nactene.getZdrojeFotekKNacteni()).isEmpty();
+		assertThat(nactene.getPrvniSlozkaFotek()).isNull();
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.zastupne(nactene)).isEmpty();
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(nactene)).doesNotContain(TypZdroje.FOTKY);
+
+		// Změna zapnutí je změna dat: načítá se znovu.
+		final KesoidUmisteniSouboru zapnute = nactene.kopie();
+		zapnute.setZapnutiFotek(ZapnutiOddilu.ZAPNUTO);
+		assertThat(zapnute.equalsDataLocations(nactene)).isFalse();
+		assertThat(zapnute.getZdrojeFotekKNacteni()).hasSize(1);
+	}
+
+	/** Se zapnutými Fotkami a všemi zdroji vypnutými zůstane buňka Fotek ve stavovém řádku, aby šly zdroje v podpanelu zase zapnout. */
+	@Test
+	public void zapnuteFotkySeVsemiZdrojiVypnutymiZustanouVPanelu() {
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		u.setZapnutiFotek(ZapnutiOddilu.ZAPNUTO);
+		assertThat(u.getZdrojeFotek().get(0).jeZapnuty()).isFalse();
+		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(u)).contains(TypZdroje.FOTKY);
+	}
+
+	@Test
+	public void neznameUlozeneZapnutiSePrevedeJakoChybejici() {
+		assertThat(ZapnutiOddilu.z("JINE", true)).isEqualTo(ZapnutiOddilu.ZAPNUTO);
+		assertThat(ZapnutiOddilu.z(null, false)).isEqualTo(ZapnutiOddilu.NEZVOLENO);
+		assertThat(ZapnutiOddilu.z("SKRYTO", true)).isEqualTo(ZapnutiOddilu.SKRYTO);
 	}
 }

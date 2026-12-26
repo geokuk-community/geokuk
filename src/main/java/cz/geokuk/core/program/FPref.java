@@ -29,6 +29,8 @@ public class FPref {
 	public static final String ZDROJE_FOTEK_node = "zdrojeFotek";
 	/** Id zdrojů fotek v pořadí, oddělená mezerou; každý zdroj má pod uzlem zdrojů vlastní uzel pojmenovaný svým id. */
 	public static final String ZDROJE_FOTEK_PORADI_value = "poradi";
+	/** Název konstanty {@code ZapnutiOddilu} oddílu Fotky; chybí = převod podle toho, zda je zapnutý některý zdroj fotek. */
+	public static final String ZDROJE_FOTEK_ZAPNUTI_value = "zapnuti";
 	public static final String ZDROJ_FOTEK_NAZEV_value = "nazev";
 	public static final String ZDROJ_FOTEK_SLOZKA_value = "slozka";
 	public static final String ZDROJ_FOTEK_PRIPONY_value = "pripony";
