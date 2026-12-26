@@ -48,7 +48,23 @@ public class CasovyFiltrTest {
 		assertFalse(f.test(kes(EKesVztah.FOUND, "2025-07-16")));
 		final CasovyFiltr vecer = new CasovyFiltr(LocalDateTime.of(2025, 7, 15, 23, 50), OknoCasu.MIN15);
 		assertTrue(vecer.test(kes(EKesVztah.FOUND, "2025-07-15")));
-		assertFalse("okno kolem 23:50 nesahá do dalšího dne o víc než půl dne", vecer.test(kes(EKesVztah.FOUND, "2025-07-17")));
+		assertTrue("okno přes půlnoc vezme oba dny", vecer.test(kes(EKesVztah.FOUND, "2025-07-16")));
+		assertFalse(vecer.test(kes(EKesVztah.FOUND, "2025-07-17")));
+	}
+
+	@Test
+	public void kratkeOknoMimoPolednePouzeDenStredu() {
+		for (final int hodina : new int[] { 6, 14, 18 }) {
+			final CasovyFiltr f = new CasovyFiltr(LocalDateTime.of(2025, 7, 15, hodina, 0), OknoCasu.MIN15);
+			assertTrue("v " + hodina + " h", f.test(kes(EKesVztah.FOUND, "2025-07-15")));
+			assertFalse("v " + hodina + " h předchozí den ne", f.test(kes(EKesVztah.FOUND, "2025-07-14")));
+			assertFalse("v " + hodina + " h další den ne", f.test(kes(EKesVztah.FOUND, "2025-07-16")));
+		}
+		final CasovyFiltr pulnoc = new CasovyFiltr(LocalDateTime.of(2025, 7, 16, 0, 0), OknoCasu.MIN15);
+		assertTrue("okno, které začíná přesně o půlnoci, sahá do předchozího dne", pulnoc.test(kes(EKesVztah.FOUND, "2025-07-15")));
+		assertTrue(pulnoc.test(kes(EKesVztah.FOUND, "2025-07-16")));
+		final CasovyFiltr predPulnoci = new CasovyFiltr(LocalDateTime.of(2025, 7, 15, 23, 45), OknoCasu.MIN15);
+		assertTrue("konec okna přesně o půlnoci zahrne nový den", predPulnoci.test(kes(EKesVztah.FOUND, "2025-07-16")));
 	}
 
 	@Test
