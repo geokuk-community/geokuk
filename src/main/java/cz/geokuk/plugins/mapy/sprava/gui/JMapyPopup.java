@@ -249,10 +249,6 @@ public class JMapyPopup extends JPanel {
 				return;
 			}
 			if (isShowing()) {
-				// Těžký popup (přesahuje okno) nepřijme fokus, písmena by šla do hlavního okna a spouštěla jeho zkratky. Pole zůstane vidět,
-				// aby se velikost popupu po zobrazení nezměnila.
-				final Window okno = SwingUtilities.getWindowAncestor(this);
-				hledat.setEnabled(okno == null || okno instanceof Frame || okno instanceof Dialog);
 				vidiSe = true;
 				zacniSledovatKlikyMimo();
 			} else {
