@@ -72,6 +72,7 @@ public class JFiltrFotekTest {
 			bag.add(wpt);
 		}
 		bag.done();
+		new BarvySlozek().onEvent(new KeskyNactenyEvent(bag));
 		panel.onEvent(new KeskyNactenyEvent(bag));
 	}
 

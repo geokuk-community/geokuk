@@ -36,14 +36,24 @@ public class JZdrojeFotekTest {
 		assertThat(panel.getZdroje().stream().map(ZdrojFotek::id).toList()).containsExactly("f2", "f1").inOrder();
 
 		panel.model.setValueAt(Boolean.FALSE, 0, JZdrojeFotek.SL_ZAPNUTO);
-		panel.model.setValueAt("PXL_*", 0, JZdrojeFotek.SL_ZAHRNOUT);
-		panel.model.setValueAt("*.tmp.jpg", 0, JZdrojeFotek.SL_VYLOUCIT);
-		panel.model.setValueAt("Mobil", 0, JZdrojeFotek.SL_NAZEV);
+		panel.tabulka.getSelectionModel().setSelectionInterval(0, 0);
+		panel.jNazev.setText("Mobil");
+		panel.jZahrnout.setText("PXL_*");
+		panel.jVyloucit.setText("*.tmp.jpg");
+		panel.jBarvy.get(3).doClick();
 		final ZdrojFotek z = panel.getZdroje().get(0);
 		assertThat(z.jeZapnuty()).isFalse();
 		assertThat(z.koren()).isEqualTo(new File("b").getAbsoluteFile());
 		assertThat(z.zahrnout()).isEqualTo("PXL_*");
 		assertThat(z.vyloucit()).isEqualTo("*.tmp.jpg");
 		assertThat(z.nazev()).isEqualTo("Mobil");
+		assertThat(z.barva()).isEqualTo(ZdrojFotek.PALETA.get(3));
+		assertThat(panel.model.getValueAt(0, JZdrojeFotek.SL_JMENA)).isEqualTo("jen PXL_*, kromě *.tmp.jpg");
+		assertThat(panel.model.getValueAt(1, JZdrojeFotek.SL_JMENA)).isEqualTo("všechny");
+		// Zdroj bez zvolené barvy má barvu podle pořadí a v paletě je stisknutá.
+		assertThat(panel.model.getValueAt(1, JZdrojeFotek.SL_BARVA)).isEqualTo(ZdrojFotek.PALETA.get(1));
+		panel.tabulka.getSelectionModel().setSelectionInterval(1, 1);
+		assertThat(panel.jBarvy.get(1).isSelected()).isTrue();
+		assertThat(panel.jNazev.getText()).isEqualTo("A");
 	}
 }

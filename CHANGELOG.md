@@ -6,7 +6,8 @@
 - Nový zdroj Fotky (Ctrl+5): až 10 složek s fotkami, i s podsložkami, na
   záložce Fotky v Soubor > Umístění souborů. Každý zdroj fotek jde zvlášť
   zapnout a má vlastní přípony, masky jmen souborů, které načíst nebo
-  vynechat (třeba `PXL_*` z mobilu), a vynechané podsložky. Jedna složka může
+  vynechat (třeba `PXL_*` z mobilu), vynechané podsložky a barvu fotek na
+  mapě. Jedna složka může
   být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
   v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
   složce GPX se načítají dál.
@@ -18,9 +19,9 @@
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
-  z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
-  na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Barev
-  je osm, při víc složkách se opakují.
+  z vybraných složek. Platí do ukončení programu. Fotky mají na mapě barvu
+  svého zdroje fotek, stejnou jako složka v okně Filtr fotek. Bez zapnutého
+  zdroje fotek mají různou barvu fotky z různých složek.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.

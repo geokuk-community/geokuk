@@ -33,7 +33,7 @@ reports and suggestions are welcome in
 
 - **Fotky:** až 10 zdrojů fotek se složkou a maskou jmen podle vašeho výběru, formáty
   HEIC, AVIF a RAW, náhled a čas pořízení v bublině a v detailu, filtr podle
-  data a složek, barva ikony podle složky.
+  data a složek, barva ikony podle zdroje.
   Podrobnosti jsou v oddílu [Fotky](#fotky).
 - **Plánovač challenge:** směry 360° jde uložit do CSV, viz
   [Plánovač challenge](#plánovač-challenge).
@@ -241,8 +241,8 @@ kopírujete víc, načtou se najednou, až přestanou přibývat, nejpozději po
 minutě.
 
 Kešoidy > Filtr fotek zobrazí jen fotky z vybraných složek nebo pořízené
-v zadaném období. Fotky z různých složek mají na mapě různou barvu, RAW
-a JPG téhož snímku jsou jedna fotka.
+v zadaném období. Fotky mají na mapě barvu svého zdroje, kterou jde zvolit
+na záložce Fotky; RAW a JPG téhož snímku jsou jedna fotka.
 
 Zipy čte GeoKuk jen ve složce `data\gpx`: z fotek v nich načte `jpg`,
 `tif` a `raw`, bez náhledu.
