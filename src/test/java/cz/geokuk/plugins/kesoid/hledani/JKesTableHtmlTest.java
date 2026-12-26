@@ -57,4 +57,46 @@ public class JKesTableHtmlTest {
 		Assert.assertFalse(hodnota, hodnota.contains("<s>"));
 		Assert.assertFalse(hodnota, hodnota.contains("<u>"));
 	}
+
+	@Test
+	public void zvyrazniShoduVNazvu() {
+		final Kes kes = kes("GC1ABC", "Stará studánka");
+		final Nalezenec nal = new Hledac.Porovnavac("studank", false).porovnej(kes.getNazev());
+		nal.setKes(kes);
+		final JKesTable tabulka = new JKesTable();
+		tabulka.setKeslist(Collections.singletonList(nal));
+		Assert.assertEquals("<html>Stará <b bgcolor='yellow'>studánk</b>a</html>", tabulka.tableModel.getValueAt(0, 4));
+		Assert.assertFalse(String.valueOf(tabulka.tableModel.getValueAt(0, 3)).contains("<b "));
+	}
+
+	@Test
+	public void zvyrazniShoduVKodu() {
+		final Kes kes = kes("GC1ABC", "Stará studánka");
+		final Nalezenec nal = new Hledac.Porovnavac("1ab", false).porovnej(kes.getIdentifier());
+		nal.setKes(kes);
+		final JKesTable tabulka = new JKesTable();
+		tabulka.setKeslist(Collections.singletonList(nal));
+		Assert.assertEquals("<html>GC<b bgcolor='yellow'>1AB</b>C</html>", tabulka.tableModel.getValueAt(0, 3));
+		Assert.assertFalse(String.valueOf(tabulka.tableModel.getValueAt(0, 4)).contains("<b "));
+	}
+
+	@Test
+	public void zvyrazniPresnouShoduKodu() {
+		final Kes kes = kes("GC1ABC", "Stará studánka");
+		final Nalezenec nal = Hledac.presnaShoda("gc1abc", Collections.singletonList(kes));
+		final JKesTable tabulka = new JKesTable();
+		tabulka.setKeslist(Collections.singletonList(nal));
+		Assert.assertEquals("<html><b bgcolor='yellow'>GC1ABC</b></html>", tabulka.tableModel.getValueAt(0, 3));
+	}
+
+	private static Kes kes(final String kod, final String nazev) {
+		final Kes kes = new Kes();
+		kes.setIdentifier(kod);
+		final Wpt wpt = new Wpt();
+		wpt.setName(kod);
+		wpt.setNazev(nazev);
+		wpt.setSym("Geocache|Traditional Cache");
+		kes.addWpt(wpt);
+		return kes;
+	}
 }

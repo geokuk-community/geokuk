@@ -51,12 +51,6 @@
 		<Class name="cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru"/>
 		<Bug pattern="DMI_HARDCODED_ABSOLUTE_FILENAME"/>
 	</Match>
-	<!-- Porovnání referencí: řetězec identifikuje místo nálezu. -->
-	<Match>
-		<Class name="cz.geokuk.plugins.kesoid.hledani.JKesTable$MyTableModel"/>
-		<Method name="formatuj"/>
-		<Bug pattern="ES_COMPARING_PARAMETER_STRING_WITH_EQ"/>
-	</Match>
 	<!-- Swing komponenta se neserializuje. -->
 	<Match>
 		<Class name="cz.geokuk.plugins.cesty.JCestySlide"/>
