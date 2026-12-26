@@ -3,7 +3,6 @@ package cz.geokuk.plugins.mapy.sprava.gui;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.Frame;
 import java.util.*;
 
 import javax.swing.*;
@@ -109,7 +108,7 @@ public class JMapyPopupHledaniVelikostTest {
 			}
 			final JTextField hledat = p.getHledat();
 			Assert.assertTrue(kdy + ": pole hledání je vidět", hledat.isShowing() && hledat.getHeight() > 0);
-			Assert.assertEquals(kdy + ": psát jde jen v popupu v okně aplikace", SwingUtilities.getWindowAncestor(p) instanceof Frame, hledat.isEnabled());
+			Assert.assertTrue(kdy + ": do pole hledání jde psát", hledat.isEnabled());
 		});
 	}
 

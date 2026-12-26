@@ -371,8 +371,15 @@ public class PopupNadBlokem {
 
 		@Override
 		public void hide() {
+			final boolean melFokus = okno.isFocused();
 			okno.setVisible(false);
 			okno.dispose();
+			// Fokus by po zavření okna popupu nikam nepřešel, vrátí se do okna, ze kterého popup vzešel.
+			final Window rodic = okno.getOwner();
+			if (melFokus && rodic != null && rodic.isShowing()) {
+				final Component c = rodic.getMostRecentFocusOwner();
+				(c != null ? c : rodic).requestFocus();
+			}
 		}
 	}
 }
