@@ -44,6 +44,16 @@ public class MultiNacitacLoaderManager {
 	}
 
 	public void startLoad(final boolean prenacti, final Genom genom) {
+		spust(prenacti, prenacti, genom);
+	}
+
+	/** Zapnutí nebo vypnutí zdrojů: načítá se znovu, ale bez nového průchodu disku. */
+	public void zmenaZapnuti(final Genom genom) {
+		multiNacitac.zmenaZapnuti();
+		spust(false, true, genom);
+	}
+
+	private void spust(final boolean prenacti, final boolean zrusitBezici, final Genom genom) {
 		posledniGenom = genom;
 		if (iTimer != null) {
 			iTimer.stop();
@@ -55,7 +65,7 @@ public class MultiNacitacLoaderManager {
 		multiNacitac.setRootDirs(prenacti, kesDir, u.getGeogetDataDir().getEffectiveFileIfActive(), u.getGsakDataDir().getEffectiveFileIfActive(),
 				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR,
 				u.getFotkyDir().getEffectiveFileIfActive(), u.getPriponyFotek(), vynechane);
-		if (prenacti && klsw != null && !klsw.isDone()) {
+		if (zrusitBezici && klsw != null && !klsw.isDone()) {
 			// Rozběhnuté načítání by doběhlo se starým nastavením; začne se znovu s novým.
 			klsw.cancel(false);
 		}

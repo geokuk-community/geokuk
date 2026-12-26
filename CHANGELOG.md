@@ -79,8 +79,9 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
-- Vypnutí nebo zapnutí zdroje během načítání s velkou složkou fotek nečeká,
-  než zrušené načítání zkontroluje všechny fotky.
+- Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
+  každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
+  změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.

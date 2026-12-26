@@ -101,6 +101,13 @@ public class MultiNacitac {
 	private boolean odlozeno;
 	/** Uživatel chce změny načíst hned, bez okna po zápisu. */
 	private final AtomicBoolean nacistHned = new AtomicBoolean();
+	/** Změnily se jen zapnuté zdroje: další načítání vezme soubory z posledního skenu, změny na disku najde pravidelná kontrola. */
+	private final AtomicBoolean bezSkenu = new AtomicBoolean();
+	/** Soubory z posledního skenu, který něco našel; čte a píše jen načítání. */
+	private List<KeFile> posledniSken;
+	/** Fotky složky z posledního skenu, které nebyly v indexu; s novým skenem se zjistí znovu. */
+	private SlozkaFotek slozkaMimoIndex;
+	private List<KeFile> mimoIndex = List.of();
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
 	LongSupplier hodiny = System::currentTimeMillis;
 	/** Otisky zapnutých zdrojů z posledního dokončeného načtení. */
@@ -221,6 +228,7 @@ public class MultiNacitac {
 			list.add(slozka.zdroj);
 		}
 		slozkaFotek = slozka;
+		posledniSken = List.copyOf(list);
 		return list;
 	}
 
@@ -231,7 +239,11 @@ public class MultiNacitac {
 			return List.of(zdroj);
 		}
 		final NacitacImageMetadata nacitac = nacitacFotek();
-		return s.fotky.stream().filter(f -> !nacitac.jeVIndexu(f)).toList();
+		// Čas a velikost ze skenu ušetří dotaz na disk u každé fotky; při neshodě se fotka jen navíc zkontroluje v cloudu, přečte se z indexu.
+		final List<KeFile> kontrolovat = s == slozkaMimoIndex ? mimoIndex : s.polozky;
+		mimoIndex = kontrolovat.stream().filter(f -> !nacitac.jeVIndexu(new IndexFotek.Klic(f.getFile().getPath(), f.getLastModified(), f.getVelikost()))).toList();
+		slozkaMimoIndex = s;
+		return mimoIndex.stream().map(KeFile::getFile).toList();
 	}
 
 	private NacitacImageMetadata nacitacFotek() {
@@ -315,7 +327,8 @@ public class MultiNacitac {
 	}
 
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom, final boolean hned) throws IOException {
-		List<KeFile> list = sken();
+		final List<KeFile> minulySken = posledniSken;
+		List<KeFile> list = bezSkenu.getAndSet(false) && minulySken != null ? new ArrayList<>(minulySken) : sken();
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(f -> cloud.sleduje(f) ? cloud.poradCeka(f) : DatabazeJinehoProgramu.jeZamcena(f))) {
@@ -1113,6 +1126,11 @@ public class MultiNacitac {
 	String getPosledniOtisk(final File soubor) {
 		final SlozkaFotek s = slozkaFotek;
 		return s != null && s.zdroj.getFile().equals(soubor) ? null : posledniOtisky.get(soubor);
+	}
+
+	/** Změnily se jen zapnuté zdroje; další načítání neprochází znovu disk. */
+	public void zmenaZapnuti() {
+		bezSkenu.set(true);
 	}
 
 	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */

@@ -54,6 +54,8 @@ final class SlozkaFotek {
 	final KeFile zdroj;
 	/** Fotky seřazené podle cesty. */
 	final List<File> fotky;
+	/** Fotky ze skenu i s časem změny a velikostí, ve stejném pořadí. */
+	final List<KeFile> polozky;
 	/** Změní se s každou přidanou, smazanou, přejmenovanou i přepsanou fotkou. */
 	final String otisk;
 	final long velikost;
@@ -71,6 +73,7 @@ final class SlozkaFotek {
 		}
 		zdroj = new KeFile(new FileAndTime(root.dir, nejnovejsi), root);
 		fotky = Collections.unmodifiableList(seznam);
+		polozky = List.copyOf(soubory);
 		otisk = hasher.hash().toString();
 		velikost = celkem;
 	}

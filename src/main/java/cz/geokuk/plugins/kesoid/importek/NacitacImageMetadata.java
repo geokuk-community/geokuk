@@ -61,7 +61,11 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	/** Fotka se nezměnila od chvíle, kdy se přečetla, a znovu se číst nebude. */
 	boolean jeVIndexu(final File fotka) {
-		return index != null && index.najdi(IndexFotek.Klic.z(fotka)) != null;
+		return jeVIndexu(IndexFotek.Klic.z(fotka));
+	}
+
+	boolean jeVIndexu(final IndexFotek.Klic klic) {
+		return index != null && index.najdi(klic) != null;
 	}
 
 	@Override

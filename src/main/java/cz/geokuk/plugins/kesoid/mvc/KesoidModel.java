@@ -318,7 +318,9 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		final boolean typy = upravVypnuteTypy(typyVypnute);
 		if (zdroje || typy) {
 			getRegistrStavuZdroju().prepisZapnuti(this::jeZdrojZapnut, this::isTypVypnut);
-			startKesLoading();
+			if (ikonBag != null && gccomNick != null) {
+				multiNacitacLoaderManager.zmenaZapnuti(ikonBag.getGenom());
+			}
 		}
 	}
 
