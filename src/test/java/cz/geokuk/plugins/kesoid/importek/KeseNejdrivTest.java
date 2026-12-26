@@ -46,7 +46,7 @@ public class KeseNejdrivTest {
 		nacitac.nejdrivBezFotek();
 		assertThat(nacti(kese)).containsExactly("B1");
 		assertThat(nacitac.isCekajiFotky()).isTrue();
-		assertThat(nacitac.getSlozkaFotek()).isNull();
+		assertThat(nacitac.getSlozkyFotek()).isEmpty();
 		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isNull();
 
 		assertThat(nacti(kese)).containsExactly("B1", "a.nef");
