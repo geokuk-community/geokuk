@@ -14,8 +14,9 @@ import org.junit.rules.TemporaryFolder;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.util.file.Filex;
 
-/** Po startu se nejdřív načtou keše bez složky zdroje Fotky, hned potom znovu i s fotkami. */
+/** Po startu se nejdřív načtou keše bez složek zdrojů fotek, hned potom znovu i s fotkami. */
 public class KeseNejdrivTest {
 
 	@Rule
@@ -60,6 +61,26 @@ public class KeseNejdrivTest {
 		nacitac.nejdrivBezFotek();
 		assertThat(nacti(tmp.getRoot())).containsExactly("B1");
 		assertThat(nacti(tmp.getRoot())).containsExactly("B1", "a.nef");
+	}
+
+	/** Se dvěma zdroji fotek v různých složkách vynechá první načítání obě složky a fotky obou přijdou až potom. */
+	@Test
+	public void dvaZdrojeFotekAzPoKesich() throws Exception {
+		final File mobil = tmp.newFolder("mobil");
+		Files.write(new File(mobil, "PXL_1.nef").toPath(), VzorkyFotek.tiff(101));
+		final List<ZdrojFotek> zdroje = List.of(ZdrojFotek.novy("f1", "Foťák", new Filex(fotky, false, true)),
+				ZdrojFotek.novy("f2", "Mobil", new Filex(mobil, false, true)));
+		nacitac.nejdrivBezFotek();
+		nacitac.setRootDirs(false, tmp.getRoot(), null, null, null, null, zdroje, Collections.<File>emptySet());
+		assertThat(jmena(nacitac.nacti(new CompletableFuture<Void>(), genom))).containsExactly("B1");
+		assertThat(nacitac.isCekajiFotky()).isTrue();
+		nacitac.setRootDirs(false, tmp.getRoot(), null, null, null, null, zdroje, Collections.<File>emptySet());
+		assertThat(jmena(nacitac.nacti(new CompletableFuture<Void>(), genom))).containsExactly("B1", "PXL_1.nef", "a.nef");
+		assertThat(nacitac.getSlozkyFotek()).hasSize(2);
+	}
+
+	private static List<String> jmena(final KesBag bag) {
+		return bag.getWpts().stream().map((final Wpt w) -> new File(w.getName()).getName()).sorted().collect(Collectors.toList());
 	}
 
 	@Test

@@ -62,7 +62,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 			return false;
 		}
 		final KesoidUmisteniSouboru that = (KesoidUmisteniSouboru) o;
-		return equalsDataLocations(that) && equalsImageLocations(that) && equalsGgtLocations(that) && equalsPathLocations(that);
+		return equalsDataLocations(that) && equalsImageLocations(that) && equalsGgtLocations(that) && equalsPathLocations(that) && equalsZdrojeFotek(that);
 	}
 
 	/** Porovná, zda se shodují umístění datových složek. */
@@ -79,10 +79,19 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 		if (!Objects.equals(opensakDataDir, that == null ? null : that.opensakDataDir)) {
 			return false;
 		}
-		if (!zdrojeFotek.equals(that == null ? null : that.zdrojeFotek)) {
+		if (that == null || !bezBarev(zdrojeFotek).equals(bezBarev(that.zdrojeFotek))) {
 			return false;
 		}
 		return true;
+	}
+
+	private static List<ZdrojFotek> bezBarev(final List<ZdrojFotek> zdroje) {
+		return zdroje.stream().map(ZdrojFotek::bezBarvy).toList();
+	}
+
+	/** Porovná, zda se shodují zdroje fotek včetně barev. */
+	public boolean equalsZdrojeFotek(final KesoidUmisteniSouboru that) {
+		return that != null && zdrojeFotek.equals(that.zdrojeFotek);
 	}
 
 	/** Porovná, zda se shodují umístění složek s obrázky (ikonami). */

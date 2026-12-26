@@ -32,6 +32,10 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 	/** Nejvíc zdrojů fotek; na víc rozdělených fotek stačí vyloučit podsložky nebo maska. */
 	public static final int NEJVIC = 10;
 
+	/** Barvy zdrojů podle pořadí, rozlišitelné i při poruše barvocitu. */
+	public static final List<Color> PALETA = List.of(new Color(0xE69F00), new Color(0x56B4E9), new Color(0x009E73), new Color(0xF0E442), new Color(0x0072B2),
+			new Color(0xD55E00), new Color(0xCC79A7), new Color(0x7B3FA0), new Color(0x882255), new Color(0x999933));
+
 	public ZdrojFotek {
 		Objects.requireNonNull(id);
 		nazev = nazev == null ? "" : nazev;
@@ -54,6 +58,17 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 	/** Složka zdroje, jak se skenuje. */
 	public File koren() {
 		return slozka == null ? null : slozka.getEffectiveFile();
+	}
+
+	/** Barva zdroje na mapě: zvolená, jinak podle pořadí zdroje. */
+	public static Color barva(final List<ZdrojFotek> zdroje, final int poradi) {
+		final Color zvolena = zdroje.get(poradi).barva();
+		return zvolena != null ? zvolena : PALETA.get(poradi % PALETA.size());
+	}
+
+	/** Zdroj bez barvy; barva nemění, které fotky zdroj načte. */
+	public ZdrojFotek bezBarvy() {
+		return barva == null ? this : new ZdrojFotek(id, nazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, null);
 	}
 
 	public ZdrojFotek sNazvem(final String novyNazev) {
