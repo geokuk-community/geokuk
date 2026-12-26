@@ -112,7 +112,7 @@ public class JKesoidySlideGoldenTest {
 		}
 	}
 
-	/** V tečkách je fotka čtvereček barvy složky a kreslí se nad keší na stejném místě, ať je keš přidaná před fotkou, nebo po ní. */
+	/** V tečkách je fotka čtvereček ve vzhledu složky a kreslí se nad keší na stejném místě, ať je keš přidaná před fotkou, nebo po ní. */
 	@Test
 	public void fotkaJeVTeckachCtverecekNavrchu() throws Exception {
 		for (final boolean kesPrvni : new boolean[] { true, false }) {
