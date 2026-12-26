@@ -40,6 +40,7 @@ public class MultiNacitacLoaderManager {
 	public MultiNacitacLoaderManager(final KesoidModel kesoidModel) {
 		this.kesoidModel = kesoidModel;
 		multiNacitac = new MultiNacitac(kesoidModel);
+		multiNacitac.nejdrivBezFotek();
 		hlidani = new HlidaniDatabazi(multiNacitac::getPosledniOtisk);
 	}
 
@@ -165,6 +166,10 @@ public class MultiNacitacLoaderManager {
 		final int[] tiky = { 0 };
 		// Tiká po sekundě, aby se změna databáze zkontrolovala hned po konci okna; disk se prochází po 10 s.
 		iTimer = new Timer(1000, e -> {
+			if (multiNacitac.isCekajiFotky() && klsw != null && klsw.isDone()) {
+				startLoad(false, genom);
+				return;
+			}
 			if (++tiky[0] >= 10) {
 				tiky[0] = 0;
 				if (ridnuti.ted()) {

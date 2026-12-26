@@ -82,6 +82,8 @@
 - Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
   každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
   změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
+- Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
+  po nich.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.

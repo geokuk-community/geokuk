@@ -93,6 +93,11 @@ public class DirScanner {
 		return scanDir(root, new HashSet<>());
 	}
 
+	/** Sken jednoho kořene mimo sledování změn; složky, které nejde přečíst, přidá do {@code nedostupne}. */
+	public List<KeFile> scan(final Root root, final Set<File> nedostupne) {
+		return scanDir(root, nedostupne);
+	}
+
 	private List<KeFile> scanDir(final Root root, final Set<File> nedostupneSlozky) {
 		if (!root.dir.exists()) {
 			nedostupneSlozky.add(root.dir);

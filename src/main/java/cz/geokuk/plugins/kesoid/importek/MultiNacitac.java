@@ -72,6 +72,16 @@ public class MultiNacitac {
 	private volatile File opensakDir;
 	/** Kořen zdroje Fotky, null bez něj. */
 	private volatile Root korenFotek;
+	/** Kořeny posledního nastavení složek, pro sken bez složky fotek. */
+	private volatile List<Root> koreny = List.of();
+	/** Příští načítání vynechá složku zdroje Fotky, aby se keše po startu nenačítaly až po průchodu všech fotek. */
+	private final AtomicBoolean bezFotek = new AtomicBoolean();
+	/** Načetly se keše bez fotek, hned se má načítat znovu i s nimi. */
+	private volatile boolean cekajiFotky;
+	/** Běžící načítání vynechalo složku zdroje Fotky. */
+	private boolean jenKese;
+	/** Nečitelné složky ze skenu bez složky fotek. */
+	private Set<File> nedostupneBezFotek = Set.of();
 	/** Fotky z posledního skenu, null když žádné nejsou. */
 	private volatile SlozkaFotek slozkaFotek;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
@@ -232,6 +242,34 @@ public class MultiNacitac {
 		return list;
 	}
 
+	/** Soubory zdrojů mimo složku zdroje Fotky; poslední sken se nemění, takže další kontrola projde i fotky. */
+	private List<KeFile> skenBezFotek() {
+		final Root fotky = korenFotek;
+		final Set<KeFile> soubory = new LinkedHashSet<>();
+		final Set<File> nedostupne = new HashSet<>();
+		for (final Root r : koreny) {
+			if (r != fotky) {
+				soubory.addAll(ds.scan(r, nedostupne));
+			}
+		}
+		nedostupneBezFotek = nedostupne;
+		final List<KeFile> list = new ArrayList<>(soubory);
+		// Fotky, které ve složce zdroje Fotky našla složka GPX, patří zdroji Fotky a načtou se s ním.
+		SlozkaFotek.oddel(list, fotky);
+		slozkaFotek = null;
+		return list;
+	}
+
+	/** Příští načítání vynechá složku zdroje Fotky; další po něm ji načte. */
+	public void nejdrivBezFotek() {
+		bezFotek.set(true);
+	}
+
+	/** Poslední načítání vynechalo složku zdroje Fotky, má se načítat znovu i s ní. */
+	public boolean isCekajiFotky() {
+		return cekajiFotky;
+	}
+
 	/** Soubory, které čtení zdroje otevře; u složky fotek fotky, které nejsou v indexu. */
 	private Collection<File> souboryKeCteni(final File zdroj) {
 		final SlozkaFotek s = slozkaFotek;
@@ -301,7 +339,8 @@ public class MultiNacitac {
 				ds.nulujLastScaned();
 				vysledek = nactiZmeny(future, genom, hned);
 			}
-			if (vysledek != null) {
+			// Bez složky fotek by úklid indexu zkoumal každou fotku na disku.
+			if (vysledek != null && !jenKese) {
 				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
 				final SlozkaFotek slozka = slozkaFotek;
 				if (slozka != null) {
@@ -328,7 +367,9 @@ public class MultiNacitac {
 
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom, final boolean hned) throws IOException {
 		final List<KeFile> minulySken = posledniSken;
-		List<KeFile> list = bezSkenu.getAndSet(false) && minulySken != null ? new ArrayList<>(minulySken) : sken();
+		jenKese = korenFotek != null && bezFotek.getAndSet(false);
+		cekajiFotky = jenKese;
+		List<KeFile> list = jenKese ? skenBezFotek() : bezSkenu.getAndSet(false) && minulySken != null ? new ArrayList<>(minulySken) : sken();
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(f -> cloud.sleduje(f) ? cloud.poradCeka(f) : DatabazeJinehoProgramu.jeZamcena(f))) {
@@ -379,7 +420,7 @@ public class MultiNacitac {
 		final Map<TypZdroje, String> problemySlozek = ohlasPrazdneSlozky(list);
 		final File gsak = gsakDir;
 		// Platí čitelnost z doby skenu, pozdější kontrola by mohla vidět složku, která se mezitím vrátila.
-		final Set<File> nedostupne = ds.getNedostupne();
+		final Set<File> nedostupne = jenKese ? nedostupneBezFotek : ds.getNedostupne();
 		kesoidModel.setNedostupnePriNacitani(nedostupne);
 		// Dočasně nedostupná složka (síť, USB) neznamená, že databáze zmizely; známé zůstanou známé.
 		if (gsak == null || !nedostupne.contains(gsak)) {
@@ -1273,7 +1314,7 @@ public class MultiNacitac {
 				zprava.append(popisPrazdneSlozky(e.getKey(), (String) e.getValue()[0], pripona)).append('\n');
 			}
 		}
-		if (koren != null && slozkaFotek == null) {
+		if (koren != null && slozkaFotek == null && !jenKese) {
 			problemy.put(TypZdroje.FOTKY, jeCitelnaSlozka(koren.dir) ? "Ve složce nejsou žádné fotky s vybranou příponou." : duvodPrazdneSlozky(koren.dir, ""));
 		}
 		if (zprava.length() > 0) {
@@ -1423,6 +1464,7 @@ public class MultiNacitac {
 			roots.add(fotky);
 		}
 		korenFotek = fotky;
+		koreny = List.copyOf(roots);
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
 	}
 
