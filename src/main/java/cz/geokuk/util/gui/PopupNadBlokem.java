@@ -27,6 +27,8 @@ public class PopupNadBlokem {
 	private final JComponent blok;
 	private final Runnable predUkazanim;
 	private final javax.swing.Timer hlidani;
+	/** Název akce Esc, která popup zavře. */
+	private final String esc;
 	/** Popup se odjetím myši nezavírá, třeba když se v něm píše. */
 	private BooleanSupplier drzOtevreny = () -> false;
 	/** Zavolá se, když se popup zavře (ne když se jen znovu zobrazí po změně velikosti). */
@@ -58,7 +60,7 @@ public class PopupNadBlokem {
 		this.blok = blok;
 		this.predUkazanim = predUkazanim;
 		hlidani = new javax.swing.Timer(KROK_HLIDANI_MS, e -> tik());
-		final String esc = "zavriPopup" + System.identityHashCode(this);
+		esc = "zavriPopup" + System.identityHashCode(this);
 		blok.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), esc);
 		blok.getActionMap().put(esc, new AbstractAction() {
 			private static final long serialVersionUID = 1L;
@@ -118,6 +120,10 @@ public class PopupNadBlokem {
 			popup = new VrstvovyPopup(koren, obsah, kde);
 		} else {
 			popup = new OknoPopup(blok, obsah, p.x, p.y);
+			// Fokus může být v okně popupu, Esc ho tam musí zavřít stejně.
+			final JRootPane korenPopupu = SwingUtilities.getRootPane(obsah);
+			korenPopupu.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), esc);
+			korenPopupu.getActionMap().put(esc, blok.getActionMap().get(esc));
 		}
 		obsahPopupu = obsah;
 		popup.show();
@@ -131,10 +137,10 @@ public class PopupNadBlokem {
 	/** Poloha popupu v souřadnicích bloku. */
 	public Point poloha(final Dimension d, final Component kotva) {
 		Rectangle obrazovka = obrazovka();
-		final Window okno = SwingUtilities.getWindowAncestor(blok);
-		if (okno != null && okno.isShowing()) {
-			// Do okna, pokud se tam vejde; jinak aspoň na obrazovku.
-			final Rectangle vOkne = obrazovka.intersection(new Rectangle(okno.getLocationOnScreen(), okno.getSize()));
+		final JRootPane koren = SwingUtilities.getRootPane(blok);
+		if (koren != null && koren.isShowing()) {
+			// Do viditelné plochy okna, pokud se tam vejde; jinak aspoň na obrazovku. Vnější obrys okna má ve Windows i neviditelný rámeček.
+			final Rectangle vOkne = obrazovka.intersection(new Rectangle(koren.getLocationOnScreen(), koren.getSize()));
 			if (vOkne.width >= d.width) {
 				obrazovka = new Rectangle(vOkne.x, obrazovka.y, vOkne.width, obrazovka.height);
 			}
@@ -329,14 +335,30 @@ public class PopupNadBlokem {
 		}
 	}
 
-	/** Popup přesahující okno v nezávislém okně; těžký popup z PopupFactory při zavření prochází celý strom komponent hlavního okna. */
+	/**
+	 * Požádá o fokus pro komponentu popupu. Popup ve vlastním okně se zobrazí bez fokusu, a dokud ho okno nemá, žádost jen v okně by propadla; okno se proto aktivuje,
+	 * ale jen když má fokus jeho vlastník, aby se fokus nebral jinému programu.
+	 */
+	public static void zaostri(final Component c) {
+		final Window okno = SwingUtilities.getWindowAncestor(c);
+		if (okno != null && !okno.isFocused() && okno.getOwner() != null && okno.getOwner().isActive()) {
+			c.requestFocus();
+		} else {
+			c.requestFocusInWindow();
+		}
+	}
+
+	/**
+	 * Popup přesahující okno v nezávislém okně; těžký popup z PopupFactory při zavření prochází celý strom komponent hlavního okna. Okno si fokus samo nebere, ale
+	 * přijme ho, aby se do pole v popupu dalo psát.
+	 */
 	private static final class OknoPopup extends Popup {
 		private final JWindow okno;
 
 		OknoPopup(final Component vlastnik, final Component obsah, final int x, final int y) {
 			final Window rodic = SwingUtilities.getWindowAncestor(vlastnik);
 			okno = new JWindow(rodic);
-			okno.setFocusableWindowState(false);
+			okno.setAutoRequestFocus(false);
 			okno.getContentPane().add(obsah);
 			okno.pack();
 			okno.setLocation(x, y);

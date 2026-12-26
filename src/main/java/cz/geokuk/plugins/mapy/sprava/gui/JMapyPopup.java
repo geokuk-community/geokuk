@@ -27,6 +27,7 @@ import cz.geokuk.plugins.mapy.sprava.MatriceMap;
 import cz.geokuk.plugins.mapy.sprava.NabidkaRadku;
 import cz.geokuk.plugins.mapy.sprava.PokrytiMap;
 import cz.geokuk.plugins.mapy.sprava.SpravaMapModel;
+import cz.geokuk.util.gui.PopupNadBlokem;
 import cz.geokuk.util.net.Urls;
 import cz.geokuk.util.process.BrowserOpener;
 
@@ -322,12 +323,12 @@ public class JMapyPopup extends JPanel {
 	void zaostri() {
 		if (hledat.isShowing() && hledat.isEnabled()) {
 			posledniZadostOFokus = hledat;
-			hledat.requestFocusInWindow();
+			PopupNadBlokem.zaostri(hledat);
 			return;
 		}
 		setFocusable(true);
 		posledniZadostOFokus = this;
-		requestFocusInWindow();
+		PopupNadBlokem.zaostri(this);
 	}
 
 	/** Komponenta, které {@link #zaostri()} naposledy požádala o fokus; test podle ní ověří chování, aniž by záviselo na skutečném fokusu okenního systému. */
@@ -367,7 +368,7 @@ public class JMapyPopup extends JPanel {
 			return;
 		}
 		posledniZadostOFokus = c;
-		c.requestFocusInWindow();
+		PopupNadBlokem.zaostri(c);
 	}
 
 	/** Popup se zobrazil znovu (změna velikosti): fokus zmizel spolu s odebraným popupem, píše-li uživatel, vrátí se do pole. */
@@ -375,7 +376,7 @@ public class JMapyPopup extends JPanel {
 		if (uzivatelPise) {
 			pozadavkuNaFokus++;
 			cekaNaFokus = true;
-			SwingUtilities.invokeLater(hledat::requestFocusInWindow);
+			SwingUtilities.invokeLater(() -> PopupNadBlokem.zaostri(hledat));
 		}
 	}
 
@@ -1538,7 +1539,7 @@ public class JMapyPopup extends JPanel {
 		zobrazeneRozbaleni = rozbaleni();
 		if (uzivatelPise) {
 			cekaNaFokus = true;
-			SwingUtilities.invokeLater(hledat::requestFocusInWindow);
+			SwingUtilities.invokeLater(() -> PopupNadBlokem.zaostri(hledat));
 		}
 		revalidate();
 		repaint();
