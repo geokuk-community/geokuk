@@ -33,7 +33,7 @@ record PravidloNalezu(LocalDate den, int dni, double metru, int dniBezPolohy) {
 		if (nalez == null) {
 			return null;
 		}
-		if (typ.contains("multi") || typ.contains("unknown") || typ.contains("mystery") || typ.contains("wherigo") || typ.contains("lab")) {
+		if (typ.contains("multi") || typ.contains("unknown") || typ.contains("mystery") || typ.contains("wherigo") || typ.contains("lab cache")) {
 			// Finálka a stage bývají daleko od výchozích souřadnic.
 			return new PravidloNalezu(nalez, 1, 3000, 0);
 		}

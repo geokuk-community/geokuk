@@ -78,7 +78,7 @@ public class FotkyUNalezuTest {
 		assertThat(fotky.panel().isVisible()).isFalse();
 	}
 
-	/** Výsledek staršího hledání (jiná keš mezitím) se nezobrazí. */
+	/** Výsledek staršího hledání, který dorazí až po novějším (jiná keš mezitím), pruh nepřepíše. */
 	@Test
 	public void starsiVysledekSeZahodi() throws Exception {
 		final Kes prvni = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
@@ -86,14 +86,17 @@ public class FotkyUNalezuTest {
 		final List<Runnable> cekajici = new java.util.ArrayList<>();
 		fotky.naPozadi = cekajici::add;
 		when(katalog.kNalezu(any(), eq(LocalDate.of(2026, 6, 1)), anyInt(), anyDouble(), anyInt())).thenReturn(seznam(5));
-		when(katalog.kNalezu(any(), eq(LocalDate.of(2026, 7, 1)), anyInt(), anyDouble(), anyInt())).thenReturn(List.of());
+		when(katalog.kNalezu(any(), eq(LocalDate.of(2026, 7, 1)), anyInt(), anyDouble(), anyInt())).thenReturn(seznam(2));
 
 		naEdt(() -> fotky.napln(prvni.getMainWpt(), Integer.MAX_VALUE));
 		naEdt(() -> fotky.napln(druha.getMainWpt(), Integer.MAX_VALUE));
-		cekajici.forEach(Runnable::run);
+		cekajici.get(1).run();
+		naEdt(() -> {});
+		cekajici.get(0).run();
 		naEdt(() -> {});
 
-		assertThat(fotky.panel().isVisible()).isFalse();
+		assertThat(fotky.panel().isVisible()).isTrue();
+		assertThat(fotky.panel().nadpis()).isEqualTo("Fotky z nálezu (2)");
 	}
 
 	@Test

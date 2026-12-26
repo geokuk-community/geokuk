@@ -44,6 +44,8 @@ public class PravidloNalezuTest {
 		assertThat(PravidloNalezu.pro(kes("Unknown Cache", EKesVztah.FOUND, "2026-06-01", null), PRAHA).metru()).isEqualTo(3000.0);
 		assertThat(PravidloNalezu.pro(kes("Multi-cache", EKesVztah.FOUND, "2026-06-01", null), PRAHA).metru()).isEqualTo(3000.0);
 		assertThat(PravidloNalezu.pro(kes("Wherigo Cache", EKesVztah.FOUND, "2026-06-01", null), PRAHA).metru()).isEqualTo(3000.0);
+		assertThat(PravidloNalezu.pro(kes("Lab Cache", EKesVztah.FOUND, "2026-06-01", null), PRAHA).metru()).isEqualTo(3000.0);
+		assertThat(PravidloNalezu.pro(kes("Labyrinth", EKesVztah.FOUND, "2026-06-01", null), PRAHA).metru()).isEqualTo(500.0);
 	}
 
 	@Test
