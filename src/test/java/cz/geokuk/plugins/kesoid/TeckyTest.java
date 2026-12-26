@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 
 import org.junit.Test;
@@ -130,4 +132,27 @@ public class TeckyTest {
 		assertEquals(Tecky.MAX_PRUMER + 1, tecky.obrazek(Tecky.MULTI, Styl.BEZNA, false, Tecky.MAX_PRUMER).getWidth());
 		assertEquals("mimo rozsah se nakreslí bez uložení", 21, tecky.obrazek(Tecky.MULTI, Styl.BEZNA, false, 20).getWidth());
 	}
+
+	@Test
+	public void ctverecekMaOkrajOdPetiPixelu() {
+		final Color barva = Color.RED;
+		final int obrys = 0xFF444444;
+		assertEquals("od 5 px tmavý okraj", obrys, ctverecek(barva, 5).getRGB(8, 8));
+		assertEquals("uvnitř barva", barva.getRGB(), ctverecek(barva, 5).getRGB(9, 9));
+		assertEquals("mimo nic", 0, ctverecek(barva, 5).getRGB(7, 7));
+		assertEquals("menší bez okraje", barva.getRGB(), ctverecek(barva, 4).getRGB(8, 8));
+	}
+
+	/** Čtvereček se středem v bodě [10, 10]. */
+	private static BufferedImage ctverecek(final Color barva, final int prumer) {
+		final BufferedImage img = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		try {
+			Tecky.kresliCtverecek(g, barva, new Point(10, 10), prumer);
+		} finally {
+			g.dispose();
+		}
+		return img;
+	}
 }
+
