@@ -375,6 +375,17 @@ public class SlozkaFotekTest {
 		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("a.nef", "d.nef"), "f2", List.of("b.nef", "c.nef")));
 	}
 
+	/** Podsložku, kterou vynechá jen jeden ze zdrojů nad stejnou složkou, sken projde a její fotky dostane druhý zdroj. */
+	@Test
+	public void podslozkuVynechanouJenJednimZdrojemDostaneDruhy() throws Exception {
+		fotka(fotky, "IMG_1.nef");
+		fotka(fotky, "mobil/PXL_2.nef");
+		fotka(fotky, "mobil/IMG_3.nef");
+		nastav(zdroj("f1", "Foťák", fotky, "", "PXL_*", new File(fotky, "mobil")), zdroj("f2", "Mobil", fotky, "PXL_*", ""));
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef"), "f2", List.of("PXL_2.nef")));
+	}
+
 	/** Vypnuté vestavěné vynechání náhledů načte i fotky ve složkách náhledů. */
 	@Test
 	public void vynechaniNahleduJdeVypnout() throws Exception {
