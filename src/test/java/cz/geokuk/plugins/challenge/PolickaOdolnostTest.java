@@ -12,6 +12,7 @@ import java.util.Random;
 import org.junit.Assert;
 import org.junit.Test;
 
+import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Wpt;
