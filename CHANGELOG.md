@@ -79,6 +79,8 @@
   keše. Známka nalezená v GeoGetu je na mapě mezi koupenými, i když ji export
   sbírky z turisticke-znamky.cz nemá. Známky se zapnou i bez exportu sbírky,
   když je v GeoGetu aspoň jedna (#1030).
+- Karta turistické známky ukazuje datum nálezu a podobu známky z GeoGetu
+  (#1030).
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
