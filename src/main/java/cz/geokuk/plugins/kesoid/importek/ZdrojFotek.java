@@ -1,11 +1,11 @@
 package cz.geokuk.plugins.kesoid.importek;
 
-import java.awt.Color;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Pattern;
 
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.util.file.Filex;
 
 /**
@@ -23,18 +23,14 @@ import cz.geokuk.util.file.Filex;
  *            podsložky, které se neprocházejí, ani jejich podsložky
  * @param vynechatNahledy
  *            vynechat skryté složky a složky náhledů jiných programů
- * @param barva
- *            barva fotek zdroje na mapě, null = podle pořadí zdroje
+ * @param vzhled
+ *            vzhled fotek zdroje na mapě, null = podle pořadí zdroje
  */
 public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> pripony, String zahrnout, String vyloucit, List<File> vynechaneSlozky, boolean vynechatNahledy,
-		Color barva) {
+		VzhledZdroje vzhled) {
 
 	/** Nejvíc zdrojů fotek; na víc rozdělených fotek stačí vyloučit podsložky nebo maska. */
 	public static final int NEJVIC = 10;
-
-	/** Barvy zdrojů podle pořadí, rozlišitelné i při poruše barvocitu. */
-	public static final List<Color> PALETA = List.of(new Color(0xE69F00), new Color(0x56B4E9), new Color(0x009E73), new Color(0xF0E442), new Color(0x0072B2),
-			new Color(0xD55E00), new Color(0xCC79A7), new Color(0x7B3FA0), new Color(0x882255), new Color(0x999933));
 
 	public ZdrojFotek {
 		Objects.requireNonNull(id);
@@ -60,23 +56,27 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 		return slozka == null ? null : slozka.getEffectiveFile();
 	}
 
-	/** Barva zdroje na mapě: zvolená, jinak podle pořadí zdroje. */
-	public static Color barva(final List<ZdrojFotek> zdroje, final int poradi) {
-		final Color zvolena = zdroje.get(poradi).barva();
-		return zvolena != null ? zvolena : PALETA.get(poradi % PALETA.size());
+	/** Vzhled zdroje na mapě: zvolený, jinak podle pořadí zdroje. */
+	public static VzhledZdroje vzhled(final List<ZdrojFotek> zdroje, final int poradi) {
+		final VzhledZdroje zvoleny = zdroje.get(poradi).vzhled();
+		return zvoleny != null ? zvoleny : VzhledZdroje.PALETA.get(poradi % VzhledZdroje.PALETA.size());
 	}
 
-	/** Zdroj bez barvy; barva nemění, které fotky zdroj načte. */
-	public ZdrojFotek bezBarvy() {
-		return barva == null ? this : new ZdrojFotek(id, nazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, null);
+	/** Zdroj bez vzhledu; vzhled nemění, které fotky zdroj načte. */
+	public ZdrojFotek bezVzhledu() {
+		return vzhled == null ? this : new ZdrojFotek(id, nazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, null);
+	}
+
+	public ZdrojFotek sVzhledem(final VzhledZdroje novyVzhled) {
+		return new ZdrojFotek(id, nazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, novyVzhled);
 	}
 
 	public ZdrojFotek sNazvem(final String novyNazev) {
-		return new ZdrojFotek(id, novyNazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, barva);
+		return new ZdrojFotek(id, novyNazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, vzhled);
 	}
 
 	public ZdrojFotek sId(final String noveId) {
-		return new ZdrojFotek(noveId, nazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, barva);
+		return new ZdrojFotek(noveId, nazev, slozka, pripony, zahrnout, vyloucit, vynechaneSlozky, vynechatNahledy, vzhled);
 	}
 
 	/** Název pro uživatele; bez vlastního názvu jméno složky. */

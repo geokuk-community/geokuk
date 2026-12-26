@@ -175,6 +175,12 @@ public class JJedenSouborPanel extends JPanel implements DocumentListener {
 		return t;
 	});
 
+	/** Proč složka není čitelná, třeba „neexistuje nebo není dostupná.“; null = je čitelná. Sahá na disk s limitem, nevolat z EDT. */
+	public static String vadaSlozky(final File slozka) throws YNejdeTo {
+		final StavSlozky stav = sLimitem(() -> kontrola.apply(slozka), slozka);
+		return stav == StavSlozky.CITELNA ? null : stav == StavSlozky.JINA ? "není čitelná složka." : "neexistuje nebo není dostupná.";
+	}
+
 	static <T> T sLimitem(final Callable<T> dotaz, final File slozka) throws YNejdeTo {
 		final Future<T> vysledek = KONTROLY.submit(dotaz);
 		try {

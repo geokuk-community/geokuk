@@ -1,4 +1,4 @@
-package cz.geokuk.core.program;
+package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.awt.*;
 import java.io.File;
@@ -12,15 +12,29 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
-import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
-import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
+import cz.geokuk.core.program.JJedenSouborPanel;
+import cz.geokuk.core.program.JPrehledSouboru;
+import cz.geokuk.core.program.ZalozkaUmisteniSouboru;
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
+import cz.geokuk.plugins.kesoid.VzhledZdroje.Vzor;
+import cz.geokuk.plugins.kesoid.importek.*;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
+import cz.geokuk.plugins.kesoid.mvc.ZkratkyZdroju;
 import cz.geokuk.util.file.Filex;
 
 /**
  * Záložka Fotky v Umístění souborů: tabulka zdrojů fotek (až {@value ZdrojFotek#NEJVIC}) a pod ní podrobnosti vybraného zdroje. Fotka, kterou přijme víc zdrojů,
  * patří prvnímu zapnutému v pořadí tabulky.
  */
-public class JZdrojeFotek extends JPanel {
+public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<KesoidUmisteniSouboru> {
+
+	public static final ZalozkaUmisteniSouboru.Tvurce<KesoidUmisteniSouboru> TVURCE = JZdrojeFotek::new;
+
+	/** Barvy, ze kterých se skládá vzhled zdroje; vlajky palety jsou z nich. */
+	static final List<Integer> BARVY = List.of(VzhledZdroje.ORANZOVA, VzhledZdroje.PURPUROVA, VzhledZdroje.FIALOVA, VzhledZdroje.HNEDA, VzhledZdroje.RUZOVA,
+			VzhledZdroje.CERNA);
+	private static final String[] NAZVY_BAREV = { "oranžová", "purpurová", "fialová", "hnědá", "růžová", "černá" };
+	private static final String[] NAZVY_VZORU = { "Plná barva", "Vlajka úhlopříčkou", "Vlajka svisle" };
 
 	private static final long serialVersionUID = 1L;
 
@@ -56,7 +70,7 @@ public class JZdrojeFotek extends JPanel {
 		public Class<?> getColumnClass(final int columnIndex) {
 			return switch (columnIndex) {
 				case SL_ZAPNUTO -> Boolean.class;
-				case SL_BARVA -> Color.class;
+				case SL_BARVA -> VzhledZdroje.class;
 				default -> String.class;
 			};
 		}
@@ -71,7 +85,7 @@ public class JZdrojeFotek extends JPanel {
 			final ZdrojFotek z = zdroje.get(rowIndex);
 			return switch (columnIndex) {
 				case SL_ZAPNUTO -> z.slozka() != null && z.slozka().isActive();
-				case SL_BARVA -> ZdrojFotek.barva(zdroje, rowIndex);
+				case SL_BARVA -> ZdrojFotek.vzhled(zdroje, rowIndex);
 				case SL_NAZEV -> z.nazev();
 				case SL_SLOZKA -> z.koren() == null ? "" : z.koren().getPath();
 				case SL_JMENA -> jmenaSouboru(z);
@@ -83,7 +97,7 @@ public class JZdrojeFotek extends JPanel {
 		public void setValueAt(final Object aValue, final int rowIndex, final int columnIndex) {
 			if (columnIndex == SL_ZAPNUTO) {
 				final ZdrojFotek z = zdroje.get(rowIndex);
-				nastav(rowIndex, s(z, z.nazev(), slozka(z.koren(), (Boolean) aValue), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), z.barva()));
+				nastav(rowIndex, s(z, z.nazev(), slozka(z.koren(), (Boolean) aValue), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), z.vzhled()));
 			}
 		}
 
@@ -136,8 +150,8 @@ public class JZdrojeFotek extends JPanel {
 	}
 
 	private static ZdrojFotek s(final ZdrojFotek z, final String nazev, final Filex slozka, final String zahrnout, final String vyloucit, final List<File> vynechane,
-			final Color barva) {
-		return new ZdrojFotek(z.id(), nazev, slozka, z.pripony(), zahrnout, vyloucit, vynechane, z.vynechatNahledy(), barva);
+			final VzhledZdroje vzhled) {
+		return new ZdrojFotek(z.id(), nazev, slozka, z.pripony(), zahrnout, vyloucit, vynechane, z.vynechatNahledy(), vzhled);
 	}
 
 	private static Filex slozka(final File soubor, final boolean zapnuto) {
@@ -164,15 +178,19 @@ public class JZdrojeFotek extends JPanel {
 	private final JButton jPridatVynechanou = new JButton("Přidat složku…");
 	private final JButton jOdebratVynechanou = new JButton("Odebrat složku");
 	final JCheckBox jNahledy = new JCheckBox("Vynechat skryté složky a složky náhledů (@eaDir, thumbnails.exfoto)");
-	/** Barvy palety, vybraná je stisknutá. */
+	/** První barva vzhledu, vybraná je stisknutá. */
 	final List<JToggleButton> jBarvy = new ArrayList<>();
+	/** Vzory v pořadí {@link Vzor}. */
+	final List<JToggleButton> jVzory = new ArrayList<>();
+	/** Druhá barva vlajky. */
+	final List<JToggleButton> jBarvy2 = new ArrayList<>();
 	private final JComponent detail = new JPanel(new GridBagLayout());
 	/** Plní se pole podrobností ze zdroje, jejich změna se do zdroje nezapisuje. */
 	private boolean plnim;
 
 	public JZdrojeFotek() {
 		super(new BorderLayout(0, 8));
-		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+		setBorder(JPrehledSouboru.ramecekSekce(ZkratkyZdroju.nazevSeZkratkou(TypZdroje.FOTKY)));
 		final JLabel uvod = new JLabel("<html>Složky, ze kterých se načítají fotky s polohou, i s podsložkami. Jedna složka může být ve víc zdrojích,"
 				+ "<br>fotky pak rozdělí masky jmen souborů (třeba <tt>PXL_*</tt>). Fotka, kterou přijme víc zdrojů, patří prvnímu zapnutému.</html>");
 		add(uvod, BorderLayout.NORTH);
@@ -183,15 +201,16 @@ public class JZdrojeFotek extends JPanel {
 		tabulka.getColumnModel().getColumn(SL_ZAPNUTO).setMaxWidth(70);
 		tabulka.getColumnModel().getColumn(SL_BARVA).setMaxWidth(24);
 		tabulka.getColumnModel().getColumn(SL_VYLOUCENO).setMaxWidth(80);
-		tabulka.setDefaultRenderer(Color.class, new DefaultTableCellRenderer() {
+		tabulka.setDefaultRenderer(VzhledZdroje.class, new DefaultTableCellRenderer() {
 			private static final long serialVersionUID = 1L;
 
 			@Override
 			public Component getTableCellRendererComponent(final JTable table, final Object value, final boolean isSelected, final boolean hasFocus, final int row,
 					final int column) {
 				super.getTableCellRendererComponent(table, "", isSelected, hasFocus, row, column);
-				setBackground((Color) value);
-				setToolTipText("Barva fotek zdroje na mapě");
+				setIcon(new JFiltrFotek.Ctverecek((VzhledZdroje) value));
+				setHorizontalAlignment(CENTER);
+				setToolTipText("Vzhled fotek zdroje na mapě");
 				return this;
 			}
 		});
@@ -243,48 +262,53 @@ public class JZdrojeFotek extends JPanel {
 		tlacitkaVynechanych.add(jPridatVynechanou);
 		tlacitkaVynechanych.add(jOdebratVynechanou);
 		radek(c, 5, "Vyloučené podsložky", new JScrollPane(jVynechane), tlacitkaVynechanych);
-		final JPanel barvy = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
-		final ButtonGroup skupina = new ButtonGroup();
-		for (final Color barva : ZdrojFotek.PALETA) {
-			final JToggleButton b = new JToggleButton(new Ctverecek(barva));
+		radek(c, 6, "Barva", tlacitkaBarev(jBarvy, "Barva fotek zdroje na mapě", (v, barva) -> new VzhledZdroje(barva, v.barva2(), v.vzor())), null);
+		final JPanel vzory = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
+		final ButtonGroup skupinaVzoru = new ButtonGroup();
+		for (final Vzor vzor : Vzor.values()) {
+			final JToggleButton b = new JToggleButton();
 			b.setMargin(new Insets(2, 2, 2, 2));
-			b.setToolTipText("Barva fotek zdroje na mapě");
-			b.addActionListener(e -> {
-				final ZdrojFotek z = vybrany();
-				if (z != null && !plnim) {
-					zmen(s(z, z.nazev(), z.slozka(), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), barva));
-				}
-			});
-			skupina.add(b);
-			jBarvy.add(b);
-			barvy.add(b);
+			b.setToolTipText(NAZVY_VZORU[vzor.ordinal()] + "; vlajka je vidět od " + VzhledZdroje.VZOR_OD_PRUMERU + " px.");
+			b.addActionListener(e -> zmenVzhled(v -> new VzhledZdroje(v.barva(), v.jeVlajka() ? v.barva2() : druhaBarva(v.barva()), vzor)));
+			skupinaVzoru.add(b);
+			jVzory.add(b);
+			vzory.add(b);
 		}
-		radek(c, 6, "Barva", barvy, null);
-		radek(c, 7, "Přípony", jPripony, vychozi);
+		radek(c, 7, "Vzor", vzory, null);
+		radek(c, 8, "Druhá barva", tlacitkaBarev(jBarvy2, "Druhá barva vlajky", (v, barva) -> new VzhledZdroje(v.barva(), barva, v.vzor())), null);
+		radek(c, 9, "Přípony", jPripony, vychozi);
 		c.gridx = 1;
-		c.gridy = 8;
+		c.gridy = 10;
 		c.gridwidth = 2;
 		detail.add(jNahledy, c);
 	}
 
-	/** Barevný čtvereček na tlačítku palety. */
-	private record Ctverecek(Color barva) implements Icon {
-		@Override
-		public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
-			g.setColor(barva);
-			g.fillRect(x, y, getIconWidth(), getIconHeight());
-			g.setColor(Color.DARK_GRAY);
-			g.drawRect(x, y, getIconWidth() - 1, getIconHeight() - 1);
+	private JPanel tlacitkaBarev(final List<JToggleButton> tlacitka, final String popis, final java.util.function.BiFunction<VzhledZdroje, Integer, VzhledZdroje> zmena) {
+		final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
+		final ButtonGroup skupina = new ButtonGroup();
+		for (int i = 0; i < BARVY.size(); i++) {
+			final int barva = BARVY.get(i);
+			final JToggleButton b = new JToggleButton(new JFiltrFotek.Ctverecek(VzhledZdroje.plny(barva)));
+			b.setMargin(new Insets(2, 2, 2, 2));
+			b.setToolTipText(popis + ": " + NAZVY_BAREV[i]);
+			b.addActionListener(e -> zmenVzhled(v -> zmena.apply(v, barva)));
+			skupina.add(b);
+			tlacitka.add(b);
+			panel.add(b);
 		}
+		return panel;
+	}
 
-		@Override
-		public int getIconWidth() {
-			return 14;
-		}
+	/** Druhá barva nové vlajky: černá, u černé oranžová. */
+	static int druhaBarva(final int prvni) {
+		return prvni == VzhledZdroje.CERNA ? VzhledZdroje.ORANZOVA : VzhledZdroje.CERNA;
+	}
 
-		@Override
-		public int getIconHeight() {
-			return 14;
+	private void zmenVzhled(final java.util.function.UnaryOperator<VzhledZdroje> zmena) {
+		final ZdrojFotek z = vybrany();
+		if (z != null && !plnim) {
+			zmen(z.sVzhledem(zmena.apply(ZdrojFotek.vzhled(model.zdroje, tabulka.getSelectedRow()))));
+			aktualizujDetail();
 		}
 	}
 
@@ -335,20 +359,20 @@ public class JZdrojeFotek extends JPanel {
 				jSlozka.setText(slozka.getPath());
 			}
 		});
-		jNazev.getDocument().addDocumentListener(priZmene(z -> s(z, jNazev.getText(), z.slozka(), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), z.barva())));
+		jNazev.getDocument().addDocumentListener(priZmene(z -> s(z, jNazev.getText(), z.slozka(), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), z.vzhled())));
 		jSlozka.getDocument().addDocumentListener(priZmene(z -> {
 			final String text = jSlozka.getText().trim();
 			return s(z, z.nazev(), text.isEmpty() ? null : slozka(new File(text), z.slozka() == null || z.slozka().isActive()), z.zahrnout(), z.vyloucit(),
-					z.vynechaneSlozky(), z.barva());
+					z.vynechaneSlozky(), z.vzhled());
 		}));
-		jZahrnout.getDocument().addDocumentListener(priZmene(z -> s(z, z.nazev(), z.slozka(), jZahrnout.getText(), z.vyloucit(), z.vynechaneSlozky(), z.barva())));
-		jVyloucit.getDocument().addDocumentListener(priZmene(z -> s(z, z.nazev(), z.slozka(), z.zahrnout(), jVyloucit.getText(), z.vynechaneSlozky(), z.barva())));
+		jZahrnout.getDocument().addDocumentListener(priZmene(z -> s(z, z.nazev(), z.slozka(), jZahrnout.getText(), z.vyloucit(), z.vynechaneSlozky(), z.vzhled())));
+		jVyloucit.getDocument().addDocumentListener(priZmene(z -> s(z, z.nazev(), z.slozka(), z.zahrnout(), jVyloucit.getText(), z.vynechaneSlozky(), z.vzhled())));
 		jPripony.getDocument().addDocumentListener(priZmene(z -> new ZdrojFotek(z.id(), z.nazev(), z.slozka(), PriponyFotek.rozeber(jPripony.getText()), z.zahrnout(),
-				z.vyloucit(), z.vynechaneSlozky(), z.vynechatNahledy(), z.barva())));
+				z.vyloucit(), z.vynechaneSlozky(), z.vynechatNahledy(), z.vzhled())));
 		jNahledy.addActionListener(e -> {
 			final ZdrojFotek z = vybrany();
 			if (z != null) {
-				zmen(new ZdrojFotek(z.id(), z.nazev(), z.slozka(), z.pripony(), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), jNahledy.isSelected(), z.barva()));
+				zmen(new ZdrojFotek(z.id(), z.nazev(), z.slozka(), z.pripony(), z.zahrnout(), z.vyloucit(), z.vynechaneSlozky(), jNahledy.isSelected(), z.vzhled()));
 			}
 		});
 		jPridatVynechanou.addActionListener(e -> {
@@ -357,7 +381,7 @@ public class JZdrojeFotek extends JPanel {
 			if (slozka != null && !z.vynechaneSlozky().contains(slozka)) {
 				final List<File> vynechane = new ArrayList<>(z.vynechaneSlozky());
 				vynechane.add(slozka);
-				zmen(s(z, z.nazev(), z.slozka(), z.zahrnout(), z.vyloucit(), vynechane, z.barva()));
+				zmen(s(z, z.nazev(), z.slozka(), z.zahrnout(), z.vyloucit(), vynechane, z.vzhled()));
 				aktualizujDetail();
 			}
 		});
@@ -367,7 +391,7 @@ public class JZdrojeFotek extends JPanel {
 			if (z != null && slozka != null) {
 				final List<File> vynechane = new ArrayList<>(z.vynechaneSlozky());
 				vynechane.remove(slozka);
-				zmen(s(z, z.nazev(), z.slozka(), z.zahrnout(), z.vyloucit(), vynechane, z.barva()));
+				zmen(s(z, z.nazev(), z.slozka(), z.zahrnout(), z.vyloucit(), vynechane, z.vzhled()));
 				aktualizujDetail();
 			}
 		});
@@ -449,9 +473,16 @@ public class JZdrojeFotek extends JPanel {
 				z.vynechaneSlozky().forEach(vynechaneModel::addElement);
 			}
 			jNahledy.setSelected(z == null || z.vynechatNahledy());
-			final Color barva = z == null ? null : ZdrojFotek.barva(model.zdroje, tabulka.getSelectedRow());
-			for (int i = 0; i < jBarvy.size(); i++) {
-				jBarvy.get(i).setSelected(ZdrojFotek.PALETA.get(i).equals(barva));
+			final VzhledZdroje vzhled = z == null ? null : ZdrojFotek.vzhled(model.zdroje, tabulka.getSelectedRow());
+			for (int i = 0; i < BARVY.size(); i++) {
+				jBarvy.get(i).setSelected(vzhled != null && vzhled.barva() == BARVY.get(i));
+				jBarvy2.get(i).setSelected(vzhled != null && vzhled.jeVlajka() && vzhled.barva2() == BARVY.get(i));
+			}
+			for (final Vzor vzor : Vzor.values()) {
+				final JToggleButton b = jVzory.get(vzor.ordinal());
+				b.setSelected(vzhled != null && vzhled.vzor() == vzor);
+				final int prvni = vzhled == null ? VzhledZdroje.ORANZOVA : vzhled.barva();
+				b.setIcon(new JFiltrFotek.Ctverecek(new VzhledZdroje(prvni, vzhled != null && vzhled.jeVlajka() ? vzhled.barva2() : druhaBarva(prvni), vzor)));
 			}
 		} finally {
 			plnim = false;
@@ -461,6 +492,9 @@ public class JZdrojeFotek extends JPanel {
 			k.setEnabled(z != null);
 		}
 		jBarvy.forEach(b -> b.setEnabled(z != null));
+		jVzory.forEach(b -> b.setEnabled(z != null));
+		final boolean vlajka = z != null && ZdrojFotek.vzhled(model.zdroje, tabulka.getSelectedRow()).jeVlajka();
+		jBarvy2.forEach(b -> b.setEnabled(vlajka));
 		aktualizujTlacitka();
 	}
 
@@ -511,13 +545,47 @@ public class JZdrojeFotek extends JPanel {
 			}
 			if (z.jeZapnuty()) {
 				final File koren = z.koren();
-				final JJedenSouborPanel.StavSlozky stav = JJedenSouborPanel.sLimitem(() -> JJedenSouborPanel.kontrola.apply(koren), koren);
-				if (stav != JJedenSouborPanel.StavSlozky.CITELNA) {
-					chyby.add(jmeno + ": složka \"" + koren + "\" " + (stav == JJedenSouborPanel.StavSlozky.JINA ? "není čitelná složka." : "neexistuje nebo není dostupná.")
-							+ " Opravte cestu, nebo zdroj vypněte.");
+				final String vada = JJedenSouborPanel.vadaSlozky(koren);
+				if (vada != null) {
+					chyby.add(jmeno + ": složka \"" + koren + "\" " + vada + " Opravte cestu, nebo zdroj vypněte.");
 				}
 			}
 		}
 		return chyby;
+	}
+
+	@Override
+	public Class<KesoidUmisteniSouboru> typUmisteni() {
+		return KesoidUmisteniSouboru.class;
+	}
+
+	@Override
+	public String nazev() {
+		return "Fotky";
+	}
+
+	@Override
+	public String popis() {
+		return "Složky s fotkami, ze kterých se načítají fotky s polohou.";
+	}
+
+	@Override
+	public JComponent obsah() {
+		return this;
+	}
+
+	@Override
+	public void nastav(final KesoidUmisteniSouboru umisteni) {
+		setZdroje(umisteni.getZdrojeFotek());
+	}
+
+	@Override
+	public void zapis(final KesoidUmisteniSouboru umisteni) {
+		umisteni.setZdrojeFotek(getZdroje());
+	}
+
+	@Override
+	public List<String> chyby(final KesoidUmisteniSouboru umisteni) throws JPrehledSouboru.YNejdeTo {
+		return chyby(umisteni.getZdrojeFotek());
 	}
 }
