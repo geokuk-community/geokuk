@@ -88,7 +88,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	private static void predej(final UdajeFotky udaje, final String name, final IImportBuilder builder) {
 		if (udaje.poloha() == null) {
-			log.info("Image {} has no GPS position.", name);
+			log.debug("Image {} has no GPS position.", name);
 			return;
 		}
 		builder.pridej(new Fotka(bod(builder, name, udaje.poloha(), Fotka.NAZEV, Vyska.NEUVEDENA, null), name, udaje.porizeno(), udaje.orientace()));

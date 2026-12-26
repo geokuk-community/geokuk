@@ -103,7 +103,7 @@ public class DirScanner {
 			Files.walkFileTree(root.dir.toPath(), EnumSet.of(FileVisitOption.FOLLOW_LINKS), root.def.maxDepth, new SimpleFileVisitor<Path>() {
 				@Override
 				public FileVisitResult preVisitDirectory(final Path dir, final BasicFileAttributes attrs) {
-					final boolean vynechat = !dir.equals(root.dir.toPath()) && root.vynechane.contains(dir.toAbsolutePath().normalize().toFile());
+					final boolean vynechat = !dir.equals(root.dir.toPath()) && (root.vynechane.contains(dir.toAbsolutePath().normalize().toFile()) || root.def.vynechatSlozku(dir));
 					return vynechat ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
 				}
 

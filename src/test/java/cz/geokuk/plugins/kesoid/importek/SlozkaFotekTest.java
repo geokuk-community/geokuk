@@ -280,6 +280,43 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<File>) nacitac.zaznamyZdroju.soubory()).containsExactly(db, new File(kese, "dalsi.gpx"));
 	}
 
+	/** Skryté složky a složky náhledů jiných programů se neprocházejí, ani když zdroj Fotky leží ve složce GPX. */
+	@Test
+	public void slozkyNahleduSeVynechaji() throws Exception {
+		fotka(fotky, "2026/a.nef");
+		fotka(fotky, "thumbnails.exfoto/0a1b2c/a.jpg");
+		fotka(fotky, "2026/@eaDir/a.nef");
+		fotka(fotky, ".thumbnails/a.jpg");
+		fotka(fotky, "2026/.picasaoriginals/b.nef");
+		nastav(fotky);
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+
+		kese = fotky;
+		nastav(fotky);
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getWpBrano()).isEqualTo(1);
+	}
+
+	/** Zrušené načítání (vypnutý zdroj) skončí po skenu a nezdržuje další kontrolou fotek a cloudu. */
+	@Test
+	public void zruseneNacitaniPoSkenuSkonci() throws Exception {
+		fotka(fotky, "a.nef");
+		final List<Collection<File>> kontroly = new ArrayList<>();
+		nacitac.cloud = new StahovaniZCloudu(soubory -> {
+			kontroly.add(soubory);
+			return Collections.emptySet();
+		}, () -> ted, Runnable::run);
+		nastav(fotky);
+		final CompletableFuture<Void> zrusene = new CompletableFuture<>();
+		zrusene.cancel(false);
+		assertThat(nacitac.nacti(zrusene, genom)).isNull();
+		assertThat(kontroly).isEmpty();
+
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+		assertThat(kontroly).hasSize(1);
+	}
+
 	@Test
 	public void vypisNeprectenychFotekJeKratky() {
 		assertThat(MultiNacitac.popisNeprectenych(Arrays.asList("1", "2", "3", "4", "5"))).isEqualTo("Nepřečtené fotky (5): 1, 2, 3, 4, 5");

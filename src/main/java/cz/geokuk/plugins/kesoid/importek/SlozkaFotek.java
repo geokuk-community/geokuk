@@ -25,6 +25,12 @@ final class SlozkaFotek {
 			this.pripony = pripony;
 		}
 
+		@Override
+		public boolean vynechatSlozku(final Path slozka) {
+			final Path jmeno = slozka.getFileName();
+			return jmeno != null && jeSlozkaNahledu(jmeno.toString());
+		}
+
 		/** Definice vzniká při každé kontrole změn znovu a {@link Pattern} se podle obsahu neporovnává. */
 		@Override
 		public boolean equals(final Object obj) {
@@ -35,6 +41,14 @@ final class SlozkaFotek {
 		public int hashCode() {
 			return pripony.hashCode();
 		}
+	}
+
+	/** Složky náhledů a pomocných souborů jiných programů; fotky v nich nemají polohu a bývá jich hodně. */
+	private static final Set<String> SLOZKY_NAHLEDU = Set.of("thumbnails.exfoto", "@eadir");
+
+	/** Skrytá složka (začíná tečkou) nebo složka náhledů jiného programu, která se neprochází. */
+	static boolean jeSlozkaNahledu(final String jmeno) {
+		return jmeno.startsWith(".") || SLOZKY_NAHLEDU.contains(jmeno.toLowerCase(Locale.ROOT));
 	}
 
 	final KeFile zdroj;
@@ -73,14 +87,25 @@ final class SlozkaFotek {
 		final Set<String> pripony = ((Def) root.def).pripony;
 		final Map<String, KeFile> fotky = new TreeMap<>();
 		sken.removeIf(f -> {
-			if (!NacitacImageMetadata.jeFotka(f.getFile()) || !f.getFile().toPath().toAbsolutePath().normalize().startsWith(koren)) {
+			final Path cesta = f.getFile().toPath().toAbsolutePath().normalize();
+			if (!NacitacImageMetadata.jeFotka(f.getFile()) || !cesta.startsWith(koren)) {
 				return false;
 			}
-			if (pripony.contains(NacitacImageMetadata.pripona(f.getFile().getName()))) {
-				fotky.put(f.getFile().toPath().toAbsolutePath().normalize().toString(), f);
+			if (pripony.contains(NacitacImageMetadata.pripona(f.getFile().getName())) && !veSlozceNahledu(koren.relativize(cesta))) {
+				fotky.put(cesta.toString(), f);
 			}
 			return true;
 		});
 		return fotky.isEmpty() ? null : new SlozkaFotek(root, fotky.values());
+	}
+
+	/** Fotku ve složce náhledů najde i složka GPX, pokud zdroj Fotky obsahuje. */
+	private static boolean veSlozceNahledu(final Path relativni) {
+		for (int i = 0; i < relativni.getNameCount() - 1; i++) {
+			if (jeSlozkaNahledu(relativni.getName(i).toString())) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

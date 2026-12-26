@@ -341,6 +341,11 @@ public class MultiNacitac {
 		if (list == null) {
 			return null;
 		}
+		// Sken velké složky trvá; zrušené načítání (vypnutý zdroj) nemá zdržovat další ještě kontrolou fotek a cloudu.
+		if (future != null && future.isCancelled()) {
+			ds.nulujLastScaned();
+			return null;
+		}
 		if (odlozitKvuliFotkam(list, kontext(genom), hned)) {
 			ds.nulujLastScaned();
 			return null;

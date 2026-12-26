@@ -220,8 +220,9 @@ postupu výše.
 
 Fotky, které mají v sobě uloženou polohu (GPS), ukáže GeoKuk na mapě.
 Dejte je do složky `data\gpx`, nebo v Soubor > Umístění souborů zapněte
-zdroj Fotky a vyberte jejich složku; načtou se i podsložky. V poli Přípony
-jde vybrat, které soubory se z ní načtou.
+zdroj Fotky a vyberte jejich složku; načtou se i podsložky kromě skrytých
+(začínají tečkou) a složek náhledů jiných programů (`@eaDir`,
+`thumbnails.exfoto`). V poli Přípony jde vybrat, které soubory se z ní načtou.
 
 | Formát | Přípony | Náhled |
 |---|---|---|

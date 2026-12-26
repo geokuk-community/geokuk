@@ -21,6 +21,8 @@
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
+- Zdroj Fotky neprochází skryté složky (začínají tečkou) a složky náhledů
+  jiných programů (`@eaDir`, `thumbnails.exfoto`); náhledy polohu nemají.
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.
@@ -77,6 +79,9 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Vypnutí nebo zapnutí zdroje během načítání s velkou složkou fotek nečeká,
+  než zrušené načítání zkontroluje všechny fotky.
+- Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.
 - Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
