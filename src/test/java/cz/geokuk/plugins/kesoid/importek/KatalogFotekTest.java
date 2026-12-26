@@ -48,7 +48,7 @@ public class KatalogFotekTest {
 
 		final List<FotkaVKatalogu> fotky = katalog.vCase(new CasoveOkno(LocalDateTime.of(2026, 6, 1, 0, 0), LocalDateTime.of(2026, 6, 2, 0, 0)));
 
-		assertThat(fotky.stream().map(FotkaVKatalogu::cesta).toList()).containsExactly("/f/a.jpg", "/f/b.jpg").inOrder();
+		assertThat(cesty(fotky)).containsExactly("/f/a.jpg", "/f/b.jpg").inOrder();
 		assertThat(fotky.get(1).poloha()).isNull();
 	}
 
@@ -95,7 +95,7 @@ public class KatalogFotekTest {
 		final String vKoreni = new File(File.listRoots()[0], "koren.jpg").getPath();
 		uloz(vKoreni, KES, null, null);
 
-		assertThat(cesty(katalog.uBodu(KES, 10, null))).containsExactly(vKoreni);
+		assertThat(katalog.uBodu(KES, 10, null).get(0).cesta()).isEqualTo(vKoreni);
 		assertThat(index.najdi(new IndexFotek.Klic(vKoreni, 1, 2))).isNotNull();
 		index.zavri();
 	}
@@ -162,7 +162,8 @@ public class KatalogFotekTest {
 		index.zavri();
 	}
 
+	/** Cesty s „/“, ať test vychází stejně na všech systémech; index vrací cesty s oddělovačem systému. */
 	private static List<String> cesty(final List<FotkaVKatalogu> fotky) {
-		return fotky.stream().map(FotkaVKatalogu::cesta).toList();
+		return fotky.stream().map(f -> f.cesta().replace(File.separatorChar, '/')).toList();
 	}
 }

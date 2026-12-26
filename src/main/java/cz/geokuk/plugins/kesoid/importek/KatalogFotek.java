@@ -108,8 +108,9 @@ public final class KatalogFotek {
 
 	/** Ostatní fotky ve stejné složce se stejným jménem bez přípony (RAW a JPG téže fotky). */
 	public List<FotkaVKatalogu> dvojice(final String cesta) {
-		final String kmen = new FotkaVKatalogu(cesta, null, null, null, 0, null).kmen();
-		return dotaz("s.cesta = ?", List.of(IndexFotek.slozkaFotky(cesta)), null, 0).stream().filter(f -> !f.cesta().equals(cesta) && f.kmen().equals(kmen)).toList();
+		final String nativni = new File(cesta).getPath();
+		final String kmen = new FotkaVKatalogu(nativni, null, null, null, 0, null).kmen();
+		return dotaz("s.cesta = ?", List.of(IndexFotek.slozkaFotky(nativni)), null, 0).stream().filter(f -> !f.cesta().equals(nativni) && f.kmen().equals(kmen)).toList();
 	}
 
 	private static final double METRU_NA_STUPEN = 111_320;
