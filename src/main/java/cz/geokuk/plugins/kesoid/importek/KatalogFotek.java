@@ -66,7 +66,7 @@ public final class KatalogFotek {
 
 	/** Fotky pořízené v okně, seřazené podle času. */
 	public List<FotkaVKatalogu> vCase(final CasoveOkno okno) {
-		return dotaz("cas >= ? AND cas < ?", List.of(UdajeFotky.sekundy(okno.od()), UdajeFotky.sekundy(okno.doCasu())), null, 0);
+		return dotaz("f.cas >= ? AND f.cas < ?", List.of(UdajeFotky.sekundy(okno.od()), UdajeFotky.sekundy(okno.doCasu())), null, 0);
 	}
 
 	/**
@@ -81,11 +81,11 @@ public final class KatalogFotek {
 		final List<Object> parametry = new ArrayList<>();
 		final StringBuilder kde = new StringBuilder();
 		if (okno != null) {
-			kde.append("cas >= ? AND cas < ? AND ");
+			kde.append("f.cas >= ? AND f.cas < ? AND ");
 			parametry.add(UdajeFotky.sekundy(okno.od()));
 			parametry.add(UdajeFotky.sekundy(okno.doCasu()));
 		}
-		kde.append("lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?");
+		kde.append("f.lat BETWEEN ? AND ? AND f.lon BETWEEN ? AND ?");
 		parametry.addAll(List.of(stred.lat - dlat, stred.lat + dlat, stred.lon - dlon, stred.lon + dlon));
 		return dotaz(kde.toString(), parametry, stred, metru);
 	}
@@ -100,7 +100,7 @@ public final class KatalogFotek {
 		final CasoveOkno okno = CasoveOkno.kolemDne(denNalezu, dni);
 		final List<FotkaVKatalogu> fotky = new ArrayList<>(uBodu(kes, metru, okno));
 		if (iBezPolohy) {
-			fotky.addAll(dotaz("cas >= ? AND cas < ? AND lat IS NULL", List.of(UdajeFotky.sekundy(okno.od()), UdajeFotky.sekundy(okno.doCasu())), null, 0));
+			fotky.addAll(dotaz("f.cas >= ? AND f.cas < ? AND f.lat IS NULL", List.of(UdajeFotky.sekundy(okno.od()), UdajeFotky.sekundy(okno.doCasu())), null, 0));
 			fotky.sort(PORADI);
 		}
 		return fotky;
@@ -109,7 +109,7 @@ public final class KatalogFotek {
 	/** Ostatní fotky ve stejné složce se stejným jménem bez přípony (RAW a JPG téže fotky). */
 	public List<FotkaVKatalogu> dvojice(final String cesta) {
 		final String kmen = new FotkaVKatalogu(cesta, null, null, null, 0, null).kmen();
-		return dotaz("slozka = ?", List.of(IndexFotek.slozkaFotky(cesta)), null, 0).stream().filter(f -> !f.cesta().equals(cesta) && f.kmen().equals(kmen)).toList();
+		return dotaz("s.cesta = ?", List.of(IndexFotek.slozkaFotky(cesta)), null, 0).stream().filter(f -> !f.cesta().equals(cesta) && f.kmen().equals(kmen)).toList();
 	}
 
 	private static final double METRU_NA_STUPEN = 111_320;
@@ -126,7 +126,7 @@ public final class KatalogFotek {
 			if (!jeAktualni(c)) {
 				return List.of();
 			}
-			try (PreparedStatement ps = c.prepareStatement("SELECT " + IndexFotek.SLOUPCE + " FROM fotka WHERE " + kde)) {
+			try (PreparedStatement ps = c.prepareStatement(IndexFotek.VYBER + " WHERE " + kde)) {
 				for (int i = 0; i < parametry.size(); i++) {
 					ps.setObject(i + 1, parametry.get(i));
 				}
@@ -134,7 +134,7 @@ public final class KatalogFotek {
 					while (rs.next()) {
 						final UdajeFotky u = IndexFotek.udaje(rs);
 						if (stred == null || Wgs.vzdalenost(stred, u.poloha()) <= metru) {
-							fotky.add(new FotkaVKatalogu(rs.getString(1), u.poloha(), u.casPorizeni(), UdajeFotky.posunOdUtc(u.posun()), u.orientace(), u.nahled()));
+							fotky.add(new FotkaVKatalogu(IndexFotek.cesta(rs), u.poloha(), u.casPorizeni(), UdajeFotky.posunOdUtc(u.posun()), u.orientace(), u.nahled()));
 						}
 					}
 				}
