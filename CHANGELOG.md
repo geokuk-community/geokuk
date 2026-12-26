@@ -16,7 +16,8 @@
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
   na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Barev
-  je osm, při víc složkách se opakují.
+  je osm, při víc složkách se opakují. Na oddálené mapě jsou fotky čtverečky
+  v barvě složky nad tečkami keší.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.

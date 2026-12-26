@@ -10,7 +10,7 @@ import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 
 /**
  * Keše jako barevné tečky při oddálené mapě. Barva podle typu keše s tenkým tmavým obrysem, nalezené jsou menší, vlastní mají silnější
- * obrys, neaktivní a archivované jsou světlejší.
+ * obrys, neaktivní a archivované jsou světlejší. Fotky jsou čtverečky v barvě skupiny.
  */
 public final class Tecky {
 
@@ -102,11 +102,34 @@ public final class Tecky {
 		return kesoid.getStatus() != EKesStatus.ACTIVE;
 	}
 
+	static boolean jeFotka(final Kesoid kesoid) {
+		return kesoid.getKesoidKind() == EKesoidKind.PHOTO;
+	}
+
 	/** Nakreslí tečku se středem v bodě. */
 	public void kresli(final Graphics g, final Wpt wpt, final Point p, final int prumer) {
 		final Kesoid kesoid = wpt.getKesoid();
+		if (jeFotka(kesoid)) {
+			kresliCtverecek(g, barva(wpt), p, prumer);
+			return;
+		}
 		final BufferedImage img = obrazek(barva(wpt), styl(kesoid), neaktivni(kesoid), prumer);
 		g.drawImage(img, p.x - img.getWidth() / 2, p.y - img.getHeight() / 2, null);
+	}
+
+	/** Čtvereček fotky se středem v bodě: plná barva, u větších tmavý okraj. */
+	static void kresliCtverecek(final Graphics g, final Color barva, final Point p, final int prumer) {
+		final int x = p.x - prumer / 2;
+		final int y = p.y - prumer / 2;
+		if (prumer >= 5) {
+			g.setColor(OBRYS);
+			g.fillRect(x, y, prumer, prumer);
+			g.setColor(barva);
+			g.fillRect(x + 1, y + 1, prumer - 2, prumer - 2);
+		} else {
+			g.setColor(barva);
+			g.fillRect(x, y, prumer, prumer);
+		}
 	}
 
 	BufferedImage obrazek(final Color barva, final Styl styl, final boolean neaktivni, final int prumer) {

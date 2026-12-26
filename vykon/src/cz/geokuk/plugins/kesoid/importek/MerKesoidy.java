@@ -21,7 +21,7 @@ import cz.geokuk.util.file.*;
 
 /**
  * Měření kreslení kešoidů: jedno překreslení vrstvy kešoidů v okně 1400x900 s N kešemi ve výřezu, ikony (bez limitu waypointů) a tečky. Argumenty:
- * {@code ikony N1,N2,... tecky M1,M2,...}.
+ * {@code ikony N1,N2,... tecky M1,M2,...}; {@code fotek=F} přidá do výřezu ještě F fotek.
  */
 public class MerKesoidy {
 
@@ -31,11 +31,18 @@ public class MerKesoidy {
 	static final int ZOOM_TECEK = 10;
 	private static final String[] TYPY = { "Traditional Cache", "Multi-cache", "Unknown Cache", "Letterbox Hybrid", "Wherigo Cache", "Virtual Cache", "Earthcache", "Event Cache" };
 
+	/** Fotek navíc ve výřezu. */
+	static int fotek;
+
 	public static void main(final String[] a) throws Exception {
 		System.setProperty("java.awt.headless", "true");
 		final IkonBag ikony = new IkonNacitacLoader().nacti(true, ASada.STANDARD, Zvyrazneni.VYCHOZI);
 		String druh = null;
 		for (final String arg : a) {
+			if (arg.startsWith("fotek=")) {
+				fotek = Integer.parseInt(arg.substring(6));
+				continue;
+			}
 			if (arg.equals("ikony") || arg.equals("tecky")) {
 				druh = arg;
 				continue;
@@ -69,7 +76,7 @@ public class MerKesoidy {
 		Arrays.sort(t);
 		System.gc();
 		final long halda = (rt.totalMemory() - rt.freeMemory()) >> 20;
-		System.out.printf(Locale.ROOT, "%s N=%d (zoom %d, ve výřezu %d): překreslení medián %.1f ms (min %.1f, max %.1f), alokace na překreslení %.1f MB, halda s daty %d MB%n",
+		System.out.printf(Locale.ROOT, (fotek > 0 ? "fotek " + fotek + " + " : "") + "%s N=%d (zoom %d, ve výřezu %d): překreslení medián %.1f ms (min %.1f, max %.1f), alokace na překreslení %.1f MB, halda s daty %d MB%n",
 				ikonami ? "ikony" : "tečky", n, zoom, kese.getIndexator().count(soord.getBoundingRect()), t[opakovani / 2], t[0], t[opakovani - 1], alokovano / 1048576.0, halda);
 		kese = null;
 	}
@@ -146,6 +153,16 @@ public class MerKesoidy {
 			builder.setCurrentlyLoading(new KeFile(new FileAndTime(gpx, 0), new Root(adresar, new Root.Def(0, null, null))), true);
 			try (InputStream in = new BufferedInputStream(new FileInputStream(gpx))) {
 				new NacitacGpx().nacti(in, gpx.getName(), builder, null);
+			}
+			if (fotek > 0) {
+				final java.lang.reflect.Method predej = NacitacImageMetadata.class.getDeclaredMethod("predej", UdajeFotky.class, String.class, IImportBuilder.class);
+				predej.setAccessible(true);
+				final File slozka = new File(adresar, "fotky");
+				builder.setCurrentlyLoading(new KeFile(new FileAndTime(slozka, 0), new Root(slozka, new Root.Def(0, null, null))), true);
+				for (int i = 0; i < fotek; i++) {
+					final Wgs wgs = new Mou(sz.xx + (int) (r.nextDouble() * ((long) jv.xx - sz.xx)), jv.yy + (int) (r.nextDouble() * ((long) sz.yy - jv.yy))).toWgs();
+					predej.invoke(null, new UdajeFotky(wgs, null, null, 0), new File(new File(slozka, "s" + i % 8), "f" + i + ".jpg").getPath(), builder);
+				}
 			}
 			builder.done();
 			return builder.getKesBag();

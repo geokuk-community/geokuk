@@ -112,6 +112,32 @@ public class JKesoidySlideGoldenTest {
 		}
 	}
 
+	/** V tečkách je fotka čtvereček barvy složky a kreslí se nad keší na stejném místě, ať je keš přidaná před fotkou, nebo po ní. */
+	@Test
+	public void fotkaJeVTeckachCtverecekNavrchu() throws Exception {
+		for (final boolean kesPrvni : new boolean[] { true, false }) {
+			final KesBag kes = ImportKesiTestPristup.importuj(ikony.getGenom(), ImportKesiTestPristup.kesNa("GC0001", "Geocache", "Traditional Cache", "Cizí", 1, true, false, STRED.lat, STRED.lon));
+			final KesBag data = new KesBag(ikony.getGenom());
+			final Wpt fotka = fotka("/f/a/1.jpg", 0);
+			if (!kesPrvni) {
+				data.add(fotka);
+			}
+			kes.getWpts().forEach(data::add);
+			if (kesPrvni) {
+				data.add(fotka);
+			}
+			data.done();
+			new BarvySlozek().onEvent(new KeskyNactenyEvent(data));
+			final Color barva = new Tecky().barva(fotka);
+			final Dimension okno = new Dimension(100, 100);
+			final BufferedImage img = vykresli(10, data, okno);
+			final Point stred = new Coord(10, STRED.toMou(), okno, 0).transform(STRED.toMou());
+			Assert.assertEquals("keš první: " + kesPrvni, barva.getRGB(), img.getRGB(stred.x, stred.y));
+			final int roh = Tecky.MAX_PRUMER / 2 - 1;
+			Assert.assertEquals("roh čtverečku", barva.getRGB(), img.getRGB(stred.x - roh + 1, stred.y - roh + 1));
+		}
+	}
+
 	private static Wpt fotka(final String cesta, final double posun) {
 		final Photo fotka = new Photo();
 		fotka.setIdentifier(cesta);

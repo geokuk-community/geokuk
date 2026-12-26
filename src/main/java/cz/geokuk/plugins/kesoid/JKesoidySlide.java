@@ -700,17 +700,20 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		return prumer;
 	}
 
-	/** Nalezené dospod, neaktivní pod aktivní; seznamy podle z-orderu se tu jen půjčí. */
+	/** Nalezené dospod, neaktivní pod aktivní, fotky navrch; seznamy podle z-orderu se tu jen půjčí. */
 	private void kresliTecky(final Graphics2D gg, final EnumMap<Wpt.EZOrder, List<Wpt>> mapa, final int prumer) {
 		final List<Wpt> nalezene = mapa.get(Wpt.EZOrder.OTHER);
 		final List<Wpt> neaktivni = mapa.get(Wpt.EZOrder.KESWPT);
 		final List<Wpt> ostatni = mapa.get(Wpt.EZOrder.FINAL);
+		final List<Wpt> fotky = mapa.get(Wpt.EZOrder.FIRST);
 		indexator.bound(oblastKresleni(gg, Tecky.MAX_PRUMER)).stream().forEach(wpt -> {
 			if (!wpt.isMainWpt()) {
 				return;
 			}
 			final Kesoid kesoid = wpt.getKesoid();
-			if (kesoid.getVztah() == EKesVztah.FOUND) {
+			if (Tecky.jeFotka(kesoid)) {
+				fotky.add(wpt);
+			} else if (kesoid.getVztah() == EKesVztah.FOUND) {
 				nalezene.add(wpt);
 			} else if (Tecky.neaktivni(kesoid)) {
 				neaktivni.add(wpt);
@@ -720,7 +723,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		});
 		final Coord soord = getSoord();
 		final Point bod = new Point();
-		for (final List<Wpt> list : Arrays.asList(nalezene, neaktivni, ostatni)) {
+		for (final List<Wpt> list : Arrays.asList(nalezene, neaktivni, ostatni, fotky)) {
 			for (final Wpt wpt : list) {
 				tecky.kresli(gg, wpt, soord.transform(wpt.getMou(), bod), prumer);
 			}
