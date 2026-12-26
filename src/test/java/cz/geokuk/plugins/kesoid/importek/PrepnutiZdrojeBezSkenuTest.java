@@ -44,7 +44,11 @@ public class PrepnutiZdrojeBezSkenuTest {
 	}
 
 	private File gpx(final String jmeno, final String bod) throws Exception {
-		final File soubor = new File(kese, jmeno);
+		return gpx(kese, jmeno, bod);
+	}
+
+	private static File gpx(final File slozka, final String jmeno, final String bod) throws Exception {
+		final File soubor = new File(slozka, jmeno);
 		Files.writeString(soubor.toPath(), "<?xml version=\"1.0\"?><gpx version=\"1.0\" creator=\"t\" xmlns=\"http://www.topografix.com/GPX/1/0\"><wpt lat=\"50\" lon=\"15\"><name>"
 				+ bod + "</name></wpt></gpx>");
 		return soubor;
@@ -58,7 +62,11 @@ public class PrepnutiZdrojeBezSkenuTest {
 
 	private List<String> prepnuti() throws Exception {
 		nacitac.zmenaZapnuti();
-		nacitac.setRootDirs(false, kese, null, null, null, null, fotky, PriponyFotek.VYCHOZI, Collections.<File>emptySet());
+		return nacti(false, kese);
+	}
+
+	private List<String> nacti(final boolean prenacti, final File slozkaKesi) throws Exception {
+		nacitac.setRootDirs(prenacti, slozkaKesi, null, null, null, null, fotky, PriponyFotek.VYCHOZI, Collections.<File>emptySet());
 		return jmena(nacitac.nacti(new CompletableFuture<Void>(), genom));
 	}
 
@@ -84,5 +92,29 @@ public class PrepnutiZdrojeBezSkenuTest {
 		assertThat(prepnuti()).containsExactly("B1");
 		vypnute.clear();
 		assertThat(prepnuti()).containsExactly("B1", "a.nef");
+	}
+
+	@Test
+	public void prenactiPoPrepnutiProjdeDisk() throws Exception {
+		gpx("b.gpx", "B2");
+		nacitac.zmenaZapnuti();
+		assertThat(nacti(true, kese)).containsExactly("B1", "B2", "a.nef");
+	}
+
+	@Test
+	public void zmenaSlozkyPoPrepnutiProjdeDisk() throws Exception {
+		final File jine = tmp.newFolder("jine");
+		gpx(jine, "c.gpx", "C1");
+		nacitac.zmenaZapnuti();
+		assertThat(nacti(false, jine)).containsExactly("C1", "a.nef");
+	}
+
+	@Test
+	public void prepnutiPoZmeneSlozkyNevezmeStaryKoren() throws Exception {
+		final File jine = tmp.newFolder("jine");
+		gpx(jine, "c.gpx", "C1");
+		nacitac.setRootDirs(false, jine, null, null, null, null, fotky, PriponyFotek.VYCHOZI, Collections.<File>emptySet());
+		nacitac.zmenaZapnuti();
+		assertThat(nacti(false, jine)).containsExactly("C1", "a.nef");
 	}
 }

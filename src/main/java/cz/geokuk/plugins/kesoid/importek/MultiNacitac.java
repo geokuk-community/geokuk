@@ -7,6 +7,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
@@ -115,6 +116,10 @@ public class MultiNacitac {
 	private final AtomicBoolean bezSkenu = new AtomicBoolean();
 	/** Soubory z posledního skenu, který něco našel; čte a píše jen načítání. */
 	private List<KeFile> posledniSken;
+	/** Zvýší se při Přenačíst a změně složek; sken starších kořenů se při přepnutí zdroje nepoužije. */
+	private final AtomicLong verzeKorenu = new AtomicLong();
+	/** Verze kořenů, pro které proběhl poslední sken. */
+	private long verzeSkenu = -1;
 	/** Fotky složky z posledního skenu, které nebyly v indexu; s novým skenem se zjistí znovu. */
 	private SlozkaFotek slozkaMimoIndex;
 	private List<KeFile> mimoIndex = List.of();
@@ -228,6 +233,7 @@ public class MultiNacitac {
 
 	/** Soubory zdrojů, když se od minula něco změnilo, jinak null; složka zdroje Fotky je v nich jedna položka. */
 	private List<KeFile> sken() {
+		final long verze = verzeKorenu.get();
 		final List<KeFile> list = ds.coMamNacist();
 		if (list == null) {
 			return null;
@@ -239,6 +245,7 @@ public class MultiNacitac {
 		}
 		slozkaFotek = slozka;
 		posledniSken = List.copyOf(list);
+		verzeSkenu = verze;
 		return list;
 	}
 
@@ -366,7 +373,7 @@ public class MultiNacitac {
 	}
 
 	private KesBag nactiZmeny(final Future<?> future, final Genom genom, final boolean hned) throws IOException {
-		final List<KeFile> minulySken = posledniSken;
+		final List<KeFile> minulySken = verzeSkenu == verzeKorenu.get() ? posledniSken : null;
 		jenKese = korenFotek != null && bezFotek.getAndSet(false);
 		cekajiFotky = jenKese;
 		List<KeFile> list = jenKese ? skenBezFotek() : bezSkenu.getAndSet(false) && minulySken != null ? new ArrayList<>(minulySken) : sken();
@@ -1463,9 +1470,13 @@ public class MultiNacitac {
 		if (fotky != null) {
 			roots.add(fotky);
 		}
+		final boolean zmena = prenacti || !roots.equals(koreny);
 		korenFotek = fotky;
 		koreny = List.copyOf(roots);
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
+		if (zmena) {
+			verzeKorenu.incrementAndGet();
+		}
 	}
 
 	/** Cizí soubor s naší příponou jen přeskočíme, není to chyba uživatele. Databázi, kterou nejde přečíst, ale ohlásíme. */
