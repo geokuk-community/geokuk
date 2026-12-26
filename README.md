@@ -239,6 +239,11 @@ Kešoidy > Filtr fotek zobrazí jen fotky z vybraných složek nebo pořízené
 v zadaném období. Fotky z různých složek mají na mapě různou barvu, RAW
 a JPG téhož snímku jsou jedna fotka.
 
+Kešoidy > Časový filtr ukáže pod lištou posuvník času: na mapě zůstanou
+fotky pořízené a keše nalezené v okně kolem zvoleného času (± 15 minut až
+5 let, volí se tlačítky nebo kolečkem myši nad posuvníkem). Šipky posouvají
+o šířku okna, se Shiftem o desetinu. Nenalezené keše filtr nechává být.
+
 Zipy čte GeoKuk jen ve složce `data\gpx`: z fotek v nich načte `jpg`,
 `tif` a `raw`, bez náhledu.
 

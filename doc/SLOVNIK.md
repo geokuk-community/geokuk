@@ -230,6 +230,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Panel detailu** | Komponenta, kterou jiný modul přidá na konec detailu kešoidu, aby detail nezávisel na modulu. Na rozdíl od doplňku detailu (jeden textový řádek) může mít libovolný obsah. | `PanelDetailuKese`, `PanelDetailuModel` |
 | **Náhled fotky** | Zmenšený a podle EXIF otočený obrázek do bubliny na mapě a do detailu. Vzniká, až když je potřeba, a zůstává jen v paměti. | `NahledyFotek`, `ObrazekFotky` |
 | **Filtr fotek** | Které fotky se na mapě zobrazí: den pořízení od–do (včetně) a složky, vždy i s podsložkami. Přidává se k filtru kešoidů, ostatních druhů se netýká a do nastavení se neukládá. | `FiltrFotek`, `SlozkaVeStromu`, `JFiltrFotek` |
+| **Časový filtr** | Střed (místní čas) ± okno z řady 15 min, 1 h, 3 h, 12 h, 1 den, 2 dny, týden, měsíc, rok, 5 let, vše. Fotka projde podle času pořízení, nalezená keš podle dne nálezu (okno kratší než den vezme celý den), ostatní kešoidy vždy. Fotka bez času a nález bez data okno nesplní. Ukládá se do nastavení. | `plugins/casovyfiltr`, `CasovyFiltr`, `OknoCasu`, `JCasovyFiltr` |
 | **Snímek (RAW a JPG)** | Soubory RAW a JPG se stejným jménem bez přípony ve stejné složce jsou jedna fotka, když se neliší čas pořízení. Kešoid je z JPG, RAW je jen v detailu. Když JPG nemá polohu, zobrazí se RAW. Se snímkem stavu zdrojů (`StavZdroju`) nesouvisí. | `PhotoGpxWptProcak`, `Photo.getRaw` |
 | **Barva skupiny** | Barva, která na mapě odliší fotky z různých složek: obarví se jí šedé plochy ikony a tečka. Osm barev se opakuje, při jediné složce zůstane ikona beze změny. Není to alela, ve filtru se neobjeví. Se skupinou zdrojů nesouvisí. | `Kesoid.getBarvaSkupiny`, `BarvySlozek`, `Imagant.obarveny` |
 | **Procák** | Část kešoidového pluginu, která v záznamu zdroje pozná svůj druh a volá sestavovač kešoidů. Procáky jsou řetězené podle pořadí pluginů, s koly pro záznamy, které zatím nejdou spárovat. Co nevezme žádný, skončí ve výlevce jako obecný waypoint. | `Procak`, `ZaznamProcak`, `*GpxWptProcak`, `ProcakDispatcher` |
@@ -508,6 +509,7 @@ Cesty jsou relativní k `src/main/java/cz/geokuk`.
 | `plugins/cesty/routovani` | vedení úseků po cestách z offline mapy (`Routovac`, `TrasyUseku`) | |
 | `plugins/vylety` | výlet (ANO / NE / NEVÍM), pojmenované výlety | |
 | `plugins/challenge` | plánovač challenge: definice, výpočty, lišta, popup a kresba na mapě | 84 souborů v jednom balíku, bez podbalíků |
+| `plugins/casovyfiltr` | časový filtr fotek a nálezů: model, řádek pod lištou nástrojů | závisí jen na jádru a `plugins/kesoid` |
 | `plugins/mrizky` | souřadnicové mřížky | |
 | `plugins/refbody` | **domov a pojmenované body** | ne referenční bod (ten je v `HlidacReferencnihoBodu`), viz kapitola 7 |
 | `plugins/geocoding` | hledání adres (Nominatim), otevření místa v mapách na webu | |

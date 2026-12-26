@@ -22,6 +22,12 @@
   z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
   na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Barev
   je osm, při víc složkách se opakují.
+- Kešoidy > Časový filtr přidá pod lištu nástrojů řádek s posuvníkem času.
+  Na mapě zůstanou fotky pořízené a keše nalezené v okně kolem zvoleného
+  času, nenalezené keše a ostatní kešoidy zůstávají. Okno od 15 minut po
+  5 let se volí tlačítky nebo kolečkem myši nad posuvníkem, šipky posouvají
+  o šířku okna, se Shiftem o desetinu. Nález má jen den, kratší okno u něj
+  vezme celý den. Nastavení se pamatuje.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
