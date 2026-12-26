@@ -80,14 +80,15 @@ public class PopupNadBlokemOkrajOknaTest {
 		final OknoSRameckem okno = new OknoSRameckem();
 		final JPanel blok = new JPanel();
 		final JTextField pole = new JTextField(10);
+		// Místo mapy, která v programu drží fokus hlavního okna.
+		final JButton mapa = new JButton("mapa");
 		final JPanel obsah = new JPanel();
 		obsah.add(pole);
 		obsah.setPreferredSize(new Dimension(500, 100));
 		final PopupNadBlokem popup = new PopupNadBlokem(blok, () -> {});
 		try {
 			SwingUtilities.invokeAndWait(() -> {
-				// Místo mapy, která v programu drží fokus hlavního okna.
-				okno.getContentPane().add(new JButton("mapa"), BorderLayout.CENTER);
+				okno.getContentPane().add(mapa, BorderLayout.CENTER);
 				okno.getContentPane().add(blok, BorderLayout.SOUTH);
 				okno.setBounds(100, 300, 300, 200);
 				okno.setVisible(true);
@@ -95,6 +96,9 @@ public class PopupNadBlokemOkrajOknaTest {
 			});
 			cekejNaZobrazeni(okno);
 			Assume.assumeTrue("okenní systém hlavní okno neaktivoval (macOS runner bez popředí)", dockej(okno::isFocused));
+			// Fokus na mapu doběhne až po aktivaci okna a mohl by přebít žádost o fokus pro pole v popupu.
+			SwingUtilities.invokeAndWait(mapa::requestFocusInWindow);
+			Assume.assumeTrue("mapa v hlavním okně nedostala fokus", dockej(() -> okno.isFocused() && mapa.isFocusOwner()));
 			final Window[] vlastni = new Window[1];
 			SwingUtilities.invokeAndWait(() -> {
 				popup.ukaz(obsah, null, false);

@@ -55,14 +55,18 @@ public class JMapyPopupVlastniOknoTest {
 				p.obnov(radky());
 			});
 			Assert.assertTrue("okno je zobrazené", dockej(okno::isShowing));
-			final boolean maFokus = dockej(okno::isFocused);
+			// Fokus na mapu doběhne až po aktivaci okna a mohl by přebít žádost o fokus pro pole hledání.
+			final boolean maFokus = dockej(okno::isFocused) && dockej(() -> {
+				mapa.requestFocusInWindow();
+				return okno.isFocused() && mapa.isFocusOwner();
+			});
 			naEdt(() -> {
 				p.pripravKZobrazeni();
 				popup.ukaz(p, kotva, false);
 				Assert.assertTrue("Správce širší než okno má vlastní okno", SwingUtilities.getWindowAncestor(p) instanceof JWindow);
 				Assert.assertTrue("do hledání ve vlastním okně jde psát", p.getHledat().isEnabled());
 			});
-			Assume.assumeTrue("okenní systém hlavní okno neaktivoval (macOS runner bez popředí)", maFokus);
+			Assume.assumeTrue("okenní systém hlavní okno neaktivoval nebo mapa nedostala fokus (macOS runner bez popředí)", maFokus);
 			SwingUtilities.invokeAndWait(p::zaostri);
 			cekejSFokusem("pole hledání dostalo fokus", () -> p.getHledat().isFocusOwner());
 			SwingUtilities.invokeAndWait(() -> {
