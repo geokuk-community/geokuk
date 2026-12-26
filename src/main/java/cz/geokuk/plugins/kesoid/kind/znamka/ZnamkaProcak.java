@@ -15,7 +15,8 @@ import cz.geokuk.util.procak.EProcakResult;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Sbírá známky z feedu a řádky sbírky, kešoidy známek a prodejních míst vytvoří až na konci načtení, když je feed i aspoň jeden soubor sbírky. Feed a soubory sbírky jsou jedna
+ * Sbírá známky z feedu, řádky sbírky a řádky známek z GeoGetu, kešoidy známek a prodejních míst vytvoří až na konci načtení, když je feed i sbírka (aspoň jeden soubor
+ * sbírky nebo známka v GeoGetu). Řádky známek z GeoGetu se nezobrazí jako keše; z českých se vezme nález. Feed, soubory sbírky a databáze GeoGetu se známkami jsou jedna
  * skupina zdrojů (vazba {@value #VAZBA}): změna kteréhokoli přečte znovu všechny.
  */
 @Slf4j
@@ -35,6 +36,9 @@ class ZnamkaProcak implements ZaznamProcak {
 	private final Set<Zdroj> ohlaseneZdroje = Collections.newSetFromMap(new IdentityHashMap<>());
 	private final List<ZnamkaZFeedu> feed = new ArrayList<>();
 	private final List<ZnamkaZeSbirky> sbirka = new ArrayList<>();
+	private final List<GeogetKes> nalezyVGeogetu = new ArrayList<>();
+	/** Řádky známek z GeoGetu, které nejsou nalezené české známky (nenalezené, putovní, výroční…); jen skryté. */
+	private int skrytychVGeogetu;
 	private boolean bylFeed;
 	private boolean bylaSbirka;
 
@@ -54,6 +58,17 @@ class ZnamkaProcak implements ZaznamProcak {
 		case ZnamkaZeSbirky r -> {
 			bylaSbirka = true;
 			sbirka.add(r);
+		}
+		case GeogetKes k when k.jeZnamka() -> {
+			bylaSbirka = true;
+			if (k.nalezeno() != 0 && KodZnamkyGeogetu.cisloCeske(k.bod().jmeno()) > 0) {
+				nalezyVGeogetu.add(k);
+			} else {
+				skrytychVGeogetu++;
+			}
+		}
+		case GeogetWpt w when KodZnamkyGeogetu.je(w.kodKese()) -> {
+			// waypoint řádku známky se jen skryje
 		}
 		default -> {
 			return EProcakResult.NEVER;
@@ -84,9 +99,10 @@ class ZnamkaProcak implements ZaznamProcak {
 		} else {
 			final ParovaniSbirky parovani = new ParovaniSbirky(feed);
 			sbirka.forEach(parovani::pridej);
+			nalezyVGeogetu.forEach(parovani::pridej);
 			final ProdejniMistaZnamek mista = new ProdejniMistaZnamek();
 			for (final ZnamkaZFeedu z : feed) {
-				mista.pridej(z, vytvor(z, parovani.stav(z.id())));
+				mista.pridej(z, vytvor(z, parovani.stav(z.id()), parovani.nalezyVGeogetu(z.id())));
 			}
 			// Místa až po všech známkách: ve stejném bodě se známka kreslí nad místem a myš ji vybere. Vztah místa potřebuje stav sbírky všech jeho známek.
 			final List<ProdejniMistaZnamek.SebraneMisto> naMapu = mista.mista();
@@ -101,6 +117,10 @@ class ZnamkaProcak implements ZaznamProcak {
 			if (parovani.nesparovanych() > 0) {
 				log.info("Turistické známky: {} řádků sbírky nemá známku ve feedu (výroční, zrušené, jiný název).", parovani.nesparovanych());
 			}
+			if (!nalezyVGeogetu.isEmpty() || skrytychVGeogetu > 0) {
+				log.info("Turistické známky z GeoGetu: {} nálezů, z nich {} bez známky ve feedu, {} dalších řádků známek skryto.", nalezyVGeogetu.size(),
+						parovani.nesparovanychVGeogetu(), skrytychVGeogetu);
+			}
 			vysledek = new Vysledek(true, true, feed.size(), parovani.nesparovanych());
 		}
 		if (hlaseni != null) {
@@ -109,7 +129,7 @@ class ZnamkaProcak implements ZaznamProcak {
 	}
 
 	/** Vytvoří kešoid známky a vrátí ho; zorder zůstává výchozí (OTHER). */
-	private Znamka vytvor(final ZnamkaZFeedu z, final ParovaniSbirky.Stav stav) {
+	private Znamka vytvor(final ZnamkaZFeedu z, final ParovaniSbirky.Stav stav, final List<NalezVGeogetu> nalezy) {
 		final Znamka znamka = new Znamka();
 		znamka.setIdentifier(z.bod().jmeno());
 		znamka.setUrl(z.odkazDetail());
@@ -127,7 +147,8 @@ class ZnamkaProcak implements ZaznamProcak {
 			znamka.setPocetPodob(stav.pocetPodob());
 			znamka.setBylJsemZde(stav.bylJsemZde());
 		}
-		znamka.setVztahx(znamka.getPocetPodob() > 0 ? EKesVztah.FOUND : EKesVztah.NORMAL);
+		znamka.setNalezyVGeogetu(nalezy);
+		znamka.setVztahx(znamka.mam() ? EKesVztah.FOUND : EKesVztah.NORMAL);
 		builder.kesoid(znamka, ZnamkaPlugin.ZNAMKA, z.bod())
 				.nazev(nazev(z))
 				.sym(SYM)

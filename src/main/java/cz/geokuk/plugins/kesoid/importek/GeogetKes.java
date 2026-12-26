@@ -55,6 +55,17 @@ public record GeogetKes(BodZdroje bod, String nazev, String autor, String typ, S
 		}
 	}
 
+	/** Řádek turistické známky (doplněk Tznamky), ne keš. */
+	public boolean jeZnamka() {
+		return KodZnamkyGeogetu.je(bod.jmeno());
+	}
+
+	/** Kód známky nekoliduje s ostatními zdroji jen náhodou (klíč jména zahodí prefix), skupinu známek spojí vazba. */
+	@Override
+	public boolean klicJmena() {
+		return !jeZnamka();
+	}
+
 	/** Datum založení, jak ho uvádí GPX ({@code 2020-01-31T00:00:00.000}). */
 	public String datumZalozeni() {
 		final int den = zalozeno % 100;

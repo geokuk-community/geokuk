@@ -22,4 +22,10 @@ public record GeogetWpt(BodZdroje bod, String kodKese, String prefix, String typ
 	static String jmeno(final String prefix, final String kodKese) {
 		return kodKese != null && kodKese.length() > 1 ? prefix + kodKese.substring(2) : null;
 	}
+
+	/** Waypoint řádku turistické známky nemá klíč jména jako jeho známka. */
+	@Override
+	public boolean klicJmena() {
+		return !KodZnamkyGeogetu.je(kodKese);
+	}
 }

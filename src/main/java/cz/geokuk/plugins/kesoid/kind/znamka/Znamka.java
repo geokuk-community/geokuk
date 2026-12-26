@@ -19,7 +19,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Turistická známka z feedu turisticke-znamky.cz se stavem sbírky uživatele. Identifikátor je {@code TZ} a id známky ve feedu. Vztah (nastaví procák) je
+ * Turistická známka z feedu turisticke-znamky.cz se stavem sbírky uživatele z exportu sbírky a z GeoGetu. Identifikátor je {@code TZ} a id známky ve feedu. Vztah (nastaví procák) je
  * „nalezená“, když ji uživatel má; „byl jsem zde“ bez známky nese jen genotyp.
  */
 @Getter
@@ -39,6 +39,8 @@ public class Znamka extends Kesoid {
 	/** Kolik podob známky je ve sbírce; 0 = nemám. */
 	private int pocetPodob;
 	private boolean bylJsemZde;
+	/** Nálezy známky v databázi GeoGetu, po podobách k8. */
+	private List<NalezVGeogetu> nalezyVGeogetu = List.of();
 	/**
 	 * Id prodejních míst známky, která vznikla jako kešoid (jsou na mapě a v oddílu Souvisí). Místo se slučuje ze všech výskytů ve feedu, souřadnice mu stačí
 	 * z jednoho, proto se nerozhoduje podle výskytu u této známky.
@@ -60,11 +62,16 @@ public class Znamka extends Kesoid {
 		return idMistNaMape.contains(idMista);
 	}
 
+	/** Uživatel známku má: podle kteréhokoli zdroje (export sbírky, GeoGet). */
+	public boolean mam() {
+		return pocetPodob > 0 || !nalezyVGeogetu.isEmpty();
+	}
+
 	@Override
 	public Genotyp buildGenotyp(final Genotyp genotyp) {
 		final Genom genom = genotyp.getGenom();
 		final Genotyp g = genotyp.with(genom.ALELA_tz);
-		if (pocetPodob > 0) {
+		if (mam()) {
 			return g.with(genom.ALELA_fnd);
 		}
 		return bylJsemZde ? g.with(genom.ALELA_byl) : g.with(genom.ALELA_hnf);
@@ -85,7 +92,7 @@ public class Znamka extends Kesoid {
 		if (pocetPodob > 1) {
 			return "Mám " + pocetPodob + (pocetPodob < 5 ? " podoby" : " podob");
 		}
-		if (pocetPodob == 1) {
+		if (mam()) {
 			return "Mám";
 		}
 		return bylJsemZde ? "Byl jsem zde" : "Nemám";
