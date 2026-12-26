@@ -59,6 +59,8 @@ final class SlozkaFotek {
 	/** Změní se s každou přidanou, smazanou, přejmenovanou i přepsanou fotkou. */
 	final String otisk;
 	final long velikost;
+	/** Čas změny a velikost fotek tak, jak je našel sken. */
+	private final Map<File, IndexFotek.Klic> klice = new HashMap<>();
 
 	private SlozkaFotek(final Root root, final Collection<KeFile> soubory) {
 		final List<File> seznam = new ArrayList<>();
@@ -67,6 +69,7 @@ final class SlozkaFotek {
 		long celkem = 0;
 		for (final KeFile f : soubory) {
 			seznam.add(f.getFile());
+			klice.put(f.getFile(), new IndexFotek.Klic(f.getFile().getPath(), f.getLastModified(), f.getVelikost()));
 			hasher.putString(f.getFile().getPath(), StandardCharsets.UTF_8).putLong(f.getLastModified()).putLong(f.getVelikost());
 			nejnovejsi = Math.max(nejnovejsi, f.getLastModified());
 			celkem += f.getVelikost();
@@ -76,6 +79,11 @@ final class SlozkaFotek {
 		polozky = List.copyOf(soubory);
 		otisk = hasher.hash().toString();
 		velikost = celkem;
+	}
+
+	/** Klíč indexu fotky podle skenu, null u fotky mimo složku. */
+	IndexFotek.Klic klic(final File fotka) {
+		return klice.get(fotka);
 	}
 
 	/**

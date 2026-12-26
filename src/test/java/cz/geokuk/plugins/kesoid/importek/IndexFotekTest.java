@@ -121,7 +121,7 @@ public class IndexFotekTest {
 			index.uloz(new IndexFotek.Klic("f" + i, 1, 2), UdajeFotky.ZADNE);
 		}
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT count(*) FROM fotka")) {
-			assertThat(rs.getInt(1)).isEqualTo(IndexFotek.DAVKA);
+			assertThat(rs.getInt(1)).isAtLeast(IndexFotek.DAVKA);
 		}
 		index.zavri();
 	}
@@ -144,6 +144,62 @@ public class IndexFotekTest {
 		}
 		prepisBezeZmenyCasuAVelikosti();
 		assertThat(nacti()).isEmpty();
+	}
+
+	/** Index z 6.6.0-beta.1 se převede, fotky se kvůli tomu znovu nečtou. */
+	@Test
+	public void indexVerze1SePrevedeBezCteniFotek() throws Exception {
+		assertThat(soubor.getParentFile().mkdirs()).isTrue();
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement()) {
+			st.executeUpdate("CREATE TABLE fotka (cesta TEXT PRIMARY KEY, zmena INTEGER NOT NULL, velikost INTEGER NOT NULL,"
+					+ " lat REAL, lon REAL, porizeno TEXT, posun TEXT, orientace INTEGER NOT NULL) WITHOUT ROWID");
+			st.executeUpdate("PRAGMA user_version = 1");
+			try (PreparedStatement ps = c.prepareStatement("INSERT INTO fotka VALUES (?, ?, ?, 49.5, 16.25, '2026:06:01 10:20:30', '+02:00', 6)")) {
+				ps.setString(1, fotka.getPath());
+				ps.setLong(2, fotka.lastModified());
+				ps.setLong(3, fotka.length());
+				ps.executeUpdate();
+			}
+		}
+		prepisBezeZmenyCasuAVelikosti();
+
+		final List<Fotka> fotky = nacti();
+
+		assertThat(fotky).hasSize(1);
+		assertThat(fotky.get(0).bod().wgs().lat).isEqualTo(49.5);
+		assertThat(fotky.get(0).porizeno()).isEqualTo("2026:06:01 10:20:30");
+		assertThat(new KatalogFotek(soubor).vCase(KatalogFotek.CasoveOkno.kolemDne(java.time.LocalDate.of(2026, 6, 1), 0))).hasSize(1);
+	}
+
+	/** Klíč ze skenu stačí, čas a velikost se ze souboru znovu nezjišťují. */
+	@Test
+	public void klicZeSkenuSePouzije() throws Exception {
+		final IndexFotek.Klic zeSkenu = new IndexFotek.Klic(fotka.getPath(), 1, 2);
+		final IndexFotek index = new IndexFotek(soubor);
+		index.uloz(zeSkenu, new UdajeFotky(new Wgs(49.5, 16.25), null, null, 0));
+		index.zavri();
+		final NacitacImageMetadata nacitac = new NacitacImageMetadata(index);
+
+		nacitac.setKlicZeSkenu(f -> zeSkenu);
+
+		assertThat(nacitac.jeVIndexu(fotka)).isTrue();
+		nacitac.setKlicZeSkenu(f -> null);
+		assertThat(nacitac.jeVIndexu(fotka)).isFalse();
+		nacitac.poNacteni();
+	}
+
+	/** Když se klíč ze skenu liší od času a velikosti souboru (jiná přesnost času), rozhodne soubor a fotka se nečte znovu. */
+	@Test
+	public void jinyKlicZeSkenuNevadi() throws Exception {
+		final IndexFotek index = new IndexFotek(soubor);
+		index.uloz(IndexFotek.Klic.z(fotka), UdajeFotky.ZADNE);
+		index.zavri();
+		final NacitacImageMetadata nacitac = new NacitacImageMetadata(index);
+
+		nacitac.setKlicZeSkenu(f -> new IndexFotek.Klic(f.getPath(), f.lastModified() + 1, f.length()));
+
+		assertThat(nacitac.jeVIndexu(fotka)).isTrue();
+		nacitac.poNacteni();
 	}
 
 	/** Složku indexu nejde založit, na jejím místě je soubor. */

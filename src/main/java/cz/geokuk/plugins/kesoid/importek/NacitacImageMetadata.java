@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.importek;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 import java.util.zip.ZipEntry;
 
 import com.drew.imaging.*;
@@ -32,6 +33,8 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	/** null = každá fotka se čte vždy znovu. */
 	private final IndexFotek index;
+	/** Čas změny a velikost fotek z posledního skenu, ať se nemusí zjišťovat znovu. */
+	private volatile Function<File, IndexFotek.Klic> klicZeSkenu = f -> null;
 
 	NacitacImageMetadata() {
 		this(null);
@@ -46,9 +49,9 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		if (future != null && future.isCancelled()) {
 			return;
 		}
-		final IndexFotek.Klic klic = IndexFotek.Klic.z(file);
-		UdajeFotky udaje = index == null ? null : index.najdi(klic);
+		UdajeFotky udaje = zIndexu(file);
 		if (udaje == null) {
+			final IndexFotek.Klic klic = IndexFotek.Klic.z(file);
 			try (FileInputStream fis = new FileInputStream(file); InputStream istm = wrapByProgressor(fis, file.toString(), progressModel)) {
 				udaje = precti(istm, klic.velikost(), file.toString());
 			}
@@ -61,11 +64,30 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	/** Fotka se nezměnila od chvíle, kdy se přečetla, a znovu se číst nebude. */
 	boolean jeVIndexu(final File fotka) {
-		return jeVIndexu(IndexFotek.Klic.z(fotka));
+		return zIndexu(fotka) != null;
 	}
 
 	boolean jeVIndexu(final IndexFotek.Klic klic) {
 		return index != null && index.najdi(klic) != null;
+	}
+
+	/** @param klice čas změny a velikost fotky ze skenu, null u fotky, kterou sken nezná */
+	void setKlicZeSkenu(final Function<File, IndexFotek.Klic> klice) {
+		klicZeSkenu = klice;
+	}
+
+	/** Klíč ze skenu stačí; jen když nesedí (jiná přesnost času), zjistí se čas a velikost ze souboru. */
+	private UdajeFotky zIndexu(final File fotka) {
+		if (index == null) {
+			return null;
+		}
+		final IndexFotek.Klic zeSkenu = klicZeSkenu.apply(fotka);
+		final UdajeFotky udaje = zeSkenu == null ? null : index.najdi(zeSkenu);
+		if (udaje != null) {
+			return udaje;
+		}
+		final IndexFotek.Klic zeSouboru = IndexFotek.Klic.z(fotka);
+		return zeSouboru.equals(zeSkenu) ? null : index.najdi(zeSouboru);
 	}
 
 	@Override
@@ -120,7 +142,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		return new UdajeFotky(poloha == null ? null : new Wgs(poloha.getLatitude(), poloha.getLongitude()),
 				exif == null ? null : exif.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL),
 				exif == null ? null : exif.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL),
-				orientace == null ? 0 : orientace);
+				orientace == null ? 0 : orientace, metadata.containsDirectoryOfType(ExifThumbnailDirectory.class));
 	}
 
 	@Override
