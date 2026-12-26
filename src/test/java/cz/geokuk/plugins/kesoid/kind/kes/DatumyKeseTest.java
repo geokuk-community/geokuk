@@ -1,4 +1,4 @@
-package cz.geokuk.plugins.challenge;
+package cz.geokuk.plugins.kesoid.kind.kes;
 
 import java.time.LocalDate;
 import java.time.ZoneId;

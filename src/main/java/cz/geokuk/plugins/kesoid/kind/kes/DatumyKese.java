@@ -1,4 +1,4 @@
-package cz.geokuk.plugins.challenge;
+package cz.geokuk.plugins.kesoid.kind.kes;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -8,7 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Čtení dat keše ze zdrojů dat: ISO s časem, „RRRR-MM-DD“, „RRRRMMDD“ (GeoGet). */
-final class DatumyKese {
+public final class DatumyKese {
 
 	private static final Pattern ISO = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?(?:\\.\\d+)?(Z|[+-]\\d{2}:\\d{2}))?.*$");
 
@@ -70,7 +70,7 @@ final class DatumyKese {
 	 *         Zóna je jen {@code Z} nebo {@code ±hh:mm}; posun {@code +0100} se bere jako zápis bez zóny. Zlomek sekundy delší než 9 číslic se zónou je nečitelný (null), bez zóny
 	 *         se přečte datum. Čas přesně 00:00 se zónou {@code Z} je zápis samotného data a nepřevádí se.
 	 */
-	static LocalDate datum(final String hodnota, final ZoneId pasmo) {
+	public static LocalDate datum(final String hodnota, final ZoneId pasmo) {
 		if (hodnota == null) {
 			return null;
 		}

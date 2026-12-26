@@ -14,7 +14,7 @@ import lombok.extern.slf4j.Slf4j;
  * Když index nejde přečíst, vrací prázdný výsledek. Nevolat z EDT, dotaz čte disk.
  */
 @Slf4j
-public final class KatalogFotek {
+public class KatalogFotek {
 
 	/** Fotka v indexu. */
 	public record FotkaVKatalogu(String cesta, Wgs poloha, LocalDateTime porizeno, ZoneOffset posun, int orientace, Boolean nahled) {
@@ -91,15 +91,15 @@ public final class KatalogFotek {
 	}
 
 	/**
-	 * Fotky k nálezu keše: z okna kolem dne nálezu a do {@code metru} od keše.
+	 * Fotky k nálezu keše: z okna kolem dne nálezu a do {@code metru} od keše, seřazené podle času.
 	 *
-	 * @param iBezPolohy
-	 *            přidat fotky bez polohy pořízené v okně; k nálezu je pak váže jen čas
+	 * @param dniBezPolohy
+	 *            přidat fotky bez polohy pořízené v okně kolem dne nálezu s tolika dny; k nálezu je pak váže jen čas; záporné = bez nich
 	 */
-	public List<FotkaVKatalogu> kNalezu(final Wgs kes, final LocalDate denNalezu, final int dni, final double metru, final boolean iBezPolohy) {
-		final CasoveOkno okno = CasoveOkno.kolemDne(denNalezu, dni);
-		final List<FotkaVKatalogu> fotky = new ArrayList<>(uBodu(kes, metru, okno));
-		if (iBezPolohy) {
+	public List<FotkaVKatalogu> kNalezu(final Wgs kes, final LocalDate denNalezu, final int dni, final double metru, final int dniBezPolohy) {
+		final List<FotkaVKatalogu> fotky = new ArrayList<>(uBodu(kes, metru, CasoveOkno.kolemDne(denNalezu, dni)));
+		if (dniBezPolohy >= 0) {
+			final CasoveOkno okno = CasoveOkno.kolemDne(denNalezu, dniBezPolohy);
 			fotky.addAll(dotaz("f.cas >= ? AND f.cas < ? AND f.lat IS NULL", List.of(UdajeFotky.sekundy(okno.od()), UdajeFotky.sekundy(okno.doCasu())), null, 0));
 			fotky.sort(PORADI);
 		}

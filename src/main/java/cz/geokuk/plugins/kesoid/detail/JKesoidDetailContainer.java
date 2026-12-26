@@ -96,6 +96,9 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 
 	private DoplnekDetailuKese doplnek;
 	private final JLabel jDoplnek = new JLabel();
+	private PanelDetailuKese panel;
+	/** Místo pro panel jiného modulu na konci karty. */
+	private final Box slotPanelu = Box.createVerticalBox();
 
 	private PoziceModel poziceModel;
 	private VyrezModel vyrezModel;
@@ -191,6 +194,18 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		if (wpt != null) {
 			naplnDoplnek();
 		}
+	}
+
+	public void onEvent(final PanelDetailuEvent event) {
+		slotPanelu.removeAll();
+		panel = event.getPanel();
+		if (panel != null) {
+			slotPanelu.add(panel.komponenta());
+			if (wpt != null) {
+				panel.napln(wpt, nejvetsiSirka);
+			}
+		}
+		slotPanelu.revalidate();
 	}
 
 	public void onEvent(final IkonyNactenyEvent event) {
@@ -309,6 +324,9 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		jVzdalenost.setText(vzdalenost(kesoid.getMainWpt()));
 		naplnDoplnek();
 		naplnSouvisi();
+		if (panel != null) {
+			panel.napln(wpt, nejvetsiSirka);
+		}
 
 		// jNoFirstWpt.setVisible(wpt != kesoid.getFirstWpt());
 		// kesoid.getKesoidKind().getDetail().setVisible(true);
@@ -324,6 +342,11 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 	/** Řádek doplňku (testy). */
 	JLabel radekDoplnku() {
 		return jDoplnek;
+	}
+
+	/** Místo pro panel jiného modulu (testy). */
+	Box slotPanelu() {
+		return slotPanelu;
 	}
 
 	/** Ukáže oddíl Souvisí k waypointu bez zbytku detailu (testy). */
@@ -479,6 +502,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 			detail.setVisible(false);
 			hlav.add(detail);
 		});
+		hlav.add(slotPanelu);
 	}
 
 	private String vzdalenost(final Wpt wpt) {
