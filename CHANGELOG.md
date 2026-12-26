@@ -101,7 +101,8 @@
   Ani hláška, že starou verzi vrstvy nejde nahradit, anglický název vrstvy
   neobsahuje.
 - Správce offline map otevřený z menu Mapy se ve Windows v okně, které není
-  maximalizované, sám nezavře a do pole hledání jde psát.
+  maximalizované, sám nezavře a do pole hledání jde psát, i když je okno
+  užší než Správce. Po zavření klávesou Esc je fokus zase v hlavním okně.
 - Po změně adresy (`url`) uživatelské mapy se nemíchají dlaždice ze staré
   a nové adresy.
 - Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
