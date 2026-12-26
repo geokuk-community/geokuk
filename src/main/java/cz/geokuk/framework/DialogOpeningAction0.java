@@ -55,4 +55,9 @@ public abstract class DialogOpeningAction0 extends Action0 {
 
 	public abstract JMyDialog0 createDialog();
 
+	/** Otevřený dialog akce, null, když otevřený není. */
+	protected JMyDialog0 getDialog() {
+		return mydialog;
+	}
+
 }

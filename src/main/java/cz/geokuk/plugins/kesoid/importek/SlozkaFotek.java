@@ -108,9 +108,7 @@ final class SlozkaFotek {
 	 * Soubor zdroje v přehledu zdrojů: složka zdroje, a když je stejná složka ve víc zapnutých zdrojích, podsložka s id zdroje, která na disku není.
 	 */
 	static File identita(final ZdrojFotek zdroj, final List<ZdrojFotek> zdroje) {
-		final File koren = zdroj.koren();
-		final long stejnych = zdroje.stream().filter(z -> z.jeZapnuty() && z.koren().equals(koren)).count();
-		return stejnych > 1 ? new File(koren, "#" + zdroj.id()) : koren;
+		return ZdrojFotek.identita(zdroj, zdroje);
 	}
 
 	/**

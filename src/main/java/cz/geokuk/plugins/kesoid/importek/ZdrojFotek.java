@@ -177,6 +177,13 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 		return null;
 	}
 
+	/** Soubor zdroje v přehledu zdrojů: složka zdroje, a když je stejná složka ve víc zapnutých zdrojích, podsložka s id zdroje, která na disku není. */
+	public static File identita(final ZdrojFotek zdroj, final List<ZdrojFotek> zdroje) {
+		final File koren = zdroj.koren();
+		final long stejnych = zdroje.stream().filter(z -> z.jeZapnuty() && z.koren().equals(koren)).count();
+		return stejnych > 1 ? new File(koren, "#" + zdroj.id()) : koren;
+	}
+
 	/** Nejmenší volné id „f1“ až „f10“, null, když je zdrojů nejvíc. */
 	public static String volneId(final Collection<ZdrojFotek> zdroje) {
 		final Set<String> obsazena = new HashSet<>();

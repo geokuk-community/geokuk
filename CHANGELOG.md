@@ -11,6 +11,9 @@
   být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
   v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
   složce GPX se načítají dál.
+- Najetí na Fotky ve stavovém řádku ukáže nad zdroji fotek podpanel: zdroje
+  se zaškrtávátkem, vzhledem a počtem fotek a tlačítka Vše, Nic a Nastavit
+  zdroje…, které otevře záložku Fotky v Umístění souborů.
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou.
