@@ -1057,31 +1057,65 @@ public class PlanovacChallengeTest {
 		final Challenge c = dtChallenge("DT");
 		javax.swing.SwingUtilities.invokeAndWait(() -> {
 			planovac.keseNacteny(dtData());
-			spi(400);
+			pockejNaOdeslani("naplanovano");
 			model.aktivuj(c);
 			model.setZapnuto(true);
 		});
 		pockej(() -> model.vysledekPolicek(c) != null, "první výsledek");
-		Thread.sleep(500);
+		pockejNaKlid();
 		Assert.assertEquals("po načtení a zapnutí", 1, vysledkuDt("DT"));
 		javax.swing.SwingUtilities.invokeAndWait(() -> {
 			stredMapy = new Wgs(LAT + 0.05, LON);
 			planovac.stredMapyZmenen();
-			spi(400);
+			pockejNaOdeslani("naplanovanoPolicek");
 			stredMapy = new Wgs(LAT + 0.10, LON);
 			planovac.stredMapyZmenen();
 		});
 		pockej(() -> vysledkuDt("DT") >= 2, "výsledek po posunech");
-		Thread.sleep(500);
+		pockejNaKlid();
 		Assert.assertEquals("po dvou posunech", 2, vysledkuDt("DT"));
 	}
 
-	/** Zdrží vlákno Swingu déle, než je odklad přepočtu. */
-	private static void spi(final long ms) {
+	/**
+	 * Ve vlákně Swingu ho zdrží, dokud naplánovaný přepočet (pole plánovače s budoucností) neodešle po odkladu svou akci do fronty Swingu. Ta pak čeká za
+	 * právě běžící akcí.
+	 */
+	private void pockejNaOdeslani(final String pole) {
+		final long konec = System.currentTimeMillis() + 30_000;
+		while (!odeslano(pole) && System.currentTimeMillis() < konec) {
+			try {
+				Thread.sleep(5);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				break;
+			}
+		}
+		Assert.assertTrue("přepočet odešel do fronty Swingu: " + pole, odeslano(pole));
+	}
+
+	private boolean odeslano(final String pole) {
+		final java.util.concurrent.Future<?> f = (java.util.concurrent.Future<?>) polePlanovace(pole);
+		return f == null || f.isDone();
+	}
+
+	/** Plánovač je v klidu: naplánované přepočty odešly, fronta Swingu je zpracovaná a výpočty na pozadí doběhly. */
+	private void pockejNaKlid() throws Exception {
+		for (int i = 0; i < 2; i++) {
+			pockej(() -> odeslano("naplanovano") && odeslano("naplanovanoPolicek"), "odeslání přepočtů");
+			javax.swing.SwingUtilities.invokeAndWait(() -> {});
+			((java.util.concurrent.ExecutorService) polePlanovace("vykon")).submit(() -> {}).get(30, java.util.concurrent.TimeUnit.SECONDS);
+		}
+	}
+
+	private Object polePlanovace(final String jmeno) {
 		try {
-			Thread.sleep(ms);
-		} catch (final InterruptedException e) {
-			Thread.currentThread().interrupt();
+			final java.lang.reflect.Field f = PlanovacChallenge.class.getDeclaredField(jmeno);
+			f.setAccessible(true);
+			synchronized (planovac) {
+				return f.get(planovac);
+			}
+		} catch (final ReflectiveOperationException e) {
+			throw new AssertionError(e);
 		}
 	}
 
