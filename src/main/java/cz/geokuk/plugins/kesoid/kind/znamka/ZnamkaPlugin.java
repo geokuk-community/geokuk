@@ -13,7 +13,7 @@ import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 import cz.geokuk.plugins.kesoid.kind.*;
 import cz.geokuk.plugins.kesoid.sestaveni.KesoidyBuilder;
 
-/** Turistické známky z feedu turisticke-znamky.cz se stavem sbírky z exportu a jejich prodejní místa. */
+/** Turistické známky z feedu turisticke-znamky.cz se stavem sbírky z exportu a z GeoGetu a jejich prodejní místa. */
 public class ZnamkaPlugin implements KesoidPlugin {
 
 	public static final Kepodr ZNAMKA = Kepodr.of("znamka");

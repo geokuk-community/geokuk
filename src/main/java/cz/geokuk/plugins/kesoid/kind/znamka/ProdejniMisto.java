@@ -36,7 +36,7 @@ public class ProdejniMisto extends Kesoid {
 	/** Spočítá počty z prodávaných známek. Genotyp, tooltip a souhrn čtou jen počty, ne seznam. */
 	public void spocitejZ(final List<Znamka> prodavane) {
 		pocetZnamek = prodavane.size();
-		pocetNemam = (int) prodavane.stream().filter(z -> z.getPocetPodob() == 0).count();
+		pocetNemam = (int) prodavane.stream().filter(z -> !z.mam()).count();
 	}
 
 	/** „Prodává 1 známku (nemám ji)“, „Prodává 3 známky (nemám 2)“, „Prodává 5 známek (mám všechny)“. */

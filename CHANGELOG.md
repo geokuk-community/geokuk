@@ -75,6 +75,10 @@
 - Mapy se nezdržují, když do stejné cache dlaždic zrovna zapisuje jiný
   program: čtení dlaždice čeká nejdéle čtvrt sekundy, pak se dlaždice stáhne.
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
+- Turistické známky z databáze GeoGetu (doplněk Tznamky) se už neukazují jako
+  keše. Známka nalezená v GeoGetu je na mapě mezi koupenými, i když ji export
+  sbírky z turisticke-znamky.cz nemá. Známky se zapnou i bez exportu sbírky,
+  když je v GeoGetu aspoň jedna (#1030).
 
 ### Opravy
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

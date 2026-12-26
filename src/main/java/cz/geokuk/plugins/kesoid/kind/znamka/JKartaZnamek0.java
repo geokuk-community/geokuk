@@ -76,7 +76,7 @@ public abstract class JKartaZnamek0 extends JKesoidDetail0 {
 
 	/** Odstín stavu známky ve sbírce: zelená mám, oranžová byl jsem zde, jinak výchozí barva textu. */
 	static Color odstinStavu(final Znamka z) {
-		return z.getPocetPodob() > 0 ? MAM : z.isBylJsemZde() ? BYL_JSEM_ZDE : null;
+		return z.mam() ? MAM : z.isBylJsemZde() ? BYL_JSEM_ZDE : null;
 	}
 
 	/** Zda jde o odkaz na webovou stránku (http nebo https). Jiné odkazy z feedu karta neukazuje ani neotevírá. */
