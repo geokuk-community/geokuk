@@ -59,7 +59,7 @@
   Informace pro hlášení chyby uvádějí, jestli byl program spuštěný přes
   start.jar.
 - Offline mapa se při velkém přiblížení vykresluje rychleji (místa s hodně
-  názvy ulic asi o desetinu).
+  názvy ulic až o desetinu).
 - Offline mapa na displeji se zvětšením 200 % potřebuje při spuštění přes
   start.jar méně paměti.
 - Offline mapy: bublina u vrstev celé země říká, kolik zbývá stáhnout a kolik

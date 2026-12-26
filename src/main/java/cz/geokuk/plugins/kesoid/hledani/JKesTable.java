@@ -206,9 +206,8 @@ public class JKesTable extends JPanel {
 		}
 
 		private Object formatuj(final Nalezenec nal, final String s) {
-			// TODO : ??
-			// Zde je správně použito porovnání referencí, protože řetězec zde jen identifikuje, kde přesně došlo k nálezu
-			if (nal.getKdeNalezeno() != s) {
+			// Název a kód kešoidu se při každém čtení skládají znovu, proto se porovnává obsah, ne odkaz.
+			if (s == null || !s.equals(nal.getKdeNalezeno())) {
 				return FString.text(s);
 			}
 			return "<html>" + FString.html(s.substring(0, nal.getPoc())) + "<b bgcolor='yellow'>" + FString.html(s.substring(nal.getPoc(), nal.getKon())) + "</b>"
