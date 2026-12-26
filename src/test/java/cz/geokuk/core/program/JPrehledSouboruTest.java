@@ -10,6 +10,7 @@ import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.core.render.*;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.mapy.*;
 import cz.geokuk.plugins.mapy.kachle.KachleModel;
@@ -34,7 +35,7 @@ public class JPrehledSouboruTest {
 		Assert.assertEquals(3, pocet);
 	}
 
-	/** Zdroje keší jsou na jedné záložce, každý v rámečku s názvem a klávesovou zkratkou. */
+	/** Zdroje keší jsou na jedné záložce, každý v rámečku s názvem a klávesovou zkratkou; zdroje fotek mají vlastní záložku. */
 	@Test
 	public void zdrojeKesiMajiJednuZalozkuSNadpisyAZkratkami() {
 		final JPrehledSouboru panel = new JPrehledSouboru(null);
@@ -43,7 +44,7 @@ public class JPrehledSouboruTest {
 		for (int i = 0; i < zalozky.getTabCount(); i++) {
 			nazvyZalozek.add(zalozky.getTitleAt(i));
 		}
-		Assert.assertEquals(java.util.Arrays.asList("Zdroje keší", "Mapy", "Rendr", "Program"), nazvyZalozek);
+		Assert.assertEquals(java.util.Arrays.asList("Zdroje keší", "Fotky (Ctrl+5)", "Mapy", "Rendr", "Program"), nazvyZalozek);
 		final List<String> nadpisy = new ArrayList<>();
 		for (final java.awt.Component c : najdi((java.awt.Container) zalozky.getComponentAt(0), javax.swing.JPanel.class)) {
 			if (((javax.swing.JPanel) c).getBorder() instanceof javax.swing.border.CompoundBorder
@@ -51,7 +52,7 @@ public class JPrehledSouboruTest {
 				nadpisy.add(((javax.swing.border.TitledBorder) ((javax.swing.border.CompoundBorder) ((javax.swing.JPanel) c).getBorder()).getOutsideBorder()).getTitle());
 			}
 		}
-		Assert.assertEquals(java.util.Arrays.asList("GPX (Ctrl+1)", "GeoGet (Ctrl+2)", "GSAK (Ctrl+3)", "OpenSAK (Ctrl+4)", "Fotky (Ctrl+5)"), nadpisy);
+		Assert.assertEquals(java.util.Arrays.asList("GPX (Ctrl+1)", "GeoGet (Ctrl+2)", "GSAK (Ctrl+3)", "OpenSAK (Ctrl+4)"), nadpisy);
 	}
 
 	/** Panel složky GeoGet, GSAK a OpenSAK se nesmí zkrátit pod výšku, kterou potřebují přidaná políčka (jinak by se políčka neukázala). */
@@ -222,8 +223,8 @@ public class JPrehledSouboruTest {
 		u.setGsakDataDir(slozka("gsak4"));
 		u.setOpensakDataDir(slozka("opensak4"));
 		final Filex fotky = slozka("fotky4");
-		u.setFotkyDir(fotky);
-		u.setPriponyFotek(Set.of("cr3"));
+		final ZdrojFotek zdroj = new ZdrojFotek("f1", "Foťák", fotky, Set.of("cr3"), "", "PXL_*", List.of(), true, null);
+		u.setZdrojeFotek(List.of(zdroj));
 		panel.onEvent(new KesoidUmisteniSouboruChangedEvent(u));
 		final RenderUmisteniSouboru r = new RenderUmisteniSouboru();
 		r.setOziDir(slozka("ozi4"));
@@ -237,20 +238,27 @@ public class JPrehledSouboruTest {
 		final javax.swing.JTextField pole = najdi(panel, javax.swing.JTextField.class).stream().map(javax.swing.JTextField.class::cast).filter(p -> "cr3".equals(p.getText())).findFirst().get();
 
 		panel.uloz();
-		Assert.assertEquals(fotky, ulozeno.get(0).getFotkyDir());
-		Assert.assertEquals(Set.of("cr3"), ulozeno.get(0).getPriponyFotek());
+		Assert.assertEquals(List.of(zdroj), ulozeno.get(0).getZdrojeFotek());
 
 		pole.setText("JPG, *.mp4");
 		final JPrehledSouboru.YNejdeTo chyba = Assert.assertThrows(JPrehledSouboru.YNejdeTo.class, panel::uloz);
-		Assert.assertEquals("Fotky s příponou mp4 program neumí přečíst. Opravte pole Přípony.", chyba.getMessage());
+		Assert.assertEquals("Zdroj fotek „Foťák“: fotky s příponou mp4 program neumí přečíst.", chyba.getMessage());
 		Assert.assertEquals(1, ulozeno.size());
 
 		najdiTlacitko(panel, "Výchozí").doClick();
 		panel.uloz();
-		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(1).getPriponyFotek());
+		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(1).getZdrojeFotek().get(0).pripony());
 		pole.setText(" ");
 		panel.uloz();
-		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(2).getPriponyFotek());
+		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(2).getZdrojeFotek().get(0).pripony());
+
+		// Zapnutý zdroj s chybějící složkou uložit nejde, vypnutý ano.
+		panel.jZdrojeFotek.model.nastav(0, new ZdrojFotek("f1", "Foťák", new Filex(new File(fotky.getFile(), "neni"), false, true), Set.of("cr3"), "", "", List.of(), true, null));
+		final JPrehledSouboru.YNejdeTo nedostupna = Assert.assertThrows(JPrehledSouboru.YNejdeTo.class, panel::uloz);
+		Assert.assertTrue(nedostupna.getMessage(), nedostupna.getMessage().startsWith("Zdroj fotek „Foťák“: složka"));
+		panel.jZdrojeFotek.model.setValueAt(Boolean.FALSE, 0, JZdrojeFotek.SL_ZAPNUTO);
+		panel.uloz();
+		Assert.assertFalse(ulozeno.get(3).getZdrojeFotek().get(0).jeZapnuty());
 	}
 
 	/** Volba „Nové databáze načíst až po vybrání“ každého zdroje se z modelu načte do svého zaškrtávátka a z něj zase uloží; pořadí je GeoGet, GSAK, OpenSAK. */

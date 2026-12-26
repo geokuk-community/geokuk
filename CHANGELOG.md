@@ -3,9 +3,13 @@
 ## 6.6.0
 
 ### Změny
-- Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
-  které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
-  zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
+- Nový zdroj Fotky (Ctrl+5): až 10 složek s fotkami, i s podsložkami, na
+  záložce Fotky v Soubor > Umístění souborů. Každý zdroj fotek jde zvlášť
+  zapnout a má vlastní přípony, masky jmen souborů, které načíst nebo
+  vynechat (třeba `PXL_*` z mobilu), a vynechané podsložky. Jedna složka může
+  být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
+  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
+  složce GPX se načítají dál.
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou.
@@ -21,8 +25,9 @@
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
-- Zdroj Fotky neprochází skryté složky (začínají tečkou) a složky náhledů
-  jiných programů (`@eaDir`, `thumbnails.exfoto`); náhledy polohu nemají.
+- Zdroje fotek neprocházejí skryté složky (začínají tečkou) a složky náhledů
+  jiných programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají.
+  U zdroje jde vynechání vypnout.
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.

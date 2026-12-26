@@ -175,7 +175,7 @@ public class JJedenSouborPanel extends JPanel implements DocumentListener {
 		return t;
 	});
 
-	private static <T> T sLimitem(final Callable<T> dotaz, final File slozka) throws YNejdeTo {
+	static <T> T sLimitem(final Callable<T> dotaz, final File slozka) throws YNejdeTo {
 		final Future<T> vysledek = KONTROLY.submit(dotaz);
 		try {
 			return vysledek.get(limitMs, TimeUnit.MILLISECONDS);

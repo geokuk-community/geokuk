@@ -37,12 +37,12 @@ final class HlidaniDatabazi {
 	}
 
 	/**
-	 * Složky načítaných fotek a složky nad nimi až po {@code koren} (složka GPX) nebo po složku zdroje Fotky; v nich se pozná i nová podsložka.
+	 * Složky načítaných fotek a složky nad nimi až po {@code koren} (složka GPX) nebo po složku zdroje fotek; v nich se pozná i nová podsložka.
 	 *
-	 * @param slozkaFotek
-	 *            null bez zdroje Fotky
+	 * @param slozkyFotek
+	 *            fotky zdrojů fotek, null bez nich
 	 */
-	static Set<File> slozkyFotek(final StavZdroju stav, final File koren, final SlozkaFotek slozkaFotek) {
+	static Set<File> slozkyFotek(final StavZdroju stav, final File koren, final List<SlozkaFotek> slozkyFotek) {
 		final Set<File> vysledek = new LinkedHashSet<>();
 		if (koren != null) {
 			for (final StavPolozky p : stav.getPolozky(TypZdroje.GPX)) {
@@ -51,9 +51,13 @@ final class HlidaniDatabazi {
 				}
 			}
 		}
-		if (slozkaFotek != null && stav.getPolozky(TypZdroje.FOTKY).stream().anyMatch(StavPolozky::isNacitat)) {
-			for (final File fotka : slozkaFotek.fotky) {
-				pridejSlozky(vysledek, fotka, slozkaFotek.zdroj.getFile());
+		if (slozkyFotek != null) {
+			for (final SlozkaFotek s : slozkyFotek) {
+				if (stav.getPolozky(TypZdroje.FOTKY).stream().anyMatch(p -> p.isNacitat() && p.getSoubor().equals(s.zdroj.getFile()))) {
+					for (final File fotka : s.fotky) {
+						pridejSlozky(vysledek, fotka, s.koren());
+					}
+				}
 			}
 		}
 		return vysledek;

@@ -21,9 +21,12 @@ public class FPref {
 	public static final String GEOGET_DATA_DIR_value = "geogetDataDir";
 	public static final String GSAK_DATA_DIR_value = "gsakDataDir";
 	public static final String OPENSAK_DATA_DIR_value = "opensakDataDir";
+	/** Jediná složka fotek ze 6.6.0-beta.1 a 6.6.0-beta.2; čte se jen při převodu na zdroje fotek a nemaže se, aby starší verze dál fungovala. */
 	public static final String FOTKY_DIR_value = "fotkyDir";
 	/** Uložené jen jiné než výchozí přípony, aby výchozí seznam mohl v další verzi růst. */
 	public static final String PRIPONY_FOTEK_value = "priponyFotek";
+	/** Uzel zdrojů fotek v umístění souborů. */
+	public static final String ZDROJE_FOTEK_node = "zdrojeFotek";
 	// Hodnoty
 	public static final String HC_value = "hc";
 	public static final String IMAGE_3RD_PARTY_DIR_value = "image3rdPartyDir";
