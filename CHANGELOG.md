@@ -100,6 +100,8 @@
   a bez anglického označení vrstvy (například „Zdroj: ČÚZK, CC BY 4.0“).
   Ani hláška, že starou verzi vrstvy nejde nahradit, anglický název vrstvy
   neobsahuje.
+- Správce offline map otevřený z menu Mapy se ve Windows v okně, které není
+  maximalizované, sám nezavře a do pole hledání jde psát.
 - Po změně adresy (`url`) uživatelské mapy se nemíchají dlaždice ze staré
   a nové adresy.
 - Postahovat dlaždice a export mapy dodržují nejvyšší počet spojení na server
