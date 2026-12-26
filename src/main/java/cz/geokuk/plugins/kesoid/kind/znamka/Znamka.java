@@ -98,6 +98,26 @@ public class Znamka extends Kesoid {
 		return bylJsemZde ? "Byl jsem zde" : "Nemám";
 	}
 
+	/**
+	 * Nález v GeoGetu slovy: „GeoGet: nalezeno 5. 1. 2020, podoba ab“, u víc podob „GeoGet: nalezeny podoby ab 5. 1. 2020, ac (datum neznámé)“; null, když ji GeoGet
+	 * nalezenou nemá.
+	 */
+	public String popisNalezuVGeogetu() {
+		if (nalezyVGeogetu.isEmpty()) {
+			return null;
+		}
+		if (nalezyVGeogetu.size() == 1) {
+			final NalezVGeogetu n = nalezyVGeogetu.get(0);
+			return "GeoGet: nalezeno " + (n.datumZname() ? n.datumSlovy() : "(datum neznámé)") + ", podoba " + n.podoba();
+		}
+		final StringBuilder sb = new StringBuilder("GeoGet: nalezeny podoby ");
+		for (int i = 0; i < nalezyVGeogetu.size(); i++) {
+			final NalezVGeogetu n = nalezyVGeogetu.get(i);
+			sb.append(i == 0 ? "" : ", ").append(n.podoba()).append(' ').append(n.datumZname() ? n.datumSlovy() : "(datum neznámé)");
+		}
+		return sb.toString();
+	}
+
 	/** Název země česky podle kódu feedu; u kódu, který Geokuk nezná, anglický název z feedu. */
 	public String ceskyNazevZeme() {
 		final String cesky = ZemeZnamek.nazev(kodZeme);

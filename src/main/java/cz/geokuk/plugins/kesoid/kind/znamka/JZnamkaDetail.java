@@ -15,7 +15,7 @@ import cz.geokuk.util.gui.ZalomeniTextu;
 import cz.geokuk.util.lang.FString;
 
 /**
- * Karta turistické známky: stav sbírky, země, popis, odkazy a prodejní místa, která nejsou na mapě (systémová upozornění jako „Prodej dočasně pozastaven“ a místa
+ * Karta turistické známky: stav sbírky, země, nález v GeoGetu, popis, odkazy a prodejní místa, která nejsou na mapě (systémová upozornění jako „Prodej dočasně pozastaven“ a místa
  * bez souřadnic nebo bez id). Místa na mapě jsou kešoidy a ukazuje je oddíl Souvisí detailu keše. Číslo, název a odkaz na oficiální stránky ukazuje společná část
  * karty.
  * <p>
@@ -35,6 +35,7 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 
 	private final JCitelnyPopisek jStav = new JCitelnyPopisek(null);
 	private final JLabel jZeme = new JZkratitelnyPopisek();
+	private final JLabel jGeoget = new JLabel();
 	private final JLabel jPopis = new JLabel();
 	private final Box jOdkazy = Box.createHorizontalBox();
 	private final JLabel jMistaNadpis = new JLabel("Prodejní místa mimo mapu:");
@@ -44,6 +45,7 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 	public JZnamkaDetail() {
 		jStav.setFont(jStav.getFont().deriveFont(Font.BOLD));
 		normalne(jZeme);
+		normalne(jGeoget);
 		normalne(jMistaNadpis);
 		jPopis.setFont(jPopis.getFont().deriveFont(Font.PLAIN, jPopis.getFont().getSize2D() - 1));
 
@@ -52,7 +54,7 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		radekStavu.add(Box.createHorizontalStrut(8));
 		radekStavu.add(jZeme);
 
-		for (final JComponent c : new JComponent[] { radekStavu, jPopis, jOdkazy, jUpozorneni, jMistaNadpis, jMista }) {
+		for (final JComponent c : new JComponent[] { radekStavu, jGeoget, jPopis, jOdkazy, jUpozorneni, jMistaNadpis, jMista }) {
 			if (c == jPopis || c == jOdkazy || c == jUpozorneni || c == jMistaNadpis) {
 				final Component mezera = Box.createVerticalStrut(MEZERA);
 				((JComponent) mezera).setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -71,6 +73,10 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		final String zeme = z.ceskyNazevZeme();
 		jZeme.setText(zeme);
 		jZeme.setToolTipText(zeme);
+		final String geoget = z.popisNalezuVGeogetu();
+		jGeoget.setText(geoget == null ? null : zalomenyText(geoget, jGeoget.getFontMetrics(jGeoget.getFont()), sirka(), RADKU_POPISU));
+		jGeoget.setToolTipText(geoget);
+		jGeoget.setVisible(geoget != null);
 
 		final String popis = z.getPopis();
 		if (popis == null || popis.isBlank()) {
@@ -129,6 +135,10 @@ public class JZnamkaDetail extends JKartaZnamek0 {
 		jUpozorneni.setVisible(jUpozorneni.getComponentCount() > 0);
 		jMistaNadpis.setVisible(!mimoMapu.isEmpty());
 		jMista.setVisible(!mimoMapu.isEmpty());
+	}
+
+	JLabel getJGeoget() {
+		return jGeoget;
 	}
 
 	/** Místo je na mapě jako kešoid (a v oddílu Souvisí), když místo s jeho id vzniklo jako kešoid; souřadnice mohlo dostat z jiného výskytu. */

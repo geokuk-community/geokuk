@@ -15,4 +15,12 @@ public record NalezVGeogetu(String podoba, long nalezeno) {
 	public boolean datumZname() {
 		return nalezeno != DATUM_NEZNAME;
 	}
+
+	/** Datum nálezu „5. 1. 2020“, null když je neznámé. */
+	public String datumSlovy() {
+		if (!datumZname()) {
+			return null;
+		}
+		return nalezeno % 100 + ". " + nalezeno / 100 % 100 + ". " + nalezeno / 10000;
+	}
 }
