@@ -1,0 +1,157 @@
+package cz.geokuk.plugins.kesoid.importek;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.sql.*;
+import java.time.*;
+import java.util.List;
+
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+
+import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
+
+/** Dotazy nad indexem fotek podle času, místa a k nálezu. */
+public class KatalogFotekTest {
+
+	private static final Wgs KES = new Wgs(49.5, 16.25);
+	/** Asi 220 m severně od keše. */
+	private static final Wgs BLIZKO = new Wgs(49.502, 16.25);
+	/** Asi 5,5 km severně od keše. */
+	private static final Wgs DALEKO = new Wgs(49.55, 16.25);
+
+	@Rule
+	public TemporaryFolder tmp = new TemporaryFolder();
+
+	private File soubor;
+	private IndexFotek index;
+	private KatalogFotek katalog;
+
+	@Before
+	public void setUp() {
+		soubor = new File(tmp.getRoot(), "cache/fotky.sqlite");
+		index = new IndexFotek(soubor);
+		katalog = new KatalogFotek(soubor);
+	}
+
+	@Test
+	public void vCaseVraciFotkyOkna() {
+		uloz("/f/a.jpg", KES, "2026:06:01 10:00:00", null);
+		uloz("/f/b.jpg", null, "2026:06:01 23:59:59", null);
+		uloz("/f/c.jpg", KES, "2026:06:02 00:00:00", null);
+		uloz("/f/d.jpg", KES, null, null);
+
+		final List<FotkaVKatalogu> fotky = katalog.vCase(new CasoveOkno(LocalDateTime.of(2026, 6, 1, 0, 0), LocalDateTime.of(2026, 6, 2, 0, 0)));
+
+		assertThat(fotky.stream().map(FotkaVKatalogu::cesta).toList()).containsExactly("/f/a.jpg", "/f/b.jpg").inOrder();
+		assertThat(fotky.get(1).poloha()).isNull();
+	}
+
+	@Test
+	public void uBoduHledaVeVzdalenostiAVOkne() {
+		uloz("/f/blizko-ten-den.jpg", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/f/blizko-jindy.jpg", BLIZKO, "2025:06:01 10:00:00", null);
+		uloz("/f/daleko.jpg", DALEKO, "2026:06:01 10:00:00", null);
+
+		assertThat(cesty(katalog.uBodu(KES, 300, null))).containsExactly("/f/blizko-jindy.jpg", "/f/blizko-ten-den.jpg").inOrder();
+		assertThat(cesty(katalog.uBodu(KES, 300, CasoveOkno.kolemCasu(LocalDateTime.of(2026, 6, 1, 11, 0), Duration.ofHours(1))))).containsExactly("/f/blizko-ten-den.jpg");
+		assertThat(cesty(katalog.uBodu(KES, 300, CasoveOkno.kolemCasu(LocalDateTime.of(2026, 6, 1, 11, 0), Duration.ofMinutes(59))))).isEmpty();
+		assertThat(cesty(katalog.uBodu(KES, 10_000, null))).hasSize(3);
+	}
+
+	@Test
+	public void kNalezuBereDenSPresahemPresPulnoc() {
+		uloz("/f/den.jpg", BLIZKO, "2026:06:01 08:00:00", null);
+		uloz("/f/po-pulnoci.jpg", BLIZKO, "2026:06:02 02:30:00", null);
+		uloz("/f/rano.jpg", BLIZKO, "2026:06:02 03:30:00", null);
+		uloz("/f/den-predtim.jpg", BLIZKO, "2026:05:31 23:00:00", null);
+		uloz("/f/bez-polohy.jpg", null, "2026:06:01 09:00:00", null);
+		uloz("/f/daleko.jpg", DALEKO, "2026:06:01 09:00:00", null);
+
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, false))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg").inOrder();
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, true))).containsExactly("/f/den.jpg", "/f/bez-polohy.jpg", "/f/po-pulnoci.jpg").inOrder();
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 1, 300, false))).containsExactly("/f/den-predtim.jpg", "/f/den.jpg", "/f/po-pulnoci.jpg",
+				"/f/rano.jpg").inOrder();
+	}
+
+	@Test
+	public void dvojiceRawAJpg() {
+		uloz("/f/IMG_1.CR3", KES, null, null);
+		uloz("/f/img_1.jpg", KES, null, null);
+		uloz("/f/IMG_10.jpg", KES, null, null);
+		uloz("/g/IMG_1.jpg", KES, null, null);
+
+		assertThat(cesty(katalog.dvojice("/f/img_1.jpg"))).containsExactly("/f/IMG_1.CR3");
+	}
+
+	@Test
+	public void casSPosunemDaUtc() {
+		uloz("/f/a.jpg", KES, "2026:06:01 10:20:30", "+02:00");
+		uloz("/f/b.jpg", KES, "2026:06:01 10:20:30", null);
+
+		final List<FotkaVKatalogu> fotky = katalog.uBodu(KES, 10, null);
+
+		assertThat(fotky.get(0).porizenoUtc()).isEqualTo(Instant.parse("2026-06-01T08:20:30Z"));
+		assertThat(fotky.get(1).porizenoUtc()).isNull();
+		assertThat(fotky.get(1).porizeno()).isEqualTo(LocalDateTime.of(2026, 6, 1, 10, 20, 30));
+	}
+
+	@Test
+	public void bezIndexuPrazdne() {
+		assertThat(katalog.vCase(CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 1))).isEmpty();
+		assertThat(soubor.exists()).isFalse();
+	}
+
+	@Test
+	public void poskozenyIndexPrazdne() throws Exception {
+		assertThat(soubor.getParentFile().mkdirs()).isTrue();
+		Files.write(soubor.toPath(), "tohle není databáze, jen dlouhý text ".repeat(50).getBytes(StandardCharsets.UTF_8));
+
+		assertThat(katalog.uBodu(KES, 100, null)).isEmpty();
+	}
+
+	@Test
+	public void neprevedenyIndexPrazdne() throws Exception {
+		uloz("/f/a.jpg", KES, "2026:06:01 10:00:00", null);
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement()) {
+			st.executeUpdate("PRAGMA user_version = 1");
+		}
+
+		assertThat(katalog.uBodu(KES, 100, null)).isEmpty();
+	}
+
+	/** Dotaz během načítání (otevřená transakce zápisu) vidí zapsané dávky a nečeká. */
+	@Test
+	public void dotazBehemZapisu() {
+		uloz("/f/a.jpg", KES, "2026:06:01 10:00:00", null);
+		index.uloz(new IndexFotek.Klic("/f/b.jpg", 1, 2), new UdajeFotky(KES, "2026:06:01 11:00:00", null, 0));
+
+		assertThat(cesty(katalog.uBodu(KES, 100, null))).containsExactly("/f/a.jpg");
+		index.zavri();
+		assertThat(cesty(katalog.uBodu(KES, 100, null))).containsExactly("/f/a.jpg", "/f/b.jpg");
+	}
+
+	@Test
+	public void casPorizeniSeCteTolerantne() {
+		assertThat(UdajeFotky.casPorizeni("2026:06:01 10:20:30")).isEqualTo(LocalDateTime.of(2026, 6, 1, 10, 20, 30));
+		assertThat(UdajeFotky.casPorizeni("2026-06-01T10:20:30.123")).isEqualTo(LocalDateTime.of(2026, 6, 1, 10, 20, 30));
+		assertThat(UdajeFotky.casPorizeni("0000:00:00 00:00:00")).isNull();
+		assertThat(UdajeFotky.casPorizeni("    :  :     :  :  ")).isNull();
+		assertThat(UdajeFotky.posunOdUtc("+02:00")).isEqualTo(ZoneOffset.ofHours(2));
+		assertThat(UdajeFotky.posunOdUtc("nesmysl")).isNull();
+	}
+
+	private void uloz(final String cesta, final Wgs poloha, final String porizeno, final String posun) {
+		index.uloz(new IndexFotek.Klic(cesta, 1, 2), new UdajeFotky(poloha, porizeno, posun, 0));
+		index.zavri();
+	}
+
+	private static List<String> cesty(final List<FotkaVKatalogu> fotky) {
+		return fotky.stream().map(FotkaVKatalogu::cesta).toList();
+	}
+}

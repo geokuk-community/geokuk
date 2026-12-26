@@ -246,6 +246,7 @@ public class MultiNacitac {
 		slozkaFotek = slozka;
 		posledniSken = List.copyOf(list);
 		verzeSkenu = verze;
+		nacitacFotek().setKlicZeSkenu(slozka == null ? f -> null : slozka::klic);
 		return list;
 	}
 
