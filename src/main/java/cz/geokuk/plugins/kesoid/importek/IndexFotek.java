@@ -33,12 +33,17 @@ class IndexFotek {
 	/** Kolik složek se drží v paměti; fotky přicházejí seřazené podle cesty. */
 	private static final int SLOZEK_V_PAMETI = 4;
 
-	static final String SLOUPCE = "cesta, zmena, velikost, lat, lon, porizeno, posun, orientace, nahled";
+	/** Sloupce a tabulky dotazu na fotky; začíná složkou a jménem fotky, viz {@link #cesta(ResultSet)} a {@link #udaje(ResultSet)}. */
+	static final String VYBER = "SELECT s.cesta, f.jmeno, f.zmena, f.velikost, f.lat, f.lon, f.porizeno, f.posun, f.orientace, f.nahled FROM fotka f JOIN slozka s ON s.id = f.slozka";
 
 	private final File soubor;
 	private Connection spojeni;
 	private PreparedStatement slozka;
+	private PreparedStatement idSlozky;
+	private PreparedStatement novaSlozka;
 	private PreparedStatement zapis;
+	/** Id složek v tabulce slozka podle cesty. */
+	private final Map<String, Long> idSlozek = new HashMap<>();
 	private int nezapsano;
 	private long posledniZapis;
 	private boolean uklizeno;
@@ -81,7 +86,7 @@ class IndexFotek {
 		}
 		try {
 			final String nadrazena = slozkaFotky(klic.cesta());
-			nastav(zapis, klic, nadrazena, udaje);
+			nastav(zapis, idSlozky(nadrazena), klic, udaje);
 			zapis.executeUpdate();
 			final Map<String, Radek> vPameti = slozky.get(nadrazena);
 			if (vPameti != null) {
@@ -113,20 +118,25 @@ class IndexFotek {
 		slozky.clear();
 		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
 		final List<String> zmizele = new ArrayList<>();
-		try (Statement vse = spojeni.createStatement(); PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE cesta = ?")) {
-			try (ResultSet rs = vse.executeQuery("SELECT cesta FROM fotka")) {
+		final List<Long> slozkyZmizelych = new ArrayList<>();
+		try (Statement vse = spojeni.createStatement(); PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE slozka = ? AND jmeno = ?")) {
+			try (ResultSet rs = vse.executeQuery("SELECT s.cesta, f.jmeno, f.slozka FROM fotka f JOIN slozka s ON s.id = f.slozka")) {
 				while (rs.next()) {
-					final String cesta = rs.getString(1);
+					final String cesta = cesta(rs);
 					if (!jsou.contains(cesta) && nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists()) {
-						zmizele.add(cesta);
+						zmizele.add(rs.getString(2));
+						slozkyZmizelych.add(rs.getLong(3));
 					}
 				}
 			}
-			for (final String cesta : zmizele) {
-				mazani.setString(1, cesta);
+			for (int i = 0; i < zmizele.size(); i++) {
+				mazani.setLong(1, slozkyZmizelych.get(i));
+				mazani.setString(2, zmizele.get(i));
 				mazani.addBatch();
 			}
 			mazani.executeBatch();
+			vse.executeUpdate("DELETE FROM slozka WHERE id NOT IN (SELECT slozka FROM fotka)");
+			idSlozek.clear();
 		} catch (final SQLException e) {
 			selhal(e);
 		}
@@ -154,6 +164,13 @@ class IndexFotek {
 		return rodic == null ? "" : rodic;
 	}
 
+	/** Cesta fotky ze složky a jména v prvních dvou sloupcích řádku. */
+	static String cesta(final ResultSet rs) throws SQLException {
+		final String nadrazena = rs.getString(1);
+		final String jmeno = rs.getString(2);
+		return nadrazena.isEmpty() ? jmeno : nadrazena.endsWith(File.separator) ? nadrazena + jmeno : nadrazena + File.separator + jmeno;
+	}
+
 	static Connection pripoj(final File soubor) throws SQLException {
 		final Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor.getAbsolutePath());
 		try (Statement st = c.createStatement()) {
@@ -165,12 +182,33 @@ class IndexFotek {
 		return c;
 	}
 
-	/** Údaje řádku výsledku se sloupci {@link #SLOUPCE} od sloupce cesta. */
+	/** Údaje řádku výsledku {@link #VYBER}. */
 	static UdajeFotky udaje(final ResultSet rs) throws SQLException {
-		final double lat = rs.getDouble(4);
-		final Wgs poloha = rs.wasNull() ? null : new Wgs(lat, rs.getDouble(5));
-		final int nahled = rs.getInt(9);
-		return new UdajeFotky(poloha, rs.getString(6), rs.getString(7), rs.getInt(8), rs.wasNull() ? null : nahled != 0);
+		final double lat = rs.getDouble(5);
+		final Wgs poloha = rs.wasNull() ? null : new Wgs(lat, rs.getDouble(6));
+		final int nahled = rs.getInt(10);
+		return new UdajeFotky(poloha, rs.getString(7), rs.getString(8), rs.getInt(9), rs.wasNull() ? null : nahled != 0);
+	}
+
+	private long idSlozky(final String nadrazena) throws SQLException {
+		final Long id = idSlozek.get(nadrazena);
+		if (id != null) {
+			return id;
+		}
+		idSlozky.setString(1, nadrazena);
+		try (ResultSet rs = idSlozky.executeQuery()) {
+			if (rs.next()) {
+				idSlozek.put(nadrazena, rs.getLong(1));
+				return rs.getLong(1);
+			}
+		}
+		novaSlozka.setString(1, nadrazena);
+		novaSlozka.executeUpdate();
+		try (ResultSet rs = novaSlozka.getGeneratedKeys()) {
+			rs.next();
+			idSlozek.put(nadrazena, rs.getLong(1));
+			return rs.getLong(1);
+		}
 	}
 
 	private Map<String, Radek> slozka(final String nadrazena) throws SQLException {
@@ -180,7 +218,7 @@ class IndexFotek {
 			slozka.setString(1, nadrazena);
 			try (ResultSet rs = slozka.executeQuery()) {
 				while (rs.next()) {
-					radky.put(rs.getString(1), new Radek(rs.getLong(2), rs.getLong(3), udaje(rs)));
+					radky.put(cesta(rs), new Radek(rs.getLong(3), rs.getLong(4), udaje(rs)));
 				}
 			}
 			slozky.put(nadrazena, radky);
@@ -188,10 +226,10 @@ class IndexFotek {
 		return radky;
 	}
 
-	private static void nastav(final PreparedStatement ps, final Klic klic, final String nadrazena, final UdajeFotky udaje) throws SQLException {
+	private static void nastav(final PreparedStatement ps, final long idSlozky, final Klic klic, final UdajeFotky udaje) throws SQLException {
 		final LocalDateTime cas = udaje.casPorizeni();
-		ps.setString(1, klic.cesta());
-		ps.setString(2, nadrazena);
+		ps.setLong(1, idSlozky);
+		ps.setString(2, new File(klic.cesta()).getName());
 		ps.setLong(3, klic.zmena());
 		ps.setLong(4, klic.velikost());
 		ps.setObject(5, udaje.poloha() == null ? null : udaje.poloha().lat);
@@ -203,7 +241,7 @@ class IndexFotek {
 		ps.setObject(11, udaje.nahled() == null ? null : udaje.nahled() ? 1 : 0);
 	}
 
-	private static final String VLOZENI = "INSERT OR REPLACE INTO fotka (cesta, slozka, zmena, velikost, lat, lon, porizeno, posun, cas, orientace, nahled)"
+	private static final String VLOZENI = "INSERT OR REPLACE INTO fotka (slozka, jmeno, zmena, velikost, lat, lon, porizeno, posun, cas, orientace, nahled)"
 			+ " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 	private boolean otevri() {
@@ -222,9 +260,19 @@ class IndexFotek {
 		try {
 			spojeni = pripoj(soubor);
 			spojeni.setAutoCommit(false);
-			priprav(spojeni);
+			final boolean prevedeno = priprav(spojeni);
 			spojeni.commit();
-			slozka = spojeni.prepareStatement("SELECT " + SLOUPCE + " FROM fotka WHERE slozka = ?");
+			if (prevedeno) {
+				// Místo po indexu verze 1 se vrátí systému.
+				spojeni.setAutoCommit(true);
+				try (Statement st = spojeni.createStatement()) {
+					st.executeUpdate("VACUUM");
+				}
+				spojeni.setAutoCommit(false);
+			}
+			slozka = spojeni.prepareStatement(VYBER + " WHERE s.cesta = ?");
+			idSlozky = spojeni.prepareStatement("SELECT id FROM slozka WHERE cesta = ?");
+			novaSlozka = spojeni.prepareStatement("INSERT INTO slozka (cesta) VALUES (?)", Statement.RETURN_GENERATED_KEYS);
 			zapis = spojeni.prepareStatement(VLOZENI);
 			posledniZapis = System.currentTimeMillis();
 			return true;
@@ -234,15 +282,19 @@ class IndexFotek {
 		}
 	}
 
-	/** Založí tabulku; index verze 1 převede bez čtení fotek, jinou verzi zahodí. */
-	private static void priprav(final Connection c) throws SQLException {
+	/**
+	 * Založí tabulky; index verze 1 převede bez čtení fotek, jinou verzi zahodí.
+	 *
+	 * @return index verze 1 se převedl
+	 */
+	private static boolean priprav(final Connection c) throws SQLException {
 		try (Statement st = c.createStatement()) {
 			final int verze;
 			try (ResultSet rs = st.executeQuery("PRAGMA user_version")) {
 				verze = rs.getInt(1);
 			}
 			if (verze == VERZE) {
-				return;
+				return false;
 			}
 			final boolean prevest = verze == 1 && maTabulku(st);
 			if (prevest) {
@@ -250,15 +302,18 @@ class IndexFotek {
 			} else {
 				st.executeUpdate("DROP TABLE IF EXISTS fotka");
 			}
-			st.executeUpdate("CREATE TABLE fotka (cesta TEXT NOT NULL UNIQUE, slozka TEXT NOT NULL, zmena INTEGER NOT NULL, velikost INTEGER NOT NULL,"
-					+ " lat REAL, lon REAL, porizeno TEXT, posun TEXT, cas INTEGER, orientace INTEGER NOT NULL, nahled INTEGER)");
+			st.executeUpdate("DROP TABLE IF EXISTS slozka");
+			// Cesta složky je jen jednou v tabulce slozka, fotka nese id složky a jméno; index je tak menší.
+			st.executeUpdate("CREATE TABLE slozka (id INTEGER PRIMARY KEY, cesta TEXT NOT NULL UNIQUE)");
+			st.executeUpdate("CREATE TABLE fotka (slozka INTEGER NOT NULL, jmeno TEXT NOT NULL, zmena INTEGER NOT NULL, velikost INTEGER NOT NULL,"
+					+ " lat REAL, lon REAL, porizeno TEXT, posun TEXT, cas INTEGER, orientace INTEGER NOT NULL, nahled INTEGER, PRIMARY KEY (slozka, jmeno)) WITHOUT ROWID");
 			st.executeUpdate("CREATE INDEX fotka_cas ON fotka(cas) WHERE cas IS NOT NULL");
 			st.executeUpdate("CREATE INDEX fotka_lat ON fotka(lat) WHERE lat IS NOT NULL");
-			st.executeUpdate("CREATE INDEX fotka_slozka ON fotka(slozka)");
 			if (prevest) {
 				prevedVerzi1(c, st);
 			}
 			st.executeUpdate("PRAGMA user_version = " + VERZE);
+			return prevest;
 		}
 	}
 
@@ -270,13 +325,24 @@ class IndexFotek {
 
 	private static void prevedVerzi1(final Connection c, final Statement st) throws SQLException {
 		int prevedeno = 0;
+		final Map<String, Long> slozky = new HashMap<>();
 		try (ResultSet rs = st.executeQuery("SELECT cesta, zmena, velikost, lat, lon, porizeno, posun, orientace FROM fotka1");
-				PreparedStatement vloz = c.prepareStatement(VLOZENI)) {
+				PreparedStatement vloz = c.prepareStatement(VLOZENI);
+				PreparedStatement novaSlozka = c.prepareStatement("INSERT INTO slozka (id, cesta) VALUES (?, ?)")) {
 			while (rs.next()) {
 				final double lat = rs.getDouble(4);
 				final Wgs poloha = rs.wasNull() ? null : new Wgs(lat, rs.getDouble(5));
 				final Klic klic = new Klic(rs.getString(1), rs.getLong(2), rs.getLong(3));
-				nastav(vloz, klic, slozkaFotky(klic.cesta()), new UdajeFotky(poloha, rs.getString(6), rs.getString(7), rs.getInt(8)));
+				final String nadrazena = slozkaFotky(klic.cesta());
+				Long id = slozky.get(nadrazena);
+				if (id == null) {
+					id = slozky.size() + 1L;
+					slozky.put(nadrazena, id);
+					novaSlozka.setLong(1, id);
+					novaSlozka.setString(2, nadrazena);
+					novaSlozka.executeUpdate();
+				}
+				nastav(vloz, id, klic, new UdajeFotky(poloha, rs.getString(6), rs.getString(7), rs.getInt(8)));
 				vloz.addBatch();
 				if (++prevedeno % DAVKA == 0) {
 					vloz.executeBatch();
@@ -313,6 +379,9 @@ class IndexFotek {
 		}
 		spojeni = null;
 		slozka = null;
+		idSlozky = null;
+		novaSlozka = null;
 		zapis = null;
+		idSlozek.clear();
 	}
 }

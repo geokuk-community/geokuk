@@ -109,7 +109,7 @@ public class SlozkaFotekTest {
 
 	private int vIndexu() throws Exception {
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + KesoidUmisteniSouboru.INDEX_FOTEK);
-				PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM fotka WHERE instr(cesta, ?) = 1")) {
+				PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM fotka f JOIN slozka s ON s.id = f.slozka WHERE instr(s.cesta, ?) = 1")) {
 			ps.setString(1, fotky.getPath());
 			try (ResultSet rs = ps.executeQuery()) {
 				return rs.getInt(1);

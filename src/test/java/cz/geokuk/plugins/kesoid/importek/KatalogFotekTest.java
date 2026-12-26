@@ -89,6 +89,17 @@ public class KatalogFotekTest {
 		assertThat(cesty(katalog.dvojice("/f/img_1.jpg"))).containsExactly("/f/IMG_1.CR3");
 	}
 
+	/** Cesta se skládá ze složky a jména, i když fotka leží přímo v kořeni disku. */
+	@Test
+	public void fotkaVKoreni() {
+		final String vKoreni = new File(File.listRoots()[0], "koren.jpg").getPath();
+		uloz(vKoreni, KES, null, null);
+
+		assertThat(cesty(katalog.uBodu(KES, 10, null))).containsExactly(vKoreni);
+		assertThat(index.najdi(new IndexFotek.Klic(vKoreni, 1, 2))).isNotNull();
+		index.zavri();
+	}
+
 	@Test
 	public void casSPosunemDaUtc() {
 		uloz("/f/a.jpg", KES, "2026:06:01 10:20:30", "+02:00");
