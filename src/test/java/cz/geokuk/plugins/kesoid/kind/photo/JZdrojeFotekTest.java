@@ -1,14 +1,21 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.io.File;
 import java.util.List;
 
-import org.junit.Test;
+import javax.swing.SwingUtilities;
 
+import org.junit.*;
+
+import cz.geokuk.core.program.FPref;
+import cz.geokuk.core.program.ZalozkaUmisteniSouboru;
+import cz.geokuk.framework.*;
 import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.util.file.Filex;
 
 /** Tabulka zdrojů fotek: nejvýš deset zdrojů, pořadí, úpravy v podrobnostech a vzhled. */
@@ -89,5 +96,32 @@ public class JZdrojeFotekTest {
 		panel.zapis(ulozit);
 		assertThat(ulozit.getZdrojeFotek()).containsExactly(a.sNazvem("B"));
 		assertThat(panel.nazev()).isEqualTo("Fotky");
+	}
+
+	@Test
+	public void zalozkaZPluginuUkazePanelFotekKNalezuAPredaHoModelu() throws Exception {
+		MyPreferences.current().node(FPref.FOTKY_K_NALEZU_node).removeNode();
+		try {
+			final PhotoPlugin plugin = new PhotoPlugin();
+			final FotkyKNalezuModel model = (FotkyKNalezuModel) plugin.singletony().stream().filter(FotkyKNalezuModel.class::isInstance).findFirst().orElseThrow();
+			model.inject(new Prefe());
+			model.inject(mock(EventFirer.class));
+			final ZalozkaUmisteniSouboru.Tvurce<?> tvurce = (ZalozkaUmisteniSouboru.Tvurce<?>) plugin.singletony().stream()
+					.filter(ZalozkaUmisteniSouboru.Tvurce.class::isInstance).findFirst().orElseThrow();
+			final JZdrojeFotek zalozka = (JZdrojeFotek) tvurce.vytvor();
+			assertThat(SwingUtilities.isDescendingFrom(zalozka.jFotkyKNalezu, zalozka.obsah())).isTrue();
+
+			SwingUtilities.invokeAndWait(() -> {
+				model.setNastaveni(new NastaveniFotekKNalezu(false, 2));
+				zalozka.nastav(new KesoidUmisteniSouboru());
+				assertThat(zalozka.jFotkyKNalezu.hodnota()).isEqualTo(new NastaveniFotekKNalezu(false, 2));
+
+				zalozka.jFotkyKNalezu.nastav(new NastaveniFotekKNalezu(true, 8));
+				zalozka.zapis(new KesoidUmisteniSouboru());
+				assertThat(model.getNastaveni()).isEqualTo(new NastaveniFotekKNalezu(true, 8));
+			});
+		} finally {
+			MyPreferences.current().node(FPref.FOTKY_K_NALEZU_node).removeNode();
+		}
 	}
 }

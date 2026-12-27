@@ -185,11 +185,19 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 	/** Druhá barva vlajky. */
 	final List<JToggleButton> jBarvy2 = new ArrayList<>();
 	private final JComponent detail = new JPanel(new GridBagLayout());
+	/** Model volby fotek k nálezu, v testech null. */
+	private final transient FotkyKNalezuModel fotkyKNalezu;
+	final JFotkyKNalezu jFotkyKNalezu = new JFotkyKNalezu();
 	/** Plní se pole podrobností ze zdroje, jejich změna se do zdroje nezapisuje. */
 	private boolean plnim;
 
 	public JZdrojeFotek() {
+		this(null);
+	}
+
+	JZdrojeFotek(final FotkyKNalezuModel fotkyKNalezu) {
 		super(new BorderLayout(0, 8));
+		this.fotkyKNalezu = fotkyKNalezu;
 		setBorder(JPrehledSouboru.ramecekSekce(ZkratkyZdroju.nazevSeZkratkou(TypZdroje.FOTKY)));
 		final JLabel uvod = new JLabel("<html>Složky, ze kterých se načítají fotky s polohou, i s podsložkami. Jedna složka může být ve víc zdrojích,"
 				+ "<br>fotky pak rozdělí masky jmen souborů (třeba <tt>PXL_*</tt>). Fotka, kterou přijme víc zdrojů, patří prvnímu zapnutému.</html>");
@@ -228,7 +236,10 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 		add(stred, BorderLayout.CENTER);
 
 		postavDetail();
-		add(detail, BorderLayout.SOUTH);
+		final JPanel jih = new JPanel(new BorderLayout(0, 4));
+		jih.add(detail, BorderLayout.CENTER);
+		jih.add(jFotkyKNalezu, BorderLayout.SOUTH);
+		add(jih, BorderLayout.SOUTH);
 		zapojUdalosti();
 		aktualizujDetail();
 	}
@@ -577,11 +588,17 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 	@Override
 	public void nastav(final KesoidUmisteniSouboru umisteni) {
 		setZdroje(umisteni.getZdrojeFotek());
+		if (fotkyKNalezu != null) {
+			jFotkyKNalezu.nastav(fotkyKNalezu.getNastaveni());
+		}
 	}
 
 	@Override
 	public void zapis(final KesoidUmisteniSouboru umisteni) {
 		umisteni.setZdrojeFotek(getZdroje());
+		if (fotkyKNalezu != null) {
+			fotkyKNalezu.setNastaveni(jFotkyKNalezu.hodnota());
+		}
 	}
 
 	@Override
