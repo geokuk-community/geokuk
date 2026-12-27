@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import javax.swing.*;
 
@@ -29,6 +30,12 @@ class NahledyFotek {
 	 */
 	private record Nahled(Icon ikona, long platiDo) {}
 
+	/**
+	 * @param soubor
+	 *            zjistí soubor fotky až na vlákně náhledů, null = soubor není
+	 */
+	private record Pozadavek(String klic, Supplier<File> soubor, int orientace) {}
+
 	LongSupplier hodiny = System::currentTimeMillis;
 
 	/** Podle cesty. */
@@ -41,7 +48,7 @@ class NahledyFotek {
 		}
 	};
 	private final Map<String, Set<Runnable>> cekajici = new HashMap<>();
-	private final Deque<Photo> fronta = new ArrayDeque<>();
+	private final Deque<Pozadavek> fronta = new ArrayDeque<>();
 	private final ThreadPoolExecutor vlakno;
 
 	NahledyFotek() {
@@ -59,18 +66,30 @@ class NahledyFotek {
 	 * @param poNacteni
 	 *            spustí se ve vlákně Swingu, až náhled bude; tatáž instance se k jedné fotce přidá jen jednou
 	 */
-	synchronized Icon najdi(final Photo fotka, final Runnable poNacteni) {
-		final Nahled hotovy = hotove.get(fotka.getIdentifier());
+	Icon najdi(final Photo fotka, final Runnable poNacteni) {
+		return najdi(new Pozadavek(fotka.getIdentifier(), fotka::getSourceFile, fotka.getOrientace()), poNacteni);
+	}
+
+	/** Náhled fotky podle cesty, i fotky, která na mapě není (nemá polohu); jinak jako {@link #najdi(Photo, Runnable)}. */
+	Icon najdi(final String cesta, final int orientace, final Runnable poNacteni) {
+		return najdi(new Pozadavek(cesta, () -> {
+			final File f = new File(cesta);
+			return f.isFile() ? f : null;
+		}, orientace), poNacteni);
+	}
+
+	private synchronized Icon najdi(final Pozadavek pozadavek, final Runnable poNacteni) {
+		final Nahled hotovy = hotove.get(pozadavek.klic());
 		if (hotovy != null && hodiny.getAsLong() < hotovy.platiDo) {
 			return hotovy.ikona;
 		}
-		final Set<Runnable> zajemci = cekajici.get(fotka.getIdentifier());
+		final Set<Runnable> zajemci = cekajici.get(pozadavek.klic());
 		if (zajemci != null) {
 			zajemci.add(poNacteni);
 			return null;
 		}
-		cekajici.put(fotka.getIdentifier(), new LinkedHashSet<>(Set.of(poNacteni)));
-		fronta.addLast(fotka);
+		cekajici.put(pozadavek.klic(), new LinkedHashSet<>(Set.of(poNacteni)));
+		fronta.addLast(pozadavek);
 		vlakno.execute(this::nactiPosledni);
 		return null;
 	}
@@ -81,28 +100,28 @@ class NahledyFotek {
 	}
 
 	private void nactiPosledni() {
-		final Photo fotka;
+		final Pozadavek fotka;
 		synchronized (this) {
 			fotka = fronta.removeLast();
 		}
 		final Nahled nahled = nacti(fotka);
 		final Set<Runnable> zajemci;
 		synchronized (this) {
-			hotove.put(fotka.getIdentifier(), nahled);
-			zajemci = cekajici.remove(fotka.getIdentifier());
+			hotove.put(fotka.klic(), nahled);
+			zajemci = cekajici.remove(fotka.klic());
 		}
 		if (nahled.ikona != null) {
 			SwingUtilities.invokeLater(() -> zajemci.forEach(Runnable::run));
 		}
 	}
 
-	private Nahled nacti(final Photo fotka) {
-		final File soubor = fotka.getSourceFile();
+	private Nahled nacti(final Pozadavek fotka) {
+		final File soubor = fotka.soubor().get();
 		if (soubor == null) {
 			return new Nahled(null, hodiny.getAsLong() + ZNOVU_ZA_MS);
 		}
 		try {
-			final BufferedImage obrazek = ObrazekFotky.nacti(soubor, fotka.getOrientace(), STRANA);
+			final BufferedImage obrazek = ObrazekFotky.nacti(soubor, fotka.orientace(), STRANA);
 			return new Nahled(obrazek == null ? null : new ImageIcon(obrazek), Long.MAX_VALUE);
 		} catch (final IOException | RuntimeException | OutOfMemoryError e) {
 			log.warn("Náhled fotky {} nejde udělat: {}", soubor, e.toString());

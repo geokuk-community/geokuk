@@ -18,7 +18,7 @@ public class PhotoPlugin implements KesoidPlugin {
 	public static final Kepodr PHOTO = Kepodr.of("photo");
 
 	private final NahledyFotek nahledy = new NahledyFotek();
-	private final List<Object> singletony = List.of(new BarvySlozek(), JZdrojeFotek.TVURCE, new PodpanelFotek());
+	private final List<Object> singletony = List.of(new BarvySlozek(), JZdrojeFotek.TVURCE, new PodpanelFotek(), new FotkyUNalezu(nahledy));
 
 	@Override
 	public ZaznamProcak createProcak(final GpxToWptContext ctx, final KesoidyBuilder builder) {

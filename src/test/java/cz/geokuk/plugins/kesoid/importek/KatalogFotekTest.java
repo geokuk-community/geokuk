@@ -73,9 +73,10 @@ public class KatalogFotekTest {
 		uloz("/f/bez-polohy.jpg", null, "2026:06:01 09:00:00", null);
 		uloz("/f/daleko.jpg", DALEKO, "2026:06:01 09:00:00", null);
 
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, false))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg").inOrder();
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, true))).containsExactly("/f/den.jpg", "/f/bez-polohy.jpg", "/f/po-pulnoci.jpg").inOrder();
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 1, 300, false))).containsExactly("/f/den-predtim.jpg", "/f/den.jpg", "/f/po-pulnoci.jpg",
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, -1))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg").inOrder();
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, 0))).containsExactly("/f/den.jpg", "/f/bez-polohy.jpg", "/f/po-pulnoci.jpg").inOrder();
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 2), 1, 300, 0))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg", "/f/rano.jpg").inOrder();
+		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 1, 300, -1))).containsExactly("/f/den-predtim.jpg", "/f/den.jpg", "/f/po-pulnoci.jpg",
 				"/f/rano.jpg").inOrder();
 	}
 
