@@ -85,6 +85,10 @@ public class MultiNacitac {
 	private Set<File> nedostupneBezFotek = Set.of();
 	/** Fotky z posledního skenu, null když žádné nejsou. */
 	private volatile SlozkaFotek slozkaFotek;
+	/** Fotky skenu {@link #posledniSken}; sken bez složky fotek je zahodí, načítání bez skenu je vrátí. */
+	private SlozkaFotek slozkaSkenu;
+	/** Naposledy vrácený výsledek obsahoval i složku zdroje Fotky. */
+	private volatile boolean fotkyZobrazene;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
 	/** Kam jde zpráva o špatně zadaných datových složkách; okno se neukazuje, stav složky patří do přehledu zdrojů. */
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
@@ -244,6 +248,7 @@ public class MultiNacitac {
 			list.add(slozka.zdroj);
 		}
 		slozkaFotek = slozka;
+		slozkaSkenu = slozka;
 		posledniSken = List.copyOf(list);
 		verzeSkenu = verze;
 		nacitacFotek().setKlicZeSkenu(slozka == null ? f -> null : slozka::klic);
@@ -377,7 +382,15 @@ public class MultiNacitac {
 		final List<KeFile> minulySken = verzeSkenu == verzeKorenu.get() ? posledniSken : null;
 		jenKese = korenFotek != null && bezFotek.getAndSet(false);
 		cekajiFotky = jenKese;
-		List<KeFile> list = jenKese ? skenBezFotek() : bezSkenu.getAndSet(false) && minulySken != null ? new ArrayList<>(minulySken) : sken();
+		List<KeFile> list;
+		if (jenKese) {
+			list = skenBezFotek();
+		} else if (bezSkenu.getAndSet(false) && minulySken != null) {
+			list = new ArrayList<>(minulySken);
+			slozkaFotek = slozkaSkenu;
+		} else {
+			list = sken();
+		}
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(f -> cloud.sleduje(f) ? cloud.poradCeka(f) : DatabazeJinehoProgramu.jeZamcena(f))) {
@@ -587,6 +600,7 @@ public class MultiNacitac {
 		zobrazeneSouvislosti = builder.getSouvislostiPodleZdroje();
 		zobrazeneInformace = bag.getInformaceOZdrojich();
 		zobrazenyKontext = kontext;
+		fotkyZobrazene = !jenKese;
 		return bag;
 	}
 
@@ -1177,9 +1191,15 @@ public class MultiNacitac {
 		return s != null && s.zdroj.getFile().equals(soubor) ? null : posledniOtisky.get(soubor);
 	}
 
-	/** Změnily se jen zapnuté zdroje; další načítání neprochází znovu disk. */
+	/**
+	 * Změnily se jen zapnuté zdroje; další načítání neprochází znovu disk. Dokud se fotky nezobrazily poprvé, načtou se nejdřív keše bez nich, aby změna nečekala
+	 * na přečtení všech fotek.
+	 */
 	public void zmenaZapnuti() {
 		bezSkenu.set(true);
+		if (!fotkyZobrazene) {
+			bezFotek.set(true);
+		}
 	}
 
 	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */
