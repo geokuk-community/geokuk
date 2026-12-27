@@ -39,6 +39,21 @@ public class JCasovyFiltrTest {
 				otoceni);
 	}
 
+	/** Popis rozsahu se do pevné šířky vejde celý, pro každé okno a každou hodinu a den roku. */
+	@Test
+	public void popisRozsahuSeVejdeCely() throws Exception {
+		vytvor();
+		final java.awt.FontMetrics fm = radek.jRozsah.getFontMetrics(radek.jRozsah.getFont());
+		final int sirka = radek.jRozsah.getPreferredSize().width;
+		final LocalDateTime zacatek = LocalDateTime.of(2021, 1, 1, 0, 5);
+		for (final OknoCasu o : OknoCasu.values()) {
+			for (LocalDateTime t = zacatek; t.isBefore(zacatek.plusYears(1)); t = t.plusMinutes(7 * 60 + 13)) {
+				final String popis = JCasovyFiltr.popisRozsahu(t, o);
+				assertTrue(popis + " (" + fm.stringWidth(popis) + " px) se nevejde do " + sirka + " px", fm.stringWidth(popis) <= sirka);
+			}
+		}
+	}
+
 	@Test
 	public void koleckoMeniOknoSeShiftemPosouva() throws Exception {
 		vytvor();
