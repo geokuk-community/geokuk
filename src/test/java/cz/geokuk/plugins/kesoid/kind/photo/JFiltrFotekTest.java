@@ -73,6 +73,7 @@ public class JFiltrFotekTest {
 			bag.add(wpt);
 		}
 		bag.done();
+		new BarvySlozek().onEvent(new KeskyNactenyEvent(bag));
 		panel.onEvent(new KeskyNactenyEvent(bag));
 	}
 
@@ -158,7 +159,7 @@ public class JFiltrFotekTest {
 
 	@Test
 	public void ctverecekMaBarvuSlozkyATmavyOkraj() {
-		final Icon ctverecek = new JFiltrFotek.Ctverecek(VzhledZdroje.plny(Color.ORANGE));
+		final Icon ctverecek = new JFiltrFotek.Ctverecek(VzhledZdroje.plny(Color.ORANGE.getRGB()));
 		final BufferedImage obrazek = new BufferedImage(ctverecek.getIconWidth() + 6, ctverecek.getIconHeight() + 6, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = obrazek.createGraphics();
 		ctverecek.paintIcon(null, g, 3, 3);

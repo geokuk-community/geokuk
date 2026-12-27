@@ -4,12 +4,12 @@
 package cz.geokuk.plugins.kesoid.mvc;
 
 import java.io.File;
+import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
 import cz.geokuk.core.program.FConst;
 import cz.geokuk.core.program.UmisteniSouboru0;
-import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.util.file.Filex;
 
 /**
@@ -46,8 +46,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	private Filex geogetDataDir;
 	private Filex gsakDataDir;
 	private Filex opensakDataDir;
-	private Filex fotkyDir = FOTKY_DIR;
-	private Set<String> priponyFotek = PriponyFotek.VYCHOZI;
+	private List<ZdrojFotek> zdrojeFotek = List.of(ZdrojFotek.novy("f1", "Fotky", FOTKY_DIR));
 	private Filex image3rdPartyDir;
 	private Filex imageMyDir;
 
@@ -63,7 +62,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 			return false;
 		}
 		final KesoidUmisteniSouboru that = (KesoidUmisteniSouboru) o;
-		return equalsDataLocations(that) && equalsImageLocations(that) && equalsGgtLocations(that) && equalsPathLocations(that);
+		return equalsDataLocations(that) && equalsImageLocations(that) && equalsGgtLocations(that) && equalsPathLocations(that) && equalsZdrojeFotek(that);
 	}
 
 	/** Porovná, zda se shodují umístění datových složek. */
@@ -80,13 +79,19 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 		if (!Objects.equals(opensakDataDir, that == null ? null : that.opensakDataDir)) {
 			return false;
 		}
-		if (!Objects.equals(fotkyDir, that == null ? null : that.fotkyDir)) {
-			return false;
-		}
-		if (!priponyFotek.equals(that == null ? null : that.priponyFotek)) {
+		if (that == null || !bezBarev(zdrojeFotek).equals(bezBarev(that.zdrojeFotek))) {
 			return false;
 		}
 		return true;
+	}
+
+	private static List<ZdrojFotek> bezBarev(final List<ZdrojFotek> zdroje) {
+		return zdroje.stream().map(ZdrojFotek::bezVzhledu).toList();
+	}
+
+	/** Porovná, zda se shodují zdroje fotek včetně barev. */
+	public boolean equalsZdrojeFotek(final KesoidUmisteniSouboru that) {
+		return that != null && zdrojeFotek.equals(that.zdrojeFotek);
 	}
 
 	/** Porovná, zda se shodují umístění složek s obrázky (ikonami). */
@@ -144,14 +149,14 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 		return opensakDataDir;
 	}
 
-	/** Složka zdroje Fotky. */
-	public Filex getFotkyDir() {
-		return fotkyDir;
+	/** Zdroje fotek v pořadí, i vypnuté. */
+	public List<ZdrojFotek> getZdrojeFotek() {
+		return zdrojeFotek;
 	}
 
-	/** Přípony, které se načítají ze složky zdroje Fotky. */
-	public Set<String> getPriponyFotek() {
-		return priponyFotek;
+	/** Složka prvního zapnutého zdroje fotek, null, když je vypnutý každý. */
+	public File getPrvniSlozkaFotek() {
+		return zdrojeFotek.stream().filter(ZdrojFotek::jeZapnuty).map(ZdrojFotek::koren).findFirst().orElse(null);
 	}
 
 	public Filex getImage3rdPartyDir() {
@@ -221,12 +226,8 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 		opensakDataDir = opensakDir;
 	}
 
-	public void setFotkyDir(final Filex fotkyDir) {
-		this.fotkyDir = fotkyDir;
-	}
-
-	public void setPriponyFotek(final Set<String> priponyFotek) {
-		this.priponyFotek = priponyFotek;
+	public void setZdrojeFotek(final List<ZdrojFotek> zdrojeFotek) {
+		this.zdrojeFotek = List.copyOf(zdrojeFotek);
 	}
 
 	public void setImage3rdPartyDir(final Filex image3rdPartyDir) {

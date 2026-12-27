@@ -52,7 +52,7 @@ public final class Tecky {
 	Color barva(final Wpt wpt) {
 		final Kesoid kesoid = wpt.getKesoid();
 		if (jeFotka(kesoid)) {
-			return vzhledFotky(kesoid).barva();
+			return new Color(vzhledFotky(kesoid).barva());
 		}
 		if (kesoid.getBarvaSkupiny() != null) {
 			return kesoid.getBarvaSkupiny();
@@ -136,12 +136,12 @@ public final class Tecky {
 		final int n = prumer - 2;
 		final int vx = x + 1;
 		final int vy = y + 1;
-		g.setColor(vzhled.barva());
+		g.setColor(new Color(vzhled.barva()));
 		g.fillRect(vx, vy, n, n);
-		if (vzhled.barva2() == null || prumer < VzhledZdroje.VZOR_OD_PRUMERU) {
+		if (!vzhled.jeVlajka() || prumer < VzhledZdroje.VZOR_OD_PRUMERU) {
 			return;
 		}
-		g.setColor(vzhled.barva2());
+		g.setColor(new Color(vzhled.barva2()));
 		switch (vzhled.vzor()) {
 		case SVISLE:
 			g.fillRect(vx + n / 2, vy, n - n / 2, n);

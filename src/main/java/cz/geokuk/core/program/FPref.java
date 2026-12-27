@@ -21,9 +21,27 @@ public class FPref {
 	public static final String GEOGET_DATA_DIR_value = "geogetDataDir";
 	public static final String GSAK_DATA_DIR_value = "gsakDataDir";
 	public static final String OPENSAK_DATA_DIR_value = "opensakDataDir";
+	/** Jediná složka fotek ze 6.6.0-beta.1 a 6.6.0-beta.2; čte se jen při převodu na zdroje fotek a nemaže se, aby starší verze dál fungovala. */
 	public static final String FOTKY_DIR_value = "fotkyDir";
 	/** Uložené jen jiné než výchozí přípony, aby výchozí seznam mohl v další verzi růst. */
 	public static final String PRIPONY_FOTEK_value = "priponyFotek";
+	/** Uzel zdrojů fotek v umístění souborů. */
+	public static final String ZDROJE_FOTEK_node = "zdrojeFotek";
+	/** Id zdrojů fotek v pořadí, oddělená čárkou; každý zdroj má pod uzlem zdrojů vlastní uzel pojmenovaný svým id. */
+	public static final String ZDROJE_FOTEK_PORADI_value = "poradi";
+	public static final String ZDROJ_FOTEK_NAZEV_value = "nazev";
+	public static final String ZDROJ_FOTEK_SLOZKA_value = "slozka";
+	public static final String ZDROJ_FOTEK_PRIPONY_value = "pripony";
+	public static final String ZDROJ_FOTEK_ZAHRNOUT_value = "zahrnout";
+	public static final String ZDROJ_FOTEK_VYLOUCIT_value = "vyloucit";
+	public static final String ZDROJ_FOTEK_VYNECHANE_value = "vynechane";
+	public static final String ZDROJ_FOTEK_NAHLEDY_value = "nahledy";
+	/** První barva vzhledu zdroje fotek jako {@code #RRGGBB}; chybí nebo je neplatná = vzhled podle pořadí zdroje. */
+	public static final String ZDROJ_FOTEK_BARVA_value = "barva";
+	/** Druhá barva vlajky jako {@code #RRGGBB}, jen u vzoru s dvěma barvami. */
+	public static final String ZDROJ_FOTEK_DRUHA_BARVA_value = "druhaBarva";
+	/** Název konstanty {@code VzhledZdroje.Vzor}; chybí = plná barva. */
+	public static final String ZDROJ_FOTEK_VZOR_value = "vzor";
 	// Hodnoty
 	public static final String HC_value = "hc";
 	public static final String IMAGE_3RD_PARTY_DIR_value = "image3rdPartyDir";

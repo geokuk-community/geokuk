@@ -12,7 +12,7 @@ import javax.swing.*;
 
 import cz.geokuk.core.render.*;
 import cz.geokuk.framework.Dlg;
-import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
+import cz.geokuk.framework.MultiInjection;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.mapy.KachleUmisteniSouboru;
@@ -53,8 +53,10 @@ public class JPrehledSouboru extends JPanel {
 	private JCheckBox jOpensakNacitatAzPoVybrani;
 	private JCheckBox jGeogetNacitatAzPoVybrani;
 
-	private JJedenSouborPanel jFotkyDir;
-	private JTextField jPriponyFotek;
+	/** Záložky z modulů, vložené za Zdroje keší. */
+	private final List<Pripojena<?>> pripojene = new ArrayList<>();
+	/** Poslední zobrazené umístění podle typu, aby ho dostala i záložka připojená později. */
+	private final Map<Class<?>, Object> zobrazena = new HashMap<>();
 
 	private JJedenSouborPanel jOziDir;
 	private JJedenSouborPanel jKmzDir;
@@ -97,14 +99,52 @@ public class JPrehledSouboru extends JPanel {
 		this.renderModel = renderModel;
 	}
 
+	@MultiInjection
+	public void inject(final ZalozkaUmisteniSouboru.Tvurce<?> tvurce) {
+		pripoj(tvurce.vytvor());
+	}
+
+	<U> void pripoj(final ZalozkaUmisteniSouboru<U> zalozka) {
+		final Pripojena<U> p = new Pripojena<>(zalozka);
+		pripojene.add(p);
+		final JComponent tab = createTab();
+		zalozka.obsah().setAlignmentX(LEFT_ALIGNMENT);
+		tab.add(zalozka.obsah());
+		jTabbedPane.insertTab(zalozka.nazev(), null, jenSPosuvnikem(tab), zalozka.popis(), pripojene.size());
+		zobrazena.values().forEach(p::nastav);
+	}
+
+	/** Záložka modulu; umístění jiného typu, než upravuje, přeskočí. */
+	private record Pripojena<U>(ZalozkaUmisteniSouboru<U> zalozka) {
+		void nastav(final Object umisteni) {
+			if (zalozka.typUmisteni().isInstance(umisteni)) {
+				zalozka.nastav(zalozka.typUmisteni().cast(umisteni));
+			}
+		}
+
+		void zapis(final Object umisteni) {
+			if (zalozka.typUmisteni().isInstance(umisteni)) {
+				zalozka.zapis(zalozka.typUmisteni().cast(umisteni));
+			}
+		}
+
+		List<String> chyby(final Object umisteni) throws YNejdeTo {
+			return zalozka.typUmisteni().isInstance(umisteni) ? zalozka.chyby(zalozka.typUmisteni().cast(umisteni)) : List.of();
+		}
+	}
+
+	private void zobraz(final Object umisteni) {
+		zobrazena.put(umisteni.getClass(), umisteni);
+		pripojene.forEach(p -> p.nastav(umisteni));
+	}
+
 	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
 		final KesoidUmisteniSouboru u = event.getUmisteniSouboru();
 		jKesDir.setFilex(u.getKesDir());
 		jGeogetDataDir.setFilex(u.getGeogetDataDir());
 		jGsakDataDir.setFilex(u.getGsakDataDir());
 		jOpensakDataDir.setFilex(u.getOpensakDataDir());
-		jFotkyDir.setFilex(u.getFotkyDir());
-		jPriponyFotek.setText(PriponyFotek.text(u.getPriponyFotek()));
+		zobraz(u);
 	}
 
 	public void onEvent(final GsakParametryNacitaniChangedEvent event) {
@@ -117,6 +157,7 @@ public class JPrehledSouboru extends JPanel {
 
 	public void onEvent(final KachleUmisteniSouboruChangedEvent event) {
 		jOfflineMapyDir.setFilex(event.getUmisteniSouboru().getOfflineMapyDir());
+		zobraz(event.getUmisteniSouboru());
 	}
 
 	public void onEvent(final RenderUmisteniSouboruChangedEvent event) {
@@ -124,6 +165,7 @@ public class JPrehledSouboru extends JPanel {
 		jPictureDir.setFilex(u.getPictureDir());
 		jKmzDir.setFilex(u.getKmzDir());
 		jOziDir.setFilex(u.getOziDir());
+		zobraz(u);
 	}
 
 	private JComponent createTab() {
@@ -141,12 +183,11 @@ public class JPrehledSouboru extends JPanel {
 		jTabbedPane = new JTabbedPane();
 
 		final JComponent tab1 = createTab();
-		jTabbedPane.addTab("Zdroje keší", null, jenSPosuvnikem(tab1), "Odkud program načítá keše: GPX, GeoGet, GSAK, OpenSAK a fotky; u každého zdroje je jeho klávesová zkratka.");
+		jTabbedPane.addTab("Zdroje keší", null, jenSPosuvnikem(tab1), "Odkud program načítá keše: GPX, GeoGet, GSAK a OpenSAK; u každého zdroje je jeho klávesová zkratka.");
 		final JComponent sekceGpx = vytvorSekci(tab1, TypZdroje.GPX);
 		final JComponent sekceGeoget = vytvorSekci(tab1, TypZdroje.GEOGET);
 		final JComponent sekceGsak = vytvorSekci(tab1, TypZdroje.GSAK);
 		final JComponent sekceOpensak = vytvorSekci(tab1, TypZdroje.OPENSAK);
-		final JComponent sekceFotky = vytvorSekci(tab1, TypZdroje.FOTKY);
 		final JComponent tab2 = createTab();
 		jTabbedPane.addTab("Mapy", null, jenSPosuvnikem(tab2), "Offline mapy v počítači.");
 		final JComponent tab3 = createTab();
@@ -190,18 +231,6 @@ public class JPrehledSouboru extends JPanel {
 
 		dorovnejVysku(jOpensakDataDir);
 
-		jFotkyDir = pridejJednuPolozkuproEdit(null, sekceFotky, "Složka s fotkami, i s podsložkami.", true, true).nezakladat();
-		jPriponyFotek = pridejTextovePole(jFotkyDir, "Přípony", "Které soubory se ze složky načtou; přípony oddělte mezerou.");
-		final JButton vychoziPripony = new JButton("Výchozí");
-		vychoziPripony.setToolTipText("Všechny přípony, ze kterých program umí přečíst polohu.");
-		vychoziPripony.addActionListener(e -> jPriponyFotek.setText(PriponyFotek.text(PriponyFotek.VYCHOZI)));
-		final Box radekPripon = Box.createHorizontalBox();
-		radekPripon.setAlignmentX(LEFT_ALIGNMENT);
-		radekPripon.add(jPriponyFotek);
-		radekPripon.add(vychoziPripony);
-		jFotkyDir.add(radekPripon);
-		dorovnejVysku(jFotkyDir);
-
 		jOfflineMapyDir = pridejJednuPolozkuproEdit(null, tab2, "Offline mapy: soubory .map (třeba z osm.paws.cz) a k nim stažená témata (.zip, .xml).", true, false);
 
 		jOziDir = pridejJednuPolozkuproEdit(ESouborPanelName.OZI, tab3, "Složka pro rendrování kalibrovaných map pro OziExplorer", true, false);
@@ -216,7 +245,7 @@ public class JPrehledSouboru extends JPanel {
 		pridejJednuPolozkuProCteni(null, tab4, "Cache: dlaždice map a údaje fotek uložené na disk (lze smazat)", KachleUmisteniSouboru.KACHLE_CACHE_DIR, true);
 		pridejJednuPolozkuProCteni(null, tab4, "Log a chybová hlášení", new Filex(UmisteniProgramu.log(), false, true), true);
 		ukonciPanel(tab1);
-		for (final JComponent sekce : new JComponent[] { sekceGpx, sekceGeoget, sekceGsak, sekceOpensak, sekceFotky }) {
+		for (final JComponent sekce : new JComponent[] { sekceGpx, sekceGeoget, sekceGsak, sekceOpensak }) {
 			sekce.remove(sekce.getComponentCount() - 1); // mezera za poslední položkou
 			sekce.setMaximumSize(new Dimension(Integer.MAX_VALUE, sekce.getPreferredSize().height));
 		}
@@ -258,13 +287,18 @@ public class JPrehledSouboru extends JPanel {
 	private static JComponent vytvorSekci(final JComponent tab, final TypZdroje typ) {
 		final JComponent sekce = new JPanel();
 		sekce.setLayout(new BoxLayout(sekce, BoxLayout.PAGE_AXIS));
-		final javax.swing.border.TitledBorder ramecek = BorderFactory.createTitledBorder(ZkratkyZdroju.nazevSeZkratkou(typ));
-		ramecek.setTitleFont(ramecek.getTitleFont() == null ? null : ramecek.getTitleFont().deriveFont(java.awt.Font.BOLD));
-		sekce.setBorder(BorderFactory.createCompoundBorder(ramecek, BorderFactory.createEmptyBorder(2, 6, 4, 6)));
+		sekce.setBorder(ramecekSekce(ZkratkyZdroju.nazevSeZkratkou(typ)));
 		sekce.setAlignmentX(LEFT_ALIGNMENT);
 		tab.add(sekce);
 		tab.add(Box.createRigidArea(new Dimension(0, 8)));
 		return sekce;
+	}
+
+	/** Rámeček sekce s tučným nadpisem, stejný na všech záložkách. */
+	public static javax.swing.border.Border ramecekSekce(final String nadpis) {
+		final javax.swing.border.TitledBorder ramecek = BorderFactory.createTitledBorder(nadpis);
+		ramecek.setTitleFont(ramecek.getTitleFont() == null ? null : ramecek.getTitleFont().deriveFont(java.awt.Font.BOLD));
+		return BorderFactory.createCompoundBorder(ramecek, BorderFactory.createEmptyBorder(2, 6, 4, 6));
 	}
 
 	private JJedenSouborPanel pridejJednuPolozkuProCteni(final ESouborPanelName souborPanelName, final JComponent tab, final String label, final Filex hodnota, final boolean jenAdresare) {
@@ -371,6 +405,7 @@ public class JPrehledSouboru extends JPanel {
 		final RenderUmisteniSouboru u3 = new RenderUmisteniSouboru();
 		final KachleUmisteniSouboru u2 = new KachleUmisteniSouboru();
 		final Map<JJedenSouborPanel, Filex> kProvereni = new LinkedHashMap<>();
+		final List<Pripojena<?>> zalozky = List.copyOf(pripojene);
 
 		Filex vezmi(final JJedenSouborPanel panel) {
 			final Filex f = panel.vezmiSoubor();
@@ -380,12 +415,13 @@ public class JPrehledSouboru extends JPanel {
 
 		/** Ohlásí všechny vadné složky najednou; chybějící zakládá, jen když jsou ostatní v pořádku. */
 		void prover() throws YNejdeTo {
-			final Set<String> nezname = PriponyFotek.nezname(u1.getPriponyFotek());
-			if (!nezname.isEmpty()) {
-				throw new YNejdeTo("Fotky s příponou " + String.join(", ", nezname) + " program neumí přečíst. Opravte pole Přípony.");
-			}
 			final Map<JJedenSouborPanel, File> kZalozeni = new LinkedHashMap<>();
 			final List<String> chyby = new ArrayList<>();
+			for (final Pripojena<?> p : zalozky) {
+				for (final Object u : List.of(u1, u2, u3)) {
+					chyby.addAll(p.chyby(u));
+				}
+			}
 			for (final Map.Entry<JJedenSouborPanel, Filex> e : kProvereni.entrySet()) {
 				try {
 					final File chybejici = e.getKey().over(e.getValue());
@@ -431,9 +467,6 @@ public class JPrehledSouboru extends JPanel {
 		u.u1.setGeogetDataDir(u.vezmi(jGeogetDataDir));
 		u.u1.setGsakDataDir(u.vezmi(jGsakDataDir));
 		u.u1.setOpensakDataDir(u.vezmi(jOpensakDataDir));
-		u.u1.setFotkyDir(u.vezmi(jFotkyDir));
-		final Set<String> pripony = PriponyFotek.rozeber(jPriponyFotek.getText());
-		u.u1.setPriponyFotek(pripony.isEmpty() ? PriponyFotek.VYCHOZI : pripony);
 		u.u1.setImage3rdPartyDir(KesoidUmisteniSouboru.IMAGE_3RDPARTY_DIR);
 		u.u1.setImageMyDir(KesoidUmisteniSouboru.IMAGE_MY_DIR);
 		u.u1.setNeGgtFile(KesoidUmisteniSouboru.NE_GGT);
@@ -445,6 +478,11 @@ public class JPrehledSouboru extends JPanel {
 		u.u3.setOziDir(u.vezmi(jOziDir));
 		u.u3.setKmzDir(u.vezmi(jKmzDir));
 		u.u3.setPictureDir(u.vezmi(jPictureDir));
+		for (final Pripojena<?> p : u.zalozky) {
+			for (final Object umisteni : List.of(u.u1, u.u2, u.u3)) {
+				p.zapis(umisteni);
+			}
+		}
 		return u;
 	}
 

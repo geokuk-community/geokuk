@@ -38,7 +38,8 @@ public class JFiltrFotek extends JPanel {
 	private KesoidModel kesoidModel;
 	private VyrezModel vyrezModel;
 	private List<Photo> fotky = List.of();
-	private Map<String, VzhledZdroje> barvy = Map.of();
+	/** Fotky podle složky, ve které přímo leží; čtvereček složky má jejich vzhled na mapě. */
+	private Map<String, List<Photo>> poSlozkach = Map.of();
 	/** Pole se plní z filtru, ne od uživatele. */
 	private boolean plnim;
 
@@ -85,12 +86,22 @@ public class JFiltrFotek extends JPanel {
 		public Component getTreeCellRendererComponent(final JTree strom, final Object uzel, final boolean vybrany, final boolean rozbaleny, final boolean list, final int radek,
 				final boolean fokus) {
 			super.getTreeCellRendererComponent(strom, uzel, vybrany, rozbaleny, list, radek, fokus);
-			final VzhledZdroje vzhled = ((DefaultMutableTreeNode) uzel).getUserObject() instanceof final SlozkaVeStromu s ? barvy.get(s.cesta()) : null;
+			final VzhledZdroje vzhled = ((DefaultMutableTreeNode) uzel).getUserObject() instanceof final SlozkaVeStromu s ? vzhledSlozky(s.cesta()) : null;
 			if (vzhled != null) {
 				setIcon(new Ctverecek(vzhled));
 			}
 			return this;
 		}
+	}
+
+	/** Vzhled, který mají na mapě všechny fotky přímo ve složce; null, když ho nemají nebo se liší. Čte se při kreslení, vzhled se mění i bez nového načtení. */
+	VzhledZdroje vzhledSlozky(final String slozka) {
+		final List<Photo> vSlozce = poSlozkach.getOrDefault(slozka, List.of());
+		if (vSlozce.isEmpty()) {
+			return null;
+		}
+		final VzhledZdroje vzhled = vSlozce.get(0).getVzhledSkupiny();
+		return vSlozce.stream().allMatch(f -> Objects.equals(vzhled, f.getVzhledSkupiny())) ? vzhled : null;
 	}
 
 	/** Stejný čtvereček jako fotky složky na mapě v režimu teček. */
@@ -146,7 +157,7 @@ public class JFiltrFotek extends JPanel {
 
 	public void onEvent(final KeskyNactenyEvent event) {
 		fotky = BarvySlozek.fotky(event.getVsechny());
-		barvy = BarvySlozek.prirad(fotky);
+		poSlozkach = fotky.stream().collect(java.util.stream.Collectors.groupingBy(Photo::slozka));
 		final DefaultMutableTreeNode koren = new DefaultMutableTreeNode("Všechny fotky (" + fotky.size() + ")");
 		SlozkaVeStromu.strom(fotky).forEach(s -> koren.add(uzel(s)));
 		plnim = true;

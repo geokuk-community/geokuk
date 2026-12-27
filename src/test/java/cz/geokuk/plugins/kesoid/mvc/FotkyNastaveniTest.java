@@ -12,12 +12,14 @@ import cz.geokuk.core.program.FPref;
 import cz.geokuk.framework.MyPreferences;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.KesoidFilterModel;
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.util.file.Filex;
 
-/** Uložení složky a přípon zdroje Fotky. */
+/** Uložení zdrojů fotek a převod jedné složky fotek ze starší bety. */
 public class FotkyNastaveniTest {
 
 	private final MyPreferences koren = MyPreferences.current().node("test-fotky-nastaveni");
@@ -48,38 +50,146 @@ public class FotkyNastaveniTest {
 		koren.removeNode();
 	}
 
-	private String ulozenePripony() {
-		return koren.node(FPref.UMISTENI_SOUBORU_node).get(FPref.PRIPONY_FOTEK_value, null);
+	private MyPreferences umisteni() {
+		return koren.node(FPref.UMISTENI_SOUBORU_node);
+	}
+
+	private ZdrojFotek jediny(final KesoidUmisteniSouboru u) {
+		assertThat(u.getZdrojeFotek()).hasSize(1);
+		return u.getZdrojeFotek().get(0);
 	}
 
 	@Test
-	public void bezNastaveniJeZdrojVypnutySeVsemiPriponami() {
+	public void bezNastaveniJeJedenZdrojVypnutySeVsemiPriponami() {
 		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
-		assertThat(u.getFotkyDir().isActive()).isFalse();
-		assertThat((Iterable<String>) u.getPriponyFotek()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
+		final ZdrojFotek z = jediny(u);
+		assertThat(z.jeZapnuty()).isFalse();
+		assertThat((Iterable<String>) z.pripony()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
+		assertThat(z.vynechatNahledy()).isTrue();
 		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(u)).doesNotContain(TypZdroje.FOTKY);
 	}
 
+	/** Nastavení ze 6.6.0-beta.1 a beta.2: jedna složka a přípony se stanou zdrojem f1 a staré klíče zůstanou pro návrat na starší verzi. */
 	@Test
-	public void slozkaAPriponySeUloziANactou() {
+	public void slozkaZeStarsiBetySePrevedeNaPrvniZdroj() {
+		final File slozka = new File("fotky-z-bety").getAbsoluteFile();
+		umisteni().putFilex(FPref.FOTKY_DIR_value, new Filex(slozka, false, true));
+		umisteni().put(FPref.PRIPONY_FOTEK_value, "jpg heic");
+
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		final ZdrojFotek z = jediny(u);
+		assertThat(z.id()).isEqualTo("f1");
+		assertThat(z.koren()).isEqualTo(slozka);
+		assertThat(z.jeZapnuty()).isTrue();
+		assertThat((Iterable<String>) z.pripony()).containsExactly("jpg", "heic");
+		assertThat(z.zahrnout()).isEmpty();
+		assertThat(z.vyloucit()).isEmpty();
+		assertThat((Iterable<File>) z.vynechaneSlozky()).isEmpty();
+		assertThat(z.vynechatNahledy()).isTrue();
+
+		model.setUmisteniSouboru(u);
+		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).get(FPref.ZDROJE_FOTEK_PORADI_value, null)).isEqualTo("f1");
+		assertThat(umisteni().getFilex(FPref.FOTKY_DIR_value, null).getEffectiveFile()).isEqualTo(slozka);
+		assertThat(umisteni().get(FPref.PRIPONY_FOTEK_value, null)).isEqualTo("jpg heic");
+
+		// Po převodu se stará složka už nečte: změna v ní (návrat na starší betu) zdroje nepřepíše.
+		umisteni().putFilex(FPref.FOTKY_DIR_value, new Filex(new File("jina").getAbsoluteFile(), false, true));
+		assertThat(jediny(model.loadUmisteniSouboru()).koren()).isEqualTo(slozka);
+	}
+
+	@Test
+	public void vypnutaSlozkaZeStarsiBetyZustaneVypnuta() {
+		umisteni().putFilex(FPref.FOTKY_DIR_value, new Filex(new File("vypnuta").getAbsoluteFile(), false, false));
+		final ZdrojFotek z = jediny(model.loadUmisteniSouboru());
+		assertThat(z.jeZapnuty()).isFalse();
+		assertThat(z.koren()).isEqualTo(new File("vypnuta").getAbsoluteFile());
+	}
+
+	@Test
+	public void viceZdrojuSeUloziANactouVPoradi() throws Exception {
 		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
 		final File slozka = new File("fotky-z-vyletu").getAbsoluteFile();
-		u.setFotkyDir(new Filex(slozka, false, true));
-		u.setPriponyFotek(Set.of("jpg"));
+		final File vynechana = new File(slozka, "skeny");
+		final ZdrojFotek fotak = new ZdrojFotek("f1", "Foťák", new Filex(slozka, false, true), Set.of("jpg"), "", "PXL_*", List.of(vynechana), false, null);
+		final ZdrojFotek mobil = new ZdrojFotek("f3", "Mobil", new Filex(slozka, false, false), PriponyFotek.VYCHOZI, "PXL_*", "", List.of(), true, new VzhledZdroje(0x123456, 0xABCDEF, VzhledZdroje.Vzor.UHLOPRICKA));
+		u.setZdrojeFotek(List.of(mobil, fotak));
 		model.setUmisteniSouboru(u);
 
+		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).get(FPref.ZDROJE_FOTEK_PORADI_value, null)).isEqualTo("f3,f1");
 		final KesoidUmisteniSouboru nactene = model.loadUmisteniSouboru();
-		assertThat(nactene.getFotkyDir().getEffectiveFileIfActive()).isEqualTo(slozka);
-		assertThat((Iterable<String>) nactene.getPriponyFotek()).containsExactly("jpg");
+		assertThat(nactene.getZdrojeFotek()).containsExactly(mobil, fotak).inOrder();
+		assertThat(nactene.equalsDataLocations(u)).isTrue();
 		assertThat(JPrepinaceZdroju.slozky(nactene).get(TypZdroje.FOTKY)).isEqualTo(slozka);
 		assertThat((Iterable<TypZdroje>) JPrepinaceZdroju.povoleneTypy(nactene)).contains(TypZdroje.FOTKY);
-		assertThat(nactene.equalsDataLocations(u)).isTrue();
 
-		nactene.setPriponyFotek(PriponyFotek.VYCHOZI);
+		// Odebraný zdroj zmizí i z nastavení.
+		nactene.setZdrojeFotek(List.of(fotak));
 		assertThat(nactene.equalsDataLocations(u)).isFalse();
-		assertThat(ulozenePripony()).isEqualTo("jpg");
 		model.setUmisteniSouboru(nactene);
-		assertThat(ulozenePripony()).isNull();
+		assertThat(model.loadUmisteniSouboru().getZdrojeFotek()).containsExactly(fotak);
+		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).nodeExists("f3")).isFalse();
+
+		// Mezery kolem id a prázdná nebo opakovaná id pořadí nerozbijí.
+		umisteni().node(FPref.ZDROJE_FOTEK_node).put(FPref.ZDROJE_FOTEK_PORADI_value, " f1 ,,f1");
+		assertThat(model.loadUmisteniSouboru().getZdrojeFotek()).containsExactly(fotak);
+	}
+
+	/** Vlajka se uloží jako dvě barvy a vzor, plná barva jen jako barva; vadný vzhled se nepoužije a zdroj má vzhled podle pořadí. */
+	@Test
+	public void vzhledZdrojeSeUlozi() throws Exception {
+		final File slozka = new File("vzhled").getAbsoluteFile();
+		final ZdrojFotek vlajka = new ZdrojFotek("f1", "", new Filex(slozka, false, true), null, "", "", List.of(), true,
+				new VzhledZdroje(VzhledZdroje.HNEDA, VzhledZdroje.ORANZOVA, VzhledZdroje.Vzor.SVISLE));
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		u.setZdrojeFotek(List.of(vlajka));
+		model.setUmisteniSouboru(u);
+		final MyPreferences uzel = umisteni().node(FPref.ZDROJE_FOTEK_node).node("f1");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("#8B4A1C");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, null)).isEqualTo("#F07800");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_VZOR_value, null)).isEqualTo("SVISLE");
+		assertThat(jediny(model.loadUmisteniSouboru())).isEqualTo(vlajka);
+
+		final ZdrojFotek plna = vlajka.sVzhledem(VzhledZdroje.plny(VzhledZdroje.RUZOVA));
+		final KesoidUmisteniSouboru u2 = model.loadUmisteniSouboru();
+		u2.setZdrojeFotek(List.of(plna));
+		model.setUmisteniSouboru(u2);
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("#FF9ACB");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, null)).isNull();
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_VZOR_value, null)).isNull();
+		assertThat(jediny(model.loadUmisteniSouboru())).isEqualTo(plna);
+
+		// Jen barva bez vzoru je plná barva.
+		uzel.put(FPref.ZDROJ_FOTEK_BARVA_value, "#123456");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isEqualTo(VzhledZdroje.plny(0x123456));
+		uzel.put(FPref.ZDROJ_FOTEK_VZOR_value, "KOSTKY");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+		uzel.put(FPref.ZDROJ_FOTEK_VZOR_value, "UHLOPRICKA");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+		uzel.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, "#1A1A1A");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isEqualTo(new VzhledZdroje(0x123456, VzhledZdroje.CERNA, VzhledZdroje.Vzor.UHLOPRICKA));
+
+		// Barva jinak než #RRGGBB je neplatná a zdroj má vzhled podle pořadí.
+		for (final String neplatna : List.of("123456", "#12345", "#1234567", "#12345G", "")) {
+			uzel.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, neplatna);
+			assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+		}
+		uzel.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, "#1A1A1A");
+		uzel.put(FPref.ZDROJ_FOTEK_BARVA_value, "red");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+	}
+
+	@Test
+	public void nejvycDesetZdroju() {
+		final List<ZdrojFotek> zdroje = new ArrayList<>();
+		for (int i = 1; i <= 12; i++) {
+			zdroje.add(ZdrojFotek.novy("f" + i, "", new Filex(new File("s" + i).getAbsoluteFile(), false, true)));
+		}
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		u.setZdrojeFotek(zdroje);
+		model.setUmisteniSouboru(u);
+		assertThat(model.loadUmisteniSouboru().getZdrojeFotek()).hasSize(ZdrojFotek.NEJVIC);
+		assertThat(ZdrojFotek.volneId(zdroje.subList(0, ZdrojFotek.NEJVIC))).isNull();
+		assertThat(ZdrojFotek.volneId(zdroje.subList(1, 3))).isEqualTo("f1");
 	}
 
 	/** Na událost se překreslí mapa a panel filtru; stejný filtr nic nepřekresluje. */
@@ -109,9 +219,9 @@ public class FotkyNastaveniTest {
 
 	@Test
 	public void priponaKterouProgramNeznaSeZNastaveniVynecha() {
-		koren.node(FPref.UMISTENI_SOUBORU_node).put(FPref.PRIPONY_FOTEK_value, "jpg xyz");
-		assertThat((Iterable<String>) model.loadUmisteniSouboru().getPriponyFotek()).containsExactly("jpg");
-		koren.node(FPref.UMISTENI_SOUBORU_node).put(FPref.PRIPONY_FOTEK_value, "xyz");
-		assertThat((Iterable<String>) model.loadUmisteniSouboru().getPriponyFotek()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
+		umisteni().put(FPref.PRIPONY_FOTEK_value, "jpg xyz");
+		assertThat((Iterable<String>) jediny(model.loadUmisteniSouboru()).pripony()).containsExactly("jpg");
+		umisteni().put(FPref.PRIPONY_FOTEK_value, "xyz");
+		assertThat((Iterable<String>) jediny(model.loadUmisteniSouboru()).pripony()).containsExactlyElementsIn(PriponyFotek.VYCHOZI);
 	}
 }

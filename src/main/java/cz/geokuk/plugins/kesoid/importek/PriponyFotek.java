@@ -4,7 +4,7 @@ import java.util.*;
 
 import com.google.common.collect.ImmutableSet;
 
-/** Přípony souborů, které se načítají ze složky zdroje Fotky, a jejich zápis v nastavení: malými písmeny bez tečky, oddělené mezerou. */
+/** Přípony souborů, které se načítají ze složek zdrojů fotek, a jejich zápis v nastavení: malými písmeny bez tečky, oddělené mezerou. */
 public final class PriponyFotek {
 
 	/** Všechny přípony, ze kterých program umí přečíst polohu. */

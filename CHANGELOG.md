@@ -3,9 +3,14 @@
 ## 6.6.0
 
 ### Změny
-- Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
-  které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
-  zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
+- Nový zdroj Fotky (Ctrl+5): až 10 složek s fotkami, i s podsložkami, na
+  záložce Fotky v Soubor > Umístění souborů. Každý zdroj fotek jde zvlášť
+  zapnout a má vlastní přípony, masky jmen souborů, které načíst nebo
+  vynechat (třeba `PXL_*` z mobilu), vynechané podsložky a vzhled fotek na
+  mapě (barvu a vzor). Jedna složka může
+  být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
+  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
+  složce GPX se načítají dál.
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou.
@@ -14,18 +19,20 @@
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
-  z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
-  na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Na
-  oddálené mapě jsou fotky čtverečky s tmavým okrajem nad tečkami keší.
-  Prvních šest složek má plnou barvu (oranžová, purpurová, fialová, hnědá,
-  růžová, černá), další čtyři vlajku ze dvou z nich, viditelnou od 6 px.
-  Barvy fotek nejsou v barvách keší. Při víc složkách se opakují.
+  z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
+  svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého
+  zdroje fotek mají různý vzhled fotky z různých složek. Na oddálené mapě
+  jsou fotky čtverečky s tmavým okrajem nad tečkami keší. Prvních šest
+  zdrojů má plnou barvu (oranžová, purpurová, fialová, hnědá, růžová,
+  černá), další čtyři vlajku ze dvou z nich, viditelnou od 6 px. Barvu i
+  vzor jde zdroji zvolit. Barvy fotek nejsou v barvách keší.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
-- Zdroj Fotky neprochází skryté složky (začínají tečkou) a složky náhledů
-  jiných programů (`@eaDir`, `thumbnails.exfoto`); náhledy polohu nemají.
+- Zdroje fotek neprocházejí skryté složky (začínají tečkou) a složky náhledů
+  jiných programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají.
+  U zdroje jde vynechání vypnout.
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.
