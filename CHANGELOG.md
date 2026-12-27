@@ -13,11 +13,19 @@
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
-- Detail nalezené keše ukáže náhledy fotek ze zdrojů fotek pořízených kolem
-  nálezu poblíž keše, i fotky bez polohy z toho dne. U tradiční a dalších
-  keší je to den nálezu ±1 den, u eventu den konání, u mega- a giga-eventu
-  ±2 dny; když zdroj keší typ keše neuvádí, platí den nálezu ±1 den. Klik na
-  náhled fotku otevře, Otevřít složku ukáže její složku.
+- Fotky z nálezu: k nalezené keši patří fotky ze zdrojů fotek pořízené
+  kolem nálezu poblíž keše a fotky bez polohy pořízené ve stejnou dobu.
+  Když zdroj keší zná čas nálezu (GeoGet, GSAK a OpenSAK s časem, GPX
+  z GeoGetu), jsou to fotky ±2 hodiny kolem něj; interval, nebo jen den
+  nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Bez času
+  je to u tradiční a dalších keší den nálezu ±1 den, u eventu den konání,
+  u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
+  den nálezu ±1 den.
+- Nalezená keš s fotkami z nálezu má na mapě vpravo dole u ikony odznak
+  s počtem fotek, při tečkách prstýnek. Najetí na odznak ukáže náhledy,
+  klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
+  Detail keše má řádek Fotky z nálezu, který otevře stejné okénko. Odznak
+  se vypíná v menu Kešoidy > Odznak fotek z nálezu.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
   na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Barev

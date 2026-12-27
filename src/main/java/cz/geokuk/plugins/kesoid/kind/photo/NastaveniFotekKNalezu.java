@@ -14,11 +14,12 @@ public record NastaveniFotekKNalezu(boolean podleCasu, int hodin) {
 
 	/** Nabízené intervaly kolem času nálezu. */
 	public static final int[] INTERVALY_HODIN = { 1, 2, 4, 8 };
-	public static final NastaveniFotekKNalezu VYCHOZI = new NastaveniFotekKNalezu(true, 2);
+	private static final int VYCHOZI_HODIN = 2;
+	public static final NastaveniFotekKNalezu VYCHOZI = new NastaveniFotekKNalezu(true, VYCHOZI_HODIN);
 
 	public NastaveniFotekKNalezu {
 		if (!jeInterval(hodin)) {
-			hodin = VYCHOZI.hodin;
+			hodin = VYCHOZI_HODIN;
 		}
 	}
 
