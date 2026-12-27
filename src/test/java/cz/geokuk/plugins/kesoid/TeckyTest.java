@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 
 import org.junit.Test;
@@ -129,5 +131,73 @@ public class TeckyTest {
 		assertEquals(Tecky.MIN_PRUMER + 1, tecky.obrazek(Tecky.MULTI, Styl.BEZNA, false, Tecky.MIN_PRUMER).getWidth());
 		assertEquals(Tecky.MAX_PRUMER + 1, tecky.obrazek(Tecky.MULTI, Styl.BEZNA, false, Tecky.MAX_PRUMER).getWidth());
 		assertEquals("mimo rozsah se nakreslí bez uložení", 21, tecky.obrazek(Tecky.MULTI, Styl.BEZNA, false, 20).getWidth());
+	}
+
+	private static final int OKRAJ = 0xFF222222;
+	private static final VzhledZdroje SVISLE = new VzhledZdroje(VzhledZdroje.PURPUROVA, VzhledZdroje.ORANZOVA, VzhledZdroje.Vzor.SVISLE);
+	private static final VzhledZdroje UHLOPRICKA = new VzhledZdroje(VzhledZdroje.ORANZOVA, VzhledZdroje.CERNA, VzhledZdroje.Vzor.UHLOPRICKA);
+
+	@Test
+	public void ctverecekMaVzdyTmavyOkraj() {
+		final BufferedImage maly = ctverecek(VzhledZdroje.PALETA.get(0), 4);
+		assertEquals("roh", OKRAJ, maly.getRGB(8, 8));
+		assertEquals("protější roh", OKRAJ, maly.getRGB(11, 11));
+		assertEquals("uvnitř první barva", VzhledZdroje.ORANZOVA.getRGB(), maly.getRGB(9, 9));
+		assertEquals("mimo nic", 0, maly.getRGB(7, 7));
+		assertEquals("velký roh", OKRAJ, ctverecek(SVISLE, 12).getRGB(4, 4));
+	}
+
+	@Test
+	public void svislaVlajkaOdSestiPixelu() {
+		final BufferedImage img = ctverecek(SVISLE, 6);
+		assertEquals("levá půlka", VzhledZdroje.PURPUROVA.getRGB(), img.getRGB(8, 10));
+		assertEquals("levá půlka", VzhledZdroje.PURPUROVA.getRGB(), img.getRGB(9, 10));
+		assertEquals("pravá půlka", VzhledZdroje.ORANZOVA.getRGB(), img.getRGB(10, 10));
+		assertEquals("pravá půlka", VzhledZdroje.ORANZOVA.getRGB(), img.getRGB(11, 10));
+		assertEquals("okraj", OKRAJ, img.getRGB(12, 10));
+		final BufferedImage mensi = ctverecek(SVISLE, 5);
+		assertEquals("pod 6 px jen první barva", VzhledZdroje.PURPUROVA.getRGB(), mensi.getRGB(10, 10));
+		assertEquals("pod 6 px jen první barva", VzhledZdroje.PURPUROVA.getRGB(), mensi.getRGB(9, 9));
+	}
+
+	@Test
+	public void uhloprickaVPravemDolnimTrojuhelniku() {
+		final BufferedImage img = ctverecek(UHLOPRICKA, 10);
+		assertEquals("levý horní roh", VzhledZdroje.ORANZOVA.getRGB(), img.getRGB(6, 6));
+		assertEquals("pravý dolní roh", VzhledZdroje.CERNA.getRGB(), img.getRGB(13, 13));
+		assertEquals("pravý horní roh na úhlopříčce", VzhledZdroje.CERNA.getRGB(), img.getRGB(13, 6));
+		assertEquals("nad úhlopříčkou", VzhledZdroje.ORANZOVA.getRGB(), img.getRGB(12, 6));
+		assertEquals("levý dolní roh na úhlopříčce", VzhledZdroje.CERNA.getRGB(), img.getRGB(6, 13));
+		assertEquals("pod 6 px jen první barva", VzhledZdroje.ORANZOVA.getRGB(), ctverecek(UHLOPRICKA, 5).getRGB(10, 10));
+	}
+
+	@Test
+	public void fotkaBezSkupinyMaVzhledPrvnihoZdroje() {
+		assertEquals(VzhledZdroje.PALETA.get(0), Tecky.vzhledFotky(new cz.geokuk.plugins.kesoid.kind.photo.Photo()));
+	}
+
+	@Test
+	public void paletaSestBarevACtyriVlajky() {
+		assertEquals(10, VzhledZdroje.PALETA.size());
+		assertEquals(10, new java.util.HashSet<>(VzhledZdroje.PALETA).size());
+		for (int i = 0; i < 6; i++) {
+			assertEquals(VzhledZdroje.Vzor.PLNY, VzhledZdroje.PALETA.get(i).vzor());
+		}
+		assertEquals(UHLOPRICKA, VzhledZdroje.PALETA.get(6));
+		assertEquals(SVISLE, VzhledZdroje.PALETA.get(7));
+		assertEquals(0xF07800, VzhledZdroje.PALETA.get(0).barva().getRGB() & 0xFFFFFF);
+		assertEquals(0x1A1A1A, VzhledZdroje.PALETA.get(5).barva().getRGB() & 0xFFFFFF);
+	}
+
+	/** Čtvereček se středem v bodě [10, 10]. */
+	private static BufferedImage ctverecek(final VzhledZdroje vzhled, final int prumer) {
+		final BufferedImage img = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		try {
+			Tecky.kresliCtverecek(g, vzhled, new Point(10, 10), prumer);
+		} finally {
+			g.dispose();
+		}
+		return img;
 	}
 }

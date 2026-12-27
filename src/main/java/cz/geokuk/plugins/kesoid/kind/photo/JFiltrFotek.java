@@ -15,6 +15,8 @@ import javax.swing.tree.*;
 
 import cz.geokuk.core.coord.VyrezModel;
 import cz.geokuk.core.coordinates.MouRect;
+import cz.geokuk.plugins.kesoid.Tecky;
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
 import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
@@ -36,7 +38,7 @@ public class JFiltrFotek extends JPanel {
 	private KesoidModel kesoidModel;
 	private VyrezModel vyrezModel;
 	private List<Photo> fotky = List.of();
-	private Map<String, Color> barvy = Map.of();
+	private Map<String, VzhledZdroje> barvy = Map.of();
 	/** Pole se plní z filtru, ne od uživatele. */
 	private boolean plnim;
 
@@ -83,23 +85,21 @@ public class JFiltrFotek extends JPanel {
 		public Component getTreeCellRendererComponent(final JTree strom, final Object uzel, final boolean vybrany, final boolean rozbaleny, final boolean list, final int radek,
 				final boolean fokus) {
 			super.getTreeCellRendererComponent(strom, uzel, vybrany, rozbaleny, list, radek, fokus);
-			final Color barva = ((DefaultMutableTreeNode) uzel).getUserObject() instanceof final SlozkaVeStromu s ? barvy.get(s.cesta()) : null;
-			if (barva != null) {
-				setIcon(new Ctverecek(barva));
+			final VzhledZdroje vzhled = ((DefaultMutableTreeNode) uzel).getUserObject() instanceof final SlozkaVeStromu s ? barvy.get(s.cesta()) : null;
+			if (vzhled != null) {
+				setIcon(new Ctverecek(vzhled));
 			}
 			return this;
 		}
 	}
 
-	record Ctverecek(Color barva) implements Icon {
+	/** Stejný čtvereček jako fotky složky na mapě v režimu teček. */
+	record Ctverecek(VzhledZdroje vzhled) implements Icon {
 		private static final int STRANA = 14;
 
 		@Override
 		public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
-			g.setColor(barva);
-			g.fillRect(x + 1, y + 1, STRANA - 2, STRANA - 2);
-			g.setColor(Color.DARK_GRAY);
-			g.drawRect(x + 1, y + 1, STRANA - 3, STRANA - 3);
+			Tecky.kresliCtverecek(g, vzhled, new Point(x + STRANA / 2, y + STRANA / 2), STRANA - 2);
 		}
 
 		@Override

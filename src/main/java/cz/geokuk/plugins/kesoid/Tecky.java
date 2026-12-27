@@ -10,7 +10,7 @@ import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 
 /**
  * Keše jako barevné tečky při oddálené mapě. Barva podle typu keše s tenkým tmavým obrysem, nalezené jsou menší, vlastní mají silnější
- * obrys, neaktivní a archivované jsou světlejší.
+ * obrys, neaktivní a archivované jsou světlejší. Fotky jsou čtverečky ve vzhledu skupiny (barva nebo vlajka ze dvou barev) s tmavým okrajem.
  */
 public final class Tecky {
 
@@ -19,6 +19,7 @@ public final class Tecky {
 
 	private static final Color OBRYS = new Color(0x444444);
 	private static final Color OBRYS_VLASTNI = new Color(0x111111);
+	static final Color OKRAJ_FOTKY = new Color(0x222222);
 
 	static final Color TRADICNI = new Color(0x80AF64);
 	static final Color MULTI = new Color(0xFCDE19);
@@ -50,6 +51,9 @@ public final class Tecky {
 
 	Color barva(final Wpt wpt) {
 		final Kesoid kesoid = wpt.getKesoid();
+		if (jeFotka(kesoid)) {
+			return vzhledFotky(kesoid).barva();
+		}
 		if (kesoid.getBarvaSkupiny() != null) {
 			return kesoid.getBarvaSkupiny();
 		}
@@ -102,11 +106,55 @@ public final class Tecky {
 		return kesoid.getStatus() != EKesStatus.ACTIVE;
 	}
 
+	static boolean jeFotka(final Kesoid kesoid) {
+		return kesoid.getKesoidKind() == EKesoidKind.PHOTO;
+	}
+
+	/** Vzhled čtverečku fotky; fotka bez skupiny má vzhled prvního zdroje. */
+	static VzhledZdroje vzhledFotky(final Kesoid kesoid) {
+		final VzhledZdroje vzhled = kesoid.getVzhledSkupiny();
+		return vzhled != null ? vzhled : VzhledZdroje.PALETA.get(0);
+	}
+
 	/** Nakreslí tečku se středem v bodě. */
 	public void kresli(final Graphics g, final Wpt wpt, final Point p, final int prumer) {
 		final Kesoid kesoid = wpt.getKesoid();
+		if (jeFotka(kesoid)) {
+			kresliCtverecek(g, vzhledFotky(kesoid), p, prumer);
+			return;
+		}
 		final BufferedImage img = obrazek(barva(wpt), styl(kesoid), neaktivni(kesoid), prumer);
 		g.drawImage(img, p.x - img.getWidth() / 2, p.y - img.getHeight() / 2, null);
+	}
+
+	/** Čtvereček fotky se středem v bodě: tmavý okraj, uvnitř první barva a od {@link VzhledZdroje#VZOR_OD_PRUMERU} i vzor druhou barvou. */
+	public static void kresliCtverecek(final Graphics g, final VzhledZdroje vzhled, final Point p, final int prumer) {
+		final int x = p.x - prumer / 2;
+		final int y = p.y - prumer / 2;
+		g.setColor(OKRAJ_FOTKY);
+		g.fillRect(x, y, prumer, prumer);
+		final int n = prumer - 2;
+		final int vx = x + 1;
+		final int vy = y + 1;
+		g.setColor(vzhled.barva());
+		g.fillRect(vx, vy, n, n);
+		if (vzhled.barva2() == null || prumer < VzhledZdroje.VZOR_OD_PRUMERU) {
+			return;
+		}
+		g.setColor(vzhled.barva2());
+		switch (vzhled.vzor()) {
+		case SVISLE:
+			g.fillRect(vx + n / 2, vy, n - n / 2, n);
+			break;
+		case UHLOPRICKA:
+			// Řádek po řádku, aby hranice byla stejná bez ohledu na vyhlazování.
+			for (int i = 0; i < n; i++) {
+				g.fillRect(vx + n - 1 - i, vy + i, i + 1, 1);
+			}
+			break;
+		default:
+			break;
+		}
 	}
 
 	BufferedImage obrazek(final Color barva, final Styl styl, final boolean neaktivni, final int prumer) {

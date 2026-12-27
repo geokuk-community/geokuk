@@ -9,6 +9,7 @@ import java.util.*;
 import org.junit.Assert;
 import org.junit.Test;
 
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.api.mapicon.Imagant;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.KesBag;
@@ -54,12 +55,12 @@ public class BarvySlozekTest {
 	@Test
 	public void barvySePoVycerpaniPaletyOpakuji() {
 		final List<Photo> fotky = new ArrayList<>();
-		for (char c = 'a'; c <= 'i'; c++) {
+		for (char c = 'a'; c <= 'k'; c++) {
 			fotky.add(FiltrFotekTest.fotka("/f/" + c + "/1.jpg", null));
 		}
-		final Map<String, Color> barvy = BarvySlozek.prirad(fotky);
-		assertThat((Iterable<Color>) new HashSet<>(barvy.values())).hasSize(8);
-		assertThat(barvy.get("/f/i")).isEqualTo(barvy.get("/f/a"));
+		final Map<String, VzhledZdroje> barvy = BarvySlozek.prirad(fotky);
+		assertThat((Iterable<VzhledZdroje>) new HashSet<>(barvy.values())).hasSize(10);
+		assertThat(barvy.get("/f/k")).isEqualTo(barvy.get("/f/a"));
 	}
 
 	/** Fotka převzatá z minulého načtení má připravenou ikonu v předchozí barvě. */
