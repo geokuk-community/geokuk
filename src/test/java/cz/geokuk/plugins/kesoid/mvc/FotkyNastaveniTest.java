@@ -2,7 +2,6 @@ package cz.geokuk.plugins.kesoid.mvc;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import java.awt.Color;
 import java.io.File;
 import java.util.*;
 import java.util.function.Predicate;
@@ -13,6 +12,7 @@ import cz.geokuk.core.program.FPref;
 import cz.geokuk.framework.MyPreferences;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.KesoidFilterModel;
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.plugins.kesoid.filtr.FilterDefinitionChangedEvent;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
 import cz.geokuk.plugins.kesoid.importek.TypZdroje;
@@ -111,7 +111,7 @@ public class FotkyNastaveniTest {
 		final File slozka = new File("fotky-z-vyletu").getAbsoluteFile();
 		final File vynechana = new File(slozka, "skeny");
 		final ZdrojFotek fotak = new ZdrojFotek("f1", "Foťák", new Filex(slozka, false, true), Set.of("jpg"), "", "PXL_*", List.of(vynechana), false, null);
-		final ZdrojFotek mobil = new ZdrojFotek("f3", "Mobil", new Filex(slozka, false, false), PriponyFotek.VYCHOZI, "PXL_*", "", List.of(), true, new Color(0x123456));
+		final ZdrojFotek mobil = new ZdrojFotek("f3", "Mobil", new Filex(slozka, false, false), PriponyFotek.VYCHOZI, "PXL_*", "", List.of(), true, new VzhledZdroje(0x123456, 0xABCDEF, VzhledZdroje.Vzor.UHLOPRICKA));
 		u.setZdrojeFotek(List.of(mobil, fotak));
 		model.setUmisteniSouboru(u);
 
@@ -127,6 +127,41 @@ public class FotkyNastaveniTest {
 		model.setUmisteniSouboru(nactene);
 		assertThat(model.loadUmisteniSouboru().getZdrojeFotek()).containsExactly(fotak);
 		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).nodeExists("f3")).isFalse();
+	}
+
+	/** Vlajka se uloží jako dvě barvy a vzor, plná barva jen jako barva; vadný vzhled se nepoužije a zdroj má vzhled podle pořadí. */
+	@Test
+	public void vzhledZdrojeSeUlozi() throws Exception {
+		final File slozka = new File("vzhled").getAbsoluteFile();
+		final ZdrojFotek vlajka = new ZdrojFotek("f1", "", new Filex(slozka, false, true), null, "", "", List.of(), true,
+				new VzhledZdroje(VzhledZdroje.HNEDA, VzhledZdroje.ORANZOVA, VzhledZdroje.Vzor.SVISLE));
+		final KesoidUmisteniSouboru u = model.loadUmisteniSouboru();
+		u.setZdrojeFotek(List.of(vlajka));
+		model.setUmisteniSouboru(u);
+		final MyPreferences uzel = umisteni().node(FPref.ZDROJE_FOTEK_node).node("f1");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("8B4A1C");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA2_value, null)).isEqualTo("F07800");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_VZOR_value, null)).isEqualTo("SVISLE");
+		assertThat(jediny(model.loadUmisteniSouboru())).isEqualTo(vlajka);
+
+		final ZdrojFotek plna = vlajka.sVzhledem(VzhledZdroje.plny(VzhledZdroje.RUZOVA));
+		final KesoidUmisteniSouboru u2 = model.loadUmisteniSouboru();
+		u2.setZdrojeFotek(List.of(plna));
+		model.setUmisteniSouboru(u2);
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("FF9ACB");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA2_value, null)).isNull();
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_VZOR_value, null)).isNull();
+		assertThat(jediny(model.loadUmisteniSouboru())).isEqualTo(plna);
+
+		// Jen barva bez vzoru je plná barva.
+		uzel.put(FPref.ZDROJ_FOTEK_BARVA_value, "#123456");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isEqualTo(VzhledZdroje.plny(0x123456));
+		uzel.put(FPref.ZDROJ_FOTEK_VZOR_value, "KOSTKY");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+		uzel.put(FPref.ZDROJ_FOTEK_VZOR_value, "UHLOPRICKA");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+		uzel.put(FPref.ZDROJ_FOTEK_BARVA2_value, "1A1A1A");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isEqualTo(new VzhledZdroje(0x123456, VzhledZdroje.CERNA, VzhledZdroje.Vzor.UHLOPRICKA));
 	}
 
 	@Test

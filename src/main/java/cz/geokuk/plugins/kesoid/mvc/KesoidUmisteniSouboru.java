@@ -86,7 +86,7 @@ public class KesoidUmisteniSouboru extends UmisteniSouboru0 {
 	}
 
 	private static List<ZdrojFotek> bezBarev(final List<ZdrojFotek> zdroje) {
-		return zdroje.stream().map(ZdrojFotek::bezBarvy).toList();
+		return zdroje.stream().map(ZdrojFotek::bezVzhledu).toList();
 	}
 
 	/** Porovná, zda se shodují zdroje fotek včetně barev. */

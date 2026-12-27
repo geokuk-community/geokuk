@@ -17,6 +17,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.core.coord.VyrezModel;
 import cz.geokuk.core.coordinates.MouRect;
 import cz.geokuk.core.coordinates.Wgs;
@@ -158,7 +159,7 @@ public class JFiltrFotekTest {
 
 	@Test
 	public void ctverecekMaBarvuSlozkyATmavyOkraj() {
-		final Icon ctverecek = new JFiltrFotek.Ctverecek(Color.ORANGE);
+		final Icon ctverecek = new JFiltrFotek.Ctverecek(VzhledZdroje.plny(Color.ORANGE.getRGB()));
 		final BufferedImage obrazek = new BufferedImage(ctverecek.getIconWidth() + 6, ctverecek.getIconHeight() + 6, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = obrazek.createGraphics();
 		ctverecek.paintIcon(null, g, 3, 3);
@@ -167,10 +168,10 @@ public class JFiltrFotekTest {
 		assertThat(obrazek.getRGB(3, 3)).isEqualTo(0);
 		assertThat(obrazek.getRGB(konec, konec)).isEqualTo(0);
 		for (int i = 4; i < konec; i++) {
-			assertThat(obrazek.getRGB(i, 4)).isEqualTo(Color.DARK_GRAY.getRGB());
-			assertThat(obrazek.getRGB(4, i)).isEqualTo(Color.DARK_GRAY.getRGB());
-			assertThat(obrazek.getRGB(i, konec - 1)).isEqualTo(Color.DARK_GRAY.getRGB());
-			assertThat(obrazek.getRGB(konec - 1, i)).isEqualTo(Color.DARK_GRAY.getRGB());
+			assertThat(obrazek.getRGB(i, 4)).isEqualTo(0xFF222222);
+			assertThat(obrazek.getRGB(4, i)).isEqualTo(0xFF222222);
+			assertThat(obrazek.getRGB(i, konec - 1)).isEqualTo(0xFF222222);
+			assertThat(obrazek.getRGB(konec - 1, i)).isEqualTo(0xFF222222);
 		}
 		for (int i = 5; i < konec - 1; i++) {
 			assertThat(obrazek.getRGB(i, i)).isEqualTo(Color.ORANGE.getRGB());
