@@ -30,6 +30,7 @@ import cz.geokuk.plugins.kesoid.StavVrstevModel;
 import cz.geokuk.plugins.kesoid.ToastModel;
 import cz.geokuk.plugins.kesoid.detail.DoplnekDetailuModel;
 import cz.geokuk.plugins.kesoid.detail.PanelDetailuModel;
+import cz.geokuk.plugins.kesoid.OdznakKesoiduModel;
 import cz.geokuk.plugins.kesoidkruhy.KruhyModel;
 import cz.geokuk.plugins.kesoidobsazenost.ObsazenostModel;
 import cz.geokuk.plugins.kesoidpopisky.PopiskyModel;
@@ -86,6 +87,7 @@ public class Inicializator {
 		bb.registerSigleton(new ToastModel());
 		bb.registerSigleton(new DoplnekDetailuModel());
 		bb.registerSigleton(new PanelDetailuModel());
+		bb.registerSigleton(new OdznakKesoiduModel());
 
 		bb.registerSigleton(new MrizkaModel("Dd", false));
 		bb.registerSigleton(new MrizkaModel("DdMmMmm", false));

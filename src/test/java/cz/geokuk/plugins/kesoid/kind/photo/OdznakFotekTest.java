@@ -1,0 +1,139 @@
+package cz.geokuk.plugins.kesoid.kind.photo;
+
+import static com.google.common.truth.Truth.assertThat;
+import static cz.geokuk.plugins.kesoid.kind.photo.FotkyUNalezuTest.naEdt;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.time.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.*;
+
+import cz.geokuk.plugins.kesoid.*;
+import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.VytahFotek;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
+
+/** Počty odznaku fotek: jen nalezené keše s fotkami, podle nastavení, jeden výpočet na bag a nastavení, vypnutý odznak nic neukáže. */
+public class OdznakFotekTest {
+
+	private static final ZoneId PRAHA = ZoneId.of("Europe/Prague");
+
+	/** Fotky u keší z {@link PravidloNalezuTest#kes}: dvě s polohou 1. 6. v 18 a 23 h, jedna bez polohy 1. 6. v 10 h. */
+	private static VytahFotek vytah() {
+		final LocalDateTime[] casy = { LocalDateTime.of(2026, 6, 1, 10, 0), LocalDateTime.of(2026, 6, 1, 18, 0), LocalDateTime.of(2026, 6, 1, 23, 0) };
+		final long[] cas = new long[casy.length];
+		for (int i = 0; i < casy.length; i++) {
+			cas[i] = casy[i].toEpochSecond(ZoneOffset.UTC);
+		}
+		return new VytahFotek(cas, new double[] { Double.NaN, 49.5, 49.5 }, new double[] { 0, 16.25, 16.25 });
+	}
+
+	private KatalogFotek katalog;
+	private OdznakKesoiduModel model;
+	private OdznakFotek odznak;
+	private final List<Runnable> cekajici = new ArrayList<>();
+
+	@Before
+	public void setUp() {
+		katalog = mock(KatalogFotek.class);
+		when(katalog.vytah()).thenReturn(vytah());
+		model = mock(OdznakKesoiduModel.class);
+		final FotkyUNalezu fotky = new FotkyUNalezu(new NahledyFotek());
+		fotky.katalog = katalog;
+		fotky.naPozadi = Runnable::run;
+		odznak = new OdznakFotek(new NahledyFotek(), fotky);
+		odznak.katalog = katalog;
+		odznak.pasmo = PRAHA;
+		odznak.naPozadi = cekajici::add;
+		odznak.inject(model);
+	}
+
+	@Test
+	public void spocitejPodleNastaveni() {
+		final Kes bezCasu = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final Kes sCasem = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T18:30", null);
+		final Kes nenalezena = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.NORMAL, "2026-06-01", null);
+		final Kes jindy = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-08-01", null);
+		final List<Kesoid> kese = List.of(bezCasu, sCasem, nenalezena, jindy);
+
+		final Map<Kesoid, Integer> podleCasu = OdznakFotek.spocitej(kese, vytah(), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		assertThat(podleCasu).isEqualTo(Map.of(bezCasu, 3, sCasem, 1));
+		final Map<Kesoid, Integer> jenDen = OdznakFotek.spocitej(kese, vytah(), new NastaveniFotekKNalezu(false, 2), PRAHA);
+		assertThat(jenDen).isEqualTo(Map.of(bezCasu, 3, sCasem, 3));
+		assertThat(OdznakFotek.spocitej(kese, vytah(), new NastaveniFotekKNalezu(true, 8), PRAHA).get(sCasem)).isEqualTo(2);
+		assertThat(OdznakFotek.spocitej(kese, VytahFotek.PRAZDNY, NastaveniFotekKNalezu.VYCHOZI, PRAHA)).isEmpty();
+	}
+
+	@Test
+	public void pocitaJednouNaBagANastaveni() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final KesBag bag = bag(kes);
+		naEdt(() -> {
+			odznak.onEvent(new KeskyNactenyEvent(bag));
+			odznak.onEvent(new KeskyNactenyEvent(bag));
+			odznak.onEvent(new FotkyKNalezuEvent(NastaveniFotekKNalezu.VYCHOZI, true));
+		});
+		assertThat(cekajici).hasSize(1);
+		assertThat(odznak.pocet(kes)).isEqualTo(0);
+		cekajici.get(0).run();
+		naEdt(() -> {});
+		assertThat(odznak.pocet(kes)).isEqualTo(3);
+		assertThat(odznak.popis(kes)).isEqualTo("Fotky z nálezu (3)");
+		verify(model).zmena();
+
+		naEdt(() -> odznak.onEvent(new FotkyKNalezuEvent(new NastaveniFotekKNalezu(false, 2), true)));
+		assertThat(cekajici).hasSize(2);
+	}
+
+	@Test
+	public void vypnutyOdznakNeukazujeANepocita() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		naEdt(() -> {
+			odznak.onEvent(new KeskyNactenyEvent(bag(kes)));
+			cekajici.get(0).run();
+		});
+		naEdt(() -> odznak.onEvent(new FotkyKNalezuEvent(NastaveniFotekKNalezu.VYCHOZI, false)));
+		assertThat(odznak.pocet(kes)).isEqualTo(0);
+		naEdt(() -> odznak.onEvent(new KeskyNactenyEvent(bag(kes))));
+		assertThat(cekajici).hasSize(1);
+		naEdt(() -> odznak.onEvent(new FotkyKNalezuEvent(NastaveniFotekKNalezu.VYCHOZI, true)));
+		assertThat(cekajici).hasSize(2);
+	}
+
+	@Test
+	public void bublinaAzSFotkami() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(FotkyUNalezuTest.seznam(8));
+		final int[] obnoveno = new int[1];
+		naEdt(() -> assertThat(odznak.bublina(kes, () -> obnoveno[0]++)).isNull());
+		naEdt(() -> {});
+		assertThat(obnoveno[0]).isEqualTo(1);
+		naEdt(() -> {
+			final IkonaPruhuFotek ikona = (IkonaPruhuFotek) odznak.bublina(kes, () -> {});
+			assertThat(ikona.ukazanych()).isEqualTo(6);
+			assertThat(ikona.dalsich()).isEqualTo(2);
+		});
+		verify(katalog, times(1)).kNalezu(any(), any(), anyDouble(), any());
+	}
+
+	@Test
+	public void popiskyPruhu() {
+		assertThat(IkonaPruhuFotek.popisek(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null))).isEqualTo("bez polohy");
+		assertThat(IkonaPruhuFotek.popisek(FotkyUNalezuTest.seznam(1).get(0))).isEqualTo("10:00");
+		assertThat(IkonaPruhuFotek.textDalsich(4)).isEqualTo("+4 další");
+	}
+
+	private static KesBag bag(final Kes kes) {
+		final KesBag bag = new KesBag(new Genom());
+		bag.add(kes.getMainWpt());
+		bag.done();
+		return bag;
+	}
+}

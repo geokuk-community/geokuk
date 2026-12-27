@@ -28,6 +28,9 @@ public class PravidloNalezuTest {
 		k.setVztahx(vztah);
 		k.setFoundTime(nalez);
 		k.setHidden(zalozeni);
+		k.setSize(cz.geokuk.plugins.kesoid.kind.kes.EKesSize.REGULAR);
+		k.setDifficulty(cz.geokuk.plugins.kesoid.kind.kes.EKesDiffTerRating.ONE);
+		k.setTerrain(cz.geokuk.plugins.kesoid.kind.kes.EKesDiffTerRating.ONE);
 		final Wpt w = new Wpt();
 		w.setWgs(new Wgs(49.5, 16.25));
 		w.setSym(sym);
