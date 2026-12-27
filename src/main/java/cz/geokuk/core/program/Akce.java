@@ -111,6 +111,7 @@ public class Akce {
 	public final JenDoTerenuUNenalezenychAction jenDoTerenuUNenalezenychAction = new JenDoTerenuUNenalezenychAction();
 	public final FiltrIkonyAction filtrIkonyAction = new FiltrIkonyAction();
 	public final FiltrFotekAction filtrFotekAction = new FiltrFotekAction();
+	public final cz.geokuk.plugins.casovyfiltr.CasovyFiltrAction casovyFiltrAction = new cz.geokuk.plugins.casovyfiltr.CasovyFiltrAction();
 
 	public final FenotypIkonyAction fenotypIkonyAction = new FenotypIkonyAction();
 

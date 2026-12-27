@@ -218,7 +218,10 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 		setJMenuBar(menux.getMenuBar());
 		Diagnostika.sledujMenu(menux.getMenuBar());
 		toolBar = menux.getToolBar();
-		getContentPane().add(toolBar, BorderLayout.NORTH);
+		final JPanel sever = new JPanel(new BorderLayout());
+		sever.add(toolBar, BorderLayout.NORTH);
+		sever.add(factory.init(new cz.geokuk.plugins.casovyfiltr.JCasovyFiltr()), BorderLayout.SOUTH);
+		getContentPane().add(sever, BorderLayout.NORTH);
 
 		statusbar = factory.init(new JStatusBar());
 		add(statusbar, BorderLayout.SOUTH);

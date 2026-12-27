@@ -77,6 +77,11 @@ public class Photo extends Kesoid {
 		this.vzhledSkupiny = vzhledSkupiny;
 	}
 
+	/** Místní čas pořízení, null = fotka ho nemá. */
+	public LocalDateTime getPorizeno() {
+		return porizeno;
+	}
+
 	LocalDate denPorizeni() {
 		return porizeno == null ? null : porizeno.toLocalDate();
 	}

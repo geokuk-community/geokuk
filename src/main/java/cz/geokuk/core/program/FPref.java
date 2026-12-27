@@ -52,6 +52,11 @@ public class FPref {
 	public static final String KACHLE_CACHE_DIR_value = "kachleCacheDir";
 	public static final String KES_DIR_value = "kesDir";
 	public static final String KESFILTER_structure_node = "kesfilter";
+	/** Časový filtr fotek a nálezů: zapnuto, okno ({@code OknoCasu.name()}), střed (místní čas ISO). */
+	public static final String CASOVY_FILTR_node = "casovyFiltr";
+	public static final String CASOVY_FILTR_ZAPNUTO_value = "zapnuto";
+	public static final String CASOVY_FILTR_OKNO_value = "okno";
+	public static final String CASOVY_FILTR_STRED_value = "stred";
 	// Jméno hodnot s vybranými alelami
 	public static final String KESOID_FILTER_ALELY_value = "alely";
 	public static final String KESOID_FILTER_NATOOLBARU_value = "alelyNaToolbaru";

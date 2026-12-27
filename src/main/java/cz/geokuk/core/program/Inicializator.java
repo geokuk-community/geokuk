@@ -104,6 +104,7 @@ public class Inicializator {
 
 		bb.registerSigleton(new MapyModel());
 		bb.registerSigleton(new KesoidModel());
+		bb.registerSigleton(new cz.geokuk.plugins.casovyfiltr.CasovyFiltrModel());
 
 		bb.registerSigleton(new HlidacReferencnihoBodu());
 		bb.registerSigleton(new ProfileModel());

@@ -34,6 +34,12 @@
   zdrojů má plnou barvu (oranžová, purpurová, fialová, hnědá, růžová,
   černá), další čtyři vlajku ze dvou z nich, viditelnou od 6 px. Barvu i
   vzor jde zdroji zvolit. Barvy fotek nejsou v barvách keší.
+- Kešoidy > Časový filtr přidá pod lištu nástrojů řádek s posuvníkem času.
+  Na mapě zůstanou fotky pořízené a keše nalezené v okně kolem zvoleného
+  času, nenalezené keše a ostatní kešoidy zůstávají. Okno od 15 minut po
+  5 let se volí tlačítky nebo kolečkem myši nad posuvníkem, šipky posouvají
+  o šířku okna, se Shiftem o desetinu. Nález má jen den, kratší okno u něj
+  vezme celý den. Nastavení se pamatuje.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.

@@ -759,6 +759,15 @@ public class KesoidModel extends Model0 implements OvladaniZdroju {
 		spustFiltrovani();
 	}
 
+	/** Časový filtr fotek a nálezů; null = bez něj. Stejný filtr (podle equals) nic nedělá, jiný spustí filtrování. */
+	public void setFiltrCasu(final java.util.function.Predicate<Kesoid> filtrCasu) {
+		if (Objects.equals(filtrCasu, filter.getFiltrCasu())) {
+			return;
+		}
+		filter.setFiltrCasu(filtrCasu);
+		spustFiltrovani();
+	}
+
 	/** Které fotky se zobrazí, null = všechny. */
 	public java.util.function.Predicate<Kesoid> getFiltrFotek() {
 		return filter.getFiltrFotek();
