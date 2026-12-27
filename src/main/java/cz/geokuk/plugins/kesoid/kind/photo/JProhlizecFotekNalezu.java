@@ -1,0 +1,142 @@
+package cz.geokuk.plugins.kesoid.kind.photo;
+
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.io.File;
+import java.util.List;
+
+import javax.swing.*;
+
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
+
+/** Obsah okénka fotek z nálezu: velký náhled vybrané fotky, šipky, proužek malých náhledů, Otevřít a Otevřít složku. */
+final class JProhlizecFotekNalezu extends JPanel {
+
+	private static final long serialVersionUID = 1L;
+
+	private final transient NahledyFotek nahledy;
+	private final JLabel velky = new JLabel("", SwingConstants.CENTER);
+	private final JLabel popis = new JLabel(" ", SwingConstants.CENTER);
+	private final JButton predchozi = new JButton("←");
+	private final JButton dalsi = new JButton("→");
+	private final JButton otevrit = new JButton("Otevřít");
+	private final JButton otevritSlozku = new JButton("Otevřít složku");
+	private final JPanel prouzek = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+	private transient List<FotkaVKatalogu> fotky = List.of();
+	private int vybrana;
+
+	JProhlizecFotekNalezu(final NahledyFotek nahledy) {
+		this.nahledy = nahledy;
+		setLayout(new BorderLayout(4, 4));
+		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+		velky.setPreferredSize(new Dimension(NahledyFotek.STRANA + 8, NahledyFotek.STRANA + 8));
+		predchozi.setToolTipText("Předchozí fotka (šipka vlevo)");
+		dalsi.setToolTipText("Další fotka (šipka vpravo)");
+		otevrit.setToolTipText("Otevře fotku v programu systému (Enter)");
+		otevritSlozku.setToolTipText("Otevře složku fotky ve správci souborů");
+		predchozi.addActionListener(e -> posun(-1));
+		dalsi.addActionListener(e -> posun(1));
+		otevrit.addActionListener(e -> NahledyVPruhu.otevri(soubor()));
+		otevritSlozku.addActionListener(e -> {
+			final File f = soubor();
+			NahledyVPruhu.otevri(f == null ? null : f.getParentFile());
+		});
+		final JPanel stred = new JPanel(new BorderLayout());
+		stred.add(predchozi, BorderLayout.WEST);
+		stred.add(velky, BorderLayout.CENTER);
+		stred.add(dalsi, BorderLayout.EAST);
+		stred.add(popis, BorderLayout.SOUTH);
+		final JPanel tlacitka = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+		tlacitka.add(otevrit);
+		tlacitka.add(otevritSlozku);
+		final JScrollPane posuvnik = new JScrollPane(prouzek, ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		posuvnik.setBorder(BorderFactory.createEmptyBorder());
+		posuvnik.setPreferredSize(new Dimension(6 * (NahledyVPruhu.STRANA + 6), NahledyVPruhu.STRANA + 24));
+		final JPanel dole = new JPanel(new BorderLayout(0, 4));
+		dole.add(posuvnik, BorderLayout.CENTER);
+		dole.add(tlacitka, BorderLayout.SOUTH);
+		add(stred, BorderLayout.CENTER);
+		add(dole, BorderLayout.SOUTH);
+		klavesa(KeyEvent.VK_LEFT, "predchozi", () -> posun(-1));
+		klavesa(KeyEvent.VK_RIGHT, "dalsi", () -> posun(1));
+		klavesa(KeyEvent.VK_ENTER, "otevrit", () -> NahledyVPruhu.otevri(soubor()));
+	}
+
+	private void klavesa(final int klavesa, final String jmeno, final Runnable akce) {
+		getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(klavesa, 0), jmeno);
+		getActionMap().put(jmeno, new AbstractAction() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void actionPerformed(final ActionEvent e) {
+				akce.run();
+			}
+		});
+	}
+
+	void ukaz(final List<FotkaVKatalogu> nove, final int index) {
+		fotky = List.copyOf(nove);
+		prouzek.removeAll();
+		for (int i = 0; i < fotky.size(); i++) {
+			final int ktera = i;
+			prouzek.add(NahledyVPruhu.tlacitko(nahledy, fotky.get(i), () -> vyber(ktera)));
+		}
+		prouzek.revalidate();
+		vyber(fotky.isEmpty() ? 0 : Math.floorMod(index, fotky.size()));
+	}
+
+	/** O kolik fotek dál; za poslední je zase první. */
+	void posun(final int o) {
+		if (!fotky.isEmpty()) {
+			vyber(Math.floorMod(vybrana + o, fotky.size()));
+		}
+	}
+
+	private void vyber(final int index) {
+		vybrana = index;
+		final boolean jsou = !fotky.isEmpty();
+		predchozi.setEnabled(fotky.size() > 1);
+		dalsi.setEnabled(fotky.size() > 1);
+		otevrit.setEnabled(jsou);
+		otevritSlozku.setEnabled(jsou);
+		if (!jsou) {
+			velky.setIcon(null);
+			popis.setText(" ");
+			return;
+		}
+		final FotkaVKatalogu fotka = fotky.get(index);
+		popis.setText((index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka));
+		final Runnable[] poNacteni = new Runnable[1];
+		poNacteni[0] = () -> {
+			if (vybrana < fotky.size() && fotky.get(vybrana) == fotka) {
+				velky.setIcon(nahledy.najdi(fotka.cesta(), fotka.orientace(), poNacteni[0]));
+			}
+		};
+		velky.setIcon(null);
+		poNacteni[0].run();
+		final Component c = prouzek.getComponentCount() > index ? prouzek.getComponent(index) : null;
+		if (c instanceof final JComponent jc) {
+			jc.scrollRectToVisible(new Rectangle(0, 0, jc.getWidth(), jc.getHeight()));
+		}
+	}
+
+	private File soubor() {
+		return fotky.isEmpty() ? null : new File(fotky.get(vybrana).cesta());
+	}
+
+	/** Pro testy. */
+	int vybrana() {
+		return vybrana;
+	}
+
+	/** Pro testy. */
+	String popis() {
+		return popis.getText();
+	}
+
+	/** Pro testy. */
+	int nahledu() {
+		return prouzek.getComponentCount();
+	}
+}

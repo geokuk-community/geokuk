@@ -37,7 +37,7 @@ public class GeogetLoader extends Nacitac0 {
 	private static int PROGRESS_VAHA_TAGS = 18;
 
 	private static final String[] SLOUPCE_GEOCACHE = { "x as lat", "y as lon", "name", "author", "cachetype", "cachesize", "difficulty", "terrain", "cachestatus", "gs_ownerid", "dthidden",
-			"country", "state", "dtfound" };
+			"country", "state", "dtfound", "dtfoundtime" };
 
 	/** Bez nich by keše skončily bez kódu nebo na souřadnicích 0, 0. */
 	private static final Map<String, List<String>> POVINNE_SLOUPCE = ImmutableMap.of("geocache", Arrays.asList("id", "x", "y"), "waypoint", Arrays.asList("id", "x", "y"));
@@ -51,7 +51,8 @@ public class GeogetLoader extends Nacitac0 {
 			K_AUTHOR = sloupec(SLOUPCE_GEOCACHE, "author"), K_CACHETYPE = sloupec(SLOUPCE_GEOCACHE, "cachetype"), K_CACHESIZE = sloupec(SLOUPCE_GEOCACHE, "cachesize"),
 			K_DIFFICULTY = sloupec(SLOUPCE_GEOCACHE, "difficulty"), K_TERRAIN = sloupec(SLOUPCE_GEOCACHE, "terrain"), K_CACHESTATUS = sloupec(SLOUPCE_GEOCACHE, "cachestatus"),
 			K_OWNERID = sloupec(SLOUPCE_GEOCACHE, "gs_ownerid"), K_DTHIDDEN = sloupec(SLOUPCE_GEOCACHE, "dthidden"), K_COUNTRY = sloupec(SLOUPCE_GEOCACHE, "country"),
-			K_STATE = sloupec(SLOUPCE_GEOCACHE, "state"), K_DTFOUND = sloupec(SLOUPCE_GEOCACHE, "dtfound");
+			K_STATE = sloupec(SLOUPCE_GEOCACHE, "state"), K_DTFOUND = sloupec(SLOUPCE_GEOCACHE, "dtfound"),
+			K_DTFOUNDTIME = sloupec(SLOUPCE_GEOCACHE, "dtfoundtime");
 	private static final int W_ID = 1, W_LAT = sloupec(SLOUPCE_WAYPOINT, "lat"), W_LON = sloupec(SLOUPCE_WAYPOINT, "lon"), W_PREFIXID = sloupec(SLOUPCE_WAYPOINT, "prefixid"),
 			W_WPTTYPE = sloupec(SLOUPCE_WAYPOINT, "wpttype"), W_NAME = sloupec(SLOUPCE_WAYPOINT, "name");
 
@@ -165,7 +166,7 @@ public class GeogetLoader extends Nacitac0 {
 					final String obtiznost = intern(texty.get(K_DIFFICULTY));
 					final String teren = intern(texty.get(K_TERRAIN));
 					final long dtfound = rs.getLong(K_DTFOUND);
-					final Nalez nalez = dtfound == 0 ? null : new Nalez(Long.toString(dtfound));
+					final Nalez nalez = dtfound == 0 ? null : new Nalez(zapisNalezu(dtfound, rs.getLong(K_DTFOUNDTIME)));
 					final Vyska vyska = hint.ctouVyskuAzPriZobrazeni() ? Vyska.NENACTENA : Vyska.NEUVEDENA;
 					final GeogetKes.GeogetKesBuilder kes = GeogetKes.builder()
 							.bod(bod(builder, kod, wgs, nazev + " by " + autor + " (" + obtiznost + " / " + teren + ")", vyska, nalez))
@@ -339,5 +340,18 @@ public class GeogetLoader extends Nacitac0 {
 		Map<String, String> uzivatelskeTagy() {
 			return uzivatelske.isEmpty() ? Map.of() : Collections.unmodifiableMap(uzivatelske);
 		}
+	}
+
+	/**
+	 * Zápis nálezu z GeoGetu: den RRRRMMDD, a když GeoGet zná čas (HHMM, 0 = neuveden), „RRRR-MM-DDTHH:MM“ v místním čase.
+	 */
+	static String zapisNalezu(final long den, final long hhmm) {
+		final String d = Long.toString(den);
+		final long hodin = hhmm / 100;
+		final long minut = hhmm % 100;
+		if (d.length() != 8 || hhmm <= 0 || hodin > 23 || minut > 59) {
+			return d;
+		}
+		return String.format(java.util.Locale.ROOT, "%s-%s-%sT%02d:%02d", d.substring(0, 4), d.substring(4, 6), d.substring(6, 8), hodin, minut);
 	}
 }

@@ -73,11 +73,59 @@ public class KatalogFotekTest {
 		uloz("/f/bez-polohy.jpg", null, "2026:06:01 09:00:00", null);
 		uloz("/f/daleko.jpg", DALEKO, "2026:06:01 09:00:00", null);
 
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, -1))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg").inOrder();
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 0, 300, 0))).containsExactly("/f/den.jpg", "/f/bez-polohy.jpg", "/f/po-pulnoci.jpg").inOrder();
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 2), 1, 300, 0))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg", "/f/rano.jpg").inOrder();
-		assertThat(cesty(katalog.kNalezu(KES, LocalDate.of(2026, 6, 1), 1, 300, -1))).containsExactly("/f/den-predtim.jpg", "/f/den.jpg", "/f/po-pulnoci.jpg",
+		assertThat(cesty(kNalezu(LocalDate.of(2026, 6, 1), 0, 300, -1))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg").inOrder();
+		assertThat(cesty(kNalezu(LocalDate.of(2026, 6, 1), 0, 300, 0))).containsExactly("/f/den.jpg", "/f/bez-polohy.jpg", "/f/po-pulnoci.jpg").inOrder();
+		assertThat(cesty(kNalezu(LocalDate.of(2026, 6, 2), 1, 300, 0))).containsExactly("/f/den.jpg", "/f/po-pulnoci.jpg", "/f/rano.jpg").inOrder();
+		assertThat(cesty(kNalezu(LocalDate.of(2026, 6, 1), 1, 300, -1))).containsExactly("/f/den-predtim.jpg", "/f/den.jpg", "/f/po-pulnoci.jpg",
 				"/f/rano.jpg").inOrder();
+	}
+
+	/** Kolem času nálezu: fotky s polohou i bez ní jen v intervalu, včetně jeho hranic. */
+	@Test
+	public void kNalezuKolemCasu() {
+		uloz("/f/pred.jpg", BLIZKO, "2026:06:01 15:59:59", null);
+		uloz("/f/od.jpg", BLIZKO, "2026:06:01 16:00:00", null);
+		uloz("/f/bez-polohy.jpg", null, "2026:06:01 18:00:00", null);
+		uloz("/f/do.jpg", BLIZKO, "2026:06:01 20:00:00", null);
+		uloz("/f/po.jpg", null, "2026:06:01 20:00:01", null);
+		final CasoveOkno okno = CasoveOkno.kolemCasu(LocalDateTime.of(2026, 6, 1, 18, 0), Duration.ofHours(2));
+
+		assertThat(cesty(katalog.kNalezu(KES, okno, 300, okno))).containsExactly("/f/od.jpg", "/f/bez-polohy.jpg", "/f/do.jpg").inOrder();
+		assertThat(katalog.vytah().pocetKNalezu(KES, okno, 300, okno)).isEqualTo(3);
+	}
+
+	/** Výtah indexu v paměti spočítá k nálezu stejně fotek jako dotaz. */
+	@Test
+	public void vytahPocitaJakoDotaz() {
+		uloz("/f/den.jpg", BLIZKO, "2026:06:01 08:00:00", null);
+		uloz("/f/po-pulnoci.jpg", BLIZKO, "2026:06:02 02:30:00", null);
+		uloz("/f/rano.jpg", BLIZKO, "2026:06:02 03:30:00", null);
+		uloz("/f/den-predtim.jpg", BLIZKO, "2026:05:31 23:00:00", null);
+		uloz("/f/bez-polohy.jpg", null, "2026:06:01 09:00:00", null);
+		uloz("/f/bez-casu.jpg", BLIZKO, null, null);
+		uloz("/f/daleko.jpg", DALEKO, "2026:06:01 09:00:00", null);
+		final KatalogFotek.VytahFotek vytah = katalog.vytah();
+
+		assertThat(vytah.velikost()).isEqualTo(6);
+		for (final LocalDate den : List.of(LocalDate.of(2026, 5, 31), LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 2))) {
+			for (final int dni : new int[] { 0, 1 }) {
+				for (final double metru : new double[] { 300, 10_000 }) {
+					final CasoveOkno okno = CasoveOkno.kolemDne(den, dni);
+					assertThat(vytah.pocetKNalezu(KES, okno, metru, null)).isEqualTo(katalog.kNalezu(KES, okno, metru, null).size());
+					final CasoveOkno bez = CasoveOkno.kolemDne(den, 0);
+					assertThat(vytah.pocetKNalezu(KES, okno, metru, bez)).isEqualTo(katalog.kNalezu(KES, okno, metru, bez).size());
+				}
+			}
+		}
+	}
+
+	@Test
+	public void vytahChybejicihoIndexuJePrazdny() {
+		assertThat(new KatalogFotek(new File(tmp.getRoot(), "neni.sqlite")).vytah().velikost()).isEqualTo(0);
+	}
+
+	private List<FotkaVKatalogu> kNalezu(final LocalDate den, final int dni, final double metru, final int dniBezPolohy) {
+		return katalog.kNalezu(KES, CasoveOkno.kolemDne(den, dni), metru, dniBezPolohy < 0 ? null : CasoveOkno.kolemDne(den, dniBezPolohy));
 	}
 
 	@Test

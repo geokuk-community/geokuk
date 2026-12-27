@@ -39,6 +39,11 @@ public class FPref {
 	public static final String CASOVY_FILTR_ZAPNUTO_value = "zapnuto";
 	public static final String CASOVY_FILTR_OKNO_value = "okno";
 	public static final String CASOVY_FILTR_STRED_value = "stred";
+	/** Fotky z nálezu: podle času nálezu (jinak jen den nálezu), interval v hodinách kolem času, odznak fotek na mapě. */
+	public static final String FOTKY_K_NALEZU_node = "fotkyKNalezu";
+	public static final String FOTKY_K_NALEZU_PODLE_CASU_value = "podleCasu";
+	public static final String FOTKY_K_NALEZU_HODIN_value = "hodin";
+	public static final String ODZNAK_FOTEK_value = "odznakFotek";
 	// Jméno hodnot s vybranými alelami
 	public static final String KESOID_FILTER_ALELY_value = "alely";
 	public static final String KESOID_FILTER_NATOOLBARU_value = "alelyNaToolbaru";

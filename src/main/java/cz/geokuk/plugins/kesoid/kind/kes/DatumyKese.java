@@ -2,6 +2,8 @@ package cz.geokuk.plugins.kesoid.kind.kes;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.regex.Matcher;
@@ -12,7 +14,31 @@ public final class DatumyKese {
 
 	private static final Pattern ISO = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})(?:[T ]\\d{2}:\\d{2}(?::\\d{2})?(?:\\.\\d+)?(Z|[+-]\\d{2}:\\d{2}))?.*$");
 
+	private static final Pattern CAS_BEZ_ZONY = Pattern.compile("^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?$");
+
 	private DatumyKese() {}
+
+	/**
+	 * Čas nálezu, když ho zápis uvádí: datum s časem bez zóny (GeoGet, GSAK s časem, OpenSAK).
+	 *
+	 * @return null, když zápis čas nemá nebo je zástupný: čas se zónou (logy geocaching.com nesou jen den) a přesně 00:00
+	 */
+	public static LocalDateTime casNalezu(final String hodnota) {
+		if (hodnota == null) {
+			return null;
+		}
+		final Matcher m = CAS_BEZ_ZONY.matcher(hodnota.trim());
+		if (!m.matches()) {
+			return null;
+		}
+		try {
+			final LocalDateTime cas = LocalDateTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)),
+					Integer.parseInt(m.group(5)), m.group(6) == null ? 0 : Integer.parseInt(m.group(6)));
+			return cas.toLocalTime().equals(LocalTime.MIDNIGHT) ? null : cas;
+		} catch (final DateTimeException e) {
+			return null;
+		}
+	}
 
 	private static boolean jenCislice(final String s, final int n) {
 		for (int i = 0; i < n; i++) {
