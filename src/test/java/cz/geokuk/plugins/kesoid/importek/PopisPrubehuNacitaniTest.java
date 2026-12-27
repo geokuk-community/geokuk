@@ -71,6 +71,25 @@ public class PopisPrubehuNacitaniTest {
 		Assert.assertEquals(prubehy.toString(), db.toString(), prubehy.get("OpenSAK" + S + "kese.db"));
 	}
 
+	/** Zdroje fotek nad stejnou složkou mají v průběhu název z nastavení (bez názvu jméno složky), ne vnitřní položku „#f1“. */
+	@Test(timeout = 60_000)
+	public void zdrojeFotekNadStejnouSlozkouMajiNazevZdroje() throws Exception {
+		final File fotky = tmp.newFolder("fotky");
+		Files.write(new File(fotky, "a.nef").toPath(), VzorkyFotek.tiff(100));
+		Files.write(new File(fotky, "PXL_1.nef").toPath(), VzorkyFotek.tiff(100));
+		final List<ZdrojFotek> zdroje = List.of(new ZdrojFotek("f1", "Foťák", new Filex(fotky, false, true), null, "", "PXL_*", List.of(), true, null),
+				new ZdrojFotek("f2", "", new Filex(fotky, false, true), null, "PXL_*", "", List.of(), true, null));
+
+		final MultiNacitac nacitac = new MultiNacitac(model());
+		nacitac.setRootDirs(true, null, null, null, null, null, zdroje, Collections.<File> emptySet());
+		nacitac.nacti(null, new Genom());
+		SwingUtilities.invokeAndWait(() -> {});
+
+		Assert.assertEquals(prubehy.toString(), fotky.getPath(), prubehy.get("Fotky" + S + "Foťák"));
+		Assert.assertEquals(prubehy.toString(), fotky.getPath(), prubehy.get("Fotky" + S + "fotky"));
+		Assert.assertTrue(prubehy.toString(), prubehy.keySet().stream().noneMatch(t -> t.contains("#")));
+	}
+
 	private static String popis(final File koren, final File soubor, final Root.Def def, final ZipEntry entry) {
 		return MultiNacitac.popisPrubehu(new KeFile(new FileAndTime(soubor, 0), new Root(koren, def)), entry);
 	}

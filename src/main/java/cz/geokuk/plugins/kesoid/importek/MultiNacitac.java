@@ -215,6 +215,11 @@ public class MultiNacitac {
 		return FILE_NAME_REGEX_GEOGET_DIR.equals(def) ? TypZdroje.GEOGET : TypZdroje.GPX;
 	}
 
+	/** Krátký popis zdroje fotek pro průběh: typ a název zdroje z nastavení, bez názvu jméno jeho složky. */
+	static String popisPrubehu(final SlozkaFotek slozka) {
+		return TypZdroje.FOTKY.getNazev() + File.separatorChar + slozka.zdrojFotek.popis();
+	}
+
 	/** Krátký popis zdroje pro průběh ve stavovém řádku: typ zdroje a cesta v jeho datové složce, u ZIPu i cesta v archivu. */
 	static String popisPrubehu(final KeFile f, final ZipEntry entry) {
 		Path cesta;
@@ -1616,8 +1621,8 @@ public class MultiNacitac {
 		}
 		final Nacitac0 nacitac = nacitacFotek();
 		final List<String> neprectene = new ArrayList<>();
-		final String popis = popisPrubehu(kefile, null);
-		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, kefile.getFile().getPath());
+		final String popis = popisPrubehu(slozka);
+		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, slozka.koren().getPath());
 		// Postup zdroje je počet fotek, čtení jedné velké fotky ho nesmí přepsat.
 		ProgressModel.setSledovacPostupu(null);
 		Nacitac0.setPopisPrubehu(popis);
