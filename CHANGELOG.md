@@ -13,7 +13,7 @@
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
-- Detail nalezené keše ukáže náhledy fotek ze zdroje Fotky pořízených kolem
+- Detail nalezené keše ukáže náhledy fotek ze zdrojů fotek pořízených kolem
   nálezu poblíž keše, i fotky bez polohy z toho dne. U tradiční a dalších
   keší je to den nálezu ±1 den, u eventu den konání, u mega- a giga-eventu
   ±2 dny; když zdroj keší typ keše neuvádí, platí den nálezu ±1 den. Klik na

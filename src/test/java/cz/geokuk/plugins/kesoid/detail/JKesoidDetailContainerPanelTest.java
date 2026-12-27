@@ -61,6 +61,12 @@ public class JKesoidDetailContainerPanelTest {
 
 			karta.onEvent(new PanelDetailuEvent(null));
 			assertThat(komponenta.getParent()).isNull();
+
+			// Panel registrovaný, když už karta waypoint ukazuje, se naplní hned.
+			final PanelDetailuKese pozdni = mock(PanelDetailuKese.class);
+			when(pozdni.komponenta()).thenReturn(new JLabel());
+			karta.onEvent(new PanelDetailuEvent(pozdni));
+			verify(pozdni).napln(eq(druha.getMainWpt()), anyInt());
 		});
 	}
 }
