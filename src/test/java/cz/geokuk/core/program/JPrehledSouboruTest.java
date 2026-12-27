@@ -124,7 +124,7 @@ public class JPrehledSouboruTest {
 		return null;
 	}
 
-	/** Zástupný symbol a podpanel Fotek otevírají Umístění souborů rovnou na záložce Fotky. */
+	/** Podpanel Fotek otevírá Umístění souborů rovnou na záložce Fotky. */
 	@Test
 	public void vybereZalozkuModuluPodleNazvu() {
 		final JPrehledSouboru panel = novyPanel();

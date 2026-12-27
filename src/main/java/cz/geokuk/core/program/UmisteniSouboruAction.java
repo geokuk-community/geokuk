@@ -32,6 +32,11 @@ public class UmisteniSouboruAction extends DialogOpeningAction0 {
 		}
 	}
 
+	/*
+	 * (non-Javadoc)
+	 *
+	 * @see java.awt.event.ActionListener#actionPerformed(java.awt.event.ActionEvent)
+	 */
 	@Override
 	public JMyDialog0 createDialog() {
 		final JUmisteniSouboruDialog jPrehledSouboruDialog = new JUmisteniSouboruDialog();
