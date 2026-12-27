@@ -42,7 +42,7 @@ public class MultiNacitacLoaderManagerTest {
 		u.setGeogetDataDir(new Filex(tmp.newFolder("geoget"), false, false));
 		u.setGsakDataDir(new Filex(tmp.newFolder("gsak"), false, false));
 		u.setOpensakDataDir(new Filex(tmp.newFolder("opensak"), false, false));
-		u.setFotkyDir(new Filex(fotky, false, true));
+		u.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "Fotky", new Filex(fotky, false, true))));
 		u.setCestyDir(new Filex(tmp.newFolder("cesty"), false, true));
 		u.setImageMyDir(new Filex(tmp.newFolder("moje"), false, true));
 		u.setImage3rdPartyDir(new Filex(tmp.newFolder("ostatni"), false, true));
