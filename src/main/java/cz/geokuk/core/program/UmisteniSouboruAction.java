@@ -24,6 +24,14 @@ public class UmisteniSouboruAction extends DialogOpeningAction0 {
 		putValue(MNEMONIC_KEY, KeyEvent.VK_U);
 	}
 
+	/** Otevře okno (nebo přejde do otevřeného) na záložce s tímto názvem. */
+	public void otevriNaZalozce(final String nazev) {
+		actionPerformed(null);
+		if (getDialog() instanceof final JUmisteniSouboruDialog dialog) {
+			dialog.vyberZalozku(nazev);
+		}
+	}
+
 	/*
 	 * (non-Javadoc)
 	 *

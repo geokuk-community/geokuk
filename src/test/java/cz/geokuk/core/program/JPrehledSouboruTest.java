@@ -124,6 +124,17 @@ public class JPrehledSouboruTest {
 		return null;
 	}
 
+	/** Podpanel Fotek otevírá Umístění souborů rovnou na záložce Fotky. */
+	@Test
+	public void vybereZalozkuModuluPodleNazvu() {
+		final JPrehledSouboru panel = novyPanel();
+		final javax.swing.JTabbedPane zalozky = (javax.swing.JTabbedPane) najdi(panel, javax.swing.JTabbedPane.class).get(0);
+		panel.vyberZalozku("Fotky");
+		Assert.assertEquals("Fotky", zalozky.getTitleAt(zalozky.getSelectedIndex()));
+		panel.vyberZalozku("Neexistuje");
+		Assert.assertEquals("Fotky", zalozky.getTitleAt(zalozky.getSelectedIndex()));
+	}
+
 	@Test
 	public void dialogJeVetsiNezMinimum() {
 		Assert.assertTrue(JUmisteniSouboruDialog.VYCHOZI_VELIKOST.width > JUmisteniSouboruDialog.NEJMENSI_VELIKOST.width);
