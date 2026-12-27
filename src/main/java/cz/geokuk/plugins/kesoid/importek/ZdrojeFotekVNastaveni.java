@@ -37,7 +37,8 @@ public final class ZdrojeFotekVNastaveni {
 			return List.of(zeStareSlozky(umisteni, vychoziSlozka));
 		}
 		final List<ZdrojFotek> vysledek = new ArrayList<>();
-		for (final String id : poradi.trim().split("\\s+")) {
+		for (final String cast : poradi.split(",")) {
+			final String id = cast.trim();
 			if (!id.isEmpty() && vysledek.size() < ZdrojFotek.NEJVIC && vysledek.stream().noneMatch(z -> z.id().equals(id))) {
 				vysledek.add(nactiZdroj(uzel.node(id), id));
 			}
@@ -69,24 +70,29 @@ public final class ZdrojeFotekVNastaveni {
 		try {
 			final VzhledZdroje.Vzor vzor = VzhledZdroje.Vzor.valueOf(u.get(FPref.ZDROJ_FOTEK_VZOR_value, VzhledZdroje.Vzor.PLNY.name()));
 			final int prvni = rgb(barva);
-			return new VzhledZdroje(prvni, vzor == VzhledZdroje.Vzor.PLNY ? prvni : rgb(u.get(FPref.ZDROJ_FOTEK_BARVA2_value, "")), vzor);
+			return new VzhledZdroje(prvni, vzor == VzhledZdroje.Vzor.PLNY ? prvni : rgb(u.get(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, "")), vzor);
 		} catch (final IllegalArgumentException e) {
 			log.warn("Neplatný vzhled zdroje fotek {}: {}", id, e.getMessage());
 			return null;
 		}
 	}
 
-	private static int rgb(final String hex) {
-		return Integer.parseInt(hex.trim().replaceFirst("^#", ""), 16);
+	/** Barva {@code #RRGGBB}; jiný zápis je neplatný. */
+	private static int rgb(final String text) {
+		final String t = text.trim();
+		if (t.length() != 7 || t.charAt(0) != '#' || !t.substring(1).chars().allMatch(c -> Character.digit(c, 16) >= 0)) {
+			throw new IllegalArgumentException("barva není #RRGGBB: " + text);
+		}
+		return Integer.parseInt(t.substring(1), 16);
 	}
 
 	private static String hex(final int rgb) {
-		return String.format("%06X", rgb & 0xFFFFFF);
+		return String.format("#%06X", rgb & 0xFFFFFF);
 	}
 
 	public static void uloz(final MyPreferences umisteni, final List<ZdrojFotek> zdroje) {
 		final MyPreferences uzel = umisteni.node(UZEL);
-		final StringJoiner poradi = new StringJoiner(" ");
+		final StringJoiner poradi = new StringJoiner(",");
 		final Set<String> ids = new HashSet<>();
 		for (final ZdrojFotek z : zdroje) {
 			poradi.add(z.id());
@@ -128,10 +134,10 @@ public final class ZdrojeFotekVNastaveni {
 			u.put(FPref.ZDROJ_FOTEK_BARVA_value, hex(vzhled.barva()));
 		}
 		if (vzhled == null || !vzhled.jeVlajka()) {
-			u.remove(FPref.ZDROJ_FOTEK_BARVA2_value);
+			u.remove(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value);
 			u.remove(FPref.ZDROJ_FOTEK_VZOR_value);
 		} else {
-			u.put(FPref.ZDROJ_FOTEK_BARVA2_value, hex(vzhled.barva2()));
+			u.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, hex(vzhled.barva2()));
 			u.put(FPref.ZDROJ_FOTEK_VZOR_value, vzhled.vzor().name());
 		}
 	}

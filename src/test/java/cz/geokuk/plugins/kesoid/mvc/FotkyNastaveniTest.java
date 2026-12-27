@@ -88,7 +88,7 @@ public class FotkyNastaveniTest {
 		assertThat(z.vynechatNahledy()).isTrue();
 
 		model.setUmisteniSouboru(u);
-		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).get("poradi", null)).isEqualTo("f1");
+		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).get(FPref.ZDROJE_FOTEK_PORADI_value, null)).isEqualTo("f1");
 		assertThat(umisteni().getFilex(FPref.FOTKY_DIR_value, null).getEffectiveFile()).isEqualTo(slozka);
 		assertThat(umisteni().get(FPref.PRIPONY_FOTEK_value, null)).isEqualTo("jpg heic");
 
@@ -115,6 +115,7 @@ public class FotkyNastaveniTest {
 		u.setZdrojeFotek(List.of(mobil, fotak));
 		model.setUmisteniSouboru(u);
 
+		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).get(FPref.ZDROJE_FOTEK_PORADI_value, null)).isEqualTo("f3,f1");
 		final KesoidUmisteniSouboru nactene = model.loadUmisteniSouboru();
 		assertThat(nactene.getZdrojeFotek()).containsExactly(mobil, fotak).inOrder();
 		assertThat(nactene.equalsDataLocations(u)).isTrue();
@@ -127,6 +128,10 @@ public class FotkyNastaveniTest {
 		model.setUmisteniSouboru(nactene);
 		assertThat(model.loadUmisteniSouboru().getZdrojeFotek()).containsExactly(fotak);
 		assertThat(umisteni().node(FPref.ZDROJE_FOTEK_node).nodeExists("f3")).isFalse();
+
+		// Mezery kolem id a prázdná nebo opakovaná id pořadí nerozbijí.
+		umisteni().node(FPref.ZDROJE_FOTEK_node).put(FPref.ZDROJE_FOTEK_PORADI_value, " f1 ,,f1");
+		assertThat(model.loadUmisteniSouboru().getZdrojeFotek()).containsExactly(fotak);
 	}
 
 	/** Vlajka se uloží jako dvě barvy a vzor, plná barva jen jako barva; vadný vzhled se nepoužije a zdroj má vzhled podle pořadí. */
@@ -139,8 +144,8 @@ public class FotkyNastaveniTest {
 		u.setZdrojeFotek(List.of(vlajka));
 		model.setUmisteniSouboru(u);
 		final MyPreferences uzel = umisteni().node(FPref.ZDROJE_FOTEK_node).node("f1");
-		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("8B4A1C");
-		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA2_value, null)).isEqualTo("F07800");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("#8B4A1C");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, null)).isEqualTo("#F07800");
 		assertThat(uzel.get(FPref.ZDROJ_FOTEK_VZOR_value, null)).isEqualTo("SVISLE");
 		assertThat(jediny(model.loadUmisteniSouboru())).isEqualTo(vlajka);
 
@@ -148,8 +153,8 @@ public class FotkyNastaveniTest {
 		final KesoidUmisteniSouboru u2 = model.loadUmisteniSouboru();
 		u2.setZdrojeFotek(List.of(plna));
 		model.setUmisteniSouboru(u2);
-		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("FF9ACB");
-		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA2_value, null)).isNull();
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_BARVA_value, null)).isEqualTo("#FF9ACB");
+		assertThat(uzel.get(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, null)).isNull();
 		assertThat(uzel.get(FPref.ZDROJ_FOTEK_VZOR_value, null)).isNull();
 		assertThat(jediny(model.loadUmisteniSouboru())).isEqualTo(plna);
 
@@ -160,8 +165,17 @@ public class FotkyNastaveniTest {
 		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
 		uzel.put(FPref.ZDROJ_FOTEK_VZOR_value, "UHLOPRICKA");
 		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
-		uzel.put(FPref.ZDROJ_FOTEK_BARVA2_value, "1A1A1A");
+		uzel.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, "#1A1A1A");
 		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isEqualTo(new VzhledZdroje(0x123456, VzhledZdroje.CERNA, VzhledZdroje.Vzor.UHLOPRICKA));
+
+		// Barva jinak než #RRGGBB je neplatná a zdroj má vzhled podle pořadí.
+		for (final String neplatna : List.of("123456", "#12345", "#1234567", "#12345G", "")) {
+			uzel.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, neplatna);
+			assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
+		}
+		uzel.put(FPref.ZDROJ_FOTEK_DRUHA_BARVA_value, "#1A1A1A");
+		uzel.put(FPref.ZDROJ_FOTEK_BARVA_value, "red");
+		assertThat(jediny(model.loadUmisteniSouboru()).vzhled()).isNull();
 	}
 
 	@Test
