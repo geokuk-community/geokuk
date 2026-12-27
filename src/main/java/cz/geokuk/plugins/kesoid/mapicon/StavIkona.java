@@ -9,7 +9,7 @@ import javax.swing.ImageIcon;
 
 import cz.geokuk.plugins.kesoid.genetika.*;
 
-/** Ikony alel na toolbaru: disablovaná je šedá ikona keše pod červeným zákazem, archivovaná vyblednutá ikona keše s červenou značkou v rohu, nevyluštěná dílek skládačky; ostatní ikony se srovnají na stejnou velikost. */
+/** Ikony alel na toolbaru: disablovaná je šedá ikona keše pod červeným zákazem, archivovaná vyblednutá ikona keše s červenou značkou v rohu, nevyluštěná dílek skládačky, nehledaná bílý smajlík bez úsměvu; ostatní ikony se srovnají na stejnou velikost. */
 public final class StavIkona {
 
 	/** Strana značky archivu v rohu. */
@@ -48,11 +48,15 @@ public final class StavIkona {
 		if (alela == genom.ALELA_nevyluste) {
 			return nevyluste(velikost);
 		}
+		if (alela == genom.ALELA_hnf) {
+			// Výchozí alela nemá v sadě vlastní obrázek, vyšel by obecný základ sady, tedy ikona Obecného waypointu.
+			return nehledane(velikost);
+		}
 		final Icon ikona = bag.seekIkon(vychozi.with(alela));
 		if (alela.getGen() == genom.symGen) {
 			return iDruhy ? naCtverec(ikona, velikost) : ikona;
 		}
-		final boolean vztah = alela == genom.ALELA_hnf || alela == genom.ALELA_fnd || alela == genom.ALELA_own || alela == genom.ALELA_byl;
+		final boolean vztah = alela == genom.ALELA_fnd || alela == genom.ALELA_own || alela == genom.ALELA_byl;
 		return naCtverec(ikona, velikost, vztah ? VYPLN_VZTAHU : 1.0);
 	}
 
@@ -78,6 +82,25 @@ public final class StavIkona {
 				g.translate((velikost - puvodni.getWidth() * meritko) / 2, (velikost - puvodni.getHeight() * meritko) / 2);
 				g.scale(meritko, meritko);
 				g.drawImage(puvodni, 0, 0, null);
+			}
+		};
+	}
+
+	/** Bílý smajlík s rovnou pusou, protějšek žlutého smajlíka nalezené keše. */
+	static Icon nehledane(final int velikost) {
+		return new CtvercovaIkona(velikost) {
+			@Override
+			void kresli(final Graphics2D g) {
+				g.scale(velikost / 24.0, velikost / 24.0);
+				final Ellipse2D oblicej = new Ellipse2D.Double(2.8, 2.8, 18.4, 18.4);
+				g.setColor(Color.WHITE);
+				g.fill(oblicej);
+				g.setColor(OBRYS);
+				g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g.draw(oblicej);
+				g.fill(new Ellipse2D.Double(7.6, 7.8, 2.6, 3.8));
+				g.fill(new Ellipse2D.Double(13.8, 7.8, 2.6, 3.8));
+				g.draw(new Line2D.Double(8.3, 15.8, 15.7, 15.8));
 			}
 		};
 	}

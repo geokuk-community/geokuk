@@ -30,4 +30,23 @@ public class JToolbarOvladaceAlelTest {
 		Assert.assertEquals(prazdny, panel.getPreferredSize().height);
 		Assert.assertEquals(prazdny, ovladac(41).getPreferredSize().height);
 	}
+
+	/** Oddělovač skupin má ve FlowLayoutu nenulovou velikost a nakreslí čáru. */
+	@Test
+	public void oddelovacJeVidet() {
+		final JToolbarOvladaceAlel panel = new JToolbarOvladaceAlel(null);
+		panel.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+		final JToolbarOvladaceAlel.Oddelovac oddelovac = new JToolbarOvladaceAlel.Oddelovac();
+		panel.add(ovladac(16));
+		panel.add(oddelovac);
+		panel.add(ovladac(16));
+		panel.setSize(panel.getPreferredSize());
+		panel.doLayout();
+		Assert.assertTrue("výška " + oddelovac.getHeight(), oddelovac.getHeight() >= 16);
+		final BufferedImage img = new BufferedImage(oddelovac.getWidth(), oddelovac.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		final java.awt.Graphics2D g = img.createGraphics();
+		oddelovac.paint(g);
+		g.dispose();
+		Assert.assertNotEquals(0, img.getRGB(img.getWidth() / 2, img.getHeight() / 2) >>> 24);
+	}
 }

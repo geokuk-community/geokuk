@@ -439,4 +439,18 @@ public class StavIkonaTest {
 			}
 		});
 	}
+
+	/** Nehledané má vlastní značku; ze sady by vyšel obecný základ, stejný jako u Obecného waypointu. */
+	@Test
+	public void nehledaneSeLisiOdObecnehoWaypointu() {
+		final IkonBag bag = bagSPlnymCtvercem();
+		final Genom g = bag.getGenom();
+		for (final int velikost : new int[] { 20, V }) {
+			final BufferedImage hnf = obraz(StavIkona.ikonaAlely(bag, g.ALELA_hnf, velikost));
+			final BufferedImage wp = obraz(StavIkona.ikonaAlely(bag, g.ALELA_wp, velikost));
+			final int bod = velikost * 13 / 24;
+			Assert.assertEquals("bílý obličej", Color.WHITE.getRGB(), hnf.getRGB(velikost / 2, bod));
+			Assert.assertNotEquals(wp.getRGB(velikost / 2, bod), hnf.getRGB(velikost / 2, bod));
+		}
+	}
 }
