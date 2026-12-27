@@ -4,6 +4,7 @@ import java.awt.Window;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import javax.swing.JComponent;
@@ -53,7 +54,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	/** Null = hledá se nebo keš žádné nemá. */
 	private List<FotkaVKatalogu> fotky;
 	/** Zvýší se s každým hledáním pro detail, starší výsledek se zahodí. */
-	private int hledani;
+	private volatile int hledani;
 
 	FotkyUNalezu(final NahledyFotek nahledy) {
 		this.nahledy = nahledy;
@@ -114,7 +115,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		fotky = null;
 		final int toto = ++hledani;
 		panel.ukaz(List.of());
-		hledej(kesoid, nalezene -> {
+		hledej(kesoid, () -> toto == hledani, nalezene -> {
 			if (toto == hledani) {
 				fotky = nalezene;
 				panel.ukaz(nalezene);
@@ -124,6 +125,11 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	/** Najde fotky k nálezu keše mimo vlákno Swingu a předá je na vlákně Swingu; u nenalezené keše nic nepředá. */
 	void hledej(final Kesoid kesoid, final Consumer<List<FotkaVKatalogu>> naEdt) {
+		hledej(kesoid, () -> true, naEdt);
+	}
+
+	/** Jako {@link #hledej(Kesoid, Consumer)}, ale když {@code jesteTreba} na pozadí řekne ne, katalog se nečte a nic se nepředá. */
+	void hledej(final Kesoid kesoid, final BooleanSupplier jesteTreba, final Consumer<List<FotkaVKatalogu>> naEdt) {
 		final PravidloNalezu p = kesoid instanceof final Kes kes ? PravidloNalezu.pro(kes, pasmo, nastaveni) : null;
 		if (p == null) {
 			return;
@@ -131,6 +137,9 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		final Wgs bod = kesoid.getMainWpt().getWgs();
 		final KatalogFotek k = katalog;
 		naPozadi.execute(() -> {
+			if (!jesteTreba.getAsBoolean()) {
+				return;
+			}
 			final List<FotkaVKatalogu> nalezene = k.kNalezu(bod, p.okno(), p.metru(), p.oknoBezPolohy());
 			SwingUtilities.invokeLater(() -> naEdt.accept(nalezene));
 		});

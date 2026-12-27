@@ -92,6 +92,53 @@ public class OdznakFotekTest {
 		assertThat(cekajici).hasSize(2);
 	}
 
+	/** Výsledek výpočtu, který mezitím předběhla změna nastavení, se nepoužije. */
+	@Test
+	public void starsiVysledekSeZahodi() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T18:30", null);
+		naEdt(() -> {
+			odznak.onEvent(new KeskyNactenyEvent(bag(kes)));
+			// Starší výpočet doběhne, ale jeho výsledek přijde na řadu až po změně nastavení.
+			cekajici.get(0).run();
+			odznak.onEvent(new FotkyKNalezuEvent(new NastaveniFotekKNalezu(false, 2), true));
+		});
+		naEdt(() -> {});
+		assertThat(odznak.pocet(kes)).isEqualTo(0);
+		cekajici.get(1).run();
+		naEdt(() -> {});
+		assertThat(odznak.pocet(kes)).isEqualTo(3);
+	}
+
+	/** Výpočet, který na pozadí ještě nezačal a už ho předběhl novější, index fotek nečte. */
+	@Test
+	public void predbehnutyVypocetSePreskoci() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		naEdt(() -> {
+			odznak.onEvent(new KeskyNactenyEvent(bag(kes)));
+			odznak.onEvent(new FotkyKNalezuEvent(new NastaveniFotekKNalezu(false, 2), true));
+		});
+		cekajici.get(0).run();
+		verify(katalog, never()).vytah();
+		cekajici.get(1).run();
+		verify(katalog, times(1)).vytah();
+	}
+
+	/** Nový bag zahodí počty starého, i když je odznak vypnutý a nic se nepočítá. */
+	@Test
+	public void novyBagZahodiStarePocty() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		naEdt(() -> odznak.onEvent(new KeskyNactenyEvent(bag(kes))));
+		cekajici.get(0).run();
+		naEdt(() -> {});
+		assertThat(odznak.pocet(kes)).isEqualTo(3);
+		naEdt(() -> {
+			odznak.onEvent(new FotkyKNalezuEvent(NastaveniFotekKNalezu.VYCHOZI, false));
+			odznak.onEvent(new KeskyNactenyEvent(bag(PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null))));
+			odznak.onEvent(new FotkyKNalezuEvent(NastaveniFotekKNalezu.VYCHOZI, true));
+		});
+		assertThat(odznak.pocet(kes)).isEqualTo(0);
+	}
+
 	@Test
 	public void vypnutyOdznakNeukazujeANepocita() throws Exception {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);

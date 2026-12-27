@@ -4,6 +4,7 @@ import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.Icon;
 import javax.swing.SwingUtilities;
@@ -42,9 +43,9 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 	/** Počty patří k tomuto bagu a nastavení; null = ještě nespočítané. */
 	private KesBag spocitaneKese;
 	private NastaveniFotekKNalezu spocitaneNastaveni;
-	/** Zvýší se s každým výpočtem, starší výsledek se zahodí. */
-	private int vypocet;
-	private Kesoid bublinaKes;
+	/** Zvýší se s každým výpočtem; starší výpočet se přeskočí nebo jeho výsledek zahodí. */
+	private final AtomicInteger vypocet = new AtomicInteger();
+	private volatile Kesoid bublinaKes;
 	private List<FotkaVKatalogu> bublinaFotky;
 
 	OdznakFotek(final NahledyFotek nahledy, final FotkyUNalezu fotkyUNalezu) {
@@ -66,6 +67,7 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 			return;
 		}
 		kese = event.getVsechny();
+		pocty = Map.of();
 		bublinaKes = null;
 		prepocitej();
 	}
@@ -91,15 +93,18 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 		}
 		spocitaneKese = bag;
 		spocitaneNastaveni = nastaveni;
-		final int toto = ++vypocet;
+		final int toto = vypocet.incrementAndGet();
 		final List<Kesoid> kesoidy = bag.getKesoidy();
 		final NastaveniFotekKNalezu n = nastaveni;
 		final KatalogFotek k = katalog;
 		final ZoneId z = pasmo;
 		naPozadi.execute(() -> {
+			if (toto != vypocet.get()) {
+				return;
+			}
 			final Map<Kesoid, Integer> nove = spocitej(kesoidy, k.vytah(), n, z);
 			SwingUtilities.invokeLater(() -> {
-				if (toto == vypocet) {
+				if (toto == vypocet.get()) {
 					pocty = nove;
 					model.zmena();
 				}
@@ -146,7 +151,7 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 		if (kesoid != bublinaKes) {
 			bublinaKes = kesoid;
 			bublinaFotky = null;
-			fotkyUNalezu.hledej(kesoid, fotky -> {
+			fotkyUNalezu.hledej(kesoid, () -> bublinaKes == kesoid, fotky -> {
 				if (bublinaKes == kesoid) {
 					bublinaFotky = fotky;
 					poNacteni.run();

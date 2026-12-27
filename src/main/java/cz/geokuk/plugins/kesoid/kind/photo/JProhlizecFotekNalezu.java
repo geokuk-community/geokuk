@@ -52,6 +52,9 @@ final class JProhlizecFotekNalezu extends JPanel {
 		tlacitka.add(otevritSlozku);
 		final JScrollPane posuvnik = new JScrollPane(prouzek, ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 		posuvnik.setBorder(BorderFactory.createEmptyBorder());
+		// Šipky listují fotkami, posuvník proužku je nesmí přebírat.
+		posuvnik.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "none");
+		posuvnik.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "none");
 		posuvnik.setPreferredSize(new Dimension(6 * (NahledyVPruhu.STRANA + 6), NahledyVPruhu.STRANA + 24));
 		final JPanel dole = new JPanel(new BorderLayout(0, 4));
 		dole.add(posuvnik, BorderLayout.CENTER);
@@ -80,10 +83,16 @@ final class JProhlizecFotekNalezu extends JPanel {
 		prouzek.removeAll();
 		for (int i = 0; i < fotky.size(); i++) {
 			final int ktera = i;
-			prouzek.add(NahledyVPruhu.tlacitko(nahledy, fotky.get(i), () -> vyber(ktera)));
+			final JComponent nahled = NahledyVPruhu.tlacitko(nahledy, fotky.get(i), () -> vyber(ktera));
+			nahled.setFocusable(false);
+			prouzek.add(nahled);
 		}
 		prouzek.revalidate();
 		vyber(fotky.isEmpty() ? 0 : Math.floorMod(index, fotky.size()));
+	}
+
+	JComponent nahledVProuzku(final int i) {
+		return (JComponent) prouzek.getComponent(i);
 	}
 
 	/** O kolik fotek dál; za poslední je zase první. */

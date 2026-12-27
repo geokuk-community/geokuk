@@ -3,6 +3,8 @@
  */
 package cz.geokuk.plugins.kesoid.importek;
 
+import java.util.regex.Pattern;
+
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.sestaveni.*;
 
@@ -56,12 +58,16 @@ public final class GpxWpt implements Zaznam {
 		return bod;
 	}
 
+	private static final Pattern BEZ_ZONY = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T[\\d:.]+");
+
 	/** Datum nálezu z rozšíření GeoGetu, a když tam není, den z uživatelova logu; null, když není ani jeden. */
 	public String datumNalezu() {
 		if (gpxg.found != null && !gpxg.found.isBlank() || groundspeak == null || groundspeak.denNalezuZLogu == null) {
 			return gpxg.found;
 		}
-		return groundspeak.denNalezuZLogu;
+		// Čas logu není čas nálezu, bez zóny se proto nechá jen den; se zónou je potřeba celý, aby šel den převést do místního času.
+		final String log = groundspeak.denNalezuZLogu;
+		return BEZ_ZONY.matcher(log).matches() ? log.substring(0, 10) : log;
 	}
 
 	private Vyska urciVysku() {

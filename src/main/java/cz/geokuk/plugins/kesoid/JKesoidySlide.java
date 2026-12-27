@@ -890,7 +890,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	private void kresliOdznaky(final Graphics2D gg, final OdznakKesoidu o) {
 		final Point bod = new Point();
 		final Coord soord = getSoord();
-		indexator.bound(oblastKresleni(gg, KresleniOdznaku.PRESAH)).stream().forEach(wpt -> {
+		indexator.bound(oblastKresleni(gg, KresleniOdznaku.presah(meritkoIkon))).stream().forEach(wpt -> {
 			final int n = pocetNaOdznaku(o, wpt);
 			if (n > 0) {
 				KresleniOdznaku.kresli(gg, soord.transform(wpt.getMou(), bod), n, meritkoIkon);
@@ -924,12 +924,13 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			return null;
 		}
 		// Odznak je vpravo dole od středu ikony, střed tedy leží vlevo nahoře od bodu.
-		final Rectangle okoli = new Rectangle(p.x - KresleniOdznaku.PRESAH, p.y - KresleniOdznaku.PRESAH, KresleniOdznaku.PRESAH + 1, KresleniOdznaku.PRESAH + 1);
+		final int presah = KresleniOdznaku.presah(meritkoIkon);
+		final Rectangle okoli = new Rectangle(p.x - presah, p.y - presah, presah + 1, presah + 1);
 		final Point stred = new Point();
 		return indexator.bound(soord.transforToBounding(okoli)).stream().filter(wpt -> {
 			final int n = pocetNaOdznaku(o, wpt);
 			return n > 0 && KresleniOdznaku.obdelnik(soord.transform(wpt.getMou(), stred), n, meritkoIkon).contains(p);
-		}).map(Wpt::getKesoid).findFirst().orElse(null);
+		}).map(Wpt::getKesoid).reduce((spodni, horni) -> horni).orElse(null);
 	}
 
 	private Wpt najdiWptVBlizkosti(final Point p) {

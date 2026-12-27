@@ -26,17 +26,25 @@ public class KresleniOdznakuTest {
 		final Rectangle vetsi = KresleniOdznaku.obdelnik(new Point(100, 50), 5, 2);
 		assertThat(vetsi.x).isEqualTo(110);
 		assertThat(vetsi.y).isEqualTo(58);
+		assertThat(vetsi.height).isEqualTo(26);
+		assertThat(vetsi.width).isEqualTo(2 * r.width);
 		assertThat(KresleniOdznaku.obdelnik(new Point(0, 0), 100, 1).width).isGreaterThan(r.width);
 		assertThat(KresleniOdznaku.obdelnik(new Point(0, 0), 100, 1).width).isEqualTo(KresleniOdznaku.obdelnik(new Point(0, 0), 5000, 1).width);
 	}
 
 	@Test
 	public void kresliJenDoObdelniku() {
+		kresliJenDoObdelniku(1);
+		kresliJenDoObdelniku(2);
+		kresliJenDoObdelniku(1.5);
+	}
+
+	private static void kresliJenDoObdelniku(final double meritko) {
 		final BufferedImage obr = new BufferedImage(80, 60, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = obr.createGraphics();
-		KresleniOdznaku.kresli(g, new Point(20, 20), 12, 1);
+		KresleniOdznaku.kresli(g, new Point(20, 20), 12, meritko);
 		g.dispose();
-		final Rectangle r = KresleniOdznaku.obdelnik(new Point(20, 20), 12, 1);
+		final Rectangle r = KresleniOdznaku.obdelnik(new Point(20, 20), 12, meritko);
 		int uvnitr = 0;
 		for (int x = 0; x < obr.getWidth(); x++) {
 			for (int y = 0; y < obr.getHeight(); y++) {

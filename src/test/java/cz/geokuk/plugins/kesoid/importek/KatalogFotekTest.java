@@ -104,9 +104,20 @@ public class KatalogFotekTest {
 		uloz("/f/bez-polohy.jpg", null, "2026:06:01 09:00:00", null);
 		uloz("/f/bez-casu.jpg", BLIZKO, null, null);
 		uloz("/f/daleko.jpg", DALEKO, "2026:06:01 09:00:00", null);
+		// Přesně na konci okna dne 1. 6. (tam už nepatří) a na hranicích okna ±2 h kolem 18:00.
+		uloz("/f/konec-dne.jpg", BLIZKO, "2026:06:02 03:00:00", null);
+		uloz("/f/konec-dne-bez-polohy.jpg", null, "2026:06:02 03:00:00", null);
+		uloz("/f/od.jpg", BLIZKO, "2026:06:01 16:00:00", null);
+		uloz("/f/do.jpg", null, "2026:06:01 20:00:00", null);
+		uloz("/f/za.jpg", BLIZKO, "2026:06:01 20:00:01", null);
 		final KatalogFotek.VytahFotek vytah = katalog.vytah();
 
-		assertThat(vytah.velikost()).isEqualTo(6);
+		assertThat(vytah.velikost()).isEqualTo(11);
+		final CasoveOkno prvni = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+		assertThat(vytah.pocetKNalezu(KES, prvni, 300, prvni)).isEqualTo(katalog.kNalezu(KES, prvni, 300, prvni).size());
+		final CasoveOkno kolem = CasoveOkno.kolemCasu(LocalDate.of(2026, 6, 1).atTime(18, 0), Duration.ofHours(2));
+		assertThat(vytah.pocetKNalezu(KES, kolem, 300, kolem)).isEqualTo(2);
+		assertThat(katalog.kNalezu(KES, kolem, 300, kolem)).hasSize(2);
 		for (final LocalDate den : List.of(LocalDate.of(2026, 5, 31), LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 2))) {
 			for (final int dni : new int[] { 0, 1 }) {
 				for (final double metru : new double[] { 300, 10_000 }) {

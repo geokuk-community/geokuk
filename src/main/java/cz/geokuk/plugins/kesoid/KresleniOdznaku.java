@@ -13,8 +13,8 @@ public final class KresleniOdznaku {
 	static final int VYSKA = 13;
 	/** Nejmenší průměr tečky, u které se kreslí prstýnek. */
 	public static final int NEJMENSI_TECKA = 8;
-	/** Kolik pixelů za okraj ikony odznak může sahat (pro oblast kreslení). */
-	static final int PRESAH = 48;
+	/** Kolik pixelů za střed ikony odznak může sahat při měřítku ikon 1 (pro oblast kreslení). */
+	private static final int PRESAH = 48;
 	private static final Color VYPLN = new Color(0x1E2A38);
 	private static final Font PISMO = new Font(Font.SANS_SERIF, Font.BOLD, 10);
 	private static final FontRenderContext FRC = new FontRenderContext(null, true, true);
@@ -26,16 +26,30 @@ public final class KresleniOdznaku {
 		return pocet > 99 ? "99+" : Integer.toString(pocet);
 	}
 
-	/** Obdélník odznaku u ikony se středem {@code stred}. */
+	/** Kolik pixelů vpravo a dolů od středu ikony odznak může sahat. */
+	static int presah(final double meritko) {
+		return (int) Math.ceil(PRESAH * Math.max(1, meritko));
+	}
+
+	/** Šířka odznaku při měřítku 1. */
+	private static int sirka(final int pocet) {
+		return 14 + (int) Math.ceil(PISMO.getStringBounds(text(pocet), FRC).getWidth()) + 3;
+	}
+
+	/** Obdélník odznaku u ikony se středem {@code stred}; odznak roste s ikonami. */
 	public static Rectangle obdelnik(final Point stred, final int pocet, final double meritko) {
-		final int sirka = 14 + (int) Math.ceil(PISMO.getStringBounds(text(pocet), FRC).getWidth()) + 3;
-		return new Rectangle(stred.x + (int) Math.round(POSUN_X * meritko), stred.y + (int) Math.round(POSUN_Y * meritko), sirka, VYSKA);
+		return new Rectangle(stred.x + (int) Math.round(POSUN_X * meritko), stred.y + (int) Math.round(POSUN_Y * meritko), (int) Math.ceil(sirka(pocet) * meritko),
+				(int) Math.ceil(VYSKA * meritko));
 	}
 
 	public static void kresli(final Graphics2D g, final Point stred, final int pocet, final double meritko) {
-		final Rectangle r = obdelnik(stred, pocet, meritko);
+		final Rectangle o = obdelnik(stred, pocet, meritko);
+		final Rectangle r = new Rectangle(0, 0, sirka(pocet), VYSKA);
 		final Graphics2D g2 = (Graphics2D) g.create();
 		try {
+			g2.clip(o);
+			g2.translate(o.x, o.y);
+			g2.scale(meritko, meritko);
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 			final RoundRectangle2D tvar = new RoundRectangle2D.Double(r.x + 0.5, r.y + 0.5, r.width - 1.0, r.height - 1.0, 6, 6);
