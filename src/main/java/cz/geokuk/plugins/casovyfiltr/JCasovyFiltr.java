@@ -3,6 +3,7 @@ package cz.geokuk.plugins.casovyfiltr;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.FontMetrics;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import javax.swing.*;
@@ -24,6 +26,12 @@ public class JCasovyFiltr extends JPanel {
 	private static final long serialVersionUID = 1L;
 	private static final DateTimeFormatter DEN = DateTimeFormatter.ofPattern("d. M. yyyy");
 	private static final DateTimeFormatter DEN_A_CAS = DateTimeFormatter.ofPattern("d. M. yyyy H:mm");
+	private static final DateTimeFormatter DEN_BEZ_ROKU = DateTimeFormatter.ofPattern("d. M.");
+	private static final DateTimeFormatter DEN_BEZ_ROKU_A_CAS = DateTimeFormatter.ofPattern("d. M. H:mm");
+	private static final DateTimeFormatter CAS = DateTimeFormatter.ofPattern("H:mm");
+	/** Středy, u kterých je popis rozsahu nejdelší (dvoumístné dny, měsíce i hodiny, přelom roku). */
+	private static final List<LocalDateTime> NEJDELSI = List.of(LocalDateTime.of(2000, 12, 31, 0, 0), LocalDateTime.of(2000, 12, 31, 12, 0),
+			LocalDateTime.of(2000, 12, 30, 23, 50), LocalDateTime.of(2000, 12, 31, 23, 50), LocalDateTime.of(2000, 12, 28, 12, 0));
 
 	private transient CasovyFiltrModel model;
 	private final JCheckBox jZapnuto = new JCheckBox("Čas", true);
@@ -31,7 +39,7 @@ public class JCasovyFiltr extends JPanel {
 	final JButton jVpred = new JButton("▶");
 	final JSlider jStred = new JSlider(0, 0, 0);
 	final Map<OknoCasu, JToggleButton> cipy = new EnumMap<>(OknoCasu.class);
-	private final JLabel jRozsah = new JLabel();
+	final JLabel jRozsah = new JLabel();
 	/** Hodnoty se právě přenášejí z modelu; změna posuvníku pak není volba uživatele. */
 	private boolean plnim;
 
@@ -70,9 +78,9 @@ public class JCasovyFiltr extends JPanel {
 			cipy.put(o, cip);
 			vpravo.add(cip);
 		}
-		// Pevná šířka popisu, aby posuvník při posunu neměnil délku.
-		jRozsah.setText(popisRozsahu(LocalDateTime.of(2000, 12, 28, 23, 59), OknoCasu.MIN15));
-		jRozsah.setPreferredSize(new Dimension(jRozsah.getPreferredSize().width, jRozsah.getPreferredSize().height));
+		// Pevná šířka popisu podle nejdelšího možného, aby posuvník při posunu neměnil délku.
+		jRozsah.setText(" ");
+		jRozsah.setPreferredSize(new Dimension(sirkaPopisu(jRozsah), jRozsah.getPreferredSize().height));
 		jRozsah.setText("");
 		vpravo.add(jRozsah);
 		add(vlevo, BorderLayout.WEST);
@@ -130,11 +138,38 @@ public class JCasovyFiltr extends JPanel {
 		}
 	}
 
+	/** Šířka nejdelšího popisu rozsahu, s nejširší číslicí písma na místě každé číslice. */
+	private static int sirkaPopisu(final JLabel popisek) {
+		final FontMetrics fm = popisek.getFontMetrics(popisek.getFont());
+		char nejsirsi = '0';
+		for (char c = '1'; c <= '9'; c++) {
+			if (fm.charWidth(c) > fm.charWidth(nejsirsi)) {
+				nejsirsi = c;
+			}
+		}
+		int sirka = 0;
+		for (final OknoCasu o : OknoCasu.values()) {
+			for (final LocalDateTime t : NEJDELSI) {
+				sirka = Math.max(sirka, fm.stringWidth(popisRozsahu(t, o).replaceAll("[0-9]", String.valueOf(nejsirsi))));
+			}
+		}
+		final Insets i = popisek.getInsets();
+		return sirka + i.left + i.right;
+	}
+
 	static String popisRozsahu(final LocalDateTime stred, final OknoCasu okno) {
 		if (okno == OknoCasu.VSE) {
 			return "vše";
 		}
-		final DateTimeFormatter f = okno.okoli().toHours() < 24 ? DEN_A_CAS : DEN;
-		return f.format(stred.minus(okno.okoli())) + " – " + f.format(stred.plus(okno.okoli()));
+		final LocalDateTime od = stred.minus(okno.okoli());
+		final LocalDateTime doCasu = stred.plus(okno.okoli());
+		final boolean stejnyRok = od.getYear() == doCasu.getYear();
+		if (okno.okoli().toHours() >= 24) {
+			return (stejnyRok ? DEN_BEZ_ROKU : DEN).format(od) + " – " + DEN.format(doCasu);
+		}
+		if (od.toLocalDate().equals(doCasu.toLocalDate())) {
+			return DEN_A_CAS.format(od) + " – " + CAS.format(doCasu);
+		}
+		return (stejnyRok ? DEN_BEZ_ROKU_A_CAS : DEN_A_CAS).format(od) + " – " + DEN_A_CAS.format(doCasu);
 	}
 }

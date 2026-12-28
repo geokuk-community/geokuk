@@ -85,6 +85,10 @@ public class MultiNacitac {
 	private volatile List<ZdrojFotek> zdrojeFotek = List.of();
 	/** Fotky zdrojů fotek z posledního skenu; zdroj bez fotek v něm není. */
 	private volatile List<SlozkaFotek> slozkyFotek = List.of();
+	/** Fotky skenu {@link #posledniSken}; sken bez složek fotek je zahodí, načítání bez skenu je vrátí. */
+	private List<SlozkaFotek> slozkySkenu = List.of();
+	/** Naposledy vrácený výsledek obsahoval i složky zdrojů fotek. */
+	private volatile boolean fotkyZobrazene;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
 	/** Kam jde zpráva o špatně zadaných datových složkách; okno se neukazuje, stav složky patří do přehledu zdrojů. */
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
@@ -246,6 +250,7 @@ public class MultiNacitac {
 		final List<SlozkaFotek> slozky = SlozkaFotek.oddel(list, zdrojeFotek);
 		slozky.forEach(s -> list.add(s.zdroj));
 		slozkyFotek = slozky;
+		slozkySkenu = slozky;
 		posledniSken = List.copyOf(list);
 		verzeSkenu = verze;
 		nacitacFotek().setKlicZeSkenu(f -> {
@@ -396,7 +401,15 @@ public class MultiNacitac {
 		final List<KeFile> minulySken = verzeSkenu == verzeKorenu.get() ? posledniSken : null;
 		jenKese = zdrojeFotek.stream().anyMatch(ZdrojFotek::jeZapnuty) && bezFotek.getAndSet(false);
 		cekajiFotky = jenKese;
-		List<KeFile> list = jenKese ? skenBezFotek() : bezSkenu.getAndSet(false) && minulySken != null ? new ArrayList<>(minulySken) : sken();
+		List<KeFile> list;
+		if (jenKese) {
+			list = skenBezFotek();
+		} else if (bezSkenu.getAndSet(false) && minulySken != null) {
+			list = new ArrayList<>(minulySken);
+			slozkyFotek = slozkySkenu;
+		} else {
+			list = sken();
+		}
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(f -> cloud.sleduje(f) ? cloud.poradCeka(f) : DatabazeJinehoProgramu.jeZamcena(f))) {
@@ -606,6 +619,7 @@ public class MultiNacitac {
 		zobrazeneSouvislosti = builder.getSouvislostiPodleZdroje();
 		zobrazeneInformace = bag.getInformaceOZdrojich();
 		zobrazenyKontext = kontext;
+		fotkyZobrazene = !jenKese;
 		return bag;
 	}
 
@@ -1195,9 +1209,15 @@ public class MultiNacitac {
 		return slozkaFotek(soubor) != null ? null : posledniOtisky.get(soubor);
 	}
 
-	/** Změnily se jen zapnuté zdroje; další načítání neprochází znovu disk. */
+	/**
+	 * Změnily se jen zapnuté zdroje; další načítání neprochází znovu disk. Dokud se fotky nezobrazily poprvé, načtou se nejdřív keše bez nich, aby změna nečekala
+	 * na přečtení všech fotek.
+	 */
 	public void zmenaZapnuti() {
 		bezSkenu.set(true);
+		if (!fotkyZobrazene) {
+			bezFotek.set(true);
+		}
 	}
 
 	/** Načíst změněné databáze hned, bez čekání na konec okna po zápisu. */

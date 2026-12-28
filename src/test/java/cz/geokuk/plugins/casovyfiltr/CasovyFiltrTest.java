@@ -136,8 +136,11 @@ public class CasovyFiltrTest {
 
 	@Test
 	public void popisRozsahu() {
-		assertEquals("15. 7. 2025 11:00 – 15. 7. 2025 13:00", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.HODINA));
-		assertEquals("14. 7. 2025 – 16. 7. 2025", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.DEN));
+		assertEquals("15. 7. 2025 11:00 – 13:00", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.HODINA));
+		assertEquals("15. 7. 0:00 – 16. 7. 2025 0:00", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.HODIN12));
+		assertEquals("31. 12. 2024 23:45 – 1. 1. 2025 0:15", JCasovyFiltr.popisRozsahu(LocalDateTime.of(2025, 1, 1, 0, 0), OknoCasu.MIN15));
+		assertEquals("14. 7. – 16. 7. 2025", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.DEN));
+		assertEquals("15. 7. 2024 – 15. 7. 2026", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.ROK));
 		assertEquals("vše", JCasovyFiltr.popisRozsahu(STRED, OknoCasu.VSE));
 	}
 }
