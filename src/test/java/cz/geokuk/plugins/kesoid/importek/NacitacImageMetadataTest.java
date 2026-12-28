@@ -196,12 +196,12 @@ public class NacitacImageMetadataTest {
 		assertThat(udaje.posun()).isEqualTo("+02:00");
 	}
 
-	/** Čas změny v IFD0 je poslední možnost; čas z bloku Exif má přednost před IFD0. */
+	/** Čas změny (DateTime) čas pořízení nenahradí; čas z bloku Exif má přednost před IFD0. */
 	@Test
-	public void casZmenyAzNakonecAExifPredIfd0() throws Exception {
+	public void casZmenyNeniCasPorizeniAExifPredIfd0() throws Exception {
 		final UdajeFotky zmena = precti(VzorkyFotek.sCasemZmenyVIfd0());
-		assertThat(zmena.porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
-		assertThat(zmena.posun()).isEqualTo("+01:00");
+		assertThat(zmena.porizeno()).isNull();
+		assertThat(zmena.casPorizeni()).isNull();
 		assertThat(precti(VzorkyFotek.sCasemVExifIIfd0()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
 		assertThat(precti(VzorkyFotek.dngSCasemVIfd0()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
 	}
@@ -211,8 +211,9 @@ public class NacitacImageMetadataTest {
 	public void pngMaCasBezPolohy() throws Exception {
 		assertThat(NacitacImageMetadata.jeFotka(new File("Screenshot_20260601-102030.png"))).isTrue();
 		Assert.assertTrue(PriponyFotek.VYCHOZI.contains("png"));
-		Assert.assertFalse(NacitacImageMetadata.PRIPONY_VE_SLOZCE_GPX.contains("png"));
-		Assert.assertTrue(NacitacImageMetadata.PRIPONY_VE_SLOZCE_GPX.contains("jpg"));
+		Assert.assertFalse(MultiNacitac.SOUBORY_VE_SLOZCE_GPX.matcher("x.png").matches());
+		Assert.assertFalse(MultiNacitac.SOUBORY_VE_SLOZCE_GPX.matcher("X.PNG").matches());
+		Assert.assertTrue(MultiNacitac.SOUBORY_VE_SLOZCE_GPX.matcher("x.jpg").matches());
 		final byte[] png = VzorkyFotek.pngSCasem();
 		final UdajeFotky udaje = NacitacImageMetadata.precti(new ByteArrayInputStream(png), png.length, "snimek.png");
 		assertThat(udaje.porizeno()).isEqualTo(VzorkyFotek.PORIZENO);

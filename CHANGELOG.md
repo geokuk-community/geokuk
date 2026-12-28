@@ -22,7 +22,6 @@
   a programy píšou jinak: světová strana slovem („West“), záporná čísla
   u strany, datum s pomlčkami nebo lomítky, čas bez vteřin. U RAW se čas
   vezme z bloku Exif, který ho má, u DNG z telefonů s Androidem z IFD0.
-  Když fotka čas pořízení nemá, použije se čas DateTime z EXIF.
 - Zdroje fotek načítají i PNG, třeba snímky obrazovky z telefonu. Polohu
   snímek obrazovky obvykle nemá, k nalezené keši patří podle času pořízení.
   Ze složky GPX se PNG nenačítají.

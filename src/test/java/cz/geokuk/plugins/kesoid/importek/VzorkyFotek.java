@@ -99,7 +99,7 @@ final class VzorkyFotek {
 
 	/** Fotka, která má čas jen jako čas změny (DateTime) v IFD0. */
 	static byte[] sCasemZmenyVIfd0() {
-		return tiff(null, List.of(text(0x0132, PORIZENO), text(0x9010, "+01:00")), List.of(text(0xa420, "jpg")), GPS, 0);
+		return tiff(null, List.of(text(0x0132, PORIZENO)), List.of(text(0xa420, "jpg")), GPS, 0);
 	}
 
 	/** Blok Exif s časem pořízení a k tomu jiný čas pořízení v IFD0. */

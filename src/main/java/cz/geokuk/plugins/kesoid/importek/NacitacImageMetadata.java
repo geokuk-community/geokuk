@@ -152,7 +152,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 	}
 
 	/**
-	 * Čas pořízení a posun od UTC; DNG z Androidu má čas jen v IFD0, čas změny (DateTime) je až poslední možnost.
+	 * Čas pořízení a posun od UTC; DNG z Androidu má čas pořízení jen v IFD0. Čas změny (DateTime) se nebere, mění ho editory.
 	 *
 	 * @return pole o dvou prvcích, prvky mohou být null
 	 */
@@ -163,12 +163,6 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			final String puvodni = ifd0.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL);
 			if (UdajeFotky.casPorizeni(puvodni) != null) {
 				return new String[] { puvodni, ifd0.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) };
-			}
-			final String zmena = ifd0.getString(ExifDirectoryBase.TAG_DATETIME);
-			if (UdajeFotky.casPorizeni(zmena) != null) {
-				final String posun = ifd0.getString(ExifDirectoryBase.TAG_TIME_ZONE);
-				final ExifSubIFDDirectory prvni = metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
-				return new String[] { zmena, posun != null || prvni == null ? posun : prvni.getString(ExifDirectoryBase.TAG_TIME_ZONE) };
 			}
 		}
 		return new String[] { zExif, exif == null ? null : exif.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) };
