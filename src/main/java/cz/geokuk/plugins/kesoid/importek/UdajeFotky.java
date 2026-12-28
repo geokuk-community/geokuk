@@ -24,8 +24,8 @@ record UdajeFotky(Wgs poloha, String porizeno, String posun, int orientace, Bool
 
 	static final UdajeFotky ZADNE = new UdajeFotky(null, null, null, 0, false);
 
-	/** EXIF píše datum s dvojtečkami, některé programy s pomlčkami nebo s „T“. */
-	private static final Pattern CAS = Pattern.compile("\\s*(\\d{4})[:-](\\d{2})[:-](\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2}).*");
+	/** EXIF píše datum s dvojtečkami, některé fotoaparáty a programy s pomlčkami, lomítky, s „T“ nebo bez vteřin. */
+	private static final Pattern CAS = Pattern.compile("\\s*(\\d{4})[:/-](\\d{1,2})[:/-](\\d{1,2})[ T:](\\d{1,2}):(\\d{1,2})(?::(\\d{1,2}))?.*");
 
 	UdajeFotky(final Wgs poloha, final String porizeno, final String posun, final int orientace) {
 		this(poloha, porizeno, posun, orientace, null);
@@ -46,7 +46,7 @@ record UdajeFotky(Wgs poloha, String porizeno, String posun, int orientace, Bool
 		}
 		try {
 			return LocalDateTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)),
-					Integer.parseInt(m.group(5)), Integer.parseInt(m.group(6)));
+					Integer.parseInt(m.group(5)), m.group(6) == null ? 0 : Integer.parseInt(m.group(6)));
 		} catch (final DateTimeException | NumberFormatException e) {
 			return null;
 		}

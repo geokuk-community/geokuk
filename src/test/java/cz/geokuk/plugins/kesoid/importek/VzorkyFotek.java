@@ -22,16 +22,62 @@ final class VzorkyFotek {
 
 	/** RAW založený na TIFF: metadata na začátku a za nimi {@code obrazovaData} bajtů. */
 	static byte[] tiff(final int obrazovaData) {
-		final int exif = 8 + delka(IFD0, 2);
-		final int gps = exif + delka(EXIF, 0);
+		return tiff(null, EXIF, GPS, obrazovaData);
+	}
+
+	/** RAW jako NEF, DNG nebo ARW: před blokem Exif s časem pořízení je další blok Exif (obrazová data) bez času. */
+	static byte[] tiffSDalsimBlokem() {
+		return tiff(List.of(new Znacka(0x0100, 3, 1, new byte[] { (byte) 160, 0 })), EXIF, GPS, 0);
+	}
+
+	/** RAW s nulovým časem pořízení v prvním bloku Exif a platným v dalším. */
+	static byte[] tiffSNulovymCasemVPrvnimBloku() {
+		return tiff(List.of(text(0x9003, "0000:00:00 00:00:00")), EXIF, GPS, 0);
+	}
+
+	/** Fotka s časem pořízení zapsaným tak, jak je. */
+	static byte[] sCasem(final String porizeno) {
+		return tiff(null, List.of(text(0x9003, porizeno)), GPS, 0);
+	}
+
+	/**
+	 * Fotka s polohou ve stupních, minutách a vteřinách; záporná čísla se zapíší se znaménkem.
+	 *
+	 * @param stranaSirky
+	 *            zápis světové strany, null = chybí
+	 */
+	static byte[] sPolohou(final String stranaSirky, final int[] sirka, final String stranaDelky, final int[] delka) {
+		final List<Znacka> gps = new ArrayList<>();
+		if (stranaSirky != null) {
+			gps.add(text(1, stranaSirky));
+		}
+		gps.add(zlomky(2, sirka));
+		if (stranaDelky != null) {
+			gps.add(text(3, stranaDelky));
+		}
+		gps.add(zlomky(4, delka));
+		return tiff(null, EXIF, gps, 0);
+	}
+
+	private static byte[] tiff(final List<Znacka> dalsiBlok, final List<Znacka> exifZnacky, final List<Znacka> gpsZnacky, final int obrazovaData) {
+		final int pocetOdkazu = dalsiBlok == null ? 2 : 3;
+		final int dalsi = 8 + delka(IFD0, pocetOdkazu);
+		final int exif = dalsiBlok == null ? dalsi : dalsi + delka(dalsiBlok, 0);
+		final int gps = exif + delka(exifZnacky, 0);
 		final List<Znacka> ifd0 = new ArrayList<>(IFD0);
+		if (dalsiBlok != null) {
+			ifd0.add(odkaz(0x014a, dalsi));
+		}
 		ifd0.add(odkaz(0x8769, exif));
 		ifd0.add(odkaz(0x8825, gps));
-		final ByteBuffer b = buffer(gps + delka(GPS, 0) + obrazovaData);
+		final ByteBuffer b = buffer(gps + delka(gpsZnacky, 0) + obrazovaData);
 		b.put(new byte[] { 'I', 'I', '*', 0 }).putInt(8);
 		ifd(b, ifd0);
-		ifd(b, EXIF);
-		ifd(b, GPS);
+		if (dalsiBlok != null) {
+			ifd(b, dalsiBlok);
+		}
+		ifd(b, exifZnacky);
+		ifd(b, gpsZnacky);
 		return b.array();
 	}
 
@@ -70,12 +116,13 @@ final class VzorkyFotek {
 		return new Znacka(cislo, 2, data.length, data);
 	}
 
+	/** Se záporným číslem jako SRATIONAL, jinak RATIONAL. */
 	private static Znacka zlomky(final int cislo, final int... cela) {
 		final ByteBuffer b = buffer(8 * cela.length);
 		for (final int c : cela) {
 			b.putInt(c).putInt(1);
 		}
-		return new Znacka(cislo, 5, cela.length, b.array());
+		return new Znacka(cislo, Arrays.stream(cela).anyMatch(c -> c < 0) ? 10 : 5, cela.length, b.array());
 	}
 
 	private static Znacka odkaz(final int cislo, final int kam) {

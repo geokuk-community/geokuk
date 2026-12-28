@@ -5,6 +5,7 @@ import static com.google.common.truth.Truth.assertThat;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.zip.ZipFile;
@@ -12,6 +13,7 @@ import java.util.zip.ZipFile;
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
+import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
@@ -170,6 +172,77 @@ public class NacitacImageMetadataTest {
 		final File fotka = new File(FOTKY, "DSC04938.jpg");
 		final KesBag bag = nacti(fotka, fotka);
 		assertThat(bag.getKesoidy()).hasSize(1);
+	}
+
+	/** NEF, DNG a ARW mají před blokem Exif s časem pořízení blok obrazových dat; čas i posun se vezmou z bloku, který čas má. */
+	@Test
+	public void rawMaCasZDalsihoBlokuExif() throws Exception {
+		final UdajeFotky udaje = precti(VzorkyFotek.tiffSDalsimBlokem());
+		assertThat(udaje.porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+		assertThat(udaje.posun()).isEqualTo("+02:00");
+		Assert.assertEquals(VzorkyFotek.LAT, udaje.poloha().lat, 1e-9);
+	}
+
+	@Test
+	public void nulovyCasVPrvnimBlokuNahradiPlatnyZDalsiho() throws Exception {
+		assertThat(precti(VzorkyFotek.tiffSNulovymCasemVPrvnimBloku()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+	}
+
+	/** Světová strana platí podle prvního písmene, i když je zapsaná slovem; znaménko čísel ji nemění. */
+	@Test
+	public void svetovaStranaSlovemAZaporneZlomky() throws Exception {
+		final double zapad = -(9 + 12 / 60d + 36 / 3600d);
+		final double sever = 49 + 30 / 60d + 30 / 3600d;
+		final int[] sirka = { 49, 30, 30 };
+		Assert.assertEquals(zapad, precti(VzorkyFotek.sPolohou("North", sirka, "West", new int[] { 9, 12, 36 })).poloha().lon, 1e-9);
+		Assert.assertEquals(zapad, precti(VzorkyFotek.sPolohou("N", sirka, "West", new int[] { -9, -12, -36 })).poloha().lon, 1e-9);
+		Assert.assertEquals(zapad, precti(VzorkyFotek.sPolohou("N", sirka, "W", new int[] { 9, -12, -36 })).poloha().lon, 1e-9);
+		Assert.assertEquals(zapad, precti(VzorkyFotek.sPolohou("N", sirka, "w", new int[] { 9, 12, 36 })).poloha().lon, 1e-9);
+		Assert.assertEquals(-sever, precti(VzorkyFotek.sPolohou("South", sirka, "East", new int[] { 9, 12, 36 })).poloha().lat, 1e-9);
+		Assert.assertEquals(-zapad, precti(VzorkyFotek.sPolohou("North", sirka, "East", new int[] { 9, 12, 36 })).poloha().lon, 1e-9);
+	}
+
+	/** Přesně 90° šířky a 180° délky je platná poloha. */
+	@Test
+	public void polohaNaHraniciRozsahu() throws Exception {
+		final Wgs pol = precti(VzorkyFotek.sPolohou("S", new int[] { 90, 0, 0 }, "W", new int[] { 180, 0, 0 })).poloha();
+		assertThat(pol).isNotNull();
+		Assert.assertEquals(-90, pol.lat, 1e-9);
+		Assert.assertEquals(180, Math.abs(pol.lon), 1e-9);
+	}
+
+	/** Poloha bez světové strany, s neznámou stranou nebo mimo rozsah stupňů se nepoužije. */
+	@Test
+	public void neplatnaPolohaSeZahodi() throws Exception {
+		final int[] delka = { 9, 12, 36 };
+		assertThat(precti(VzorkyFotek.sPolohou(null, new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("X", new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("", new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou(" ", new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 49, 30, 30 }, " ", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 90, 0, 1 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 49, 30, 30 }, "W", new int[] { 180, 0, 1 })).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 95, 30, 0 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 49, 30, 30 }, "E", new int[] { 181, 0, 0 })).poloha()).isNull();
+	}
+
+	/** Čas zapsaný s pomlčkami nebo s pásmem má i fotka na mapě, nejen index. */
+	@Test
+	public void fotkaNaMapeMaCasSPomlckami() throws Exception {
+		final File s9 = new File(tmp.newFolder("s9"), "20260601_102030.dng");
+		Files.write(s9.toPath(), VzorkyFotek.sCasem("2026-06-01 10:20:30"));
+		final File pasmo = new File(tmp.newFolder("pasmo"), "a.dng");
+		Files.write(pasmo.toPath(), VzorkyFotek.sCasem("2026:06:01T10:20:31+02:00"));
+
+		final Map<String, LocalDateTime> casy = new HashMap<>();
+		for (final Kesoid k : nacti(s9, pasmo).getKesoidy()) {
+			casy.put(k.getIdentifier(), ((Photo) k).getPorizeno());
+		}
+		Assert.assertEquals(Map.of(s9.toString(), LocalDateTime.of(2026, 6, 1, 10, 20, 30), pasmo.toString(), LocalDateTime.of(2026, 6, 1, 10, 20, 31)), casy);
+	}
+
+	private static UdajeFotky precti(final byte[] fotka) throws IOException {
+		return NacitacImageMetadata.precti(new ByteArrayInputStream(fotka), fotka.length, "fotka.dng");
 	}
 
 	private KesBag nacti(final File... soubory) throws Exception {
