@@ -40,7 +40,7 @@ public class MultiNacitac {
 
 	// TODO: Doporučuji přejmenovat na GEOKUK_ROOTDIR_DEF resp. GEOGET_ROOTDIR_DEF. Už dávno nejde jen o jméno souboru/složky. [2016-04-09, Bohusz]
 	/** Soubory csv a txt jen jako export sbírky turistických známek: jiné (třeba výlety v datové složce) nesmí být zdroji ani spouštět načítání. */
-	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|csv|txt|" + String.join("|", NacitacImageMetadata.PRIPONY) + ")"), null, true,
+	static final Root.Def FILE_NAME_REGEX_GEOKUK_DIR = new Root.Def(Integer.MAX_VALUE, Pattern.compile("(?i).*\\.(gpx|zip|csv|txt|" + String.join("|", NacitacImageMetadata.PRIPONY_VE_SLOZCE_GPX) + ")"), null, true,
 			f -> !RozpoznaniSbirkyZnamek.maPriponu(f.getName()) || RozpoznaniSbirkyZnamek.jeSbirka(f));
 	/** Stažený feed turistických známek. */
 	static final Root.Def ZNAMKY_ROOTDIR_DEF = new Root.Def(1, Pattern.compile(Pattern.quote(NacitacFeeduZnamek.JMENO_SOUBORU)), null, true);

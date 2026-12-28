@@ -60,25 +60,66 @@ final class VzorkyFotek {
 	}
 
 	private static byte[] tiff(final List<Znacka> dalsiBlok, final List<Znacka> exifZnacky, final List<Znacka> gpsZnacky, final int obrazovaData) {
-		final int pocetOdkazu = dalsiBlok == null ? 2 : 3;
-		final int dalsi = 8 + delka(IFD0, pocetOdkazu);
+		return tiff(dalsiBlok, List.of(), exifZnacky, gpsZnacky, obrazovaData);
+	}
+
+	/** @param gpsZnacky null = bez bloku GPS */
+	private static byte[] tiff(final List<Znacka> dalsiBlok, final List<Znacka> ifd0Navic, final List<Znacka> exifZnacky, final List<Znacka> gpsZnacky,
+			final int obrazovaData) {
+		final List<Znacka> ifd0 = new ArrayList<>(IFD0);
+		ifd0.addAll(ifd0Navic);
+		final int pocetOdkazu = 1 + (dalsiBlok == null ? 0 : 1) + (gpsZnacky == null ? 0 : 1);
+		final int dalsi = 8 + delka(ifd0, pocetOdkazu);
 		final int exif = dalsiBlok == null ? dalsi : dalsi + delka(dalsiBlok, 0);
 		final int gps = exif + delka(exifZnacky, 0);
-		final List<Znacka> ifd0 = new ArrayList<>(IFD0);
 		if (dalsiBlok != null) {
 			ifd0.add(odkaz(0x014a, dalsi));
 		}
 		ifd0.add(odkaz(0x8769, exif));
-		ifd0.add(odkaz(0x8825, gps));
-		final ByteBuffer b = buffer(gps + delka(gpsZnacky, 0) + obrazovaData);
+		if (gpsZnacky != null) {
+			ifd0.add(odkaz(0x8825, gps));
+		}
+		final ByteBuffer b = buffer(gps + (gpsZnacky == null ? 0 : delka(gpsZnacky, 0)) + obrazovaData);
 		b.put(new byte[] { 'I', 'I', '*', 0 }).putInt(8);
 		ifd(b, ifd0);
 		if (dalsiBlok != null) {
 			ifd(b, dalsiBlok);
 		}
 		ifd(b, exifZnacky);
-		ifd(b, gpsZnacky);
+		if (gpsZnacky != null) {
+			ifd(b, gpsZnacky);
+		}
 		return b.array();
+	}
+
+	/** DNG z Androidu (DngCreator): čas pořízení i čas změny jen v IFD0, blok Exif bez času. */
+	static byte[] dngSCasemVIfd0() {
+		return tiff(null, List.of(text(0x0132, "2026:06:01 10:20:00"), text(0x9003, PORIZENO), text(0x9011, "+02:00")), List.of(text(0xa420, "dng")), GPS, 0);
+	}
+
+	/** Fotka, která má čas jen jako čas změny (DateTime) v IFD0. */
+	static byte[] sCasemZmenyVIfd0() {
+		return tiff(null, List.of(text(0x0132, PORIZENO), text(0x9010, "+01:00")), List.of(text(0xa420, "jpg")), GPS, 0);
+	}
+
+	/** Blok Exif s časem pořízení a k tomu jiný čas pořízení v IFD0. */
+	static byte[] sCasemVExifIIfd0() {
+		return tiff(null, List.of(text(0x9003, "2020:01:01 00:00:00")), EXIF, GPS, 0);
+	}
+
+	/** Snímek obrazovky PNG 1 × 1 px s časem pořízení v bloku eXIf, bez polohy. */
+	static byte[] pngSCasem() throws IOException {
+		final ByteArrayOutputStream png = new ByteArrayOutputStream();
+		javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", png);
+		final byte[] obrazek = png.toByteArray();
+		final int zaIhdr = 8 + 8 + 13 + 4;
+		final byte[] exif = tiff(null, List.of(), EXIF, null, 0);
+		final ByteBuffer blok = ByteBuffer.allocate(12 + exif.length);
+		blok.putInt(exif.length).put("eXIf".getBytes(StandardCharsets.US_ASCII)).put(exif);
+		final java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+		crc.update(blok.array(), 4, 4 + exif.length);
+		blok.putInt((int) crc.getValue());
+		return spoj(Arrays.copyOf(obrazek, zaIhdr), blok.array(), Arrays.copyOfRange(obrazek, zaIhdr, obrazek.length));
 	}
 
 	static byte[] cr3() {

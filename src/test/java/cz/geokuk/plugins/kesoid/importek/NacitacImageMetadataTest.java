@@ -188,6 +188,38 @@ public class NacitacImageMetadataTest {
 		assertThat(precti(VzorkyFotek.tiffSNulovymCasemVPrvnimBloku()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
 	}
 
+	/** DNG z Androidu má čas pořízení jen v IFD0. */
+	@Test
+	public void dngZAndroiduMaCasZIfd0() throws Exception {
+		final UdajeFotky udaje = precti(VzorkyFotek.dngSCasemVIfd0());
+		assertThat(udaje.porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+		assertThat(udaje.posun()).isEqualTo("+02:00");
+	}
+
+	/** Čas změny v IFD0 je poslední možnost; čas z bloku Exif má přednost před IFD0. */
+	@Test
+	public void casZmenyAzNakonecAExifPredIfd0() throws Exception {
+		final UdajeFotky zmena = precti(VzorkyFotek.sCasemZmenyVIfd0());
+		assertThat(zmena.porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+		assertThat(zmena.posun()).isEqualTo("+01:00");
+		assertThat(precti(VzorkyFotek.sCasemVExifIIfd0()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+		assertThat(precti(VzorkyFotek.dngSCasemVIfd0()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+	}
+
+	/** PNG (snímek obrazovky) se čte jako fotka, čas pořízení z bloku eXIf, bez polohy; ze složky GPX ne. */
+	@Test
+	public void pngMaCasBezPolohy() throws Exception {
+		assertThat(NacitacImageMetadata.jeFotka(new File("Screenshot_20260601-102030.png"))).isTrue();
+		Assert.assertTrue(PriponyFotek.VYCHOZI.contains("png"));
+		Assert.assertFalse(NacitacImageMetadata.PRIPONY_VE_SLOZCE_GPX.contains("png"));
+		Assert.assertTrue(NacitacImageMetadata.PRIPONY_VE_SLOZCE_GPX.contains("jpg"));
+		final byte[] png = VzorkyFotek.pngSCasem();
+		final UdajeFotky udaje = NacitacImageMetadata.precti(new ByteArrayInputStream(png), png.length, "snimek.png");
+		assertThat(udaje.porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+		assertThat(udaje.posun()).isEqualTo("+02:00");
+		assertThat(udaje.poloha()).isNull();
+	}
+
 	/** Světová strana platí podle prvního písmene, i když je zapsaná slovem; znaménko čísel ji nemění. */
 	@Test
 	public void svetovaStranaSlovemAZaporneZlomky() throws Exception {

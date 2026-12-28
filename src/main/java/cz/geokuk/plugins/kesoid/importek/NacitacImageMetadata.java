@@ -23,9 +23,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class NacitacImageMetadata extends NacitacInputStream0 {
 
-	/** Přípony souborů, ve kterých se hledá poloha. PNG a WebP chybí: bývají to snímky obrazovky a obrázky z webu, ne fotky s GPS. */
+	/** Přípony souborů, ve kterých se hledá poloha a čas pořízení; PNG bývá snímek obrazovky, k nálezu patří podle času. WebP chybí, bývá to obrázek z webu. */
 	static final ImmutableSet<String> PRIPONY = ImmutableSet.of("jpg", "jpeg", "tif", "tiff", "heic", "heif", "avif", "raw", "cr2", "cr3", "nef", "nrw",
-			"arw", "dng", "orf", "rw2", "raf", "pef", "srw");
+			"arw", "dng", "orf", "rw2", "raf", "pef", "srw", "png");
+
+	/** Ve složce GPX bývají PNG obrázky k listingům, ne snímky z výletu. */
+	static final ImmutableSet<String> PRIPONY_VE_SLOZCE_GPX = ImmutableSet.copyOf(PRIPONY.stream().filter(p -> !p.equals("png")).iterator());
 
 	/** Fotky v zipu nejsou v indexu a čtou se při každém načtení celé, proto jen základní formáty. */
 	private static final ImmutableSet<String> PRIPONY_V_ZIPU = ImmutableSet.of("jpg", "tif", "raw");
@@ -141,13 +144,34 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			return UdajeFotky.ZADNE;
 		}
 		final GpsDirectory gps = metadata.getFirstDirectoryOfType(GpsDirectory.class);
-		final ExifSubIFDDirectory exif = blokSCasem(metadata);
 		final ExifIFD0Directory ifd0 = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
 		final Integer orientace = ifd0 == null ? null : ifd0.getInteger(ExifDirectoryBase.TAG_ORIENTATION);
-		return new UdajeFotky(gps == null ? null : poloha(gps),
-				exif == null ? null : exif.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL),
-				exif == null ? null : exif.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL),
-				orientace == null ? 0 : orientace, metadata.containsDirectoryOfType(ExifThumbnailDirectory.class));
+		final String[] cas = casPorizeni(metadata, ifd0);
+		return new UdajeFotky(gps == null ? null : poloha(gps), cas[0], cas[1], orientace == null ? 0 : orientace,
+				metadata.containsDirectoryOfType(ExifThumbnailDirectory.class));
+	}
+
+	/**
+	 * Čas pořízení a posun od UTC; DNG z Androidu má čas jen v IFD0, čas změny (DateTime) je až poslední možnost.
+	 *
+	 * @return pole o dvou prvcích, prvky mohou být null
+	 */
+	private static String[] casPorizeni(final Metadata metadata, final ExifIFD0Directory ifd0) {
+		final ExifSubIFDDirectory exif = blokSCasem(metadata);
+		final String zExif = exif == null ? null : exif.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL);
+		if (UdajeFotky.casPorizeni(zExif) == null && ifd0 != null) {
+			final String puvodni = ifd0.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL);
+			if (UdajeFotky.casPorizeni(puvodni) != null) {
+				return new String[] { puvodni, ifd0.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) };
+			}
+			final String zmena = ifd0.getString(ExifDirectoryBase.TAG_DATETIME);
+			if (UdajeFotky.casPorizeni(zmena) != null) {
+				final String posun = ifd0.getString(ExifDirectoryBase.TAG_TIME_ZONE);
+				final ExifSubIFDDirectory prvni = metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
+				return new String[] { zmena, posun != null || prvni == null ? posun : prvni.getString(ExifDirectoryBase.TAG_TIME_ZONE) };
+			}
+		}
+		return new String[] { zExif, exif == null ? null : exif.getString(ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) };
 	}
 
 	/** RAW (NEF, DNG, ARW) má víc bloků Exif a čas pořízení nebývá v prvním; přednost má blok s platným časem. */
