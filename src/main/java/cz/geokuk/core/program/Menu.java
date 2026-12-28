@@ -260,6 +260,7 @@ public class Menu extends MenuStrujce {
 		item(akce.jednotkoveKruhyAction);
 
 		item(akce.nastavParametryZvyraznovacichKruhuAction);
+		item(akce.odznakFotekAction);
 
 		separator();
 		sestavSubmenuChallenge();

@@ -194,6 +194,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	private Wpt wptPodMysi;
 
+	/** Odznak u ikon kešoidů od jiného modulu (odznak fotek), null = žádný. */
+	private OdznakKesoidu odznak;
+	/** Kešoid, na jehož odznaku je myš. */
+	private Kesoid odznakPodMysi;
+
 	private final JLabel jakoTooltip = new JLabel();
 	private final Runnable obnovBublinu = this::obnovBublinu;
 
@@ -336,6 +341,12 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	 */
 	@Override
 	public void mouseClicked(final MouseEvent e, final MouseGestureContext ctx) {
+		final Kesoid sOdznakem = SwingUtilities.isLeftMouseButton(e) ? odznakVBode(e.getPoint()) : null;
+		if (sOdznakem != null) {
+			odznak.otevri(sOdznakem);
+			e.consume();
+			return;
+		}
 		// Waypoint se vybere znovu v místě kliknutí: index se od posledního pohybu myši mohl změnit (filtr, načtení).
 		final Wpt wpt = wptPodMysi == null ? null : najdiWptVBlizkosti(e.getPoint());
 		if (wpt != null) {
@@ -372,7 +383,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			zrusPodMysi();
 			return;
 		}
-		final Wpt wpt = najdiWptVBlizkosti(bod);
+		odznakPodMysi = odznakVBode(bod);
+		final Wpt wpt = odznakPodMysi != null ? odznakPodMysi.getMainWpt() : najdiWptVBlizkosti(bod);
 		wptPodMysi = wpt;
 		final Kesoid kes = wpt == null ? null : wpt.getKesoid();
 
@@ -387,9 +399,16 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 		if (wptPodMysi != null) {
 			// setCursor(cursor);
-			jakoTooltip.setText(wptPodMysi.textToolTipu());
-			final KesoidPlugin plugin = wptPodMysi.getKesoidPluginNeboNull();
-			final Icon obrazek = plugin == null ? null : plugin.obrazekBubliny(wptPodMysi, obnovBublinu);
+			final Icon obrazek;
+			if (odznakPodMysi != null) {
+				// Najetí na odznak ukáže místo bubliny kešoidu obsah odznaku.
+				jakoTooltip.setText(odznak.popis(odznakPodMysi));
+				obrazek = odznak.bublina(odznakPodMysi, obnovBublinu);
+			} else {
+				jakoTooltip.setText(wptPodMysi.textToolTipu());
+				final KesoidPlugin plugin = wptPodMysi.getKesoidPluginNeboNull();
+				obrazek = plugin == null ? null : plugin.obrazekBubliny(wptPodMysi, obnovBublinu);
+			}
 			jakoTooltip.setIcon(obrazek);
 			jakoTooltip.setOpaque(true);
 			jakoTooltip.setBackground(Color.WHITE);
@@ -453,6 +472,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		final Kesoid stara = kesoidPodMysi;
 		kesoidPodMysi = null;
 		wptPodMysi = null;
+		odznakPodMysi = null;
 		repaintKes(stara);
 		prekresli(souvisejiciPodMysi.nastav(null, souvislosti, viditelnost, getSoord(), meritkoIkon));
 	}
@@ -462,6 +482,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		if (oblast != null) {
 			repaint(oblast);
 		}
+	}
+
+	public void onEvent(final OdznakKesoiduEvent event) {
+		odznak = event.getOdznak();
+		repaint();
 	}
 
 	public void onEvent(final ZobrazeniKesiEvent event) {
@@ -621,10 +646,16 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		}
 
 		final EnumMap<Wpt.EZOrder, List<Wpt>> mapa = SwingUtilities.isEventDispatchThread() ? roztridene : noveSeznamy();
+		// Do exportu mapy se odznak nekreslí.
+		final OdznakKesoidu o = vykreslovatOkamtiteAleDlouho ? null : odznak;
 		try {
 			if (husteTecky) {
 				if (!prekrocenLimitTecek) {
-					kresliTecky(gg, mapa, prumerTecek(pocet));
+					final int prumerTecek = prumerTecek(pocet);
+					kresliTecky(gg, mapa, prumerTecek);
+					if (o != null && prumerTecek >= KresleniOdznaku.NEJMENSI_TECKA) {
+						kresliPrstynky(gg, o, prumerTecek);
+					}
 				}
 				for (final List<Wpt> list : mapa.values()) {
 					list.clear();
@@ -632,6 +663,9 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			}
 			// Při tečkách už jen zvýrazněná keš pod myší.
 			kresli(gg, mapa, prekrocenLimit || husteTecky);
+			if (o != null && kresleni == Kresleni.IKONY) {
+				kresliOdznaky(gg, o);
+			}
 			if (kresliKrouzkySouvisejicich()) {
 				souvisejiciPodMysi.kresli(gg, getSoord());
 			}
@@ -764,13 +798,20 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	}
 
 	void computeSklivec(final Wpt wpt) {
+		spocitejSklivec(wpt);
+	}
+
+	/** Spočítá a uloží sklivec waypointu; null, když sada ikon ještě není načtená (sklivce se pak spočítají po jejím načtení). */
+	private Sklivec spocitejSklivec(final Wpt wpt) {
 		final IkonBag bag = ikonBag;
 		if (bag == null) {
-			return; // sada ikon ještě není načtená, sklivce se spočítají po jejím načtení
+			return null;
 		}
 		final Sklivec sklivec = bag.getSada().getSklivec(computeGenotyp(wpt));
 		final Color barva = wpt.getKesoid().getBarvaSkupiny();
-		wpt.setSklivec(barva == null ? sklivec : sklivec.obarveny(barva));
+		final Sklivec vysledek = barva == null ? sklivec : sklivec.obarveny(barva);
+		wpt.setSklivec(vysledek);
+		return vysledek;
 	}
 
 	private BoundingRect coVykreslovat(final Graphics gg) {
@@ -855,6 +896,53 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		vyrezModel.vystredovatNaPozici();
 	}
 
+	/** Odznaky nalezených kešoidů s počtem nad ikonami, i těch, jejichž ikona je těsně mimo oblast kreslení. */
+	private void kresliOdznaky(final Graphics2D gg, final OdznakKesoidu o) {
+		final Point bod = new Point();
+		final Coord soord = getSoord();
+		indexator.bound(oblastKresleni(gg, KresleniOdznaku.presah(meritkoIkon))).stream().forEach(wpt -> {
+			final int n = pocetNaOdznaku(o, wpt);
+			if (n > 0) {
+				KresleniOdznaku.kresli(gg, soord.transform(wpt.getMou(), bod), n, meritkoIkon);
+			}
+		});
+	}
+
+	private void kresliPrstynky(final Graphics2D gg, final OdznakKesoidu o, final int prumer) {
+		final Point bod = new Point();
+		final Coord soord = getSoord();
+		indexator.bound(oblastKresleni(gg, Tecky.MAX_PRUMER)).stream().forEach(wpt -> {
+			if (pocetNaOdznaku(o, wpt) > 0) {
+				KresleniOdznaku.prstynek(gg, soord.transform(wpt.getMou(), bod), prumer * 2 / 3);
+			}
+		});
+	}
+
+	/** Odznak mají jen hlavní waypointy nalezených kešoidů. */
+	private static int pocetNaOdznaku(final OdznakKesoidu o, final Wpt wpt) {
+		return wpt.isMainWpt() && wpt.getKesoid().getVztah() == EKesVztah.FOUND ? o.pocet(wpt.getKesoid()) : 0;
+	}
+
+	/** Kešoid, na jehož odznaku je bod; null, když tam odznak není nebo se odznaky nekreslí (tečky, nad limitem). */
+	Kesoid odznakVBode(final Point p) {
+		final OdznakKesoidu o = odznak;
+		if (o == null || indexator == null || vykreslovatOkamtiteAleDlouho) {
+			return null;
+		}
+		final Coord soord = getSoord();
+		if (kresleni(zobrazeni, soord.getMoumer(), indexator.count(soord.getBoundingRect()), limity, false) != Kresleni.IKONY) {
+			return null;
+		}
+		// Odznak je vpravo dole od středu ikony, střed tedy leží vlevo nahoře od bodu.
+		final int presah = KresleniOdznaku.presah(meritkoIkon);
+		final Rectangle okoli = new Rectangle(p.x - presah, p.y - presah, presah + 1, presah + 1);
+		final Point stred = new Point();
+		return indexator.bound(soord.transforToBounding(okoli)).stream().filter(wpt -> {
+			final int n = pocetNaOdznaku(o, wpt);
+			return n > 0 && KresleniOdznaku.obdelnik(soord.transform(wpt.getMou(), stred), n, meritkoIkon).contains(p);
+		}).map(Wpt::getKesoid).reduce((spodni, horni) -> horni).orElse(null);
+	}
+
 	private Wpt najdiWptVBlizkosti(final Point p) {
 		// System.out.println("POSUNOVACKA TO ASI BUDE: " + e);
 		final int polomerCitlivosi = polomerCitlivosti();
@@ -882,11 +970,12 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 		if (sklivec == null) { // nemame sklivce
 			if (vykreslovatOkamtiteAleDlouho) {
-				computeSklivec(wpt);
+				// Spočítaný sklivec se kreslí přímo; ve waypointu ho mezitím může přepsat výpočet pro obrazovku na jiném vlákně.
+				sklivec = spocitejSklivec(wpt);
 			} else {
 				zaplanujNaplneniSklivce(wpt, mou);
+				sklivec = wpt.getSklivec(); // kdyby se náhodou už zaplnilo
 			}
-			sklivec = wpt.getSklivec(); // kdyby se náhodou už zaplnilo
 			if (sklivec == null) {
 				return;
 			}

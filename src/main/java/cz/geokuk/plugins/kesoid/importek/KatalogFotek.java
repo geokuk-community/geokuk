@@ -91,19 +91,104 @@ public class KatalogFotek {
 	}
 
 	/**
-	 * Fotky k nálezu keše: z okna kolem dne nálezu a do {@code metru} od keše, seřazené podle času.
+	 * Fotky k nálezu keše, seřazené podle času.
 	 *
-	 * @param dniBezPolohy
-	 *            přidat fotky bez polohy pořízené v okně kolem dne nálezu s tolika dny; k nálezu je pak váže jen čas; záporné = bez nich
+	 * @param okno
+	 *            kdy pořízené fotky s polohou do {@code metru} od keše
+	 * @param oknoBezPolohy
+	 *            kdy pořízené fotky bez polohy; k nálezu je váže jen čas; null = bez nich
 	 */
-	public List<FotkaVKatalogu> kNalezu(final Wgs kes, final LocalDate denNalezu, final int dni, final double metru, final int dniBezPolohy) {
-		final List<FotkaVKatalogu> fotky = new ArrayList<>(uBodu(kes, metru, CasoveOkno.kolemDne(denNalezu, dni)));
-		if (dniBezPolohy >= 0) {
-			final CasoveOkno okno = CasoveOkno.kolemDne(denNalezu, dniBezPolohy);
-			fotky.addAll(dotaz("f.cas >= ? AND f.cas < ? AND f.lat IS NULL", List.of(UdajeFotky.sekundy(okno.od()), UdajeFotky.sekundy(okno.doCasu())), null, 0));
+	public List<FotkaVKatalogu> kNalezu(final Wgs kes, final CasoveOkno okno, final double metru, final CasoveOkno oknoBezPolohy) {
+		final List<FotkaVKatalogu> fotky = new ArrayList<>(uBodu(kes, metru, okno));
+		if (oknoBezPolohy != null) {
+			fotky.addAll(dotaz("f.cas >= ? AND f.cas < ? AND f.lat IS NULL", List.of(UdajeFotky.sekundy(oknoBezPolohy.od()), UdajeFotky.sekundy(oknoBezPolohy.doCasu())), null, 0));
 			fotky.sort(PORADI);
 		}
 		return fotky;
+	}
+
+	/**
+	 * Čas a poloha všech fotek s časem pořízení, seřazené podle času; pro počty fotek u mnoha nálezů bez dotazu na každý. Prázdný, když index nejde přečíst.
+	 */
+	public VytahFotek vytah() {
+		if (!soubor.isFile()) {
+			return VytahFotek.PRAZDNY;
+		}
+		try (Connection c = IndexFotek.pripoj(soubor)) {
+			if (!jeAktualni(c)) {
+				return VytahFotek.PRAZDNY;
+			}
+			int n;
+			try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT count(*) FROM fotka WHERE cas IS NOT NULL")) {
+				n = rs.getInt(1);
+			}
+			final long[] cas = new long[n];
+			final double[] lat = new double[n];
+			final double[] lon = new double[n];
+			int i = 0;
+			try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT cas, lat, lon FROM fotka WHERE cas IS NOT NULL ORDER BY cas")) {
+				while (rs.next() && i < n) {
+					cas[i] = rs.getLong(1);
+					final double la = rs.getDouble(2);
+					final boolean bezPolohy = rs.wasNull();
+					final double lo = rs.getDouble(3);
+					lat[i] = bezPolohy || rs.wasNull() ? Double.NaN : la;
+					lon[i] = lo;
+					i++;
+				}
+			}
+			return new VytahFotek(i == n ? cas : Arrays.copyOf(cas, i), i == n ? lat : Arrays.copyOf(lat, i), i == n ? lon : Arrays.copyOf(lon, i));
+		} catch (final SQLException e) {
+			log.warn("Index fotek {} nejde přečíst: {}", soubor, e.toString());
+			return VytahFotek.PRAZDNY;
+		}
+	}
+
+	/** Čas pořízení (sekundy místního času jako v indexu) a poloha fotek seřazených podle času; bez polohy má {@code lat} NaN. */
+	public record VytahFotek(long[] cas, double[] lat, double[] lon) {
+
+		public static final VytahFotek PRAZDNY = new VytahFotek(new long[0], new double[0], new double[0]);
+
+		public int velikost() {
+			return cas.length;
+		}
+
+		/** Počet fotek k nálezu, se stejným výsledkem jako {@link KatalogFotek#kNalezu}. */
+		public int pocetKNalezu(final Wgs kes, final CasoveOkno okno, final double metru, final CasoveOkno oknoBezPolohy) {
+			int pocet = 0;
+			final long od = UdajeFotky.sekundy(okno.od());
+			final long doCasu = UdajeFotky.sekundy(okno.doCasu());
+			for (int i = prvniOd(od); i < cas.length && cas[i] < doCasu; i++) {
+				if (!Double.isNaN(lat[i]) && Wgs.vzdalenost(kes, new Wgs(lat[i], lon[i])) <= metru) {
+					pocet++;
+				}
+			}
+			if (oknoBezPolohy != null) {
+				final long odB = UdajeFotky.sekundy(oknoBezPolohy.od());
+				final long doB = UdajeFotky.sekundy(oknoBezPolohy.doCasu());
+				for (int i = prvniOd(odB); i < cas.length && cas[i] < doB; i++) {
+					if (Double.isNaN(lat[i])) {
+						pocet++;
+					}
+				}
+			}
+			return pocet;
+		}
+
+		/** Index první fotky s časem aspoň {@code od}. */
+		private int prvniOd(final long od) {
+			int dole = 0;
+			int nahore = cas.length;
+			while (dole < nahore) {
+				final int stred = (dole + nahore) >>> 1;
+				if (cas[stred] < od) {
+					dole = stred + 1;
+				} else {
+					nahore = stred;
+				}
+			}
+			return dole;
+		}
 	}
 
 	/** Ostatní fotky ve stejné složce se stejným jménem bez přípony (RAW a JPG téže fotky). */
