@@ -1,6 +1,5 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
-import java.awt.Color;
 import java.io.File;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -13,6 +12,7 @@ import javax.swing.Icon;
 
 import cz.geokuk.img.ImageLoader;
 import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.data.EKesoidKind;
 import cz.geokuk.plugins.kesoid.genetika.Genotyp;
@@ -27,8 +27,8 @@ public class Photo extends Kesoid {
 	private static final DateTimeFormatter CAS_EXIF = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
 	private static final DateTimeFormatter CAS_UI = DateTimeFormatter.ofPattern("d. M. yyyy H:mm");
 
-	/** Mění se po načtení ve vlákně Swingu, čte ji i vlákno, které připravuje ikony. */
-	private volatile Color barvaSkupiny;
+	/** Mění se po načtení ve vlákně Swingu, čte ho i vlákno, které připravuje ikony. */
+	private volatile VzhledZdroje vzhledSkupiny;
 
 	/** Místní čas pořízení, null = fotka ho nemá nebo je neplatný. */
 	private LocalDateTime porizeno;
@@ -69,12 +69,17 @@ public class Photo extends Kesoid {
 	}
 
 	@Override
-	public Color getBarvaSkupiny() {
-		return barvaSkupiny;
+	public VzhledZdroje getVzhledSkupiny() {
+		return vzhledSkupiny;
 	}
 
-	void setBarvaSkupiny(final Color barvaSkupiny) {
-		this.barvaSkupiny = barvaSkupiny;
+	void setVzhledSkupiny(final VzhledZdroje vzhledSkupiny) {
+		this.vzhledSkupiny = vzhledSkupiny;
+	}
+
+	/** Místní čas pořízení, null = fotka ho nemá. */
+	public LocalDateTime getPorizeno() {
+		return porizeno;
 	}
 
 	LocalDate denPorizeni() {

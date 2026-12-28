@@ -3,9 +3,17 @@
 ## 6.6.0
 
 ### Změny
-- Nový zdroj Fotky (Ctrl+5): složka s fotkami, i s podsložkami, a přípony,
-  které se z ní načtou, se nastaví v Soubor > Umístění souborů. V přehledu
-  zdrojů je celá složka jedna položka. Fotky ve složce GPX se načítají dál.
+- Nový zdroj Fotky (Ctrl+5): až 10 složek s fotkami, i s podsložkami, na
+  záložce Fotky v Soubor > Umístění souborů. Každý zdroj fotek jde zvlášť
+  zapnout a má vlastní přípony, masky jmen souborů, které načíst nebo
+  vynechat (třeba `PXL_*` z mobilu), vynechané podsložky a vzhled fotek na
+  mapě (barvu a vzor). Jedna složka může
+  být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
+  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
+  složce GPX se načítají dál.
+- Najetí na Fotky ve stavovém řádku ukáže nad zdroji fotek podpanel: zdroje
+  se zaškrtávátkem, vzhledem a počtem fotek a tlačítka Vše, Nic a Nastavit
+  zdroje…, které otevře záložku Fotky v Umístění souborů.
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou.
@@ -13,14 +21,40 @@
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
+- Fotky z nálezu: k nalezené keši patří fotky ze zdrojů fotek pořízené
+  kolem nálezu poblíž keše a fotky bez polohy pořízené ve stejnou dobu.
+  Když zdroj keší zná čas nálezu (GeoGet, GSAK a OpenSAK s časem, GPX
+  z GeoGetu), jsou to fotky ±2 hodiny kolem něj; interval, nebo jen den
+  nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Bez času
+  je to u tradiční a dalších keší den nálezu ±1 den, u eventu den konání,
+  u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
+  den nálezu ±1 den.
+- Nalezená keš s fotkami z nálezu má na mapě vpravo dole u ikony odznak
+  s počtem fotek, při tečkách prstýnek. Najetí na odznak ukáže náhledy,
+  klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
+  Detail keše má řádek Fotky z nálezu, který otevře stejné okénko. Odznak
+  se vypíná v menu Kešoidy > Odznak fotek z nálezu.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
-  z vybraných složek. Platí do ukončení programu. Fotky z různých složek mají
-  na mapě různou barvu ikony, stejnou jako složka v okně Filtr fotek. Barev
-  je osm, při víc složkách se opakují.
+  z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
+  svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého
+  zdroje fotek mají různý vzhled fotky z různých složek. Na oddálené mapě
+  jsou fotky čtverečky s tmavým okrajem nad tečkami keší. Prvních šest
+  zdrojů má plnou barvu (oranžová, purpurová, fialová, hnědá, růžová,
+  černá), další čtyři vlajku ze dvou z nich, viditelnou od 6 px. Barvu i
+  vzor jde zdroji zvolit. Barvy fotek nejsou v barvách keší.
+- Kešoidy > Časový filtr přidá pod lištu nástrojů řádek s posuvníkem času.
+  Na mapě zůstanou fotky pořízené a keše nalezené v okně kolem zvoleného
+  času, nenalezené keše a ostatní kešoidy zůstávají. Okno od 15 minut po
+  5 let se volí tlačítky nebo kolečkem myši nad posuvníkem, šipky posouvají
+  o šířku okna, se Shiftem o desetinu. Nález má jen den, kratší okno u něj
+  vezme celý den. Nastavení se pamatuje.
 - Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
   pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
   nejpozději po minutě.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
+- Zdroje fotek neprocházejí skryté složky (začínají tečkou) a složky náhledů
+  jiných programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají.
+  U zdroje jde vynechání vypnout.
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.
@@ -77,6 +111,12 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
+  každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
+  změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
+- Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
+  po nich.
+- Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.
 - Plánovač challenge: střed zadaný kódem listingu je na souřadnicích

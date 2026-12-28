@@ -31,9 +31,9 @@ reports and suggestions are welcome in
 
 ## Co je nového ve verzi 6.6
 
-- **Fotky:** vlastní zdroj Fotky se složkou podle vašeho výběru, formáty
+- **Fotky:** až 10 zdrojů fotek se složkou a maskou jmen podle vašeho výběru, formáty
   HEIC, AVIF a RAW, náhled a čas pořízení v bublině a v detailu, filtr podle
-  data a složek, barva ikony podle složky.
+  data a složek, barva a vzor fotek podle zdroje.
   Podrobnosti jsou v oddílu [Fotky](#fotky).
 - **Plánovač challenge:** směry 360° jde uložit do CSV, viz
   [Plánovač challenge](#plánovač-challenge).
@@ -177,7 +177,7 @@ posune s ní, pod polem je výsledná cesta. Cesta mimo složku GeoKuk
 zůstává pevná.
 
 Fotky s GPS ukáže GeoKuk na mapě ze složky `data\gpx` a ze složky, kterou
-nastavíte v Soubor > Umístění souborů v části Fotky, i s podsložkami.
+nastavíte v Soubor > Umístění souborů na záložce Fotky, i s podsložkami.
 Kešoidy > Filtr fotek je omezí podle data pořízení a složek.
 
 Paměť pro program zvolí spouštěč podle počítače (polovina paměti, 1 až
@@ -219,9 +219,15 @@ postupu výše.
 ## Fotky
 
 Fotky, které mají v sobě uloženou polohu (GPS), ukáže GeoKuk na mapě.
-Dejte je do složky `data\gpx`, nebo v Soubor > Umístění souborů zapněte
-zdroj Fotky a vyberte jejich složku; načtou se i podsložky. V poli Přípony
-jde vybrat, které soubory se z ní načtou.
+Dejte je do složky `data\gpx`, nebo v Soubor > Umístění souborů na záložce
+Fotky přidejte zdroj fotek (nejvýš 10) a vyberte jeho složku; načtou se
+i podsložky kromě skrytých (začínají tečkou) a složek náhledů jiných programů
+(`@eaDir`, `thumbnails.exfoto`). U každého zdroje jde vybrat přípony, masky
+jmen souborů, které se načtou (Jen soubory) a které ne (Kromě souborů), a
+podsložky, které se vynechají i se svými podsložkami. Fotky foťáku a mobilu
+v jedné složce tak mohou být dva zdroje: první s maskou Kromě souborů `PXL_*`,
+druhý s maskou Jen soubory `PXL_*`. Fotku, kterou přijme víc zdrojů, má první
+zapnutý zdroj v pořadí tabulky. Každý zdroj jde zvlášť zapnout a vypnout.
 
 | Formát | Přípony | Náhled |
 |---|---|---|
@@ -235,8 +241,13 @@ kopírujete víc, načtou se najednou, až přestanou přibývat, nejpozději po
 minutě.
 
 Kešoidy > Filtr fotek zobrazí jen fotky z vybraných složek nebo pořízené
-v zadaném období. Fotky z různých složek mají na mapě různou barvu, RAW
-a JPG téhož snímku jsou jedna fotka.
+v zadaném období. Fotky mají na mapě barvu a vzor svého zdroje, které jde zvolit
+na záložce Fotky; RAW a JPG téhož snímku jsou jedna fotka.
+
+Kešoidy > Časový filtr ukáže pod lištou posuvník času: na mapě zůstanou
+fotky pořízené a keše nalezené v okně kolem zvoleného času (± 15 minut až
+5 let, volí se tlačítky nebo kolečkem myši nad posuvníkem). Šipky posouvají
+o šířku okna, se Shiftem o desetinu. Nenalezené keše filtr nechává být.
 
 Zipy čte GeoKuk jen ve složce `data\gpx`: z fotek v nich načte `jpg`,
 `tif` a `raw`, bez náhledu.

@@ -3,19 +3,25 @@ package cz.geokuk.plugins.kesoid.kind.photo;
 import static com.google.common.truth.Truth.assertThat;
 
 import java.awt.Color;
+import java.io.File;
 import java.awt.image.BufferedImage;
 import java.util.*;
 
 import org.junit.Assert;
 import org.junit.Test;
 
+import cz.geokuk.plugins.kesoid.VzhledZdroje;
 import cz.geokuk.api.mapicon.Imagant;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.mapicon.Sklivec;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
+import cz.geokuk.util.file.Filex;
 
 /** Barva ikony podle složky fotky. */
 public class BarvySlozekTest {
@@ -51,15 +57,54 @@ public class BarvySlozekTest {
 		assertThat(b.getBarvaSkupiny()).isNotEqualTo(a.getBarvaSkupiny());
 	}
 
+	private static final VzhledZdroje VLAJKA = new VzhledZdroje(VzhledZdroje.FIALOVA, VzhledZdroje.RUZOVA, VzhledZdroje.Vzor.SVISLE);
+
+	/** Se zapnutým zdrojem fotek má fotka vzhled svého zdroje (zvolený, nebo podle pořadí), fotka mimo zdroje vzhled nemá; změna se projeví bez nového načtení. */
+	@Test
+	public void barvaPodleZdroje() {
+		final File koren = new File("fotky").getAbsoluteFile();
+		final Photo fotak = fotka(new File(koren, "a/IMG_1.jpg").getPath());
+		final Photo mobil = fotka(new File(koren, "a/PXL_1.jpg").getPath());
+		final Photo jinde = fotka(new File(koren.getParentFile(), "gpx/IMG_2.jpg").getPath());
+		final ZdrojFotek z1 = new ZdrojFotek("f1", "", new Filex(koren, false, true), Set.of("jpg"), "", "PXL_*", List.of(), true, null);
+		final ZdrojFotek z2 = new ZdrojFotek("f2", "", new Filex(koren, false, true), Set.of("jpg"), "PXL_*", "", List.of(), true, VLAJKA);
+		final KesBag bag = new KesBag(new Genom(), 3);
+		for (final Photo f : List.of(fotak, mobil, jinde)) {
+			bag.add(f.getMainWpt());
+		}
+		bag.done();
+		final BarvySlozek barvy = new BarvySlozek();
+		barvy.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni(z1, z2)));
+		barvy.onEvent(new KeskyNactenyEvent(bag));
+		assertThat(fotak.getVzhledSkupiny()).isEqualTo(VzhledZdroje.PALETA.get(0));
+		assertThat(mobil.getVzhledSkupiny()).isEqualTo(VLAJKA);
+		assertThat(mobil.getBarvaSkupiny()).isEqualTo(new Color(VzhledZdroje.FIALOVA));
+		assertThat(jinde.getVzhledSkupiny()).isNull();
+		assertThat(jinde.getBarvaSkupiny()).isNull();
+
+		final Sklivec pripraveny = new Sklivec();
+		fotak.getMainWpt().setSklivec(pripraveny);
+		barvy.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni(new ZdrojFotek("f1", "", new Filex(koren, false, true), Set.of("jpg"), "", "PXL_*", List.of(), true,
+				VzhledZdroje.plny(0x00FFFF)), z2)));
+		assertThat(fotak.getBarvaSkupiny()).isEqualTo(Color.CYAN);
+		assertThat(fotak.getMainWpt().getSklivec()).isNull();
+	}
+
+	private static KesoidUmisteniSouboru umisteni(final ZdrojFotek... zdroje) {
+		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
+		u.setZdrojeFotek(List.of(zdroje));
+		return u;
+	}
+
 	@Test
 	public void barvySePoVycerpaniPaletyOpakuji() {
 		final List<Photo> fotky = new ArrayList<>();
-		for (char c = 'a'; c <= 'i'; c++) {
+		for (char c = 'a'; c <= 'k'; c++) {
 			fotky.add(FiltrFotekTest.fotka("/f/" + c + "/1.jpg", null));
 		}
-		final Map<String, Color> barvy = BarvySlozek.prirad(fotky);
-		assertThat((Iterable<Color>) new HashSet<>(barvy.values())).hasSize(8);
-		assertThat(barvy.get("/f/i")).isEqualTo(barvy.get("/f/a"));
+		final Map<String, VzhledZdroje> barvy = BarvySlozek.prirad(fotky);
+		assertThat((Iterable<VzhledZdroje>) new HashSet<>(barvy.values())).hasSize(10);
+		assertThat(barvy.get("/f/k")).isEqualTo(barvy.get("/f/a"));
 	}
 
 	/** Fotka převzatá z minulého načtení má připravenou ikonu v předchozí barvě. */

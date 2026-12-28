@@ -53,6 +53,15 @@ public class JPrepinaceZdroju extends JPanel {
 	private final List<Component> leveMezery = new ArrayList<>();
 	private final Map<TypZdroje, JPanel> bunky = new EnumMap<>(TypZdroje.class);
 	private final PopupNadBlokem popup = new PopupNadBlokem(this, this::prizpusob);
+	private final Map<TypZdroje, Podpanel> podpanely = new EnumMap<>(TypZdroje.class);
+
+	/** Podpanel nad zdroji typu v popupu typu; dodá ho plugin jako singleton. */
+	public interface Podpanel {
+		TypZdroje typ();
+
+		/** Na EDT: obsah podpanelu; skládá se až při prvním zobrazení popupu typu. */
+		JComponent obsah();
+	}
 
 	private static final Border RAMECEK_POPUPU = BorderFactory.createLineBorder(new Color(0x8AA0C0));
 
@@ -239,7 +248,15 @@ public class JPrepinaceZdroju extends JPanel {
 			final JTabulkaZdroju detail = new JTabulkaZdroju(typ);
 			nastav(detail);
 			detaily.put(typ, detail);
-			popup = obal(detail);
+			final Podpanel podpanel = podpanely.get(typ);
+			if (podpanel == null) {
+				popup = obal(detail);
+			} else {
+				final JPanel spolu = new JPanel(new BorderLayout(0, 4));
+				spolu.add(podpanel.obsah(), BorderLayout.NORTH);
+				spolu.add(detail, BorderLayout.CENTER);
+				popup = obal(spolu);
+			}
 			popupyTypu.put(typ, popup);
 		}
 		return popup;
@@ -303,6 +320,13 @@ public class JPrepinaceZdroju extends JPanel {
 		}
 	}
 
+	/** Podpanel se ukáže v popupu typu nad jeho zdroji. */
+	public void pridejPodpanel(final Podpanel podpanel) {
+		podpanely.put(podpanel.typ(), podpanel);
+		popupyTypu.remove(podpanel.typ());
+		detaily.remove(podpanel.typ());
+	}
+
 	/** Datové složky typů; ukazují se v řádcích typů tabulek a v bublině ikony. */
 	public void setSlozky(final Map<TypZdroje, java.io.File> nove) {
 		slozky = nove;
@@ -345,7 +369,9 @@ public class JPrepinaceZdroju extends JPanel {
 			pridejSlozku(vysledek, TypZdroje.GEOGET, u.getGeogetDataDir());
 			pridejSlozku(vysledek, TypZdroje.GSAK, u.getGsakDataDir());
 			pridejSlozku(vysledek, TypZdroje.OPENSAK, u.getOpensakDataDir());
-			pridejSlozku(vysledek, TypZdroje.FOTKY, u.getFotkyDir());
+			if (u.getPrvniSlozkaFotek() != null) {
+				vysledek.put(TypZdroje.FOTKY, u.getPrvniSlozkaFotek());
+			}
 		}
 		return vysledek;
 	}
@@ -366,7 +392,9 @@ public class JPrepinaceZdroju extends JPanel {
 		pridejKdyzAktivni(povolene, TypZdroje.GEOGET, u.getGeogetDataDir());
 		pridejKdyzAktivni(povolene, TypZdroje.GSAK, u.getGsakDataDir());
 		pridejKdyzAktivni(povolene, TypZdroje.OPENSAK, u.getOpensakDataDir());
-		pridejKdyzAktivni(povolene, TypZdroje.FOTKY, u.getFotkyDir());
+		if (u.getPrvniSlozkaFotek() != null) {
+			povolene.add(TypZdroje.FOTKY);
+		}
 		return povolene;
 	}
 

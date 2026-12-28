@@ -9,7 +9,7 @@ import java.util.Locale;
 
 import lombok.extern.slf4j.Slf4j;
 
-/** Otevře složku ve správci souborů systému (Průzkumník, Finder…), ne v internetovém prohlížeči. */
+/** Otevře složku ve správci souborů systému (Průzkumník, Finder…), ne v internetovém prohlížeči; soubor stejně otevře v programu, který ho v systému otevírá. */
 @Slf4j
 public final class OtevreniSlozky {
 

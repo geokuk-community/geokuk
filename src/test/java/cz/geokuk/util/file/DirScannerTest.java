@@ -145,4 +145,24 @@ public class DirScannerTest {
 		final java.util.regex.Pattern vzor = java.util.regex.Pattern.compile(".*");
 		Assert.assertEquals(new Root.Def(1, vzor, null, true), new Root.Def(1, vzor, null, true, f -> false));
 	}
+
+	@Test
+	public void slozkaVynechanaDefiniciSeNeprochazi() throws Exception {
+		Files.write(tmp.newFile("a.gpx").toPath(), "x".getBytes(StandardCharsets.UTF_8));
+		final File nahledy = tmp.newFolder("nahledy");
+		Files.write(new File(nahledy, "b.gpx").toPath(), "y".getBytes(StandardCharsets.UTF_8));
+		final java.util.Set<java.nio.file.Path> navstivene = new java.util.HashSet<>();
+		final Root.Def bezNahledu = new Root.Def(10, null, null) {
+			@Override
+			public boolean vynechatSlozku(final java.nio.file.Path slozka) {
+				navstivene.add(slozka.getFileName());
+				return "nahledy".equals(slozka.getFileName().toString());
+			}
+		};
+		final List<KeFile> soubory = new DirScanner().scan(new Root(tmp.getRoot(), bezNahledu));
+		Assert.assertEquals(1, soubory.size());
+		Assert.assertEquals("a.gpx", soubory.get(0).getFile().getName());
+		Assert.assertTrue("definice se ptá na podsložky", navstivene.contains(Paths.get("nahledy")));
+	}
 }
+

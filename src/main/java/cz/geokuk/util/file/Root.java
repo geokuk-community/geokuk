@@ -1,6 +1,7 @@
 package cz.geokuk.util.file;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Set;
 import java.util.function.Function;
@@ -86,6 +87,11 @@ public class Root {
 				return false;
 			}
 			return true;
+		}
+
+		/** Podsložka kořene, která se neprochází. */
+		public boolean vynechatSlozku(final Path slozka) {
+			return false;
 		}
 
 		@Override

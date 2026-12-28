@@ -40,10 +40,21 @@ public class MultiNacitacLoaderManager {
 	public MultiNacitacLoaderManager(final KesoidModel kesoidModel) {
 		this.kesoidModel = kesoidModel;
 		multiNacitac = new MultiNacitac(kesoidModel);
+		multiNacitac.nejdrivBezFotek();
 		hlidani = new HlidaniDatabazi(multiNacitac::getPosledniOtisk);
 	}
 
 	public void startLoad(final boolean prenacti, final Genom genom) {
+		spust(prenacti, prenacti, genom);
+	}
+
+	/** Zapnutí nebo vypnutí zdrojů: načítá se znovu, ale bez nového průchodu disku. */
+	public void zmenaZapnuti(final Genom genom) {
+		multiNacitac.zmenaZapnuti();
+		spust(false, true, genom);
+	}
+
+	private void spust(final boolean prenacti, final boolean zrusitBezici, final Genom genom) {
 		posledniGenom = genom;
 		if (iTimer != null) {
 			iTimer.stop();
@@ -54,8 +65,8 @@ public class MultiNacitacLoaderManager {
 		kesDir = u.getKesDir().getEffectiveFileIfActive();
 		multiNacitac.setRootDirs(prenacti, kesDir, u.getGeogetDataDir().getEffectiveFileIfActive(), u.getGsakDataDir().getEffectiveFileIfActive(),
 				u.getOpensakDataDir() == null ? null : u.getOpensakDataDir().getEffectiveFileIfActive(), KesoidUmisteniSouboru.ZNAMKY_DIR,
-				u.getFotkyDir().getEffectiveFileIfActive(), u.getPriponyFotek(), vynechane);
-		if (prenacti && klsw != null && !klsw.isDone()) {
+				u.getZdrojeFotek(), vynechane);
+		if (zrusitBezici && klsw != null && !klsw.isDone()) {
 			// Rozběhnuté načítání by doběhlo se starým nastavením; začne se znovu s novým.
 			klsw.cancel(false);
 		}
@@ -126,7 +137,7 @@ public class MultiNacitacLoaderManager {
 		zjistovani = new SwingWorker<Map<File, HlidaniDatabazi.Otisk>, Void>() {
 			@Override
 			protected Map<File, HlidaniDatabazi.Otisk> doInBackground() {
-				hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, koren, multiNacitac.getSlozkaFotek()));
+				hlidane.addAll(HlidaniDatabazi.slozkyFotek(stav, koren, multiNacitac.getSlozkyFotek()));
 				return HlidaniDatabazi.otisky(hlidane);
 			}
 
@@ -155,6 +166,10 @@ public class MultiNacitacLoaderManager {
 		final int[] tiky = { 0 };
 		// Tiká po sekundě, aby se změna databáze zkontrolovala hned po konci okna; disk se prochází po 10 s.
 		iTimer = new Timer(1000, e -> {
+			if (multiNacitac.isCekajiFotky() && klsw != null && klsw.isDone()) {
+				startLoad(false, genom);
+				return;
+			}
 			if (++tiky[0] >= 10) {
 				tiky[0] = 0;
 				if (ridnuti.ted()) {

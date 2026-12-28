@@ -8,7 +8,9 @@ import cz.geokuk.plugins.kesoid.EKesStatus;
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import cz.geokuk.plugins.kesoid.kind.kes.EKesDiffTerRating;
+import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
 /** Přizpůsobení kešoidu z modelu programu pro výpočet challenge. */

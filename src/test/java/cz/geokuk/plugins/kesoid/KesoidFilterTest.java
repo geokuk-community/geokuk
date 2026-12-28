@@ -61,6 +61,31 @@ public class KesoidFilterTest {
 		Assert.assertTrue(model.createKesoidFilter().isFiltered(prvni));
 	}
 
+	/** Časový filtr platí současně s filtrem fotek a podmínkou plánovače. */
+	@Test
+	public void filtrCasuSePridaKOstatnim() {
+		final KesoidFilterModel model = new KesoidFilterModel();
+		model.setFilterDefinition(definice(false, false));
+		final Map<String, Wpt> podleKodu = new HashMap<>();
+		wpts.forEach(w -> podleKodu.put(w.getName(), w));
+		final Wpt prvni = podleKodu.get("GC1111");
+		final Wpt treti = podleKodu.get("GC3333");
+
+		model.setFiltrCasu(k -> k != prvni.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertTrue(model.createKesoidFilter().isFiltered(treti));
+		model.setFiltrFotek(k -> k != treti.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(treti));
+		model.setFiltrFotek(null);
+		model.setDoplnkovyFiltr(k -> k != treti.getKesoid());
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(prvni));
+		Assert.assertFalse(model.createKesoidFilter().isFiltered(treti));
+		model.setDoplnkovyFiltr(null);
+		model.setFiltrCasu(null);
+		Assert.assertTrue(model.createKesoidFilter().isFiltered(prvni));
+	}
+
 	@Test
 	public void bezOmezeniJeVidetVse() {
 		Assert.assertEquals(new TreeSet<>(Arrays.asList("GC1111", "PK1111", "GC2222", "FI2222", "PK2222", "GC3333", "GC4444")), zobrazene(definice(false, false)));

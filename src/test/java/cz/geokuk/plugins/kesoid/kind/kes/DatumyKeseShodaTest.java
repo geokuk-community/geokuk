@@ -1,5 +1,6 @@
-package cz.geokuk.plugins.challenge;
+package cz.geokuk.plugins.kesoid.kind.kes;
 
+import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;

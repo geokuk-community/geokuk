@@ -172,6 +172,12 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 
 	/** Barva, která na mapě odliší skupinu kešoidů stejného druhu; null = ikona beze změny. */
 	public Color getBarvaSkupiny() {
+		final VzhledZdroje vzhled = getVzhledSkupiny();
+		return vzhled == null ? null : new Color(vzhled.barva());
+	}
+
+	/** Vzhled skupiny v režimu teček; null = podle druhu a typu. */
+	public VzhledZdroje getVzhledSkupiny() {
 		return null;
 	}
 

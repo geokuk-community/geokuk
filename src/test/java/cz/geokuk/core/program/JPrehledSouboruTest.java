@@ -10,6 +10,8 @@ import org.junit.rules.TemporaryFolder;
 
 import cz.geokuk.core.render.*;
 import cz.geokuk.plugins.kesoid.importek.PriponyFotek;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
+import cz.geokuk.plugins.kesoid.kind.photo.JZdrojeFotek;
 import cz.geokuk.plugins.kesoid.mvc.*;
 import cz.geokuk.plugins.mapy.*;
 import cz.geokuk.plugins.mapy.kachle.KachleModel;
@@ -22,7 +24,7 @@ public class JPrehledSouboruTest {
 
 	@Test
 	public void bublinyNacitatAzPoVybraniRadiTabulkuZdroju() {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		int pocet = 0;
 		for (final javax.swing.JCheckBox c : checkboxy(panel)) {
 			if ("Nové databáze načíst až po vybrání".equals(c.getText())) {
@@ -34,30 +36,25 @@ public class JPrehledSouboruTest {
 		Assert.assertEquals(3, pocet);
 	}
 
-	/** Zdroje keší jsou na jedné záložce, každý v rámečku s názvem a klávesovou zkratkou. */
+	/** Zdroje keší jsou na jedné záložce, každý v rámečku s názvem a klávesovou zkratkou; zdroje fotek mají vlastní záložku. */
 	@Test
 	public void zdrojeKesiMajiJednuZalozkuSNadpisyAZkratkami() {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		final javax.swing.JTabbedPane zalozky = (javax.swing.JTabbedPane) najdi(panel, javax.swing.JTabbedPane.class).get(0);
 		final List<String> nazvyZalozek = new ArrayList<>();
 		for (int i = 0; i < zalozky.getTabCount(); i++) {
 			nazvyZalozek.add(zalozky.getTitleAt(i));
 		}
-		Assert.assertEquals(java.util.Arrays.asList("Zdroje keší", "Mapy", "Rendr", "Program"), nazvyZalozek);
-		final List<String> nadpisy = new ArrayList<>();
-		for (final java.awt.Component c : najdi((java.awt.Container) zalozky.getComponentAt(0), javax.swing.JPanel.class)) {
-			if (((javax.swing.JPanel) c).getBorder() instanceof javax.swing.border.CompoundBorder
-					&& ((javax.swing.border.CompoundBorder) ((javax.swing.JPanel) c).getBorder()).getOutsideBorder() instanceof javax.swing.border.TitledBorder) {
-				nadpisy.add(((javax.swing.border.TitledBorder) ((javax.swing.border.CompoundBorder) ((javax.swing.JPanel) c).getBorder()).getOutsideBorder()).getTitle());
-			}
-		}
-		Assert.assertEquals(java.util.Arrays.asList("GPX (Ctrl+1)", "GeoGet (Ctrl+2)", "GSAK (Ctrl+3)", "OpenSAK (Ctrl+4)", "Fotky (Ctrl+5)"), nadpisy);
+		Assert.assertEquals(java.util.Arrays.asList("Zdroje keší", "Fotky", "Mapy", "Rendr", "Program"), nazvyZalozek);
+		Assert.assertEquals(java.util.Arrays.asList("GPX (Ctrl+1)", "GeoGet (Ctrl+2)", "GSAK (Ctrl+3)", "OpenSAK (Ctrl+4)"),
+				nadpisySekci((java.awt.Container) zalozky.getComponentAt(0)));
+		Assert.assertEquals(java.util.Arrays.asList("Fotky (Ctrl+5)"), nadpisySekci((java.awt.Container) zalozky.getComponentAt(1)));
 	}
 
 	/** Panel složky GeoGet, GSAK a OpenSAK se nesmí zkrátit pod výšku, kterou potřebují přidaná políčka (jinak by se políčka neukázala). */
 	@Test
 	public void panelSlozkyMaMistoProPridanaPolicka() {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		int pocet = 0;
 		for (final javax.swing.JCheckBox c : checkboxy(panel)) {
 			if ("Nové databáze načíst až po vybrání".equals(c.getText())) {
@@ -72,7 +69,7 @@ public class JPrehledSouboruTest {
 	/** Na malé obrazovce (třeba 1366×768 při 150 %) se záložky posouvají a řádek s tlačítkem Uložit zůstane vidět. */
 	@Test
 	public void minimalniVyskaPanelujeMalaATlacitkoUlozitJeVOknuVidet() {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		Assert.assertTrue("minimální výška " + panel.getMinimumSize().height, panel.getMinimumSize().height <= 290);
 		Assert.assertTrue(panel.getMinimumSize().height < JUmisteniSouboruDialog.NEJMENSI_VELIKOST.height - 100);
 		for (final java.awt.Dimension okno : new java.awt.Dimension[] { JUmisteniSouboruDialog.NEJMENSI_VELIKOST, new java.awt.Dimension(910, 460) }) {
@@ -85,6 +82,28 @@ public class JPrehledSouboruTest {
 			Assert.assertTrue("Uložit leží uvnitř okna " + okno + ": y=" + levyHorni.y + " h=" + ulozit.getHeight() + " výška=" + panel.getHeight(), levyHorni.y + ulozit.getHeight() <= panel.getHeight());
 			Assert.assertTrue(levyHorni.x + ulozit.getWidth() <= panel.getWidth());
 		}
+	}
+
+	/** Panel se záložkou Fotky, jak ho složí program. */
+	private static JPrehledSouboru novyPanel() {
+		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		panel.inject(JZdrojeFotek.TVURCE);
+		return panel;
+	}
+
+	private static JZdrojeFotek zdrojeFotek(final JPrehledSouboru panel) {
+		return (JZdrojeFotek) najdi(panel, JZdrojeFotek.class).get(0);
+	}
+
+	private static List<String> nadpisySekci(final java.awt.Container zalozka) {
+		final List<String> nadpisy = new ArrayList<>();
+		for (final java.awt.Component c : najdi(zalozka, javax.swing.JPanel.class)) {
+			if (((javax.swing.JPanel) c).getBorder() instanceof javax.swing.border.CompoundBorder
+					&& ((javax.swing.border.CompoundBorder) ((javax.swing.JPanel) c).getBorder()).getOutsideBorder() instanceof javax.swing.border.TitledBorder) {
+				nadpisy.add(((javax.swing.border.TitledBorder) ((javax.swing.border.CompoundBorder) ((javax.swing.JPanel) c).getBorder()).getOutsideBorder()).getTitle());
+			}
+		}
+		return nadpisy;
 	}
 
 	private static void rozloz(final java.awt.Component c) {
@@ -103,6 +122,17 @@ public class JPrehledSouboruTest {
 			}
 		}
 		return null;
+	}
+
+	/** Podpanel Fotek otevírá Umístění souborů rovnou na záložce Fotky. */
+	@Test
+	public void vybereZalozkuModuluPodleNazvu() {
+		final JPrehledSouboru panel = novyPanel();
+		final javax.swing.JTabbedPane zalozky = (javax.swing.JTabbedPane) najdi(panel, javax.swing.JTabbedPane.class).get(0);
+		panel.vyberZalozku("Fotky");
+		Assert.assertEquals("Fotky", zalozky.getTitleAt(zalozky.getSelectedIndex()));
+		panel.vyberZalozku("Neexistuje");
+		Assert.assertEquals("Fotky", zalozky.getTitleAt(zalozky.getSelectedIndex()));
 	}
 
 	@Test
@@ -141,7 +171,7 @@ public class JPrehledSouboruTest {
 	/** „Načítat až po vybrání“ a nová složka GSAK v jednom uložení: model musí dostat volbu dřív než složku. */
 	@Test
 	public void volbaGsakSeUloziPredSlozkami() throws Exception {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		final List<String> volani = new ArrayList<>();
 		final KesoidModel kesoidModel = new KesoidModel() {
 			@Override
@@ -197,7 +227,7 @@ public class JPrehledSouboruTest {
 	/** Přípony fotek se ukážou, uloží, tlačítkem vrátí na výchozí a přípona, kterou program nečte, se neuloží. */
 	@Test
 	public void priponyFotekSeNactouAUlozi() throws Exception {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		final List<KesoidUmisteniSouboru> ulozeno = new ArrayList<>();
 		panel.inject(new KesoidModel() {
 			@Override
@@ -222,8 +252,8 @@ public class JPrehledSouboruTest {
 		u.setGsakDataDir(slozka("gsak4"));
 		u.setOpensakDataDir(slozka("opensak4"));
 		final Filex fotky = slozka("fotky4");
-		u.setFotkyDir(fotky);
-		u.setPriponyFotek(Set.of("cr3"));
+		final ZdrojFotek zdroj = new ZdrojFotek("f1", "Foťák", fotky, Set.of("cr3"), "", "PXL_*", List.of(), true, null);
+		u.setZdrojeFotek(List.of(zdroj));
 		panel.onEvent(new KesoidUmisteniSouboruChangedEvent(u));
 		final RenderUmisteniSouboru r = new RenderUmisteniSouboru();
 		r.setOziDir(slozka("ozi4"));
@@ -237,26 +267,33 @@ public class JPrehledSouboruTest {
 		final javax.swing.JTextField pole = najdi(panel, javax.swing.JTextField.class).stream().map(javax.swing.JTextField.class::cast).filter(p -> "cr3".equals(p.getText())).findFirst().get();
 
 		panel.uloz();
-		Assert.assertEquals(fotky, ulozeno.get(0).getFotkyDir());
-		Assert.assertEquals(Set.of("cr3"), ulozeno.get(0).getPriponyFotek());
+		Assert.assertEquals(List.of(zdroj), ulozeno.get(0).getZdrojeFotek());
 
 		pole.setText("JPG, *.mp4");
 		final JPrehledSouboru.YNejdeTo chyba = Assert.assertThrows(JPrehledSouboru.YNejdeTo.class, panel::uloz);
-		Assert.assertEquals("Fotky s příponou mp4 program neumí přečíst. Opravte pole Přípony.", chyba.getMessage());
+		Assert.assertEquals("Zdroj fotek „Foťák“: fotky s příponou mp4 program neumí přečíst.", chyba.getMessage());
 		Assert.assertEquals(1, ulozeno.size());
 
 		najdiTlacitko(panel, "Výchozí").doClick();
 		panel.uloz();
-		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(1).getPriponyFotek());
+		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(1).getZdrojeFotek().get(0).pripony());
 		pole.setText(" ");
 		panel.uloz();
-		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(2).getPriponyFotek());
+		Assert.assertEquals(PriponyFotek.VYCHOZI, ulozeno.get(2).getZdrojeFotek().get(0).pripony());
+
+		// Zapnutý zdroj s chybějící složkou uložit nejde, vypnutý ano.
+		zdrojeFotek(panel).setZdroje(List.of(new ZdrojFotek("f1", "Foťák", new Filex(new File(fotky.getFile(), "neni"), false, true), Set.of("cr3"), "", "", List.of(), true, null)));
+		final JPrehledSouboru.YNejdeTo nedostupna = Assert.assertThrows(JPrehledSouboru.YNejdeTo.class, panel::uloz);
+		Assert.assertTrue(nedostupna.getMessage(), nedostupna.getMessage().startsWith("Zdroj fotek „Foťák“: složka"));
+		((javax.swing.JTable) najdi(zdrojeFotek(panel), javax.swing.JTable.class).get(0)).setValueAt(Boolean.FALSE, 0, 0);
+		panel.uloz();
+		Assert.assertFalse(ulozeno.get(3).getZdrojeFotek().get(0).jeZapnuty());
 	}
 
 	/** Volba „Nové databáze načíst až po vybrání“ každého zdroje se z modelu načte do svého zaškrtávátka a z něj zase uloží; pořadí je GeoGet, GSAK, OpenSAK. */
 	@Test
 	public void volbyNacitatAzPoVybraniSeNactouAUlozi() throws Exception {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		final List<GsakParametryNacitani> ulozeno = new ArrayList<>();
 		panel.inject(new KesoidModel() {
 			@Override
@@ -374,7 +411,7 @@ public class JPrehledSouboruTest {
 	}
 
 	private JPrehledSouboru panelSeSlozkami(final File kese, final File geoget, final File kmz, final List<String> volani) throws Exception {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		panel.inject(new KesoidModel() {
 			@Override
 			public void setGsakParametryNacitani(final GsakParametryNacitani g) {}
@@ -427,7 +464,7 @@ public class JPrehledSouboruTest {
 	}
 
 	private void ulozitSKontrolou(final boolean otevrene) throws Exception {
-		final JPrehledSouboru panel = new JPrehledSouboru(null);
+		final JPrehledSouboru panel = novyPanel();
 		final List<String> volani = Collections.synchronizedList(new ArrayList<>());
 		panel.inject(new KesoidModel() {
 			@Override

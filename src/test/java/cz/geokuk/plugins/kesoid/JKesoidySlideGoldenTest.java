@@ -112,6 +112,32 @@ public class JKesoidySlideGoldenTest {
 		}
 	}
 
+	/** V tečkách je fotka čtvereček ve vzhledu složky a kreslí se nad keší na stejném místě, ať je keš přidaná před fotkou, nebo po ní. */
+	@Test
+	public void fotkaJeVTeckachCtverecekNavrchu() throws Exception {
+		for (final boolean kesPrvni : new boolean[] { true, false }) {
+			final KesBag kes = ImportKesiTestPristup.importuj(ikony.getGenom(), ImportKesiTestPristup.kesNa("GC0001", "Geocache", "Traditional Cache", "Cizí", 1, true, false, STRED.lat, STRED.lon));
+			final KesBag data = new KesBag(ikony.getGenom());
+			final Wpt fotka = fotka("/f/a/1.jpg", 0);
+			if (!kesPrvni) {
+				data.add(fotka);
+			}
+			kes.getWpts().forEach(data::add);
+			if (kesPrvni) {
+				data.add(fotka);
+			}
+			data.done();
+			new BarvySlozek().onEvent(new KeskyNactenyEvent(data));
+			final Color barva = new Tecky().barva(fotka);
+			final Dimension okno = new Dimension(100, 100);
+			final BufferedImage img = vykresli(10, data, okno);
+			final Point stred = new Coord(10, STRED.toMou(), okno, 0).transform(STRED.toMou());
+			Assert.assertEquals("keš první: " + kesPrvni, barva.getRGB(), img.getRGB(stred.x, stred.y));
+			final int roh = Tecky.MAX_PRUMER / 2 - 1;
+			Assert.assertEquals("roh čtverečku", barva.getRGB(), img.getRGB(stred.x - roh + 1, stred.y - roh + 1));
+		}
+	}
+
 	private static Wpt fotka(final String cesta, final double posun) {
 		final Photo fotka = new Photo();
 		fotka.setIdentifier(cesta);
@@ -179,6 +205,125 @@ public class JKesoidySlideGoldenTest {
 		Assert.assertTrue("na obrazovce kroužek je", obrazovkaSMysi.getRGB(x, p.y) != obrazovkaBez.getRGB(x, p.y));
 		Assert.assertEquals("do exportu ne", exportBez.getRGB(x, p.y), exportSMysi.getRGB(x, p.y));
 		Assert.assertEquals(neprusvitnych(exportBez), neprusvitnych(exportSMysi));
+	}
+
+	/** Odznak se stejným počtem u každého kešoidu, kterému ho mapa nabídne. */
+	private static final OdznakKesoidu ODZNAK = new OdznakKesoidu() {
+		@Override
+		public int pocet(final Kesoid kesoid) {
+			return 5;
+		}
+
+		@Override
+		public String popis(final Kesoid kesoid) {
+			return "";
+		}
+
+		@Override
+		public javax.swing.Icon bublina(final Kesoid kesoid, final Runnable poNacteni) {
+			return null;
+		}
+
+		@Override
+		public void otevri(final Kesoid kesoid) {}
+	};
+
+	/** Odznaky fotek jsou na obrazovce u nalezených keší, do exportu se nekreslí. */
+	@Test
+	public void odznakJenNaObrazovce() {
+		final Dimension okno = new Dimension(400, 200);
+		Assert.assertTrue(rozdilnych(vykresliSOdznakem(false, keseZblizka, okno, 16, null), vykresliSOdznakem(false, keseZblizka, okno, 16, ODZNAK)) > 100);
+		Assert.assertEquals("do exportu ne", 0, rozdilnych(vykresliSOdznakem(true, keseZblizka, okno, 16, null), vykresliSOdznakem(true, keseZblizka, okno, 16, ODZNAK)));
+	}
+
+	/** Export nakreslí spočítaný sklivec, i když ho ve waypointu hned zneplatní výpočet na jiném vlákně (jiný slide zneplatní všechny sklivce). */
+	@Test
+	public void exportKresliISklivecZneplatnenyJinymVlaknem() {
+		final KesBag data = new KesBag(ikony.getGenom());
+		final Photo fotka = new Photo();
+		fotka.setIdentifier("/f/a/1.jpg");
+		final Wpt wpt = new Wpt() {
+			@Override
+			public void setSklivec(final cz.geokuk.plugins.kesoid.mapicon.Sklivec sklivec) {
+				super.setSklivec(sklivec);
+				if (sklivec != null) {
+					Wpt.invalidateAllSklivec();
+				}
+			}
+		};
+		wpt.setName("/f/a/1.jpg");
+		wpt.setSym("Photo");
+		wpt.setWgs(STRED);
+		fotka.addWpt(wpt);
+		wpt.computeGenotypIfNotExistsForAllRing(ikony.getGenom());
+		data.add(wpt);
+		data.done();
+		Assert.assertTrue(neprusvitnych(vykresli(16, data, new Dimension(100, 100))) > 20);
+	}
+
+	/** Ikona kešoidu těsně za okrajem výřezu, která do něj zasahuje, se nakreslí hned při prvním kreslení s nově načtenou sadou ikon. */
+	@Test
+	public void prvniExportKresliIkonyZasahujiciZaOkraj() throws Exception {
+		final IkonBag puvodni = ikony;
+		try {
+			ikony = new IkonNacitacLoader().nacti(true, ASada.STANDARD, Zvyrazneni.VYCHOZI);
+			final KesBag data = mrizka(0.003, 0.0015);
+			final Dimension okno = new Dimension(400, 200);
+			final BufferedImage prvni = vykresli(16, data, okno);
+			final BufferedImage druhy = vykresli(16, data, okno);
+			Assert.assertEquals(0, rozdilnych(prvni, druhy));
+		} finally {
+			ikony = puvodni;
+		}
+	}
+
+	/** Prstýnek kolem tečky je až od průměru 8 px; menší tečky by zakryl. */
+	@Test
+	public void prstynekJenUVetsichTecek() throws Exception {
+		Assert.assertTrue("řídké tečky mají prstýnek", rozdilnych(vykresliSOdznakem(false, nalezene(30), OKNO, 12, null), vykresliSOdznakem(false, nalezene(30), OKNO, 12, ODZNAK)) > 100);
+		final KesBag huste = nalezene(60);
+		Assert.assertEquals(7, Tecky.prumer(huste.getKesoidy().size(), OKNO));
+		Assert.assertTrue("husté tečky se kreslí", neprusvitnych(vykresliSOdznakem(false, huste, OKNO, 12, null)) > 1000);
+		Assert.assertEquals("husté tečky ne", 0, rozdilnych(vykresliSOdznakem(false, huste, OKNO, 12, null), vykresliSOdznakem(false, huste, OKNO, 12, ODZNAK)));
+	}
+
+	/** Mřížka n × n nalezených tradičních keší ve výřezu {@link #OKNO} při zoomu 12. */
+	private static KesBag nalezene(final int n) throws Exception {
+		final List<String> wpt = new ArrayList<>();
+		for (int i = 0; i < n * n; i++) {
+			final double lat = STRED.lat - 0.024 + 0.048 * (i / n) / n;
+			final double lon = STRED.lon - 0.05 + 0.1 * (i % n) / n;
+			wpt.add(ImportKesiTestPristup.kesNa(String.format("GC%05d", i), "Geocache Found", "Traditional Cache", "Cizí", 1, true, false, lat, lon));
+		}
+		return ImportKesiTestPristup.importuj(ikony.getGenom(), wpt.toArray(new String[0]));
+	}
+
+	private static BufferedImage vykresliSOdznakem(final boolean export, final KesBag data, final Dimension okno, final int zoom, final OdznakKesoidu odznak) {
+		final JKesoidySlide slide = new JKesoidySlide(export);
+		pripravVrstvu(slide, zoom, data, okno);
+		if (odznak != null) {
+			slide.onEvent(new OdznakKesoiduEvent(odznak));
+		}
+		final BufferedImage img = new BufferedImage(okno.width, okno.height, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		try {
+			slide.render(g);
+		} finally {
+			g.dispose();
+		}
+		return img;
+	}
+
+	private static int rozdilnych(final BufferedImage a, final BufferedImage b) {
+		int n = 0;
+		for (int y = 0; y < a.getHeight(); y++) {
+			for (int x = 0; x < a.getWidth(); x++) {
+				if (a.getRGB(x, y) != b.getRGB(x, y)) {
+					n++;
+				}
+			}
+		}
+		return n;
 	}
 
 	/** Vrstva s kešoidem pod myší (null bez myši) vykreslená přes render. */

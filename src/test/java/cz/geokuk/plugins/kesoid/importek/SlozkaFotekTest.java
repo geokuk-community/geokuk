@@ -17,6 +17,7 @@ import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
+import cz.geokuk.util.file.Filex;
 
 /** Zdroj Fotky: celá složka je v přehledu zdrojů jedna položka a fotky v ní nepatří složce GPX. */
 public class SlozkaFotekTest {
@@ -109,7 +110,7 @@ public class SlozkaFotekTest {
 
 	private int vIndexu() throws Exception {
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + KesoidUmisteniSouboru.INDEX_FOTEK);
-				PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM fotka WHERE instr(cesta, ?) = 1")) {
+				PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM fotka f JOIN slozka s ON s.id = f.slozka WHERE instr(s.cesta, ?) = 1")) {
 			ps.setString(1, fotky.getPath());
 			try (ResultSet rs = ps.executeQuery()) {
 				return rs.getInt(1);
@@ -176,7 +177,7 @@ public class SlozkaFotekTest {
 			assertThat(polozky(TypZdroje.FOTKY).get(0).getWpBrano()).isEqualTo(2);
 		}
 
-		nastav(null);
+		nastav((File) null);
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("B1", "uvnitr.nef", "venku.nef", "vynechana.dng");
 		assertThat((Iterable<StavPolozky>) polozky(TypZdroje.FOTKY)).isEmpty();
 	}
@@ -280,6 +281,139 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<File>) nacitac.zaznamyZdroju.soubory()).containsExactly(db, new File(kese, "dalsi.gpx"));
 	}
 
+	/** Skryté složky a složky náhledů jiných programů se neprocházejí, ani když zdroj Fotky leží ve složce GPX. */
+	@Test
+	public void slozkyNahleduSeVynechaji() throws Exception {
+		fotka(fotky, "2026/a.nef");
+		fotka(fotky, "thumbnails.exfoto/0a1b2c/a.jpg");
+		fotka(fotky, "2026/@eaDir/a.nef");
+		fotka(fotky, ".thumbnails/a.jpg");
+		fotka(fotky, "2026/.picasaoriginals/b.nef");
+		nastav(fotky);
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+
+		kese = fotky;
+		nastav(fotky);
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getWpBrano()).isEqualTo(1);
+	}
+
+	private static ZdrojFotek zdroj(final String id, final String nazev, final File slozka, final String zahrnout, final String vyloucit, final File... vynechane) {
+		return new ZdrojFotek(id, nazev, new Filex(slozka, false, true), PriponyFotek.VYCHOZI, zahrnout, vyloucit, List.of(vynechane), true, null);
+	}
+
+	private void nastav(final ZdrojFotek... zdroje) {
+		nacitac.setRootDirs(true, kese, null, null, null, null, List.of(zdroje), Collections.<File>emptySet());
+	}
+
+	private Map<String, List<String>> poZdrojich() {
+		final Map<String, List<String>> vysledek = new TreeMap<>();
+		for (final SlozkaFotek s : nacitac.getSlozkyFotek()) {
+			vysledek.put(s.zdrojFotek.id(), s.fotky.stream().map(File::getName).sorted().toList());
+		}
+		return vysledek;
+	}
+
+	/** Foťák a mobil v jedné složce: zdroj 1 bez fotek mobilu, zdroj 2 jen mobil; v přehledu jsou dvě položky. */
+	@Test
+	public void jednaSlozkaVeDvouZdrojichRozdelenaMaskou() throws Exception {
+		fotka(fotky, "2026/IMG_1.nef");
+		fotka(fotky, "2026/PXL_2.dng");
+		fotka(fotky, "pxl_3.nef");
+		nastav(zdroj("f1", "Foťák", fotky, "", "PXL_*"), zdroj("f2", "Mobil", fotky, "PXL_*", ""));
+
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.dng", "pxl_3.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef"), "f2", List.of("PXL_2.dng", "pxl_3.nef")));
+		final List<StavPolozky> polozky = polozky(TypZdroje.FOTKY);
+		assertThat(polozky.stream().map(StavPolozky::getSoubor).toList()).containsExactly(new File(fotky, "#f1"), new File(fotky, "#f2"));
+		assertThat(polozky.stream().map(StavPolozky::getNazev).toList()).containsExactly("Foťák (" + fotky + ")", "Mobil (" + fotky + ")");
+		assertThat(polozky.stream().map(StavPolozky::getWpBrano).toList()).containsExactly(1, 2);
+		assertThat(nacti()).isNull();
+	}
+
+	/** Fotku, kterou přijme víc zdrojů, má jen první zapnutý zdroj v pořadí; vypnutý zdroj ji přenechá dalšímu. */
+	@Test
+	public void prekryvZdrojuMaPrvniZapnuty() throws Exception {
+		fotka(fotky, "IMG_1.nef");
+		fotka(fotky, "PXL_2.nef");
+		final ZdrojFotek vse = zdroj("f1", "Vše", fotky, "", "");
+		final ZdrojFotek mobil = zdroj("f2", "Mobil", fotky, "PXL_*", "");
+		nastav(vse, mobil);
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef", "PXL_2.nef")));
+
+		nastav(mobil, vse);
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef"), "f2", List.of("PXL_2.nef")));
+
+		final ZdrojFotek vypnuty = new ZdrojFotek("f1", "Vše", new Filex(fotky, false, false), PriponyFotek.VYCHOZI, "", "", List.of(), true, null);
+		nastav(vypnuty, mobil);
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("PXL_2.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f2", List.of("PXL_2.nef")));
+		// Jediný zapnutý zdroj nad složkou má v přehledu složku samu.
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getSoubor()).isEqualTo(fotky);
+	}
+
+	/** Vynechaná podsložka se neprochází ani s podsložkami; jiný zdroj nad stejnou složkou ji projde. */
+	@Test
+	public void vynechanePodslozkySeNeprochazeji() throws Exception {
+		fotka(fotky, "a.nef");
+		fotka(fotky, "skeny/b.nef");
+		fotka(fotky, "skeny/2019/c.nef");
+		fotka(fotky, "skenyx/d.nef");
+		nastav(zdroj("f1", "", fotky, "", "", new File(fotky, "skeny")));
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "d.nef");
+
+		kese = fotky;
+		nastav(zdroj("f1", "", fotky, "", "", new File(fotky, "skeny")));
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "d.nef");
+
+		nastav(zdroj("f1", "", fotky, "", "", new File(fotky, "skeny")), zdroj("f2", "Skeny", new File(fotky, "skeny"), "", ""));
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "b.nef", "c.nef", "d.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("a.nef", "d.nef"), "f2", List.of("b.nef", "c.nef")));
+	}
+
+	/** Podsložku, kterou vynechá jen jeden ze zdrojů nad stejnou složkou, sken projde a její fotky dostane druhý zdroj. */
+	@Test
+	public void podslozkuVynechanouJenJednimZdrojemDostaneDruhy() throws Exception {
+		fotka(fotky, "IMG_1.nef");
+		fotka(fotky, "mobil/PXL_2.nef");
+		fotka(fotky, "mobil/IMG_3.nef");
+		nastav(zdroj("f1", "Foťák", fotky, "", "PXL_*", new File(fotky, "mobil")), zdroj("f2", "Mobil", fotky, "PXL_*", ""));
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef"), "f2", List.of("PXL_2.nef")));
+	}
+
+	/** Vypnuté vestavěné vynechání náhledů načte i fotky ve složkách náhledů. */
+	@Test
+	public void vynechaniNahleduJdeVypnout() throws Exception {
+		fotka(fotky, "a.nef");
+		fotka(fotky, "@eaDir/b.nef");
+		nastav(new ZdrojFotek("f1", "", new Filex(fotky, false, true), PriponyFotek.VYCHOZI, "", "", List.of(), false, null));
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "b.nef");
+	}
+
+	/** Zrušené načítání (vypnutý zdroj) skončí po skenu a nezdržuje další kontrolou fotek a cloudu. */
+	@Test
+	public void zruseneNacitaniPoSkenuSkonci() throws Exception {
+		fotka(fotky, "a.nef");
+		final List<Collection<File>> kontroly = new ArrayList<>();
+		nacitac.cloud = new StahovaniZCloudu(soubory -> {
+			kontroly.add(soubory);
+			return Collections.emptySet();
+		}, () -> ted, Runnable::run);
+		nastav(fotky);
+		final CompletableFuture<Void> zrusene = new CompletableFuture<>();
+		zrusene.cancel(false);
+		assertThat(nacitac.nacti(zrusene, genom)).isNull();
+		assertThat(kontroly).isEmpty();
+
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+		assertThat(kontroly).hasSize(1);
+	}
+
 	@Test
 	public void vypisNeprectenychFotekJeKratky() {
 		assertThat(MultiNacitac.popisNeprectenych(Arrays.asList("1", "2", "3", "4", "5"))).isEqualTo("Nepřečtené fotky (5): 1, 2, 3, 4, 5");
@@ -290,7 +424,7 @@ public class SlozkaFotekTest {
 	public void prazdnaAChybejiciSlozkaMaDuvod() throws Exception {
 		nastav(fotky);
 		nacti();
-		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Ve složce nejsou žádné fotky s vybranou příponou.");
+		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Ve složkách zdrojů nejsou žádné fotky, které by zdroje přijaly.");
 		nastav(new File(fotky, "neni"));
 		nacti();
 		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Složka není dostupná.");
@@ -319,12 +453,12 @@ public class SlozkaFotekTest {
 		nastav(fotky);
 		nacti();
 		final StavZdroju stav = nacitac.getRegistr().getSnimek();
-		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(stav, kese, nacitac.getSlozkaFotek())).containsExactly(fotky, new File(fotky, "2026"), new File(fotky, "2026/leto"));
+		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(stav, kese, nacitac.getSlozkyFotek())).containsExactly(fotky, new File(fotky, "2026"), new File(fotky, "2026/leto"));
 		assertThat((Iterable<File>) HlidaniDatabazi.hlidane(stav, f -> false)).isEmpty();
 		// Otisk obsahu se neporovnává s časem složky na disku, první kontrola by jinak vždy hlásila změnu.
 		assertThat(new HlidaniDatabazi(nacitac::getPosledniOtisk).zmenilaSe(HlidaniDatabazi.otisky(Set.of(fotky)))).isFalse();
 
 		nacitac.getRegistr().prepisZapnuti(f -> true, t -> t == TypZdroje.FOTKY);
-		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(nacitac.getRegistr().getSnimek(), kese, nacitac.getSlozkaFotek())).isEmpty();
+		assertThat((Iterable<File>) HlidaniDatabazi.slozkyFotek(nacitac.getRegistr().getSnimek(), kese, nacitac.getSlozkyFotek())).isEmpty();
 	}
 }

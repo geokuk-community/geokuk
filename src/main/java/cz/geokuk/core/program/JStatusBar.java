@@ -355,6 +355,11 @@ public class JStatusBar extends JPanel implements AfterInjectInit {
 		prepinaceZdroju.setSlozky(JPrepinaceZdroju.slozky(kesoidModel.getUmisteniSouboruNeboZNastaveni()));
 	}
 
+	@MultiInjection
+	public void inject(final JPrepinaceZdroju.Podpanel podpanel) {
+		prepinaceZdroju.pridejPodpanel(podpanel);
+	}
+
 	public void inject(final Akce akce) {
 		prepinaceZdroju.setUmisteniSouboru(() -> akce.umisteniSouboruAction.actionPerformed(null));
 	}

@@ -1,6 +1,7 @@
-package cz.geokuk.plugins.challenge;
+package cz.geokuk.plugins.kesoid.kind.kes;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 import org.junit.Assert;
@@ -89,5 +90,26 @@ public class DatumyKeseTest {
 		Assert.assertEquals(LocalDate.of(2026, 3, 13), DatumyKese.datum("2026-03-14T00:00:00.001Z", ZoneId.of("America/New_York")));
 		Assert.assertEquals("půlnoc s posunem +01:00 je 4. 3. v New Yorku", LocalDate.of(2024, 3, 4), DatumyKese.datum("2024-03-05T00:00:00+01:00", ZoneId.of("America/New_York")));
 		Assert.assertEquals("posun jiný než Z je skutečný okamžik", LocalDate.of(2026, 3, 13), DatumyKese.datum("2026-03-14T00:00:00+02:00", ZoneId.of("UTC")));
+	}
+
+	@Test
+	public void casNalezuJenBezZonyAMimoPulnoc() {
+		Assert.assertEquals(LocalDateTime.of(2026, 6, 1, 18, 45), DatumyKese.casNalezu("2026-06-01T18:45"));
+		Assert.assertEquals("GeoGet GPX", LocalDateTime.of(2009, 7, 18, 15, 25), DatumyKese.casNalezu("2009-07-18T15:25:00.000"));
+		Assert.assertEquals("GSAK s časem", LocalDateTime.of(2026, 6, 1, 9, 5, 30), DatumyKese.casNalezu(" 2026-06-01 09:05:30 "));
+		Assert.assertNull("jen den", DatumyKese.casNalezu("2026-06-01"));
+		Assert.assertNull("jen den GeoGetu", DatumyKese.casNalezu("20260601"));
+		Assert.assertNull("zástupná půlnoc", DatumyKese.casNalezu("2026-06-01T00:00:00.000"));
+		Assert.assertNull("zástupná půlnoc OpenSAKu", DatumyKese.casNalezu("2026-01-01T00:00:00"));
+		Assert.assertEquals("minuta po půlnoci platí", LocalDateTime.of(2026, 6, 1, 0, 1), DatumyKese.casNalezu("2026-06-01T00:01"));
+		Assert.assertNull("log z geocaching.com se zónou", DatumyKese.casNalezu("2026-06-01T19:00:00Z"));
+		Assert.assertNull("log se posunem", DatumyKese.casNalezu("2026-06-01T12:00:00-07:00"));
+		Assert.assertNull("neplatný čas", DatumyKese.casNalezu("2026-06-01T25:00"));
+		Assert.assertNull("neplatný měsíc", DatumyKese.casNalezu("2026-13-01T10:00"));
+		Assert.assertNull("neplatné vteřiny", DatumyKese.casNalezu("2026-06-01T10:00:61"));
+		Assert.assertNull("jiné než arabské číslice", DatumyKese.casNalezu("٢٠٢٦-06-01T10:00"));
+		Assert.assertNull("text", DatumyKese.casNalezu("včera odpoledne"));
+		Assert.assertNull("prázdný", DatumyKese.casNalezu(""));
+		Assert.assertNull(DatumyKese.casNalezu(null));
 	}
 }
