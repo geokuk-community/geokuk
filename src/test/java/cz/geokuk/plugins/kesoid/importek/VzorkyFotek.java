@@ -30,6 +30,11 @@ final class VzorkyFotek {
 		return tiff(List.of(new Znacka(0x0100, 3, 1, new byte[] { (byte) 160, 0 })), EXIF, GPS, 0);
 	}
 
+	/** RAW s nulovým časem pořízení v prvním bloku Exif a platným v dalším. */
+	static byte[] tiffSNulovymCasemVPrvnimBloku() {
+		return tiff(List.of(text(0x9003, "0000:00:00 00:00:00")), EXIF, GPS, 0);
+	}
+
 	/** Fotka s časem pořízení zapsaným tak, jak je. */
 	static byte[] sCasem(final String porizeno) {
 		return tiff(null, List.of(text(0x9003, porizeno)), GPS, 0);

@@ -13,6 +13,7 @@ import java.util.zip.ZipFile;
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
+import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.ProgressModel;
 import cz.geokuk.plugins.kesoid.*;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
@@ -182,6 +183,11 @@ public class NacitacImageMetadataTest {
 		Assert.assertEquals(VzorkyFotek.LAT, udaje.poloha().lat, 1e-9);
 	}
 
+	@Test
+	public void nulovyCasVPrvnimBlokuNahradiPlatnyZDalsiho() throws Exception {
+		assertThat(precti(VzorkyFotek.tiffSNulovymCasemVPrvnimBloku()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
+	}
+
 	/** Světová strana platí podle prvního písmene, i když je zapsaná slovem; znaménko čísel ji nemění. */
 	@Test
 	public void svetovaStranaSlovemAZaporneZlomky() throws Exception {
@@ -196,12 +202,26 @@ public class NacitacImageMetadataTest {
 		Assert.assertEquals(-zapad, precti(VzorkyFotek.sPolohou("North", sirka, "East", new int[] { 9, 12, 36 })).poloha().lon, 1e-9);
 	}
 
+	/** Přesně 90° šířky a 180° délky je platná poloha. */
+	@Test
+	public void polohaNaHraniciRozsahu() throws Exception {
+		final Wgs pol = precti(VzorkyFotek.sPolohou("S", new int[] { 90, 0, 0 }, "W", new int[] { 180, 0, 0 })).poloha();
+		assertThat(pol).isNotNull();
+		Assert.assertEquals(-90, pol.lat, 1e-9);
+		Assert.assertEquals(180, Math.abs(pol.lon), 1e-9);
+	}
+
 	/** Poloha bez světové strany, s neznámou stranou nebo mimo rozsah stupňů se nepoužije. */
 	@Test
 	public void neplatnaPolohaSeZahodi() throws Exception {
 		final int[] delka = { 9, 12, 36 };
 		assertThat(precti(VzorkyFotek.sPolohou(null, new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
 		assertThat(precti(VzorkyFotek.sPolohou("X", new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("", new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou(" ", new int[] { 49, 30, 30 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 49, 30, 30 }, " ", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 90, 0, 1 }, "E", delka)).poloha()).isNull();
+		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 49, 30, 30 }, "W", new int[] { 180, 0, 1 })).poloha()).isNull();
 		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 95, 30, 0 }, "E", delka)).poloha()).isNull();
 		assertThat(precti(VzorkyFotek.sPolohou("N", new int[] { 49, 30, 30 }, "E", new int[] { 181, 0, 0 })).poloha()).isNull();
 	}

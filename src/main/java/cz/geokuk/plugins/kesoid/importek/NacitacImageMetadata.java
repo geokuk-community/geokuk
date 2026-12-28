@@ -150,14 +150,19 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 				orientace == null ? 0 : orientace, metadata.containsDirectoryOfType(ExifThumbnailDirectory.class));
 	}
 
-	/** RAW (NEF, DNG, ARW) má víc bloků Exif a čas pořízení nebývá v prvním. */
+	/** RAW (NEF, DNG, ARW) má víc bloků Exif a čas pořízení nebývá v prvním; přednost má blok s platným časem. */
 	private static ExifSubIFDDirectory blokSCasem(final Metadata metadata) {
+		ExifSubIFDDirectory sCasem = null;
 		for (final ExifSubIFDDirectory blok : metadata.getDirectoriesOfType(ExifSubIFDDirectory.class)) {
-			if (blok.containsTag(ExifDirectoryBase.TAG_DATETIME_ORIGINAL)) {
+			final String cas = blok.getString(ExifDirectoryBase.TAG_DATETIME_ORIGINAL);
+			if (UdajeFotky.casPorizeni(cas) != null) {
 				return blok;
 			}
+			if (sCasem == null && cas != null) {
+				sCasem = blok;
+			}
 		}
-		return null;
+		return sCasem;
 	}
 
 	/** Poloha z GPS, null bez světových stran nebo mimo rozsah; stranu některé programy píšou slovem a k ní i záporná čísla. */
