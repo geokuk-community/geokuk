@@ -142,6 +142,61 @@ public class KatalogFotekTest {
 		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(1);
 	}
 
+	/** Fotky ze složky, která už není mezi zdroji, se k nálezu nepočítají; podsložky zdroje ano, složka s podobným jménem ne. */
+	@Test
+	public void jenFotkyZeSlozekZdroju() {
+		uloz("/stara/a.jpg", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/nova/a.jpg", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/nova/pod/b.jpg", null, "2026:06:01 11:00:00", null);
+		uloz("/novak/c.jpg", BLIZKO, "2026:06:01 12:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+		assertThat(katalog.kNalezu(KES, den, 300, den)).hasSize(4);
+
+		katalog.setSlozky(List.of(new File("/nova")));
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/nova/a.jpg", "/nova/pod/b.jpg").inOrder();
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(2);
+		assertThat(cesty(katalog.vCase(den))).containsExactly("/nova/a.jpg", "/nova/pod/b.jpg").inOrder();
+	}
+
+	/** RAW s JPG téhož snímku je jedna fotka jako na mapě (JPG, bez polohy JPG RAW); RAW s jiným časem nebo bez JPG je fotka sama. */
+	@Test
+	public void rawSJpgTehozSnimkuJednou() {
+		uloz("/f/IMG_1.jpg", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/f/img_1.CR2", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/f/IMG_2.jpg", BLIZKO, "2026:06:01 10:05:00", null);
+		uloz("/f/IMG_2.dng", BLIZKO, null, null);
+		uloz("/f/IMG_3.jpg", BLIZKO, "2026:06:01 10:10:00", null);
+		uloz("/f/IMG_3.nef", BLIZKO, "2026:06:01 11:10:00", null);
+		uloz("/f/IMG_4.arw", BLIZKO, "2026:06:01 10:20:00", null);
+		uloz("/g/IMG_1.cr2", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/f/IMG_5.jpg", null, "2026:06:01 10:30:00", null);
+		uloz("/f/IMG_5.cr3", BLIZKO, "2026:06:01 10:30:00", null);
+		uloz("/f/IMG_6.jpg", null, "2026:06:01 10:40:00", null);
+		uloz("/f/IMG_6.nef", null, "2026:06:01 10:40:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/f/IMG_1.jpg", "/g/IMG_1.cr2", "/f/IMG_2.jpg", "/f/IMG_3.jpg", "/f/IMG_4.arw",
+				"/f/IMG_5.cr3", "/f/IMG_6.jpg", "/f/IMG_3.nef").inOrder();
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(8);
+		assertThat(cesty(katalog.dvojice("/f/IMG_1.jpg"))).containsExactly("/f/img_1.CR2");
+	}
+
+	/** Poloha 0, 0 (fotoaparát bez signálu) je jako chybějící poloha. */
+	@Test
+	public void polohaNulaNulaJeBezPolohy() {
+		uloz("/f/nula.jpg", new Wgs(0, 0), "2026:06:01 10:00:00", null);
+		uloz("/f/bez.jpg", null, "2026:06:01 11:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		final List<FotkaVKatalogu> fotky = katalog.kNalezu(KES, den, 300, den);
+		assertThat(cesty(fotky)).containsExactly("/f/nula.jpg", "/f/bez.jpg").inOrder();
+		assertThat(fotky.get(0).poloha()).isNull();
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(2);
+		assertThat(katalog.kNalezu(KES, den, 300, null)).isEmpty();
+		assertThat(katalog.uBodu(new Wgs(0, 0), 300, null)).isEmpty();
+	}
+
 	@Test
 	public void vytahChybejicihoIndexuJePrazdny() {
 		assertThat(new KatalogFotek(new File(tmp.getRoot(), "neni.sqlite")).vytah().velikost()).isEqualTo(0);

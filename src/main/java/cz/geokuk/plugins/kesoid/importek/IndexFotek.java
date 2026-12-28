@@ -46,7 +46,8 @@ class IndexFotek {
 	private final Map<String, Long> idSlozek = new HashMap<>();
 	private int nezapsano;
 	private long posledniZapis;
-	private boolean uklizeno;
+	/** Fotky nalezené při minulém úklidu; null = úklid ještě neproběhl. */
+	private Set<String> minuleNalezene;
 	/** Do konce tohoto načítání se index nepoužije. */
 	private boolean nejde;
 	/** Záznamy naposled použitých složek podle cesty fotky. */
@@ -103,7 +104,7 @@ class IndexFotek {
 	}
 
 	/**
-	 * Smaže údaje fotek, které už na disku nejsou. Stačí jednou za běh programu.
+	 * Smaže údaje fotek, které už na disku nejsou. Poprvé za běh programu projde celý index, potom jen fotky, které od minulého úklidu zmizely ze seznamu.
 	 *
 	 * @param nalezene
 	 *            soubory, které na disku určitě jsou
@@ -111,19 +112,24 @@ class IndexFotek {
 	 *            složky, které teď nejde přečíst; údaje fotek v nich zůstanou
 	 */
 	synchronized void uklid(final Collection<File> nalezene, final Set<File> nedostupne) {
-		if (uklizeno || !soubor.isFile() || !otevri()) {
+		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
+		if (!soubor.isFile() || !otevri()) {
 			return;
 		}
-		uklizeno = true;
+		final Set<String> minule = minuleNalezene;
+		minuleNalezene = jsou;
 		slozky.clear();
-		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
+		if (minule != null) {
+			uklidZmizele(minule.stream().filter(c -> !jsou.contains(c) && jeZmizela(c, nedostupne)).toList());
+			return;
+		}
 		final List<String> zmizele = new ArrayList<>();
 		final List<Long> slozkyZmizelych = new ArrayList<>();
 		try (Statement vse = spojeni.createStatement(); PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE slozka = ? AND jmeno = ?")) {
 			try (ResultSet rs = vse.executeQuery("SELECT s.cesta, f.jmeno, f.slozka FROM fotka f JOIN slozka s ON s.id = f.slozka")) {
 				while (rs.next()) {
 					final String cesta = cesta(rs);
-					if (!jsou.contains(cesta) && nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists()) {
+					if (!jsou.contains(cesta) && jeZmizela(cesta, nedostupne)) {
 						zmizele.add(rs.getString(2));
 						slozkyZmizelych.add(rs.getLong(3));
 					}
@@ -137,6 +143,26 @@ class IndexFotek {
 			mazani.executeBatch();
 			vse.executeUpdate("DELETE FROM slozka WHERE id NOT IN (SELECT slozka FROM fotka)");
 			idSlozek.clear();
+		} catch (final SQLException e) {
+			selhal(e);
+		}
+	}
+
+	private static boolean jeZmizela(final String cesta, final Set<File> nedostupne) {
+		return nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists();
+	}
+
+	private void uklidZmizele(final List<String> zmizele) {
+		if (zmizele.isEmpty()) {
+			return;
+		}
+		try (PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE slozka = (SELECT id FROM slozka WHERE cesta = ?) AND jmeno = ?")) {
+			for (final String cesta : zmizele) {
+				mazani.setString(1, slozkaFotky(cesta));
+				mazani.setString(2, new File(cesta).getName());
+				mazani.addBatch();
+			}
+			mazani.executeBatch();
 		} catch (final SQLException e) {
 			selhal(e);
 		}

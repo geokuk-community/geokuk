@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.io.File;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.Executor;
@@ -15,6 +16,7 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.VytahFotek;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
 import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
 
 /**
@@ -40,6 +42,7 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 	private boolean zapnuto = true;
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
 	private KesBag kese;
+	private List<File> slozky;
 	/** Počty patří k tomuto bagu a nastavení; null = ještě nespočítané. */
 	private KesBag spocitaneKese;
 	private NastaveniFotekKNalezu spocitaneNastaveni;
@@ -68,6 +71,18 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 		}
 		kese = event.getVsechny();
 		pocty = Map.of();
+		bublinaKes = null;
+		prepocitej();
+	}
+
+	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
+		final List<File> nove = KatalogFotek.slozkyFotek(event.getUmisteniSouboru());
+		if (nove.equals(slozky)) {
+			return;
+		}
+		slozky = nove;
+		katalog.setSlozky(nove);
+		spocitaneKese = null;
 		bublinaKes = null;
 		prepocitej();
 	}

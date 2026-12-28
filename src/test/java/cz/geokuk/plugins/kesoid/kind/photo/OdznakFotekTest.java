@@ -5,6 +5,7 @@ import static cz.geokuk.plugins.kesoid.kind.photo.FotkyUNalezuTest.naEdt;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.io.File;
 import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +19,11 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.VytahFotek;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
 import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
+import cz.geokuk.util.file.Filex;
 
 /** Počty odznaku fotek: jen nalezené keše s fotkami, podle nastavení, jeden výpočet na bag a nastavení, vypnutý odznak nic neukáže. */
 public class OdznakFotekTest {
@@ -89,6 +94,22 @@ public class OdznakFotekTest {
 		verify(model).zmena();
 
 		naEdt(() -> odznak.onEvent(new FotkyKNalezuEvent(new NastaveniFotekKNalezu(false, 2), true)));
+		assertThat(cekajici).hasSize(2);
+	}
+
+	/** Odznak počítá jen fotky ze složek zdrojů fotek a složky keší; po jejich změně počítá znovu. */
+	@Test
+	public void pocitaZeSlozekZdroju() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
+		umisteni.setKesDir(new Filex(new File("/kese"), false, true));
+		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", new Filex(new File("/fotky"), false, true))));
+		naEdt(() -> {
+			odznak.onEvent(new KeskyNactenyEvent(bag(kes)));
+			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+		});
+		verify(katalog, times(1)).setSlozky(List.of(new File("/kese"), new File("/fotky")));
 		assertThat(cekajici).hasSize(2);
 	}
 

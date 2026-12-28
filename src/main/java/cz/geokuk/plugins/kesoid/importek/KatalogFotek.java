@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
@@ -10,8 +11,9 @@ import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Dotazy nad indexem fotek: podle času pořízení, místa a k nálezu keše. Najde i fotky bez polohy, které na mapě nejsou. Vidí jen fotky, které už se jednou načetly.
- * Když index nejde přečíst, vrací prázdný výsledek. Nevolat z EDT, dotaz čte disk.
+ * Dotazy nad indexem fotek: podle času pořízení, místa a k nálezu keše. Najde i fotky bez polohy, které na mapě nejsou. Vidí jen fotky, které už se jednou načetly,
+ * a jen ze složek zdrojů fotek. RAW s JPG téhož snímku je jedna fotka jako na mapě, poloha 0, 0 znamená fotku bez polohy. Když index nejde přečíst, vrací
+ * prázdný výsledek. Nevolat z EDT, dotaz čte disk.
  */
 @Slf4j
 public class KatalogFotek {
@@ -55,6 +57,8 @@ public class KatalogFotek {
 	}
 
 	private final File soubor;
+	/** Složky zdrojů fotek; null = všechny fotky indexu. */
+	private volatile List<Path> slozky;
 
 	public KatalogFotek() {
 		this(KesoidUmisteniSouboru.INDEX_FOTEK);
@@ -62,6 +66,22 @@ public class KatalogFotek {
 
 	KatalogFotek(final File soubor) {
 		this.soubor = soubor;
+	}
+
+	/** Složky, ze kterých se načítají fotky: zdroje fotek a složka keší, zapnuté i vypnuté. */
+	public static List<File> slozkyFotek(final KesoidUmisteniSouboru umisteni) {
+		final List<File> vysledek = new ArrayList<>();
+		if (umisteni.getKesDir() != null) {
+			vysledek.add(umisteni.getKesDir().getEffectiveFile());
+		}
+		umisteni.getZdrojeFotek().forEach(z -> vysledek.add(z.koren()));
+		vysledek.removeIf(Objects::isNull);
+		return vysledek;
+	}
+
+	/** Omezí dotazy na fotky z těchto složek a jejich podsložek. */
+	public void setSlozky(final Collection<File> slozkyZdroju) {
+		slozky = slozkyZdroju.stream().filter(Objects::nonNull).map(File::toPath).toList();
 	}
 
 	/** Fotky pořízené v okně, seřazené podle času. */
@@ -101,7 +121,7 @@ public class KatalogFotek {
 	public List<FotkaVKatalogu> kNalezu(final Wgs kes, final CasoveOkno okno, final double metru, final CasoveOkno oknoBezPolohy) {
 		final List<FotkaVKatalogu> fotky = new ArrayList<>(uBodu(kes, metru, okno));
 		if (oknoBezPolohy != null) {
-			fotky.addAll(dotaz("f.cas >= ? AND f.cas < ? AND f.lat IS NULL", List.of(UdajeFotky.sekundy(oknoBezPolohy.od()), UdajeFotky.sekundy(oknoBezPolohy.doCasu())), null, 0));
+			fotky.addAll(dotaz("f.cas >= ? AND f.cas < ? AND (f.lat IS NULL OR f.lat = 0 AND f.lon = 0)", List.of(UdajeFotky.sekundy(oknoBezPolohy.od()), UdajeFotky.sekundy(oknoBezPolohy.doCasu())), null, 0));
 			fotky.sort(PORADI);
 		}
 		return fotky;
@@ -114,33 +134,105 @@ public class KatalogFotek {
 		if (!soubor.isFile()) {
 			return VytahFotek.PRAZDNY;
 		}
+		final List<Path> zdroje = slozky;
 		try (Connection c = IndexFotek.pripoj(soubor)) {
 			if (!jeAktualni(c)) {
 				return VytahFotek.PRAZDNY;
 			}
-			int n;
-			try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT count(*) FROM fotka WHERE cas IS NOT NULL")) {
-				n = rs.getInt(1);
+			final List<Long> casy = new ArrayList<>();
+			final List<double[]> polohy = new ArrayList<>();
+			final List<String> klice = new ArrayList<>();
+			final List<Snimek> snimky = new ArrayList<>();
+			final Map<String, List<Snimek>> podleKlice = new HashMap<>();
+			final Map<String, Boolean> veZdrojich = new HashMap<>();
+			try (Statement st = c.createStatement();
+					ResultSet rs = st.executeQuery("SELECT s.cesta, f.jmeno, f.cas, f.lat, f.lon FROM fotka f JOIN slozka s ON s.id = f.slozka")) {
+				while (rs.next()) {
+					final String slozka = rs.getString(1);
+					if (!veZdrojich.computeIfAbsent(slozka, sl -> jeVeZdrojich(sl, zdroje))) {
+						continue;
+					}
+					final String jmeno = rs.getString(2);
+					final long cas = rs.getLong(3);
+					final Long casNebo = rs.wasNull() ? null : cas;
+					final double la = rs.getDouble(4);
+					final boolean bezLat = rs.wasNull();
+					final double lo = rs.getDouble(5);
+					final boolean naMape = !bezLat && !rs.wasNull();
+					final String klic = klicSnimku(slozka, jmeno);
+					final Snimek snimek = new Snimek(jmeno, casNebo, naMape);
+					podleKlice.computeIfAbsent(klic, k -> new ArrayList<>()).add(snimek);
+					if (casNebo == null) {
+						continue;
+					}
+					casy.add(cas);
+					polohy.add(new double[] { naMape && !(la == 0 && lo == 0) ? la : Double.NaN, lo });
+					klice.add(klic);
+					snimky.add(snimek);
+				}
 			}
+			final List<Integer> poradi = new ArrayList<>();
+			for (int i = 0; i < casy.size(); i++) {
+				if (!snimky.get(i).jeDruhouFotkouSnimku(podleKlice.get(klice.get(i)))) {
+					poradi.add(i);
+				}
+			}
+			poradi.sort(Comparator.comparing(casy::get));
+			final int n = poradi.size();
 			final long[] cas = new long[n];
 			final double[] lat = new double[n];
 			final double[] lon = new double[n];
-			int i = 0;
-			try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT cas, lat, lon FROM fotka WHERE cas IS NOT NULL ORDER BY cas")) {
-				while (rs.next() && i < n) {
-					cas[i] = rs.getLong(1);
-					final double la = rs.getDouble(2);
-					final boolean bezPolohy = rs.wasNull();
-					final double lo = rs.getDouble(3);
-					lat[i] = bezPolohy || rs.wasNull() ? Double.NaN : la;
-					lon[i] = lo;
-					i++;
-				}
+			for (int k = 0; k < n; k++) {
+				final int i = poradi.get(k);
+				cas[k] = casy.get(i);
+				lat[k] = polohy.get(i)[0];
+				lon[k] = polohy.get(i)[1];
 			}
-			return new VytahFotek(i == n ? cas : Arrays.copyOf(cas, i), i == n ? lat : Arrays.copyOf(lat, i), i == n ? lon : Arrays.copyOf(lon, i));
+			return new VytahFotek(cas, lat, lon);
 		} catch (final SQLException e) {
 			log.warn("Index fotek {} nejde přečíst: {}", soubor, e.toString());
 			return VytahFotek.PRAZDNY;
+		}
+	}
+
+	/** Složka fotky leží v některé složce zdrojů; bez nastavených zdrojů každá. */
+	private static boolean jeVeZdrojich(final String slozka, final List<Path> zdroje) {
+		if (zdroje == null) {
+			return true;
+		}
+		final Path p = new File(slozka).toPath();
+		return zdroje.stream().anyMatch(p::startsWith);
+	}
+
+	/** Klíč snímku pro párování RAW s JPG: složka a jméno bez přípony, malými písmeny jako na mapě. */
+	private static String klicSnimku(final String slozka, final String jmeno) {
+		final int tecka = jmeno.lastIndexOf('.');
+		return (slozka + File.separator + (tecka > 0 ? jmeno.substring(0, tecka) : jmeno)).toLowerCase(Locale.ROOT);
+	}
+
+	/**
+	 * Fotka v indexu pro párování RAW s JPG.
+	 *
+	 * @param cas
+	 *            null = bez času pořízení
+	 * @param naMape
+	 *            má polohu, takže je na mapě
+	 */
+	private record Snimek(String jmeno, Long cas, boolean naMape) {
+
+		/**
+		 * RAW a JPG téhož snímku jsou jedna fotka jako na mapě: JPG, když má polohu, jinak RAW. Vrátí true pro tu druhou, která se nepočítá.
+		 *
+		 * @param stejneJmeno
+		 *            fotky ve stejné složce se stejným jménem bez přípony, i tato
+		 */
+		boolean jeDruhouFotkouSnimku(final List<Snimek> stejneJmeno) {
+			final boolean raw = DvojiceRawJpg.jeRaw(jmeno);
+			if (!raw && !DvojiceRawJpg.jeJpg(jmeno) || stejneJmeno == null) {
+				return false;
+			}
+			return stejneJmeno.stream().anyMatch(jina -> jina != this && (raw ? DvojiceRawJpg.jeJpg(jina.jmeno) && (jina.naMape || !naMape)
+					: DvojiceRawJpg.jeRaw(jina.jmeno) && !naMape && jina.naMape) && (cas == null || jina.cas == null || cas.equals(jina.cas)));
 		}
 	}
 
@@ -195,35 +287,53 @@ public class KatalogFotek {
 	public List<FotkaVKatalogu> dvojice(final String cesta) {
 		final String nativni = new File(cesta).getPath();
 		final String kmen = new FotkaVKatalogu(nativni, null, null, null, 0, null).kmen();
-		return dotaz("s.cesta = ?", List.of(IndexFotek.slozkaFotky(nativni)), null, 0).stream().filter(f -> !f.cesta().equals(nativni) && f.kmen().equals(kmen)).toList();
+		return dotaz("s.cesta = ?", List.of(IndexFotek.slozkaFotky(nativni)), null, 0, false).stream().filter(f -> !f.cesta().equals(nativni) && f.kmen().equals(kmen)).toList();
 	}
 
 	private static final double METRU_NA_STUPEN = 111_320;
 	private static final Comparator<FotkaVKatalogu> PORADI = Comparator.comparing(FotkaVKatalogu::porizeno, Comparator.nullsLast(Comparator.naturalOrder()))
 			.thenComparing(FotkaVKatalogu::cesta);
 
-	/** @param stred null = bez kontroly vzdálenosti */
 	private List<FotkaVKatalogu> dotaz(final String kde, final List<?> parametry, final Wgs stred, final double metru) {
+		return dotaz(kde, parametry, stred, metru, true);
+	}
+
+	/**
+	 * @param stred
+	 *            null = bez kontroly vzdálenosti
+	 * @param snimkyJednou
+	 *            RAW s JPG téhož snímku jen jako JPG
+	 */
+	private List<FotkaVKatalogu> dotaz(final String kde, final List<?> parametry, final Wgs stred, final double metru, final boolean snimkyJednou) {
 		if (!soubor.isFile()) {
 			return List.of();
 		}
+		final List<Path> zdroje = slozky;
 		final List<FotkaVKatalogu> fotky = new ArrayList<>();
 		try (Connection c = IndexFotek.pripoj(soubor)) {
 			if (!jeAktualni(c)) {
 				return List.of();
 			}
+			final Map<String, Boolean> veZdrojich = new HashMap<>();
 			try (PreparedStatement ps = c.prepareStatement(IndexFotek.VYBER + " WHERE " + kde)) {
 				for (int i = 0; i < parametry.size(); i++) {
 					ps.setObject(i + 1, parametry.get(i));
 				}
 				try (ResultSet rs = ps.executeQuery()) {
 					while (rs.next()) {
+						if (!veZdrojich.computeIfAbsent(rs.getString(1), sl -> jeVeZdrojich(sl, zdroje))) {
+							continue;
+						}
 						final UdajeFotky u = IndexFotek.udaje(rs);
-						if (stred == null || Wgs.vzdalenost(stred, u.poloha()) <= metru) {
-							fotky.add(new FotkaVKatalogu(IndexFotek.cesta(rs), u.poloha(), u.casPorizeni(), UdajeFotky.posunOdUtc(u.posun()), u.orientace(), u.nahled()));
+						final Wgs poloha = u.poloha() == null || u.poloha().lat == 0 && u.poloha().lon == 0 ? null : u.poloha();
+						if (stred == null || poloha != null && Wgs.vzdalenost(stred, poloha) <= metru) {
+							fotky.add(new FotkaVKatalogu(IndexFotek.cesta(rs), poloha, u.casPorizeni(), UdajeFotky.posunOdUtc(u.posun()), u.orientace(), u.nahled()));
 						}
 					}
 				}
+			}
+			if (snimkyJednou) {
+				jenJednouZeSnimku(c, fotky);
 			}
 		} catch (final SQLException e) {
 			log.warn("Index fotek {} nejde přečíst: {}", soubor, e.toString());
@@ -231,6 +341,37 @@ public class KatalogFotek {
 		}
 		fotky.sort(PORADI);
 		return fotky;
+	}
+
+	/** Z RAW a JPG téhož snímku nechá jen fotku, která je na mapě. */
+	private static void jenJednouZeSnimku(final Connection c, final List<FotkaVKatalogu> fotky) throws SQLException {
+		final Map<String, List<Snimek>> podleKlice = new HashMap<>();
+		final Map<String, Snimek> snimky = new HashMap<>();
+		try (PreparedStatement ps = c.prepareStatement("SELECT f.jmeno, f.cas, f.lat IS NOT NULL AND f.lon IS NOT NULL FROM fotka f JOIN slozka s ON s.id = f.slozka WHERE s.cesta = ?")) {
+			for (final FotkaVKatalogu f : fotky) {
+				final String slozka = IndexFotek.slozkaFotky(f.cesta());
+				final String jmeno = new File(f.cesta()).getName();
+				if ((DvojiceRawJpg.jeRaw(jmeno) || DvojiceRawJpg.jeJpg(jmeno)) && !snimky.containsKey(slozka)) {
+					snimky.put(slozka, null);
+					ps.setString(1, slozka);
+					try (ResultSet rs = ps.executeQuery()) {
+						while (rs.next()) {
+							final String j = rs.getString(1);
+							final long cas = rs.getLong(2);
+							final Snimek snimek = new Snimek(j, rs.wasNull() ? null : cas, rs.getBoolean(3));
+							podleKlice.computeIfAbsent(klicSnimku(slozka, j), k -> new ArrayList<>()).add(snimek);
+							snimky.put(slozka + File.separator + j, snimek);
+						}
+					}
+				}
+			}
+		}
+		fotky.removeIf(f -> {
+			final String slozka = IndexFotek.slozkaFotky(f.cesta());
+			final String jmeno = new File(f.cesta()).getName();
+			final Snimek snimek = snimky.get(slozka + File.separator + jmeno);
+			return snimek != null && snimek.jeDruhouFotkouSnimku(podleKlice.get(klicSnimku(slozka, jmeno)));
+		});
 	}
 
 	/** Index, který ještě nepřevedlo načítání fotek, se nečte. */

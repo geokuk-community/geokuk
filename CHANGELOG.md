@@ -34,6 +34,10 @@
   klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
   Detail keše má řádek Fotky z nálezu, který otevře stejné okénko. Odznak
   se vypíná v menu Kešoidy > Odznak fotek z nálezu.
+  Fotky z nálezu se berou jen ze složek nastavených zdrojů fotek a ze složky
+  GPX, RAW a JPG téhož snímku se počítají jednou a fotka smazaná za běhu
+  z nich zmizí po zjištění změny. Fotka s polohou 0, 0 se k nálezu počítá
+  jako fotka bez polohy.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
   svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého
