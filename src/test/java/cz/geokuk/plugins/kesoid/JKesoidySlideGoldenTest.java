@@ -210,6 +210,31 @@ public class JKesoidySlideGoldenTest {
 		Assert.assertEquals("do exportu ne", 0, rozdilnych(vykresliSOdznakem(true, keseZblizka, okno, 16, null), vykresliSOdznakem(true, keseZblizka, okno, 16, ODZNAK)));
 	}
 
+	/** Export nakreslí spočítaný sklivec, i když ho ve waypointu hned zneplatní výpočet na jiném vlákně (jiný slide zneplatní všechny sklivce). */
+	@Test
+	public void exportKresliISklivecZneplatnenyJinymVlaknem() {
+		final KesBag data = new KesBag(ikony.getGenom());
+		final Photo fotka = new Photo();
+		fotka.setIdentifier("/f/a/1.jpg");
+		final Wpt wpt = new Wpt() {
+			@Override
+			public void setSklivec(final cz.geokuk.plugins.kesoid.mapicon.Sklivec sklivec) {
+				super.setSklivec(sklivec);
+				if (sklivec != null) {
+					Wpt.invalidateAllSklivec();
+				}
+			}
+		};
+		wpt.setName("/f/a/1.jpg");
+		wpt.setSym("Photo");
+		wpt.setWgs(STRED);
+		fotka.addWpt(wpt);
+		wpt.computeGenotypIfNotExistsForAllRing(ikony.getGenom());
+		data.add(wpt);
+		data.done();
+		Assert.assertTrue(neprusvitnych(vykresli(16, data, new Dimension(100, 100))) > 20);
+	}
+
 	/** Prstýnek kolem tečky je až od průměru 8 px; menší tečky by zakryl. */
 	@Test
 	public void prstynekJenUVetsichTecek() throws Exception {

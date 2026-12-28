@@ -795,13 +795,20 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	}
 
 	void computeSklivec(final Wpt wpt) {
+		spocitejSklivec(wpt);
+	}
+
+	/** Spočítá a uloží sklivec waypointu; null, když sada ikon ještě není načtená (sklivce se pak spočítají po jejím načtení). */
+	private Sklivec spocitejSklivec(final Wpt wpt) {
 		final IkonBag bag = ikonBag;
 		if (bag == null) {
-			return; // sada ikon ještě není načtená, sklivce se spočítají po jejím načtení
+			return null;
 		}
 		final Sklivec sklivec = bag.getSada().getSklivec(computeGenotyp(wpt));
 		final Color barva = wpt.getKesoid().getBarvaSkupiny();
-		wpt.setSklivec(barva == null ? sklivec : sklivec.obarveny(barva));
+		final Sklivec vysledek = barva == null ? sklivec : sklivec.obarveny(barva);
+		wpt.setSklivec(vysledek);
+		return vysledek;
 	}
 
 	private BoundingRect coVykreslovat(final Graphics gg) {
@@ -960,11 +967,12 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 		if (sklivec == null) { // nemame sklivce
 			if (vykreslovatOkamtiteAleDlouho) {
-				computeSklivec(wpt);
+				// Spočítaný sklivec se kreslí přímo; ve waypointu ho mezitím může přepsat výpočet pro obrazovku na jiném vlákně.
+				sklivec = spocitejSklivec(wpt);
 			} else {
 				zaplanujNaplneniSklivce(wpt, mou);
+				sklivec = wpt.getSklivec(); // kdyby se náhodou už zaplnilo
 			}
-			sklivec = wpt.getSklivec(); // kdyby se náhodou už zaplnilo
 			if (sklivec == null) {
 				return;
 			}
