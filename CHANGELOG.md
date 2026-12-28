@@ -18,6 +18,10 @@
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou. Po aktualizaci z 6.6.0-beta se při prvním spuštění
   přečtou všechny fotky znovu, u desítek tisíc fotek asi minutu.
+- Poloha a čas pořízení se přečtou i v zápisu, který některé fotoaparáty
+  a programy píšou jinak: světová strana slovem („West“), záporná čísla
+  u strany, datum s pomlčkami nebo lomítky, čas bez vteřin. U RAW se čas
+  vezme z bloku Exif, který ho má.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
@@ -53,9 +57,9 @@
   5 let se volí tlačítky nebo kolečkem myši nad posuvníkem, šipky posouvají
   o šířku okna, se Shiftem o desetinu. Nález má jen den, kratší okno u něj
   vezme celý den. Nastavení se pamatuje.
-- Přidaná nebo smazaná fotka se pozná do 5 sekund, i když je GeoKuk na
-  pozadí. Při kopírování víc fotek se načtou najednou, až přestanou přibývat,
-  nejpozději po minutě.
+- Přidaná nebo smazaná fotka se pozná sama, i když je GeoKuk na pozadí.
+  Fotky se načtou, až se 5 sekund nemění, při kopírování víc fotek tedy
+  najednou, nejpozději po minutě.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
 - Zdroje fotek neprocházejí skryté složky (začínají tečkou) a složky náhledů
   jiných programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají.
