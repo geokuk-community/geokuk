@@ -16,7 +16,8 @@
   zdroje…, které otevře záložku Fotky v Umístění souborů.
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
-  spuštění znovu nečtou.
+  spuštění znovu nečtou. Po aktualizaci z 6.6.0-beta se při prvním spuštění
+  přečtou všechny fotky znovu, u desítek tisíc fotek asi minutu.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna

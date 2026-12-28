@@ -24,7 +24,7 @@ class IndexFotek {
 	}
 
 	/** Zvýší se, když se z fotek čte něco navíc nebo jinak; starší index se převede, nebo zahodí. */
-	static final int VERZE = 2;
+	static final int VERZE = 3;
 	static final int DAVKA = 500;
 	/** Déle se zápis nedrží, aby druhý GeoKuk nad stejnými daty nečekal na zámek. */
 	static final long NEJDELE_BEZ_ZAPISU_MS = 2000;
@@ -286,10 +286,10 @@ class IndexFotek {
 		try {
 			spojeni = pripoj(soubor);
 			spojeni.setAutoCommit(false);
-			final boolean prevedeno = priprav(spojeni);
+			final boolean zahozeno = priprav(spojeni);
 			spojeni.commit();
-			if (prevedeno) {
-				// Místo po indexu verze 1 se vrátí systému.
+			if (zahozeno) {
+				// Místo po zahozeném indexu se vrátí systému.
 				spojeni.setAutoCommit(true);
 				try (Statement st = spojeni.createStatement()) {
 					st.executeUpdate("VACUUM");
@@ -322,12 +322,9 @@ class IndexFotek {
 			if (verze == VERZE) {
 				return false;
 			}
-			final boolean prevest = verze == 1 && maTabulku(st);
-			if (prevest) {
-				st.executeUpdate("ALTER TABLE fotka RENAME TO fotka1");
-			} else {
-				st.executeUpdate("DROP TABLE IF EXISTS fotka");
-			}
+			// Údaje starší verze mohly vzniknout jiným čtením EXIF, fotky se proto načtou znovu.
+			final boolean zahozeno = maTabulku(st);
+			st.executeUpdate("DROP TABLE IF EXISTS fotka");
 			st.executeUpdate("DROP TABLE IF EXISTS slozka");
 			// Cesta složky je jen jednou v tabulce slozka, fotka nese id složky a jméno; index je tak menší.
 			st.executeUpdate("CREATE TABLE slozka (id INTEGER PRIMARY KEY, cesta TEXT NOT NULL UNIQUE)");
@@ -335,11 +332,8 @@ class IndexFotek {
 					+ " lat REAL, lon REAL, porizeno TEXT, posun TEXT, cas INTEGER, orientace INTEGER NOT NULL, nahled INTEGER, PRIMARY KEY (slozka, jmeno)) WITHOUT ROWID");
 			st.executeUpdate("CREATE INDEX fotka_cas ON fotka(cas) WHERE cas IS NOT NULL");
 			st.executeUpdate("CREATE INDEX fotka_lat ON fotka(lat) WHERE lat IS NOT NULL");
-			if (prevest) {
-				prevedVerzi1(c, st);
-			}
 			st.executeUpdate("PRAGMA user_version = " + VERZE);
-			return prevest;
+			return zahozeno;
 		}
 	}
 
@@ -347,39 +341,6 @@ class IndexFotek {
 		try (ResultSet rs = st.executeQuery("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'fotka'")) {
 			return rs.getInt(1) > 0;
 		}
-	}
-
-	private static void prevedVerzi1(final Connection c, final Statement st) throws SQLException {
-		int prevedeno = 0;
-		final Map<String, Long> slozky = new HashMap<>();
-		try (ResultSet rs = st.executeQuery("SELECT cesta, zmena, velikost, lat, lon, porizeno, posun, orientace FROM fotka1");
-				PreparedStatement vloz = c.prepareStatement(VLOZENI);
-				PreparedStatement novaSlozka = c.prepareStatement("INSERT INTO slozka (id, cesta) VALUES (?, ?)")) {
-			while (rs.next()) {
-				final double lat = rs.getDouble(4);
-				final Wgs poloha = rs.wasNull() ? null : new Wgs(lat, rs.getDouble(5));
-				final Klic klic = new Klic(rs.getString(1), rs.getLong(2), rs.getLong(3));
-				final String nadrazena = slozkaFotky(klic.cesta());
-				Long id = slozky.get(nadrazena);
-				if (id == null) {
-					id = slozky.size() + 1L;
-					slozky.put(nadrazena, id);
-					novaSlozka.setLong(1, id);
-					novaSlozka.setString(2, nadrazena);
-					novaSlozka.executeUpdate();
-				}
-				nastav(vloz, id, klic, new UdajeFotky(poloha, rs.getString(6), rs.getString(7), rs.getInt(8)));
-				vloz.addBatch();
-				if (++prevedeno % DAVKA == 0) {
-					vloz.executeBatch();
-				}
-			}
-			vloz.executeBatch();
-		}
-		try (Statement zahozeni = c.createStatement()) {
-			zahozeni.executeUpdate("DROP TABLE fotka1");
-		}
-		log.info("Index fotek převeden na verzi {}: {} fotek", VERZE, prevedeno);
 	}
 
 	private void selhal(final SQLException e) {
