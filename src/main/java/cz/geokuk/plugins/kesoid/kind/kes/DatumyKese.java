@@ -35,7 +35,7 @@ public final class DatumyKese {
 			final LocalDateTime cas = LocalDateTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)),
 					Integer.parseInt(m.group(5)), m.group(6) == null ? 0 : Integer.parseInt(m.group(6)));
 			return cas.toLocalTime().equals(LocalTime.MIDNIGHT) ? null : cas;
-		} catch (final DateTimeException e) {
+		} catch (final DateTimeException | NumberFormatException e) {
 			return null;
 		}
 	}

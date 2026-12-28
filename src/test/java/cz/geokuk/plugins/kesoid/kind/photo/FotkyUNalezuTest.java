@@ -47,7 +47,7 @@ public class FotkyUNalezuTest {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
 		when(katalog.kNalezu(any(Wgs.class), eq(CERVEN), eq(500.0), eq(CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0)))).thenReturn(seznam(8));
 
-		naEdt(() -> fotky.napln(kes.getMainWpt(), 200));
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
 		naEdt(() -> {});
 
 		final JFotkyUNalezu panel = fotky.panel();
@@ -60,7 +60,7 @@ public class FotkyUNalezuTest {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
 		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(3));
 
-		naEdt(() -> fotky.napln(kes.getMainWpt(), 200));
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
 		naEdt(() -> {});
 		naEdt(() -> fotky.panel().odkaz().doClick());
 
@@ -72,9 +72,9 @@ public class FotkyUNalezuTest {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
 		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(2));
 
-		naEdt(() -> fotky.napln(kes.getMainWpt(), Integer.MAX_VALUE));
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
 		naEdt(() -> {});
-		naEdt(() -> fotky.napln(kes.getMainWpt(), 100));
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
 
 		verify(katalog, times(1)).kNalezu(any(), any(), anyDouble(), any());
 		assertThat(fotky.panel().nadpis()).isEqualTo("Fotky z nálezu (2)…");
@@ -86,8 +86,8 @@ public class FotkyUNalezuTest {
 		final Wpt jiny = new Wpt();
 		new cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint().addWpt(jiny);
 
-		naEdt(() -> fotky.napln(kes.getMainWpt(), Integer.MAX_VALUE));
-		naEdt(() -> fotky.napln(jiny, Integer.MAX_VALUE));
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
+		naEdt(() -> fotky.napln(jiny));
 		naEdt(() -> {});
 
 		verifyNoInteractions(katalog);
@@ -104,8 +104,8 @@ public class FotkyUNalezuTest {
 		when(katalog.kNalezu(any(), eq(CERVEN), anyDouble(), any())).thenReturn(seznam(5));
 		when(katalog.kNalezu(any(), eq(CasoveOkno.kolemDne(LocalDate.of(2026, 7, 1), 1)), anyDouble(), any())).thenReturn(seznam(2));
 
-		naEdt(() -> fotky.napln(prvni.getMainWpt(), Integer.MAX_VALUE));
-		naEdt(() -> fotky.napln(druha.getMainWpt(), Integer.MAX_VALUE));
+		naEdt(() -> fotky.napln(prvni.getMainWpt()));
+		naEdt(() -> fotky.napln(druha.getMainWpt()));
 		cekajici.get(1).run();
 		naEdt(() -> {});
 		cekajici.get(0).run();
@@ -123,7 +123,7 @@ public class FotkyUNalezuTest {
 		when(katalog.kNalezu(any(), eq(kolemCasu), anyDouble(), eq(kolemCasu))).thenReturn(seznam(1));
 		when(katalog.kNalezu(any(), eq(CERVEN), anyDouble(), any())).thenReturn(seznam(4));
 
-		naEdt(() -> fotky.napln(kes.getMainWpt(), Integer.MAX_VALUE));
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
 		naEdt(() -> {});
 		assertThat(fotky.panel().nadpis()).isEqualTo("Fotky z nálezu (1)…");
 

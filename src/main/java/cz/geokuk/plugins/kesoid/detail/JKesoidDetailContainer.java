@@ -202,7 +202,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		if (panel != null) {
 			slotPanelu.add(panel.komponenta());
 			if (wpt != null) {
-				panel.napln(wpt, nejvetsiSirka);
+				panel.napln(wpt);
 			}
 		}
 		slotPanelu.revalidate();
@@ -325,7 +325,7 @@ public class JKesoidDetailContainer extends JPanel implements AfterInjectInit {
 		naplnDoplnek();
 		naplnSouvisi();
 		if (panel != null) {
-			panel.napln(wpt, nejvetsiSirka);
+			panel.napln(wpt);
 		}
 
 		// jNoFirstWpt.setVisible(wpt != kesoid.getFirstWpt());

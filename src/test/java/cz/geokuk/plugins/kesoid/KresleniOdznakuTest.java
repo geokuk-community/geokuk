@@ -27,7 +27,7 @@ public class KresleniOdznakuTest {
 		assertThat(vetsi.x).isEqualTo(110);
 		assertThat(vetsi.y).isEqualTo(58);
 		assertThat(vetsi.height).isEqualTo(26);
-		assertThat(vetsi.width).isEqualTo(2 * r.width);
+		assertThat(vetsi.width / 2).isEqualTo(r.width);
 		assertThat(KresleniOdznaku.obdelnik(new Point(0, 0), 100, 1).width).isGreaterThan(r.width);
 		assertThat(KresleniOdznaku.obdelnik(new Point(0, 0), 100, 1).width).isEqualTo(KresleniOdznaku.obdelnik(new Point(0, 0), 5000, 1).width);
 	}

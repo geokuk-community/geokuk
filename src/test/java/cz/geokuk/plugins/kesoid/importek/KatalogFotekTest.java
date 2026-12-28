@@ -130,6 +130,18 @@ public class KatalogFotekTest {
 		}
 	}
 
+	/** Neplatný čas pořízení v indexu je jako chybějící: fotka se jen nepočítá k žádnému nálezu, načtení nespadne. */
+	@Test
+	public void neplatnyCasVIndexuNicNeshodi() {
+		uloz("/f/den.jpg", BLIZKO, "2026:06:01 08:00:00", null);
+		uloz("/f/mesic.jpg", BLIZKO, "2026:13:01 08:00:00", null);
+		uloz("/f/hodina.jpg", null, "2026:06:01 25:00:00", null);
+		uloz("/f/text.jpg", BLIZKO, "nevím kdy", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 1);
+		assertThat(katalog.kNalezu(KES, den, 300, den)).hasSize(1);
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(1);
+	}
+
 	@Test
 	public void vytahChybejicihoIndexuJePrazdny() {
 		assertThat(new KatalogFotek(new File(tmp.getRoot(), "neni.sqlite")).vytah().velikost()).isEqualTo(0);

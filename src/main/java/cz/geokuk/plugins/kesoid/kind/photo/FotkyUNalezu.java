@@ -80,7 +80,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		nastaveni = event.getNastaveni();
 		zobrazena = null;
 		if (posledni != null && panel != null) {
-			napln(posledni, Integer.MAX_VALUE);
+			napln(posledni);
 		}
 	}
 
@@ -101,7 +101,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	}
 
 	@Override
-	public void napln(final Wpt wpt, final int nejvetsiSirka) {
+	public void napln(final Wpt wpt) {
 		komponenta();
 		posledni = wpt;
 		final Kesoid kesoid = wpt.getKesoid();

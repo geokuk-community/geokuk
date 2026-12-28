@@ -10,11 +10,6 @@ public interface PanelDetailuKese {
 	/** Komponenta panelu, pořád stejná; skrývá se sama, když k waypointu nic nemá. */
 	JComponent komponenta();
 
-	/**
-	 * Naplní panel k waypointu zobrazenému v detailu.
-	 *
-	 * @param nejvetsiSirka
-	 *            šířka obsahu karty, {@link Integer#MAX_VALUE} = neomezená
-	 */
-	void napln(Wpt wpt, int nejvetsiSirka);
+	/** Naplní panel k waypointu zobrazenému v detailu. */
+	void napln(Wpt wpt);
 }

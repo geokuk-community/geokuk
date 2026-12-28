@@ -105,6 +105,11 @@ public class DatumyKeseTest {
 		Assert.assertNull("log z geocaching.com se zónou", DatumyKese.casNalezu("2026-06-01T19:00:00Z"));
 		Assert.assertNull("log se posunem", DatumyKese.casNalezu("2026-06-01T12:00:00-07:00"));
 		Assert.assertNull("neplatný čas", DatumyKese.casNalezu("2026-06-01T25:00"));
+		Assert.assertNull("neplatný měsíc", DatumyKese.casNalezu("2026-13-01T10:00"));
+		Assert.assertNull("neplatné vteřiny", DatumyKese.casNalezu("2026-06-01T10:00:61"));
+		Assert.assertNull("jiné než arabské číslice", DatumyKese.casNalezu("٢٠٢٦-06-01T10:00"));
+		Assert.assertNull("text", DatumyKese.casNalezu("včera odpoledne"));
+		Assert.assertNull("prázdný", DatumyKese.casNalezu(""));
 		Assert.assertNull(DatumyKese.casNalezu(null));
 	}
 }

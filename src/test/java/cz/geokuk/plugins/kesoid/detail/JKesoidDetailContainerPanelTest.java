@@ -3,7 +3,6 @@ package cz.geokuk.plugins.kesoid.detail;
 import static com.google.common.truth.Truth.assertThat;
 import static cz.geokuk.plugins.kesoid.detail.JSouvisiTest.naEdt;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -51,13 +50,13 @@ public class JKesoidDetailContainerPanelTest {
 			final JLabel komponenta = new JLabel();
 			when(panel.komponenta()).thenReturn(komponenta);
 			karta.onEvent(new PanelDetailuEvent(panel));
-			verify(panel, never()).napln(any(Wpt.class), anyInt());
+			verify(panel, never()).napln(any(Wpt.class));
 			assertThat(komponenta.getParent()).isNotNull();
 
 			karta.ukaz(prvni.getMainWpt());
-			verify(panel).napln(eq(prvni.getMainWpt()), anyInt());
+			verify(panel).napln(eq(prvni.getMainWpt()));
 			karta.ukaz(druha.getMainWpt());
-			verify(panel).napln(eq(druha.getMainWpt()), anyInt());
+			verify(panel).napln(eq(druha.getMainWpt()));
 
 			karta.onEvent(new PanelDetailuEvent(null));
 			assertThat(komponenta.getParent()).isNull();
@@ -66,7 +65,7 @@ public class JKesoidDetailContainerPanelTest {
 			final PanelDetailuKese pozdni = mock(PanelDetailuKese.class);
 			when(pozdni.komponenta()).thenReturn(new JLabel());
 			karta.onEvent(new PanelDetailuEvent(pozdni));
-			verify(pozdni).napln(eq(druha.getMainWpt()), anyInt());
+			verify(pozdni).napln(eq(druha.getMainWpt()));
 		});
 	}
 }

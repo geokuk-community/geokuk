@@ -47,7 +47,7 @@ record UdajeFotky(Wgs poloha, String porizeno, String posun, int orientace, Bool
 		try {
 			return LocalDateTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)),
 					Integer.parseInt(m.group(5)), Integer.parseInt(m.group(6)));
-		} catch (final DateTimeException e) {
+		} catch (final DateTimeException | NumberFormatException e) {
 			return null;
 		}
 	}
