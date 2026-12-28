@@ -42,7 +42,11 @@
   Fotky z nálezu se berou jen ze složek nastavených zdrojů fotek a ze složky
   GPX, RAW a JPG téhož snímku se počítají jednou a fotka smazaná za běhu
   z nich zmizí po zjištění změny. Fotka s polohou 0, 0 se k nálezu počítá
-  jako fotka bez polohy.
+  jako fotka bez polohy a JPG s polohou 0, 0 nezakryje na mapě ani u nálezu
+  RAW téhož snímku se skutečnou polohou. Ve Windows se fotky nepočítají
+  dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
+- Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
+  i ostatní fotky se načtou.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
   svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého

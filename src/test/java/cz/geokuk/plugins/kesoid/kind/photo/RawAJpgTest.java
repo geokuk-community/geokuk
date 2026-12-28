@@ -20,7 +20,11 @@ public class RawAJpgTest {
 	private static final String CAS = "2026:06:01 10:20:30";
 
 	private static Fotka fotka(final String cesta, final String cas) {
-		return new Fotka(new BodZdroje(cesta, false, new Wgs(50, 15), null, null, null, null), cesta, cas, 1);
+		return fotka(cesta, cas, new Wgs(50, 15));
+	}
+
+	private static Fotka fotka(final String cesta, final String cas, final Wgs poloha) {
+		return new Fotka(new BodZdroje(cesta, false, poloha, null, null, null, null), cesta, cas, 1);
 	}
 
 	/** Fotky ze všech kol jako „cesta [RAW…]“. */
@@ -64,5 +68,14 @@ public class RawAJpgTest {
 	public void jinyCasJeJinySnimekNeznamyNe() {
 		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS), fotka("/f/1.nef", "2025:06:01 10:20:30"))).containsExactly("/f/1.jpg []", "/f/1.nef []");
 		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", null), fotka("/f/1.nef", CAS))).containsExactly("/f/1.jpg [1.nef]");
+	}
+
+	/** JPG s polohou 0, 0 (fotoaparát bez signálu) nezakryje RAW se skutečnou polohou; RAW na 0, 0 se k němu připojí. */
+	@Test
+	public void jpgNaNuleNezakryjeRawSPolohou() {
+		final Wgs nula = new Wgs(0, 0);
+		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS, nula), fotka("/f/1.nef", CAS))).containsExactly("/f/1.jpg []", "/f/1.nef []");
+		assertThat((Iterable<String>) nacti(fotka("/f/1.nef", CAS), fotka("/f/1.jpg", CAS, nula))).containsExactly("/f/1.jpg []", "/f/1.nef []");
+		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS, nula), fotka("/f/1.nef", CAS, nula))).containsExactly("/f/1.jpg [1.nef]");
 	}
 }

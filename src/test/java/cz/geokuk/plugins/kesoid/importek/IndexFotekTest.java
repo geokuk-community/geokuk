@@ -200,6 +200,39 @@ public class IndexFotekTest {
 		index.zavri();
 	}
 
+	/**
+	 * Fotka nalezená pod cestou s jinou velikostí písmen je tam, kde systém souborů velikost nerozlišuje (Windows), táž a starý záznam se smaže; jinde jsou to dvě
+	 * fotky. Stará cesta je v nedostupné složce, ať o smazání nerozhodne disk.
+	 */
+	@Test
+	public void cestaSJinymiPismenyVeWindowsNahradiStarou() throws Exception {
+		for (final boolean windows : new boolean[] { true, false }) {
+			for (final boolean poprve : new boolean[] { true, false }) {
+				final File s = new File(tmp.getRoot(), "index-" + windows + poprve + ".sqlite");
+				final IndexFotek index = new IndexFotek(s);
+				index.velikostPismenNerozlisuje = windows;
+				final File stara = new File("/x/Fotky/a.jpg");
+				final File nova = new File("/x/FOTKY/a.jpg");
+				index.uloz(new IndexFotek.Klic(stara.getPath(), 1, 2), UdajeFotky.ZADNE);
+				index.zavri();
+				final Set<File> nedostupne = Set.of(new File("/x/Fotky"));
+				if (!poprve) {
+					index.uklid(List.of(stara), nedostupne);
+					index.zavri();
+				}
+				index.uloz(new IndexFotek.Klic(nova.getPath(), 1, 2), UdajeFotky.ZADNE);
+				index.zavri();
+
+				index.uklid(List.of(nova), nedostupne);
+				index.zavri();
+
+				assertThat(index.najdi(new IndexFotek.Klic(nova.getPath(), 1, 2))).isNotNull();
+				assertThat(index.najdi(new IndexFotek.Klic(stara.getPath(), 1, 2)) == null).isEqualTo(windows);
+				index.zavri();
+			}
+		}
+	}
+
 	/** Klíč ze skenu stačí, čas a velikost se ze souboru znovu nezjišťují. */
 	@Test
 	public void klicZeSkenuSePouzije() throws Exception {

@@ -1520,14 +1520,20 @@ public class MultiNacitac {
 			roots.add(new Root(znamkyDir, ZNAMKY_ROOTDIR_DEF));
 		}
 		final Map<File, List<ZdrojFotek>> poSlozkach = new LinkedHashMap<>();
+		final List<ZdrojFotek> platne = new ArrayList<>();
 		for (final ZdrojFotek z : zdroje) {
+			if (!z.maPlatnouCestu()) {
+				log.warn("Zdroj fotek {} má neplatnou cestu složky v nastavení, nenačte se: {} {}", z.id(), z.koren(), z.vynechaneSlozky());
+				continue;
+			}
+			platne.add(z);
 			if (z.jeZapnuty()) {
 				poSlozkach.computeIfAbsent(z.koren(), k -> new ArrayList<>()).add(z);
 			}
 		}
 		poSlozkach.forEach((slozka, zdrojeSlozky) -> roots.add(new Root(slozka, new SlozkaFotek.Def(slozka, zdrojeSlozky))));
-		final boolean zmena = prenacti || !roots.equals(koreny) || !zdroje.equals(zdrojeFotek);
-		zdrojeFotek = List.copyOf(zdroje);
+		final boolean zmena = prenacti || !roots.equals(koreny) || !platne.equals(zdrojeFotek);
+		zdrojeFotek = List.copyOf(platne);
 		koreny = List.copyOf(roots);
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
 		if (zmena) {

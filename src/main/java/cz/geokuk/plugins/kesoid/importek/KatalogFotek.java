@@ -159,7 +159,7 @@ public class KatalogFotek {
 					final double la = rs.getDouble(4);
 					final boolean bezLat = rs.wasNull();
 					final double lo = rs.getDouble(5);
-					final boolean naMape = !bezLat && !rs.wasNull();
+					final boolean naMape = !bezLat && !rs.wasNull() && !(la == 0 && lo == 0);
 					final String klic = klicSnimku(slozka, jmeno);
 					final Snimek snimek = new Snimek(jmeno, casNebo, naMape);
 					podleKlice.computeIfAbsent(klic, k -> new ArrayList<>()).add(snimek);
@@ -167,7 +167,7 @@ public class KatalogFotek {
 						continue;
 					}
 					casy.add(cas);
-					polohy.add(new double[] { naMape && !(la == 0 && lo == 0) ? la : Double.NaN, lo });
+					polohy.add(new double[] { naMape ? la : Double.NaN, lo });
 					klice.add(klic);
 					snimky.add(snimek);
 				}
@@ -358,7 +358,7 @@ public class KatalogFotek {
 	private static void jenJednouZeSnimku(final Connection c, final List<FotkaVKatalogu> fotky) throws SQLException {
 		final Map<String, List<Snimek>> podleKlice = new HashMap<>();
 		final Map<String, Snimek> snimky = new HashMap<>();
-		try (PreparedStatement ps = c.prepareStatement("SELECT f.jmeno, f.cas, f.lat IS NOT NULL AND f.lon IS NOT NULL FROM fotka f JOIN slozka s ON s.id = f.slozka WHERE s.cesta = ?")) {
+		try (PreparedStatement ps = c.prepareStatement("SELECT f.jmeno, f.cas, f.lat IS NOT NULL AND f.lon IS NOT NULL AND NOT (f.lat = 0 AND f.lon = 0) FROM fotka f JOIN slozka s ON s.id = f.slozka WHERE s.cesta = ?")) {
 			for (final FotkaVKatalogu f : fotky) {
 				final String slozka = IndexFotek.slozkaFotky(f.cesta());
 				final String jmeno = new File(f.cesta()).getName();
