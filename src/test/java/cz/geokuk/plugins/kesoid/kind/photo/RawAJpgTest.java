@@ -77,5 +77,7 @@ public class RawAJpgTest {
 		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS, nula), fotka("/f/1.nef", CAS))).containsExactly("/f/1.jpg []", "/f/1.nef []");
 		assertThat((Iterable<String>) nacti(fotka("/f/1.nef", CAS), fotka("/f/1.jpg", CAS, nula))).containsExactly("/f/1.jpg []", "/f/1.nef []");
 		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS, nula), fotka("/f/1.nef", CAS, nula))).containsExactly("/f/1.jpg [1.nef]");
+		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS, new Wgs(0, 15)), fotka("/f/1.nef", CAS))).containsExactly("/f/1.jpg [1.nef]");
+		assertThat((Iterable<String>) nacti(fotka("/f/1.jpg", CAS, new Wgs(50, 0)), fotka("/f/1.nef", CAS))).containsExactly("/f/1.jpg [1.nef]");
 	}
 }
