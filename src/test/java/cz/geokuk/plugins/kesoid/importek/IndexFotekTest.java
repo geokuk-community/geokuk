@@ -146,29 +146,58 @@ public class IndexFotekTest {
 		assertThat(nacti()).isEmpty();
 	}
 
-	/** Index z 6.6.0-beta.1 se převede, fotky se kvůli tomu znovu nečtou. */
+	/** Index starší verze (6.6.0-beta.1 až beta.3) se zahodí a fotky se přečtou znovu; nic nespadne. */
 	@Test
-	public void indexVerze1SePrevedeBezCteniFotek() throws Exception {
+	public void indexStarsiVerzeSeZahodiAFotkySePrectouZnovu() throws Exception {
 		assertThat(soubor.getParentFile().mkdirs()).isTrue();
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement()) {
 			st.executeUpdate("CREATE TABLE fotka (cesta TEXT PRIMARY KEY, zmena INTEGER NOT NULL, velikost INTEGER NOT NULL,"
 					+ " lat REAL, lon REAL, porizeno TEXT, posun TEXT, orientace INTEGER NOT NULL) WITHOUT ROWID");
 			st.executeUpdate("PRAGMA user_version = 1");
-			try (PreparedStatement ps = c.prepareStatement("INSERT INTO fotka VALUES (?, ?, ?, 49.5, 16.25, '2026:06:01 10:20:30', '+02:00', 6)")) {
+			try (PreparedStatement ps = c.prepareStatement("INSERT INTO fotka VALUES (?, ?, ?, 10.0, 10.0, '2020:01:01 00:00:00', '+02:00', 6)")) {
 				ps.setString(1, fotka.getPath());
 				ps.setLong(2, fotka.lastModified());
 				ps.setLong(3, fotka.length());
 				ps.executeUpdate();
 			}
 		}
-		prepisBezeZmenyCasuAVelikosti();
+		assertThat(nacti().get(0).bod().wgs().lat).isNotEqualTo(10.0);
 
+		nacti();
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement()) {
+			st.executeUpdate("PRAGMA user_version = 2");
+			st.executeUpdate("UPDATE fotka SET lat = 10.0, lon = 10.0");
+		}
 		final List<Fotka> fotky = nacti();
-
 		assertThat(fotky).hasSize(1);
-		assertThat(fotky.get(0).bod().wgs().lat).isEqualTo(49.5);
-		assertThat(fotky.get(0).porizeno()).isEqualTo("2026:06:01 10:20:30");
-		assertThat(new KatalogFotek(soubor).vCase(KatalogFotek.CasoveOkno.kolemDne(java.time.LocalDate.of(2026, 6, 1), 0))).hasSize(1);
+		assertThat(fotky.get(0).bod().wgs().lat).isNotEqualTo(10.0);
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + soubor); Statement st = c.createStatement(); ResultSet rs = st.executeQuery("PRAGMA user_version")) {
+			assertThat(rs.getInt(1)).isEqualTo(IndexFotek.VERZE);
+		}
+	}
+
+	/** Úklid za běhu smaže jen fotku, která z disku opravdu zmizela; fotka, která je jen mimo seznam, a fotka v nedostupné složce zůstanou. */
+	@Test
+	public void uklidZaBehuMazeJenZmizele() throws Exception {
+		final File smazana = tmp.newFile("b.nef");
+		final File odpojena = new File(tmp.newFolder("sit"), "c.nef");
+		final IndexFotek index = new IndexFotek(soubor);
+		for (final File f : List.of(fotka, smazana, odpojena)) {
+			index.uloz(new IndexFotek.Klic(f.getPath(), 1, 2), UdajeFotky.ZADNE);
+		}
+		index.zavri();
+		final Set<File> nedostupne = Set.of(odpojena.getParentFile());
+		index.uklid(List.of(fotka, smazana, odpojena), nedostupne);
+		index.zavri();
+
+		Files.delete(smazana.toPath());
+		index.uklid(List.of(), nedostupne);
+		index.zavri();
+
+		assertThat(index.najdi(new IndexFotek.Klic(fotka.getPath(), 1, 2))).isNotNull();
+		assertThat(index.najdi(new IndexFotek.Klic(odpojena.getPath(), 1, 2))).isNotNull();
+		assertThat(index.najdi(new IndexFotek.Klic(smazana.getPath(), 1, 2))).isNull();
+		index.zavri();
 	}
 
 	/** Klíč ze skenu stačí, čas a velikost se ze souboru znovu nezjišťují. */

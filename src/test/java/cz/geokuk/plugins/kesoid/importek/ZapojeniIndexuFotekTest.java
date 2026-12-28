@@ -61,6 +61,26 @@ public class ZapojeniIndexuFotekTest {
 		index.zavri();
 	}
 
+	/** Fotka smazaná za běhu zmizí z indexu při dalším načtení téhož načítače (po kontrole změn), ne až po restartu. */
+	@Test
+	public void smazanaFotkaZmiziZIndexuUzZaBehu() throws Exception {
+		final File zustane = tmp.newFile("a.nef");
+		final File smazana = tmp.newFile("b.nef");
+		Files.write(zustane.toPath(), VzorkyFotek.tiff(100));
+		Files.write(smazana.toPath(), VzorkyFotek.tiff(100));
+		final MultiNacitac nacitac = new MultiNacitac(model());
+		nacitac.setRootDirs(true, tmp.getRoot(), null, null, Collections.<File>emptySet());
+		nacitac.nacti(new CompletableFuture<Void>(), new Genom());
+		final IndexFotek.Klic klic = IndexFotek.Klic.z(smazana);
+
+		Files.delete(smazana.toPath());
+		assertThat(nacitac.nacti(new CompletableFuture<Void>(), new Genom()).getWpts()).hasSize(1);
+		final IndexFotek index = new IndexFotek(KesoidUmisteniSouboru.INDEX_FOTEK);
+		assertThat(index.najdi(klic)).isNull();
+		assertThat(index.najdi(IndexFotek.Klic.z(zustane))).isNotNull();
+		index.zavri();
+	}
+
 	/** Načtení s novým načítačem, jako po restartu programu. */
 	private KesBag nacti(final Genom genom) throws Exception {
 		final MultiNacitac nacitac = new MultiNacitac(model());

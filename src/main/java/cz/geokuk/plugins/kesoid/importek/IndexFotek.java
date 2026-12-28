@@ -23,8 +23,8 @@ class IndexFotek {
 		}
 	}
 
-	/** Zvýší se, když se z fotek čte něco navíc nebo jinak; starší index se převede, nebo zahodí. */
-	static final int VERZE = 2;
+	/** Zvýší se, když se z fotek čte něco navíc nebo jinak; starší index se zahodí a fotky se přečtou znovu. */
+	static final int VERZE = 3;
 	static final int DAVKA = 500;
 	/** Déle se zápis nedrží, aby druhý GeoKuk nad stejnými daty nečekal na zámek. */
 	static final long NEJDELE_BEZ_ZAPISU_MS = 2000;
@@ -46,7 +46,8 @@ class IndexFotek {
 	private final Map<String, Long> idSlozek = new HashMap<>();
 	private int nezapsano;
 	private long posledniZapis;
-	private boolean uklizeno;
+	/** Fotky nalezené při minulém úklidu; null = úklid ještě neproběhl. */
+	private Set<String> minuleNalezene;
 	/** Do konce tohoto načítání se index nepoužije. */
 	private boolean nejde;
 	/** Záznamy naposled použitých složek podle cesty fotky. */
@@ -103,7 +104,7 @@ class IndexFotek {
 	}
 
 	/**
-	 * Smaže údaje fotek, které už na disku nejsou. Stačí jednou za běh programu.
+	 * Smaže údaje fotek, které už na disku nejsou. Poprvé za běh programu projde celý index, potom jen fotky, které od minulého úklidu zmizely ze seznamu.
 	 *
 	 * @param nalezene
 	 *            soubory, které na disku určitě jsou
@@ -111,19 +112,24 @@ class IndexFotek {
 	 *            složky, které teď nejde přečíst; údaje fotek v nich zůstanou
 	 */
 	synchronized void uklid(final Collection<File> nalezene, final Set<File> nedostupne) {
-		if (uklizeno || !soubor.isFile() || !otevri()) {
+		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
+		if (!soubor.isFile() || !otevri()) {
 			return;
 		}
-		uklizeno = true;
+		final Set<String> minule = minuleNalezene;
+		minuleNalezene = jsou;
 		slozky.clear();
-		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
+		if (minule != null) {
+			uklidZmizele(minule.stream().filter(c -> !jsou.contains(c) && jeZmizela(c, nedostupne)).toList());
+			return;
+		}
 		final List<String> zmizele = new ArrayList<>();
 		final List<Long> slozkyZmizelych = new ArrayList<>();
 		try (Statement vse = spojeni.createStatement(); PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE slozka = ? AND jmeno = ?")) {
 			try (ResultSet rs = vse.executeQuery("SELECT s.cesta, f.jmeno, f.slozka FROM fotka f JOIN slozka s ON s.id = f.slozka")) {
 				while (rs.next()) {
 					final String cesta = cesta(rs);
-					if (!jsou.contains(cesta) && nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists()) {
+					if (!jsou.contains(cesta) && jeZmizela(cesta, nedostupne)) {
 						zmizele.add(rs.getString(2));
 						slozkyZmizelych.add(rs.getLong(3));
 					}
@@ -137,6 +143,26 @@ class IndexFotek {
 			mazani.executeBatch();
 			vse.executeUpdate("DELETE FROM slozka WHERE id NOT IN (SELECT slozka FROM fotka)");
 			idSlozek.clear();
+		} catch (final SQLException e) {
+			selhal(e);
+		}
+	}
+
+	private static boolean jeZmizela(final String cesta, final Set<File> nedostupne) {
+		return nedostupne.stream().noneMatch(n -> new File(cesta).toPath().startsWith(n.toPath())) && !new File(cesta).exists();
+	}
+
+	private void uklidZmizele(final List<String> zmizele) {
+		if (zmizele.isEmpty()) {
+			return;
+		}
+		try (PreparedStatement mazani = spojeni.prepareStatement("DELETE FROM fotka WHERE slozka = (SELECT id FROM slozka WHERE cesta = ?) AND jmeno = ?")) {
+			for (final String cesta : zmizele) {
+				mazani.setString(1, slozkaFotky(cesta));
+				mazani.setString(2, new File(cesta).getName());
+				mazani.addBatch();
+			}
+			mazani.executeBatch();
 		} catch (final SQLException e) {
 			selhal(e);
 		}
@@ -260,10 +286,10 @@ class IndexFotek {
 		try {
 			spojeni = pripoj(soubor);
 			spojeni.setAutoCommit(false);
-			final boolean prevedeno = priprav(spojeni);
+			final boolean zahozeno = priprav(spojeni);
 			spojeni.commit();
-			if (prevedeno) {
-				// Místo po indexu verze 1 se vrátí systému.
+			if (zahozeno) {
+				// Místo po zahozeném indexu se vrátí systému.
 				spojeni.setAutoCommit(true);
 				try (Statement st = spojeni.createStatement()) {
 					st.executeUpdate("VACUUM");
@@ -296,12 +322,9 @@ class IndexFotek {
 			if (verze == VERZE) {
 				return false;
 			}
-			final boolean prevest = verze == 1 && maTabulku(st);
-			if (prevest) {
-				st.executeUpdate("ALTER TABLE fotka RENAME TO fotka1");
-			} else {
-				st.executeUpdate("DROP TABLE IF EXISTS fotka");
-			}
+			// Údaje starší verze mohly vzniknout jiným čtením EXIF, fotky se proto načtou znovu.
+			final boolean zahozeno = maTabulku(st);
+			st.executeUpdate("DROP TABLE IF EXISTS fotka");
 			st.executeUpdate("DROP TABLE IF EXISTS slozka");
 			// Cesta složky je jen jednou v tabulce slozka, fotka nese id složky a jméno; index je tak menší.
 			st.executeUpdate("CREATE TABLE slozka (id INTEGER PRIMARY KEY, cesta TEXT NOT NULL UNIQUE)");
@@ -309,11 +332,8 @@ class IndexFotek {
 					+ " lat REAL, lon REAL, porizeno TEXT, posun TEXT, cas INTEGER, orientace INTEGER NOT NULL, nahled INTEGER, PRIMARY KEY (slozka, jmeno)) WITHOUT ROWID");
 			st.executeUpdate("CREATE INDEX fotka_cas ON fotka(cas) WHERE cas IS NOT NULL");
 			st.executeUpdate("CREATE INDEX fotka_lat ON fotka(lat) WHERE lat IS NOT NULL");
-			if (prevest) {
-				prevedVerzi1(c, st);
-			}
 			st.executeUpdate("PRAGMA user_version = " + VERZE);
-			return prevest;
+			return zahozeno;
 		}
 	}
 
@@ -321,39 +341,6 @@ class IndexFotek {
 		try (ResultSet rs = st.executeQuery("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'fotka'")) {
 			return rs.getInt(1) > 0;
 		}
-	}
-
-	private static void prevedVerzi1(final Connection c, final Statement st) throws SQLException {
-		int prevedeno = 0;
-		final Map<String, Long> slozky = new HashMap<>();
-		try (ResultSet rs = st.executeQuery("SELECT cesta, zmena, velikost, lat, lon, porizeno, posun, orientace FROM fotka1");
-				PreparedStatement vloz = c.prepareStatement(VLOZENI);
-				PreparedStatement novaSlozka = c.prepareStatement("INSERT INTO slozka (id, cesta) VALUES (?, ?)")) {
-			while (rs.next()) {
-				final double lat = rs.getDouble(4);
-				final Wgs poloha = rs.wasNull() ? null : new Wgs(lat, rs.getDouble(5));
-				final Klic klic = new Klic(rs.getString(1), rs.getLong(2), rs.getLong(3));
-				final String nadrazena = slozkaFotky(klic.cesta());
-				Long id = slozky.get(nadrazena);
-				if (id == null) {
-					id = slozky.size() + 1L;
-					slozky.put(nadrazena, id);
-					novaSlozka.setLong(1, id);
-					novaSlozka.setString(2, nadrazena);
-					novaSlozka.executeUpdate();
-				}
-				nastav(vloz, id, klic, new UdajeFotky(poloha, rs.getString(6), rs.getString(7), rs.getInt(8)));
-				vloz.addBatch();
-				if (++prevedeno % DAVKA == 0) {
-					vloz.executeBatch();
-				}
-			}
-			vloz.executeBatch();
-		}
-		try (Statement zahozeni = c.createStatement()) {
-			zahozeni.executeUpdate("DROP TABLE fotka1");
-		}
-		log.info("Index fotek převeden na verzi {}: {} fotek", VERZE, prevedeno);
 	}
 
 	private void selhal(final SQLException e) {

@@ -16,7 +16,8 @@
   zdroje…, které otevře záložku Fotky v Umístění souborů.
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
-  spuštění znovu nečtou.
+  spuštění znovu nečtou. Po aktualizaci z 6.6.0-beta se při prvním spuštění
+  přečtou všechny fotky znovu, u desítek tisíc fotek asi minutu.
 - Poloha a čas pořízení se přečtou i v zápisu, který některé fotoaparáty
   a programy píšou jinak: světová strana slovem („West“), záporná čísla
   u strany, datum s pomlčkami nebo lomítky, čas bez vteřin. U RAW se čas
@@ -38,6 +39,10 @@
   klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
   Detail keše má řádek Fotky z nálezu, který otevře stejné okénko. Odznak
   se vypíná v menu Kešoidy > Odznak fotek z nálezu.
+  Fotky z nálezu se berou jen ze složek nastavených zdrojů fotek a ze složky
+  GPX, RAW a JPG téhož snímku se počítají jednou a fotka smazaná za běhu
+  z nich zmizí po zjištění změny. Fotka s polohou 0, 0 se k nálezu počítá
+  jako fotka bez polohy.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
   svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého

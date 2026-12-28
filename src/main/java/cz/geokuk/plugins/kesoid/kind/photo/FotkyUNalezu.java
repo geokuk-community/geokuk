@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.awt.Window;
+import java.io.File;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.*;
@@ -20,6 +21,7 @@ import cz.geokuk.plugins.kesoid.detail.PanelDetailuModel;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
 
 /**
  * Fotky pořízené kolem nálezu keše: řádek v detailu keše a okénko fotek, které otevře detail i odznak fotek na mapě. Fotky se hledají v indexu fotek mimo vlákno
@@ -48,6 +50,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private JFotkyUNalezu panel;
 	private OknoFotekNalezu okno;
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
+	private List<File> slozky;
 	/** Keš, ke které patří {@link #fotky}, nebo ke které se hledají. */
 	private Kesoid zobrazena;
 	private Wpt posledni;
@@ -78,6 +81,19 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 			return;
 		}
 		nastaveni = event.getNastaveni();
+		zobrazena = null;
+		if (posledni != null && panel != null) {
+			napln(posledni);
+		}
+	}
+
+	public void onEvent(final KesoidUmisteniSouboruChangedEvent event) {
+		final List<File> nove = KatalogFotek.slozkyFotek(event.getUmisteniSouboru());
+		if (nove.equals(slozky)) {
+			return;
+		}
+		slozky = nove;
+		katalog.setSlozky(nove);
 		zobrazena = null;
 		if (posledni != null && panel != null) {
 			napln(posledni);

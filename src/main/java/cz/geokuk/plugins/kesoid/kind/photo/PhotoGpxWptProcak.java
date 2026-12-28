@@ -2,6 +2,7 @@ package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.util.*;
 
+import cz.geokuk.plugins.kesoid.importek.DvojiceRawJpg;
 import cz.geokuk.plugins.kesoid.importek.Fotka;
 import cz.geokuk.plugins.kesoid.importek.Zaznam;
 import cz.geokuk.plugins.kesoid.kind.*;
@@ -17,8 +18,8 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 	static final String SYM = "Photo";
 
 	private static final String VAZBA = "fotka:";
-	private static final Set<String> JPG = Set.of("jpg", "jpeg");
-	private static final Set<String> RAW = Set.of("raw", "cr2", "cr3", "nef", "nrw", "arw", "dng", "orf", "rw2", "raf", "pef", "srw");
+	private static final Set<String> JPG = DvojiceRawJpg.JPG;
+	private static final Set<String> RAW = DvojiceRawJpg.RAW;
 
 	private final KesoidyBuilder builder;
 	/** Fotky z JPG podle cesty bez přípony, čekají na RAW téhož snímku. */
@@ -65,7 +66,7 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 	}
 
 	private static String pripona(final String cesta) {
-		return cesta.substring(cesta.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+		return DvojiceRawJpg.pripona(cesta);
 	}
 
 	@Override
