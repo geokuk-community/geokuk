@@ -176,6 +176,30 @@ public class IndexFotekTest {
 		}
 	}
 
+	/** Úklid za běhu smaže jen fotku, která z disku opravdu zmizela; fotka, která je jen mimo seznam, a fotka v nedostupné složce zůstanou. */
+	@Test
+	public void uklidZaBehuMazeJenZmizele() throws Exception {
+		final File smazana = tmp.newFile("b.nef");
+		final File odpojena = new File(tmp.newFolder("sit"), "c.nef");
+		final IndexFotek index = new IndexFotek(soubor);
+		for (final File f : List.of(fotka, smazana, odpojena)) {
+			index.uloz(new IndexFotek.Klic(f.getPath(), 1, 2), UdajeFotky.ZADNE);
+		}
+		index.zavri();
+		final Set<File> nedostupne = Set.of(odpojena.getParentFile());
+		index.uklid(List.of(fotka, smazana, odpojena), nedostupne);
+		index.zavri();
+
+		Files.delete(smazana.toPath());
+		index.uklid(List.of(), nedostupne);
+		index.zavri();
+
+		assertThat(index.najdi(new IndexFotek.Klic(fotka.getPath(), 1, 2))).isNotNull();
+		assertThat(index.najdi(new IndexFotek.Klic(odpojena.getPath(), 1, 2))).isNotNull();
+		assertThat(index.najdi(new IndexFotek.Klic(smazana.getPath(), 1, 2))).isNull();
+		index.zavri();
+	}
+
 	/** Klíč ze skenu stačí, čas a velikost se ze souboru znovu nezjišťují. */
 	@Test
 	public void klicZeSkenuSePouzije() throws Exception {

@@ -182,6 +182,46 @@ public class KatalogFotekTest {
 		assertThat(cesty(katalog.dvojice("/f/IMG_1.jpg"))).containsExactly("/f/img_1.CR2");
 	}
 
+	/** Ve dvojici, kde má čas jen jedna fotka, se počítá ta s časem: JPG s polohou bez času + RAW s časem, JPG s časem bez polohy + RAW s polohou bez času. */
+	@Test
+	public void zDvojiceSeVzdyPocitaFotkaSCasem() {
+		uloz("/f/A.jpg", BLIZKO, null, null);
+		uloz("/f/A.cr2", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/f/B.jpg", null, "2026:06:01 11:00:00", null);
+		uloz("/f/B.dng", BLIZKO, "2026:06:01 24:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/f/A.cr2", "/f/B.jpg").inOrder();
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(2);
+	}
+
+	/** Neplatná složka zdroje (ručně upravené nastavení) dotazy neshodí, jen v ní žádné fotky nejsou. */
+	@Test
+	public void neplatnaSlozkaZdrojeNevadi() {
+		uloz("/f/a.jpg", BLIZKO, "2026:06:01 10:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		katalog.setSlozky(List.of(new File("/sp\0atne"), new File("/f")));
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/f/a.jpg");
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(1);
+	}
+
+	/** Přesně nulová jen šířka (rovník) nebo jen délka (nultý poledník) je skutečná poloha. */
+	@Test
+	public void rovnikANultyPolednikJsouPoloha() {
+		final Wgs naRovniku = new Wgs(0, 16.25);
+		final Wgs naPoledniku = new Wgs(49.5, 0);
+		uloz("/f/rovnik.jpg", naRovniku, "2026:06:01 10:00:00", null);
+		uloz("/f/polednik.jpg", naPoledniku, "2026:06:01 11:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		assertThat(cesty(katalog.kNalezu(naRovniku, den, 300, den))).containsExactly("/f/rovnik.jpg");
+		assertThat(katalog.vytah().pocetKNalezu(naRovniku, den, 300, den)).isEqualTo(1);
+		assertThat(cesty(katalog.kNalezu(naPoledniku, den, 300, den))).containsExactly("/f/polednik.jpg");
+		assertThat(katalog.vytah().pocetKNalezu(naPoledniku, den, 300, den)).isEqualTo(1);
+	}
+
 	/** Poloha 0, 0 (fotoaparát bez signálu) je jako chybějící poloha. */
 	@Test
 	public void polohaNulaNulaJeBezPolohy() {

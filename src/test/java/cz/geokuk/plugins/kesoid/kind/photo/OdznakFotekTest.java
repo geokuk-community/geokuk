@@ -102,14 +102,16 @@ public class OdznakFotekTest {
 	public void pocitaZeSlozekZdroju() throws Exception {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
 		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
-		umisteni.setKesDir(new Filex(new File("/kese"), false, true));
-		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", new Filex(new File("/fotky"), false, true))));
+		final Filex kese = new Filex(new File("/kese"), false, true);
+		final Filex fotky = new Filex(new File("/fotky"), false, true);
+		umisteni.setKesDir(kese);
+		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", fotky)));
 		naEdt(() -> {
 			odznak.onEvent(new KeskyNactenyEvent(bag(kes)));
 			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
 			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
 		});
-		verify(katalog, times(1)).setSlozky(List.of(new File("/kese"), new File("/fotky")));
+		verify(katalog, times(1)).setSlozky(List.of(kese.getEffectiveFile(), fotky.getEffectiveFile()));
 		assertThat(cekajici).hasSize(2);
 	}
 

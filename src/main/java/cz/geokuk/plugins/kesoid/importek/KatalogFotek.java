@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.sql.*;
 import java.time.*;
@@ -81,7 +82,7 @@ public class KatalogFotek {
 
 	/** Omezí dotazy na fotky z těchto složek a jejich podsložek. */
 	public void setSlozky(final Collection<File> slozkyZdroju) {
-		slozky = slozkyZdroju.stream().filter(Objects::nonNull).map(File::toPath).toList();
+		slozky = slozkyZdroju.stream().filter(Objects::nonNull).map(KatalogFotek::cesta).filter(Objects::nonNull).toList();
 	}
 
 	/** Fotky pořízené v okně, seřazené podle času. */
@@ -200,8 +201,17 @@ public class KatalogFotek {
 		if (zdroje == null) {
 			return true;
 		}
-		final Path p = new File(slozka).toPath();
-		return zdroje.stream().anyMatch(p::startsWith);
+		final Path p = cesta(new File(slozka));
+		return p != null && zdroje.stream().anyMatch(p::startsWith);
+	}
+
+	/** Null u neplatné cesty (ručně upravené nastavení); taková složka žádné fotky nemá. */
+	private static Path cesta(final File f) {
+		try {
+			return f.toPath();
+		} catch (final InvalidPathException e) {
+			return null;
+		}
 	}
 
 	/** Klíč snímku pro párování RAW s JPG: složka a jméno bez přípony, malými písmeny jako na mapě. */
@@ -221,7 +231,8 @@ public class KatalogFotek {
 	private record Snimek(String jmeno, Long cas, boolean naMape) {
 
 		/**
-		 * RAW a JPG téhož snímku jsou jedna fotka jako na mapě: JPG, když má polohu, jinak RAW. Vrátí true pro tu druhou, která se nepočítá.
+		 * RAW a JPG téhož snímku jsou jedna fotka jako na mapě: JPG, když má polohu, jinak RAW. Vrátí true pro tu druhou, která se nepočítá. Fotka s časem
+		 * ustoupí jen fotce se stejným časem, jinak by k nálezu nepatřila ani jedna.
 		 *
 		 * @param stejneJmeno
 		 *            fotky ve stejné složce se stejným jménem bez přípony, i tato
@@ -232,7 +243,7 @@ public class KatalogFotek {
 				return false;
 			}
 			return stejneJmeno.stream().anyMatch(jina -> jina != this && (raw ? DvojiceRawJpg.jeJpg(jina.jmeno) && (jina.naMape || !naMape)
-					: DvojiceRawJpg.jeRaw(jina.jmeno) && !naMape && jina.naMape) && (cas == null || jina.cas == null || cas.equals(jina.cas)));
+					: DvojiceRawJpg.jeRaw(jina.jmeno) && !naMape && jina.naMape) && (cas == null || cas.equals(jina.cas)));
 		}
 	}
 

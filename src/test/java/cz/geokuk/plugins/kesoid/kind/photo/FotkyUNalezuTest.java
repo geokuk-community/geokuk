@@ -4,6 +4,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.time.*;
 import java.util.ArrayList;
@@ -20,7 +21,11 @@ import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
+import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
+import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
+import cz.geokuk.util.file.Filex;
 
 /** Řádek fotek z nálezu v detailu keše: hledá jen pro nalezenou keš, jednou na keš, podle nastavení, a klik otevře okénko. */
 public class FotkyUNalezuTest {
@@ -65,6 +70,27 @@ public class FotkyUNalezuTest {
 		naEdt(() -> fotky.panel().odkaz().doClick());
 
 		assertThat(otevrena).containsExactly("GC1:3:0");
+	}
+
+	/** Fotky z nálezu se hledají jen ve složkách zdrojů; po jejich změně se otevřená keš hledá znovu. */
+	@Test
+	public void hledaVeSlozkachZdroju() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(2));
+		final Filex zdroj = new Filex(new File("/fotky"), false, true);
+		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
+		umisteni.setKesDir(new Filex(new File("/kese"), false, true));
+		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", zdroj)));
+
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
+		naEdt(() -> {
+			fotky.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+			fotky.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+		});
+		naEdt(() -> {});
+
+		verify(katalog, times(1)).setSlozky(argThat(s -> s.contains(zdroj.getEffectiveFile())));
+		verify(katalog, times(2)).kNalezu(any(), any(), anyDouble(), any());
 	}
 
 	@Test
