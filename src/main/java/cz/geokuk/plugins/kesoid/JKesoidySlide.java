@@ -697,7 +697,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	private void kresli(final Graphics2D gg, final EnumMap<Wpt.EZOrder, List<Wpt>> mapa, final boolean prekrocenLimit) {
 		// Roztřídit waypointy podle pořadí vykreslování
 		if (!prekrocenLimit) {
-			final BoundingRect hranice = coVykreslovat(gg);
+			final BoundingRect hranice = vykreslovatOkamtiteAleDlouho ? hraniceSeSpocitanymiSklivci(gg) : coVykreslovat(gg);
 			indexator.bound(hranice).stream().forEach(wpt -> mapa.get(wpt.getZorder()).add(wpt));
 		}
 
@@ -812,6 +812,25 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		final Sklivec vysledek = barva == null ? sklivec : sklivec.obarveny(barva);
 		wpt.setSklivec(vysledek);
 		return vysledek;
+	}
+
+	/**
+	 * Oblast pro export: okraje ikon sada zná jen u už spočítaných sklivců, export proto sklivce v oblasti spočítá předem a oblast zvětšuje, dokud okraje rostou. Jinak by
+	 * chyběly ikony kešoidů těsně za okrajem, které do obrázku zasahují.
+	 */
+	private BoundingRect hraniceSeSpocitanymiSklivci(final Graphics gg) {
+		for (;;) {
+			final Insets pred = insetyIkon();
+			final BoundingRect hranice = coVykreslovat(gg);
+			indexator.bound(hranice).stream().forEach(wpt -> {
+				if (wpt.getSklivec() == null) {
+					spocitejSklivec(wpt);
+				}
+			});
+			if (insetyIkon().equals(pred)) {
+				return hranice;
+			}
+		}
 	}
 
 	private BoundingRect coVykreslovat(final Graphics gg) {

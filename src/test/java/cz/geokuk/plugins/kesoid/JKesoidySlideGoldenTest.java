@@ -261,6 +261,22 @@ public class JKesoidySlideGoldenTest {
 		Assert.assertTrue(neprusvitnych(vykresli(16, data, new Dimension(100, 100))) > 20);
 	}
 
+	/** Ikona kešoidu těsně za okrajem výřezu, která do něj zasahuje, se nakreslí hned při prvním kreslení s nově načtenou sadou ikon. */
+	@Test
+	public void prvniExportKresliIkonyZasahujiciZaOkraj() throws Exception {
+		final IkonBag puvodni = ikony;
+		try {
+			ikony = new IkonNacitacLoader().nacti(true, ASada.STANDARD, Zvyrazneni.VYCHOZI);
+			final KesBag data = mrizka(0.003, 0.0015);
+			final Dimension okno = new Dimension(400, 200);
+			final BufferedImage prvni = vykresli(16, data, okno);
+			final BufferedImage druhy = vykresli(16, data, okno);
+			Assert.assertEquals(0, rozdilnych(prvni, druhy));
+		} finally {
+			ikony = puvodni;
+		}
+	}
+
 	/** Prstýnek kolem tečky je až od průměru 8 px; menší tečky by zakryl. */
 	@Test
 	public void prstynekJenUVetsichTecek() throws Exception {
