@@ -274,6 +274,34 @@ public class JTabulkaZdrojuTest {
 		Assert.assertEquals("Načítá se 70 %", text(t, TypZdroje.GEOGET, null, JTabulkaZdroju.SL_STAV));
 	}
 
+	/** Řádek typu váží postup velikostí na disku: velký rozečtený zdroj a malý čekající nedají polovinu; přehled i bublina ve stavovém řádku stejně. */
+	@Test
+	public void postupTypuPodleVelikosti() {
+		final StavyZdrojuProTesty s = new StavyZdrojuProTesty();
+		final File fotky = s.pridej(TypZdroje.FOTKY, "Fotky");
+		final File mobil = s.pridej(TypZdroje.FOTKY, "Fotky z mobilu");
+		s.velikosti.put(fotky, 2_511_550_000_000L);
+		s.velikosti.put(mobil, 5_680_000_000L);
+		s.prepis();
+		s.registr.zacina(s.registr.getGenerace(), fotky);
+		s.registr.postup(s.registr.getGenerace(), fotky, 19);
+
+		Assert.assertEquals(19, s.snimek().getPostupTypu(TypZdroje.FOTKY));
+		final JTabulkaZdroju t = new JTabulkaZdroju(null);
+		t.obnov(s.snimek());
+		Assert.assertEquals("Načítá se 19 %", text(t, TypZdroje.FOTKY, null, JTabulkaZdroju.SL_STAV));
+		Assert.assertTrue(JPrepinaceZdroju.tooltipIkony(s.snimek(), TypZdroje.FOTKY).contains("Načítá se 19 %"));
+
+		s.registr.hotovo(s.registr.getGenerace(), fotky, 10, 10);
+		Assert.assertEquals("čtená malá položka nedá 100 %", 99, s.snimek().getPostupTypu(TypZdroje.FOTKY));
+
+		s.velikosti.clear();
+		s.prepis();
+		s.registr.zacina(s.registr.getGenerace(), fotky);
+		s.registr.postup(s.registr.getGenerace(), fotky, 19);
+		Assert.assertEquals("stejně velké zdroje dají průměr", 10, s.snimek().getPostupTypu(TypZdroje.FOTKY));
+	}
+
 	@Test
 	public void vypnutyTypMaPolozkySeZachovanouVolbouKlikZapneJenTuto() {
 		data.vypnuteTypy.add(TypZdroje.GEOGET);

@@ -603,7 +603,7 @@ public class JTabulkaZdroju extends JPanel {
 			if (p != null && textZmeny(p) != null) {
 				return textZmeny(p);
 			}
-			return p != null ? (p.isNacitat() ? textStavu(p.getStav(), p.getPostup()) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), postupTypu(radek.typ));
+			return p != null ? (p.isNacitat() ? textStavu(p.getStav(), p.getPostup()) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), stav.getPostupTypu(radek.typ));
 		}
 	}
 
@@ -719,18 +719,6 @@ public class JTabulkaZdroju extends JPanel {
 		default:
 			return s.getText();
 		}
-	}
-
-	private int postupTypu(final TypZdroje typ) {
-		int soucet = 0;
-		int pocet = 0;
-		for (final StavPolozky p : stav.getPolozky(typ)) {
-			if (p.isNacitat()) {
-				soucet += p.getStav() == StavZdroje.NACITA_SE ? p.getPostup() : p.getStav() == StavZdroje.CEKA_NA_RADU ? 0 : 100;
-				pocet++;
-			}
-		}
-		return pocet == 0 ? 0 : soucet / pocet;
 	}
 
 	private long velikostTypu(final TypZdroje typ) {

@@ -655,7 +655,7 @@ public class JPrepinaceZdroju extends JPanel {
 		if (s == StavZdroje.VYPNUTO) {
 			return null;
 		}
-		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, postup(stav, typ)))).append(radekSlozky);
+		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, stav.getPostupTypu(typ)))).append(radekSlozky);
 		if (s == StavZdroje.CEKA_NA_ZAPIS || s == StavZdroje.STAHUJE_SE || s == StavZdroje.CHYBA || s == StavZdroje.CAST_JEN_V_CLOUDU) {
 			for (final StavPolozky p : stav.getPolozky(typ)) {
 				if (p.isNacitat() && p.getStav() == s) {
@@ -688,18 +688,6 @@ public class JPrepinaceZdroju extends JPanel {
 							: JTabulkaZdroju.KONTROLA_ZMENY.toLowerCase(Locale.ROOT) + " za " + JTabulkaZdroju.odpocet(stav.kontrolaZmenenych(), ted));
 		}
 		return sb.append(". " + JTabulkaZdroju.RADA_NACIST_HNED).toString();
-	}
-
-	private static int postup(final StavZdroju stav, final TypZdroje typ) {
-		int soucet = 0;
-		int pocet = 0;
-		for (final StavPolozky p : stav.getPolozky(typ)) {
-			if (p.isNacitat()) {
-				soucet += p.getStav() == StavZdroje.NACITA_SE ? p.getPostup() : p.getStav() == StavZdroje.CEKA_NA_RADU ? 0 : 100;
-				pocet++;
-			}
-		}
-		return pocet == 0 ? 0 : soucet / pocet;
 	}
 
 	private Component kotvaTypu(final JComponent obsah) {
