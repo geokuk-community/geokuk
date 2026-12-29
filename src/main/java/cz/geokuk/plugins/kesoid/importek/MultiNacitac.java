@@ -96,6 +96,8 @@ public class MultiNacitac {
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
 	/** Zdroje fotek s neplatnou cestou, které už jsou ohlášené; znovu se ohlásí až po změně zdrojů. */
 	private List<ZdrojFotek> ohlaseneNeplatne = List.of();
+	/** Složky GPX a zdrojů fotek pro úklid indexu fotek; null = ještě nenastavené. */
+	private volatile OblastUklidu oblastUklidu;
 
 	/** Databáze, které při posledním načítání zamykal jiný program; znovu se načítá, až je pustí. */
 	private volatile Set<File> zamcene = Collections.emptySet();
@@ -154,8 +156,8 @@ public class MultiNacitac {
 	private final Map<File, String> docitaneFotky = new ConcurrentHashMap<>();
 	/** Zdroje fotek, které se při příštím načtení čtou znovu, i když se nezměnily. */
 	private volatile Set<File> kDocteni = Set.of();
-	/** Popis fotek jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
-	private final Map<File, String> fotkyVClouduZdroju = new ConcurrentHashMap<>();
+	/** Fotky jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
+	private final Map<File, List<File>> fotkyVClouduZdroju = new ConcurrentHashMap<>();
 
 	private final List<Nacitac0> nacitace = new ArrayList<>();
 	private final KesoidModel kesoidModel;
@@ -390,7 +392,8 @@ public class MultiNacitac {
 			if (vysledek != null && !jenKese) {
 				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
 				slozkyFotek.forEach(s -> soubory.addAll(s.fotky));
-				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+				final OblastUklidu oblast = oblastUklidu;
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne(), oblast));
 			}
 			return vysledek;
 		} finally {
@@ -1427,11 +1430,11 @@ public class MultiNacitac {
 	/** Zdroj s chybou z posledního čtení zůstane chybný, i když se tentokrát jen převzal. */
 	private void hotovoNeboChyba(final int generace, final File soubor, final int celkem, final int brano) {
 		final String chyba = chybyCteni.get(soubor);
-		final String vCloudu = fotkyVClouduZdroju.get(soubor);
+		final List<File> vCloudu = fotkyVClouduZdroju.getOrDefault(soubor, List.of());
 		if (chyba != null) {
-			registr.chybaPoNacteni(generace, soubor, celkem, brano, vCloudu == null ? chyba : chyba + "; " + vCloudu);
-		} else if (vCloudu != null) {
-			registr.castJenVCloudu(generace, soubor, celkem, brano, vCloudu);
+			registr.chybaPoNacteni(generace, soubor, celkem, brano, vCloudu.isEmpty() ? chyba : chyba + "; " + popisFotekVCloudu(vCloudu.size()), vCloudu);
+		} else if (!vCloudu.isEmpty()) {
+			registr.castJenVCloudu(generace, soubor, celkem, brano, popisFotekVCloudu(vCloudu.size()), vCloudu);
 		} else {
 			registr.hotovo(generace, soubor, celkem, brano);
 		}
@@ -1571,6 +1574,11 @@ public class MultiNacitac {
 			}
 		}
 		poSlozkach.forEach((slozka, zdrojeSlozky) -> roots.add(new Root(slozka, new SlozkaFotek.Def(slozka, zdrojeSlozky))));
+		final List<File> skenovane = new ArrayList<>(poSlozkach.keySet());
+		if (kesDir != null) {
+			skenovane.add(kesDir);
+		}
+		oblastUklidu = OblastUklidu.z(skenovane, platne.stream().filter(z -> !z.jeZapnuty()).map(ZdrojFotek::koren).toList());
 		final boolean zmena = prenacti || !roots.equals(koreny) || !platne.equals(zdrojeFotek);
 		zdrojeFotek = List.copyOf(platne);
 		koreny = List.copyOf(roots);
@@ -1686,7 +1694,7 @@ public class MultiNacitac {
 		}
 		final Nacitac0 nacitac = nacitacFotek();
 		final List<String> neprectene = new ArrayList<>();
-		final List<String> vCloudu = new ArrayList<>();
+		final List<File> vCloudu = new ArrayList<>();
 		final Set<File> jenVCloudu = fotkyJenVCloudu;
 		final String popis = popisPrubehu(slozka);
 		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, slozka.koren().getPath());
@@ -1699,7 +1707,7 @@ public class MultiNacitac {
 					break;
 				}
 				if (jenVCloudu.contains(fotka)) {
-					vCloudu.add(fotka.getName());
+					vCloudu.add(fotka);
 					prubeh.incProgress();
 					continue;
 				}
@@ -1721,14 +1729,13 @@ public class MultiNacitac {
 		if (vCloudu.isEmpty()) {
 			fotkyVClouduZdroju.remove(kefile.getFile());
 		} else {
-			fotkyVClouduZdroju.put(kefile.getFile(), popisFotekVCloudu(vCloudu));
+			fotkyVClouduZdroju.put(kefile.getFile(), List.copyOf(vCloudu));
 		}
 		return neprectene.isEmpty() ? Collections.emptyList() : Collections.singletonList(popisNeprectenych(neprectene));
 	}
 
-	static String popisFotekVCloudu(final List<String> fotky) {
-		return "Fotky jen v cloudu (" + fotky.size() + "): " + fotky.stream().limit(VYPSAT_FOTEK).collect(Collectors.joining(", ")) + (fotky.size() > VYPSAT_FOTEK ? "…" : "")
-				+ ". Nestahují se, načtou se při dalším čtení zdroje, až budou na disku";
+	static String popisFotekVCloudu(final int pocet) {
+		return "Fotky jen v cloudu: " + pocet + ". Nestahují se, načtou se při dalším čtení zdroje, až budou na disku";
 	}
 
 	static String popisNeprectenych(final List<String> fotky) {

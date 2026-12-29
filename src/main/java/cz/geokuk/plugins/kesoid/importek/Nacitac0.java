@@ -286,8 +286,10 @@ public abstract class Nacitac0 {
 	 *            soubory nalezené ve složkách zdrojů
 	 * @param nedostupne
 	 *            složky, které nešlo přečíst; co v nich je, se neví
+	 * @param oblast
+	 *            složky zdrojů pro úklid, null = neznámé
 	 */
-	void uklid(final Collection<File> soubory, final Set<File> nedostupne) {}
+	void uklid(final Collection<File> soubory, final Set<File> nedostupne, final OblastUklidu oblast) {}
 
 	/** Načítání skončilo, i zrušené nebo s chybou; načítač uvolní, co si během něj drží. */
 	void poNacteni() {}
