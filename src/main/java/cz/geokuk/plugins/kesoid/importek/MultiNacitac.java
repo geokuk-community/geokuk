@@ -742,7 +742,7 @@ public class MultiNacitac {
 						chybyCteni.remove(soubor);
 					} else {
 						chybyCteni.put(soubor, String.join("; ", chyby));
-						cteni.vadne.add(soubor.getName());
+						cteni.vadne.add(jmenoVLogu(soubor));
 					}
 					hotovoNeboChyba(generace, soubor, pocty[0], pocty[1]);
 				}
@@ -774,7 +774,7 @@ public class MultiNacitac {
 				// znovu se zkusí, až se soubory změní; jinak by se chyba opakovala každých pár vteřin
 				// Okno se neotevírá: chybu s důvodem ukáže přehled zdrojů a ikona zdroje ve stavovém řádku.
 				FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Problém při čtení souboru " + file);
-				cteni.vadne.add(soubor.getName());
+				cteni.vadne.add(jmenoVLogu(soubor));
 				final String popis = Nacitac0.popisChyby(e);
 				if (cist && !(future != null && future.isCancelled())) {
 					chybyCteni.put(soubor, popis);
@@ -1474,6 +1474,11 @@ public class MultiNacitac {
 		}
 		Collections.sort(vysledek, Comparator.comparing(f -> f.getFile().getPath()));
 		return vysledek;
+	}
+
+	/** Jméno souboru zdroje pro log; zdroj fotek na kořeni disku ({@code H:\}) jméno nemá, proto celá cesta. */
+	static String jmenoVLogu(final File soubor) {
+		return soubor.getName().isEmpty() ? soubor.getPath() : soubor.getName();
 	}
 
 	private static List<String> jmena(final Set<File> soubory) {

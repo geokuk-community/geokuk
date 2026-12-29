@@ -97,7 +97,8 @@
   objeví po stažení souboru.
 - Fotky zdroje fotek, které nejde přečíst (třeba při výpadku disku uprostřed
   čtení), zapíše program do logu a do informací pro hlášení chyby jedním
-  souhrnem za zdroj s počtem a příklady.
+  souhrnem za zdroj s počtem a příklady. Zdroj na kořeni disku (`H:\`) je
+  v logu uvedený celou cestou.
 - Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu
   říká, že po změně datové složky jsou blokované všechny databáze.
 - Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící

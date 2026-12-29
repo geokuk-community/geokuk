@@ -81,6 +81,15 @@ public class MultiNacitacTest {
 		return nacitac.nacti(null, new Genom());
 	}
 
+	/** Zdroj fotek na kořeni disku nemá jméno souboru; v logu je místo prázdného jména celá cesta. */
+	@Test
+	public void korenDiskuMaVLoguCestu() {
+		final File koren = File.listRoots()[0];
+		Assert.assertEquals("", koren.getName());
+		Assert.assertEquals(koren.getPath(), MultiNacitac.jmenoVLogu(koren));
+		Assert.assertEquals("a.gpx", MultiNacitac.jmenoVLogu(new File(koren, "a.gpx")));
+	}
+
 	@Test
 	public void slozkaPodslozkyAZip() throws Exception {
 		final File slozka = tmp.newFolder("kese");
