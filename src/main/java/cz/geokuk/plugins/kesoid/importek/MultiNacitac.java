@@ -92,6 +92,8 @@ public class MultiNacitac {
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
 	/** Kam jde zpráva o špatně zadaných datových složkách; okno se neukazuje, stav složky patří do přehledu zdrojů. */
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
+	/** Zdroje fotek s neplatnou cestou, které už jsou ohlášené; znovu se ohlásí až po změně zdrojů. */
+	private List<ZdrojFotek> ohlaseneNeplatne = List.of();
 
 	/** Databáze, které při posledním načítání zamykal jiný program; znovu se načítá, až je pustí. */
 	private volatile Set<File> zamcene = Collections.emptySet();
@@ -1521,9 +1523,13 @@ public class MultiNacitac {
 		}
 		final Map<File, List<ZdrojFotek>> poSlozkach = new LinkedHashMap<>();
 		final List<ZdrojFotek> platne = new ArrayList<>();
+		final List<ZdrojFotek> neplatne = zdroje.stream().filter(z -> !z.maPlatnouCestu()).toList();
+		if (!neplatne.equals(ohlaseneNeplatne)) {
+			neplatne.forEach(z -> ohlasovac.accept("Zdroj fotek " + z.id() + " má neplatnou cestu složky v nastavení, nenačte se: " + z.koren() + " " + z.vynechaneSlozky()));
+			ohlaseneNeplatne = neplatne;
+		}
 		for (final ZdrojFotek z : zdroje) {
-			if (!z.maPlatnouCestu()) {
-				log.warn("Zdroj fotek {} má neplatnou cestu složky v nastavení, nenačte se: {} {}", z.id(), z.koren(), z.vynechaneSlozky());
+			if (neplatne.contains(z)) {
 				continue;
 			}
 			platne.add(z);

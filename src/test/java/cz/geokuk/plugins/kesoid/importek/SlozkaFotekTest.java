@@ -112,6 +112,25 @@ public class SlozkaFotekTest {
 		assertThat(ZdrojFotek.zdrojFotky(zdroje, new File(fotky, "a.nef")).id()).isEqualTo("f3");
 	}
 
+	/** Neplatný zdroj se ohlásí jednou, ne při každé kontrole změn; znovu až po změně zdrojů. */
+	@Test
+	public void neplatnyZdrojSeOhlasiJednou() throws Exception {
+		final List<String> hlaseni = new ArrayList<>();
+		nacitac.ohlasovac = hlaseni::add;
+		final ZdrojFotek neplatny = ZdrojFotek.novy("f1", "", new Filex(new File(tmp.getRoot(), "a\0b"), false, true));
+		final ZdrojFotek platny = ZdrojFotek.novy("f2", "", new Filex(fotky, false, true));
+
+		nacitac.setRootDirs(true, kese, null, null, null, null, List.of(neplatny, platny), Collections.<File>emptySet());
+		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(neplatny, platny), Collections.<File>emptySet());
+		assertThat(hlaseni).hasSize(1);
+		assertThat(hlaseni.get(0)).contains("f1");
+
+		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(neplatny), Collections.<File>emptySet());
+		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(platny), Collections.<File>emptySet());
+		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(neplatny, platny), Collections.<File>emptySet());
+		assertThat(hlaseni).hasSize(2);
+	}
+
 	@Test
 	public void poRestartuSeZIndexuSmazouZmizeleFotkySlozky() throws Exception {
 		fotka(fotky, "a.nef");
