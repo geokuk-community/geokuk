@@ -396,6 +396,75 @@ public class SlozkaFotekTest {
 		assertThat(p.getWpBrano()).isEqualTo(2);
 	}
 
+	/** Fotka, kterou se nepodařilo přečíst (krátký výpadek disku), se dočte při další kontrole změn, i když se ve složce nic nezměnilo; trvale vadná jen jednou. */
+	@Test
+	public void neprectenaFotkaSeDocteBezZmenySlozky() throws Exception {
+		fotka(fotky, "a.nef");
+		final byte[] dobra = VzorkyFotek.tiff(100);
+		final byte[] vadna = new byte[dobra.length];
+		// JPG, jehož první část tvrdí, že je delší než soubor
+		System.arraycopy(new byte[] { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe1, 0x40, 0, 'E' }, 0, vadna, 0, 7);
+		zapis(fotky, "b.nef", vadna);
+		nastav(fotky);
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getStav()).isEqualTo(StavZdroje.CHYBA);
+
+		zapis(fotky, "b.nef", dobra);
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "b.nef");
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getStav()).isNotEqualTo(StavZdroje.CHYBA);
+
+		zapis(fotky, "c.nef", vadna);
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "b.nef");
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "b.nef");
+		assertThat((Iterable<File>) nacitac.getPosledniPrectene()).containsExactly(fotky);
+		nacitac.nactiHned();
+		assertThat(zkontroluj()).isNull();
+	}
+
+	/** Stejná chyba, která se objeví znovu po opraveném zdroji, se zase jednou dočte. */
+	@Test
+	public void stejnaChybaPoOpraveSeZnovuDocte() throws Exception {
+		fotka(fotky, "a.nef");
+		final byte[] vadna = { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe1, 0x40, 0, 'E' };
+		final File b = zapis(fotky, "b.nef", vadna);
+		nastav(fotky);
+		nacti();
+		nacitac.nactiHned();
+		assertThat(zkontroluj()).isNotNull();
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getStav()).isEqualTo(StavZdroje.CHYBA);
+
+		Files.write(b.toPath(), VzorkyFotek.tiff(100));
+		assertThat(b.setLastModified(1_100_000_000_000L)).isTrue();
+		nacitac.nactiHned();
+		assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "b.nef");
+		nacitac.nactiHned();
+		assertThat(zkontroluj()).isNull();
+
+		Files.write(b.toPath(), vadna);
+		assertThat(b.setLastModified(1_200_000_000_000L)).isTrue();
+		nacitac.nactiHned();
+		zkontroluj();
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getStav()).isEqualTo(StavZdroje.CHYBA);
+		nacitac.nactiHned();
+		assertThat(zkontroluj()).isNotNull();
+		assertThat((Iterable<File>) nacitac.getPosledniPrectene()).containsExactly(fotky);
+	}
+
+	/** Zdroj keší s chybou čtení se bez změny znovu nečte; dočítají se jen zdroje fotek. */
+	@Test
+	public void vadnyGpxSeBezZmenyZnovuNecte() throws Exception {
+		fotka(fotky, "a.nef");
+		zapis(kese, "vadny.gpx", "<gpx><wpt lat=".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		nastav(fotky);
+		nacti();
+		assertThat(polozky(TypZdroje.GPX).get(0).getStav()).isEqualTo(StavZdroje.CHYBA);
+		nacitac.nactiHned();
+		assertThat(zkontroluj()).isNull();
+	}
+
 	/** Záznamy v paměti potřebuje jen skupina s databází, která se po změně databáze přehrává; složka fotek databáze není. */
 	@Test
 	public void skupinaSeSlozkouFotekSeVPametiNedrzi() throws Exception {

@@ -72,6 +72,8 @@
 - Přidaná nebo smazaná fotka se pozná sama, i když je GeoKuk na pozadí.
   Fotky se načtou, až se 5 sekund nemění, při kopírování víc fotek tedy
   najednou, nejpozději po minutě.
+  Fotky, které se nepřečetly kvůli krátkému výpadku disku nebo sítě, se
+  dočtou při další kontrole změn.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
 - Zdroje fotek neprocházejí skryté složky (začínají tečkou), koš
   (`$RECYCLE.BIN`), `System Volume Information` a složky náhledů jiných

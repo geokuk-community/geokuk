@@ -152,6 +152,10 @@ public class MultiNacitac {
 	 * zůstane v přehledu zdrojů chybný.
 	 */
 	private final Map<File, String> chybyCteni = new ConcurrentHashMap<>();
+	/** Chyba zdroje fotek, po které se zdroj už jednou zkusil přečíst znovu; trvale vadná fotka se tak nečte při každé kontrole změn. */
+	private final Map<File, String> docitaneFotky = new ConcurrentHashMap<>();
+	/** Zdroje fotek, které se při příštím načtení čtou znovu, i když se nezměnily. */
+	private volatile Set<File> kDocteni = Set.of();
 	/** Fotky jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
 	private final Map<File, List<File>> fotkyVClouduZdroju = new ConcurrentHashMap<>();
 
@@ -439,7 +443,7 @@ public class MultiNacitac {
 				oknoUplynulo = true;
 			}
 		}
-		if (list == null && zmenilaSeSledovana()) {
+		if (list == null && (zmenilaSeSledovana() || docistFotky())) {
 			ds.nulujLastScaned();
 			list = sken();
 		}
@@ -514,7 +518,8 @@ public class MultiNacitac {
 		// Složka zdroje fotek na stažení nečeká: fotky jen v cloudu se nestahují, načte se, co je na disku.
 		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet(), z -> slozkaFotek(z) == null ? List.of(z) : List.of());
 		fotkyJenVCloudu = cloud.souboryJenVCloudu(otiskyTed.keySet().stream().filter(z -> slozkaFotek(z) != null).flatMap(z -> souboryKeCteni(z).stream()).toList());
-		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu);
+		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu, kDocteni);
+		kDocteni = Set.of();
 		final Set<File> kCteni = new HashSet<>(otiskyTed.keySet());
 		for (final SkupinyZdroju.Skupina g : prevzate) {
 			kCteni.removeAll(g.otisky.keySet());
@@ -971,7 +976,7 @@ public class MultiNacitac {
 
 	/** Skupiny z minulého dokončeného načtení, jejichž členům se nic nezměnilo: zapnuté, stejný soubor, nezamčené, stejný kontext. */
 	private Set<SkupinyZdroju.Skupina> platneSkupiny(final Map<File, KeFile> soubory, final Map<File, String> otiskyZapnutych, final Object kontext,
-			final Set<File> vCloudu) {
+			final Set<File> vCloudu, final Set<File> docist) {
 		final Set<SkupinyZdroju.Skupina> vysledek = new LinkedHashSet<>();
 		for (final SkupinyZdroju.Skupina skupina : new LinkedHashSet<>(cacheSkupin.values())) {
 			if (!skupina.kontext.equals(kontext)) {
@@ -982,7 +987,7 @@ public class MultiNacitac {
 				final File clen = e.getKey();
 				// Přečtený zdroj, který se mezitím uvolnil z disku do cloudu, platí dál; zkouška zámku by ho stáhla.
 				// Databázi, kterou jiný program právě zamkl, je třeba zkusit číst, aby se zamčení ohlásilo a převzalo se z minula.
-				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && !vCloudu.contains(clen) && DatabazeJinehoProgramu.jeZamcena(clen)) {
+				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || docist.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && !vCloudu.contains(clen) && DatabazeJinehoProgramu.jeZamcena(clen)) {
 					beze = false;
 					break;
 				}
@@ -1307,6 +1312,22 @@ public class MultiNacitac {
 		posledniPocetCteni = noveOtisky.size();
 		Diagnostika.zaznamenej("Změna databáze bez změny načítaných údajů, nic dalšího se nečte: " + jmena(noveOtisky.keySet()));
 		return true;
+	}
+
+	/**
+	 * Zdroj fotek má z posledního čtení nepřečtené fotky a po téhle chybě se ještě znovu nečetl. Krátký výpadek disku sken nepozná (soubory mají stejné jméno,
+	 * velikost i čas), fotky se tak dočtou při další kontrole změn.
+	 */
+	private boolean docistFotky() {
+		docitaneFotky.keySet().retainAll(chybyCteni.keySet());
+		final Set<File> docist = new HashSet<>();
+		for (final Map.Entry<File, String> e : chybyCteni.entrySet()) {
+			if (slozkaFotek(e.getKey()) != null && !e.getValue().equals(docitaneFotky.put(e.getKey(), e.getValue()))) {
+				docist.add(e.getKey());
+			}
+		}
+		kDocteni = docist;
+		return !docist.isEmpty();
 	}
 
 	/** Sledovaná databáze se od načtení změnila a jiný program ji už nedrží. */
