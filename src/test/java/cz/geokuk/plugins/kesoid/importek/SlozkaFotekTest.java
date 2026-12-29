@@ -131,13 +131,23 @@ public class SlozkaFotekTest {
 		assertThat(hlaseni).hasSize(2);
 	}
 
-	/** Zdroje pro testy úklidu: složka a zapnutí. */
-	private void nastavZdroje(final boolean prenacti, final Object... slozkaAZapnuti) {
-		final List<ZdrojFotek> zdroje = new ArrayList<>();
-		for (int i = 0; i < slozkaAZapnuti.length; i += 2) {
-			zdroje.add(ZdrojFotek.novy("f" + (i / 2 + 1), "", new Filex((File) slozkaAZapnuti[i], false, (Boolean) slozkaAZapnuti[i + 1])));
+	/** Zdroj fotek pro testy úklidu: složka a zapnutí. */
+	private record Zdroj(File slozka, boolean zapnuty) {}
+
+	private static Zdroj zapnuty(final File slozka) {
+		return new Zdroj(slozka, true);
+	}
+
+	private static Zdroj vypnuty(final File slozka) {
+		return new Zdroj(slozka, false);
+	}
+
+	private void nastavZdroje(final boolean prenacti, final Zdroj... zdroje) {
+		final List<ZdrojFotek> zdrojeFotek = new ArrayList<>();
+		for (final Zdroj z : zdroje) {
+			zdrojeFotek.add(ZdrojFotek.novy("f" + (zdrojeFotek.size() + 1), "", new Filex(z.slozka(), false, z.zapnuty())));
 		}
-		nacitac.setRootDirs(prenacti, kese, null, null, null, null, zdroje, Collections.<File>emptySet());
+		nacitac.setRootDirs(prenacti, kese, null, null, null, null, zdrojeFotek, Collections.<File>emptySet());
 	}
 
 	private int vIndexu(final File slozka) throws Exception {
@@ -156,13 +166,13 @@ public class SlozkaFotekTest {
 		fotka(fotky, "a.nef");
 		final File usb = tmp.newFolder("usb");
 		fotka(usb, "b.nef");
-		nastavZdroje(true, fotky, true, usb, true);
+		nastavZdroje(true, zapnuty(fotky), zapnuty(usb));
 		nacti();
 		assertThat(vIndexu(usb)).isEqualTo(1);
 
 		final File odpojeny = new File(tmp.getRoot(), "usb-pryc");
 		assertThat(usb.renameTo(odpojeny)).isTrue();
-		nastavZdroje(true, fotky, true, usb, false);
+		nastavZdroje(true, zapnuty(fotky), vypnuty(usb));
 		nacti();
 		assertThat(vIndexu(usb)).isEqualTo(1);
 
@@ -182,11 +192,11 @@ public class SlozkaFotekTest {
 		fotka(stara, "b.nef");
 		final File starsi = tmp.newFolder("starsi");
 		fotka(starsi, "c.nef");
-		nastavZdroje(true, fotky, true, stara, true, starsi, true);
+		nastavZdroje(true, zapnuty(fotky), zapnuty(stara), zapnuty(starsi));
 		nacti();
 		assertThat(vIndexu(stara)).isEqualTo(1);
 
-		nastavZdroje(true, fotky, true, starsi, true);
+		nastavZdroje(true, zapnuty(fotky), zapnuty(starsi));
 		nacti();
 		assertThat(vIndexu(stara)).isEqualTo(0);
 		assertThat(vIndexu(starsi)).isEqualTo(1);
@@ -203,13 +213,13 @@ public class SlozkaFotekTest {
 	public void odpojenaSlozkaZdrojeIndexNesmaze() throws Exception {
 		final File usb = tmp.newFolder("usb");
 		fotka(usb, "b.nef");
-		nastavZdroje(true, usb, true);
+		nastavZdroje(true, zapnuty(usb));
 		nacti();
 		assertThat(vIndexu(usb)).isEqualTo(1);
 
 		final File pryc = new File(tmp.getRoot(), "usb-pryc");
 		assertThat(usb.renameTo(pryc)).isTrue();
-		nastavZdroje(false, usb, true);
+		nastavZdroje(false, zapnuty(usb));
 		nacti();
 		assertThat(vIndexu(usb)).isEqualTo(1);
 
