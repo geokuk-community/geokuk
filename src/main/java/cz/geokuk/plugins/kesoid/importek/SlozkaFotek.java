@@ -117,7 +117,7 @@ final class SlozkaFotek {
 	 *
 	 * @param sken
 	 *            seznam, ze kterého se fotky odeberou
-	 * @return zdroje, které nějakou fotku mají, v pořadí zdrojů
+	 * @return zdroje v pořadí zdrojů; zdroj bez fotek jen tehdy, když jeho složka je, aby byl v přehledu zdrojů vidět
 	 */
 	static List<SlozkaFotek> oddel(final List<KeFile> sken, final List<ZdrojFotek> zdroje) {
 		final List<ZdrojFotek> zapnute = zdroje.stream().filter(ZdrojFotek::jeZapnuty).toList();
@@ -145,7 +145,7 @@ final class SlozkaFotek {
 		});
 		final List<SlozkaFotek> vysledek = new ArrayList<>();
 		for (final Map.Entry<ZdrojFotek, Map<String, KeFile>> e : poZdrojich.entrySet()) {
-			if (!e.getValue().isEmpty()) {
+			if (!e.getValue().isEmpty() || e.getKey().koren().isDirectory()) {
 				vysledek.add(new SlozkaFotek(e.getKey(), identita(e.getKey(), zapnute), e.getValue().values()));
 			}
 		}

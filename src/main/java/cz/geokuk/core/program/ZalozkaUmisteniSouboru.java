@@ -34,4 +34,9 @@ public interface ZalozkaUmisteniSouboru<U> {
 
 	/** Mimo EDT: chyby, kvůli kterým nejde uložit. Smí sahat na disk. */
 	List<String> chyby(U umisteni) throws JPrehledSouboru.YNejdeTo;
+
+	/** Na EDT: upozornění, na která se okno před uložením zeptá; uložit jde i přes ně. Nesahá na disk. */
+	default List<String> upozorneni(final U umisteni) {
+		return List.of();
+	}
 }

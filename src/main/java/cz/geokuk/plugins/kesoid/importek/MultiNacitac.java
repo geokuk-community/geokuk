@@ -1129,6 +1129,10 @@ public class MultiNacitac {
 		if (posledniSeznam == null || !kontext.equals(posledniKontext)) {
 			return Collections.emptyMap();
 		}
+		// Jiné pořadí zdrojů fotek rozdělí fotky jinak i u zdroje bez fotek; zadal to uživatel, proto se nečeká.
+		if (!zdrojeFotekVSeznamu(list).equals(zdrojeFotekVSeznamu(posledniSeznam))) {
+			return Collections.emptyMap();
+		}
 		final Map<File, String> zmenene = new HashMap<>();
 		final Set<File> chybejici = new HashSet<>();
 		posledniSeznam.forEach(f -> chybejici.add(f.getFile()));
@@ -1161,6 +1165,10 @@ public class MultiNacitac {
 			zmenene.put(f, "");
 		}
 		return zmenene;
+	}
+
+	private List<Root.Def> zdrojeFotekVSeznamu(final List<KeFile> list) {
+		return list.stream().filter(f -> typ(f) == TypZdroje.FOTKY).map(f -> f.root.def).toList();
 	}
 
 	/** Zobrazené databáze změněné od posledního načtení, když se nic jiného nezměnilo (ostatní zdroje, zapnutí, kontext); jinak null. */
@@ -1395,7 +1403,7 @@ public class MultiNacitac {
 				zprava.append(popisPrazdneSlozky(e.getKey(), (String) e.getValue()[0], pripona)).append('\n');
 			}
 		}
-		if (!slozkyZdrojuFotek.isEmpty() && slozkyFotek.isEmpty() && !jenKese) {
+		if (!slozkyZdrojuFotek.isEmpty() && slozkyFotek.stream().allMatch(s -> s.fotky.isEmpty()) && !jenKese) {
 			final File slozka = slozkyZdrojuFotek.get(0);
 			problemy.put(TypZdroje.FOTKY, jeCitelnaSlozka(slozka) ? "Ve složkách zdrojů nejsou žádné fotky, které by zdroje přijaly." : duvodPrazdneSlozky(slozka, ""));
 		}

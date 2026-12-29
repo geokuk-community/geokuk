@@ -594,6 +594,21 @@ public class SlozkaFotekTest {
 		assertThat(nacti()).isNull();
 	}
 
+	/** Zdroj, jehož maska nevyhoví žádné fotce, je v přehledu zdrojů s nulou fotek; zdroj nad chybějící složkou v něm není. */
+	@Test
+	public void zdrojBezFotekJeVPrehledu() throws Exception {
+		fotka(fotky, "IMG_1.nef");
+		nastav(zdroj("f1", "Foťák", fotky, "", "WhatsApp*"), zdroj("f2", "WhatsApp", fotky, "WhatsApp Image*", ""), zdroj("f3", "Chybí", new File(fotky, "neni"), "", ""));
+
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef");
+		final List<StavPolozky> polozky = polozky(TypZdroje.FOTKY);
+		assertThat(polozky.stream().map(StavPolozky::getNazev).toList()).containsExactly("Foťák (" + fotky + ")", "WhatsApp (" + fotky + ")");
+		assertThat(polozky.stream().map(StavPolozky::getWpBrano).toList()).containsExactly(1, 0);
+		assertThat(polozky.stream().map(StavPolozky::getStav).toList()).containsExactly(StavZdroje.NACTENO, StavZdroje.NACTENO);
+		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isNull();
+		assertThat(nacti()).isNull();
+	}
+
 	/** Fotku, kterou přijme víc zdrojů, má jen první zapnutý zdroj v pořadí; vypnutý zdroj ji přenechá dalšímu. */
 	@Test
 	public void prekryvZdrojuMaPrvniZapnuty() throws Exception {
@@ -603,7 +618,7 @@ public class SlozkaFotekTest {
 		final ZdrojFotek mobil = zdroj("f2", "Mobil", fotky, "PXL_*", "");
 		nastav(vse, mobil);
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
-		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef", "PXL_2.nef")));
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef", "PXL_2.nef"), "f2", List.of()));
 
 		nastav(mobil, vse);
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
