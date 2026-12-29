@@ -219,6 +219,33 @@ public class SlozkaFotekTest {
 		assertThat(vIndexu(usb)).isEqualTo(1);
 	}
 
+	/** Podsložka složky GPX, kterou nejde přečíst: údaje jejích fotek v indexu zůstanou stejně jako u zdroje fotek. */
+	@Test
+	public void necitelnaPodslozkaGpxIndexNesmaze() throws Exception {
+		final File pod = new File(kese, "pod");
+		fotka(pod, "a.nef");
+		nastavZdroje(true);
+		nacti();
+		assertThat(vIndexu(pod)).isEqualTo(1);
+
+		final File pryc = new File(tmp.getRoot(), "pod-pryc");
+		assertThat(pod.renameTo(pryc)).isTrue();
+		try {
+			Files.createSymbolicLink(pod.toPath(), kese.toPath());
+		} catch (final UnsupportedOperationException | java.nio.file.FileSystemException e) {
+			Assume.assumeNoException("systém nebo uživatel odkazy vytvářet neumí", e);
+		}
+		nacitac.nactiHned();
+		nacti();
+		assertThat(vIndexu(pod)).isEqualTo(1);
+
+		Files.delete(pod.toPath());
+		assertThat(pryc.renameTo(pod)).isTrue();
+		nacitac.nactiHned();
+		nacti();
+		assertThat(vIndexu(pod)).isEqualTo(1);
+	}
+
 	@Test
 	public void poRestartuSeZIndexuSmazouZmizeleFotkySlozky() throws Exception {
 		fotka(fotky, "a.nef");
