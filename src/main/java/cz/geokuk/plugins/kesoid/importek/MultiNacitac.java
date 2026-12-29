@@ -96,6 +96,8 @@ public class MultiNacitac {
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
 	/** Zdroje fotek s neplatnou cestou, které už jsou ohlášené; znovu se ohlásí až po změně zdrojů. */
 	private List<ZdrojFotek> ohlaseneNeplatne = List.of();
+	/** Složky GPX a zdrojů fotek pro úklid indexu fotek; null = ještě nenastavené. */
+	private volatile OblastUklidu oblastUklidu;
 
 	/** Databáze, které při posledním načítání zamykal jiný program; znovu se načítá, až je pustí. */
 	private volatile Set<File> zamcene = Collections.emptySet();
@@ -386,7 +388,8 @@ public class MultiNacitac {
 			if (vysledek != null && !jenKese) {
 				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
 				slozkyFotek.forEach(s -> soubory.addAll(s.fotky));
-				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+				final OblastUklidu oblast = oblastUklidu;
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne(), oblast));
 			}
 			return vysledek;
 		} finally {
@@ -1550,6 +1553,11 @@ public class MultiNacitac {
 			}
 		}
 		poSlozkach.forEach((slozka, zdrojeSlozky) -> roots.add(new Root(slozka, new SlozkaFotek.Def(slozka, zdrojeSlozky))));
+		final List<File> skenovane = new ArrayList<>(poSlozkach.keySet());
+		if (kesDir != null) {
+			skenovane.add(kesDir);
+		}
+		oblastUklidu = OblastUklidu.z(skenovane, platne.stream().filter(z -> !z.jeZapnuty()).map(ZdrojFotek::koren).toList());
 		final boolean zmena = prenacti || !roots.equals(koreny) || !platne.equals(zdrojeFotek);
 		zdrojeFotek = List.copyOf(platne);
 		koreny = List.copyOf(roots);

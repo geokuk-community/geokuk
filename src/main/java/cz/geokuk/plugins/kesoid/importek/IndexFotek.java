@@ -115,6 +115,16 @@ class IndexFotek {
 	 *            složky, které teď nejde přečíst; údaje fotek v nich zůstanou
 	 */
 	synchronized void uklid(final Collection<File> nalezene, final Set<File> nedostupne) {
+		uklid(nalezene, nedostupne, null);
+	}
+
+	/**
+	 * Jako {@link #uklid(Collection, Set)}, navíc podle složek zdrojů: fotky vypnutých zdrojů zůstanou, fotky mimo všechny zdroje se smažou bez dotazu na disk.
+	 *
+	 * @param oblast
+	 *            null = jen podle disku
+	 */
+	synchronized void uklid(final Collection<File> nalezene, final Set<File> nedostupne, final OblastUklidu oblast) {
 		final Set<String> jsou = nalezene.stream().map(File::getPath).collect(Collectors.toSet());
 		if (!soubor.isFile() || !otevri()) {
 			return;
@@ -123,7 +133,7 @@ class IndexFotek {
 		minuleNalezene = jsou;
 		slozky.clear();
 		final Set<String> jsouMale = velikostPismenNerozlisuje ? jsou.stream().map(IndexFotek::male).collect(Collectors.toSet()) : Set.of();
-		final Predicate<String> smazat = c -> !jsou.contains(c) && (jsouMale.contains(male(c)) || jeZmizela(c, nedostupne));
+		final Predicate<String> smazat = c -> !jsou.contains(c) && (jsouMale.contains(male(c)) || mimoZdrojeNeboZmizela(c, nedostupne, oblast));
 		if (minule != null) {
 			uklidZmizele(minule.stream().filter(smazat).toList());
 			return;
@@ -155,6 +165,19 @@ class IndexFotek {
 
 	private static String male(final String cesta) {
 		return cesta.toLowerCase(Locale.ROOT);
+	}
+
+	private static boolean mimoZdrojeNeboZmizela(final String cesta, final Set<File> nedostupne, final OblastUklidu oblast) {
+		if (oblast != null) {
+			final java.nio.file.Path p = OblastUklidu.cesta(new File(cesta));
+			if (p == null) {
+				return false;
+			}
+			if (!oblast.jeVeSkenu(p)) {
+				return !oblast.jeVeVypnutem(p);
+			}
+		}
+		return jeZmizela(cesta, nedostupne);
 	}
 
 	private static boolean jeZmizela(final String cesta, final Set<File> nedostupne) {
