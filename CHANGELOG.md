@@ -43,6 +43,7 @@
 - Nalezená keš s fotkami z nálezu má na mapě vpravo dole u ikony odznak
   s počtem fotek, při tečkách prstýnek. Najetí na odznak ukáže náhledy,
   klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
+  Okénko si pamatuje velikost a polohu a fotka se přizpůsobí jeho velikosti.
   Detail keše má řádek Fotky z nálezu, který otevře stejné okénko. Odznak
   se vypíná v menu Kešoidy > Odznak fotek z nálezu.
   Fotky z nálezu se berou jen ze složek nastavených zdrojů fotek a ze složky

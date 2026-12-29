@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.awt.Rectangle;
 import java.awt.Window;
 import java.io.File;
 import java.time.ZoneId;
@@ -47,6 +48,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	private PanelDetailuModel model;
 	private MainFrameHolder hlavniOkno;
+	private FotkyKNalezuModel fotkyKNalezu;
 	private JFotkyUNalezu panel;
 	private OknoFotekNalezu okno;
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
@@ -69,6 +71,10 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	public void inject(final MainFrameHolder hlavniOkno) {
 		this.hlavniOkno = hlavniOkno;
+	}
+
+	public void inject(final FotkyKNalezuModel fotkyKNalezu) {
+		this.fotkyKNalezu = fotkyKNalezu;
 	}
 
 	@Override
@@ -173,7 +179,18 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private void ukazOkno(final Kesoid kesoid, final List<FotkaVKatalogu> nalezene, final int index) {
 		if (okno == null) {
 			final Window vlastnik = hlavniOkno == null ? null : hlavniOkno.getMainFrame();
-			okno = new OknoFotekNalezu(vlastnik, nahledy);
+			final FotkyKNalezuModel m = fotkyKNalezu;
+			okno = new OknoFotekNalezu(vlastnik, nahledy, m == null ? OknoFotekNalezu.Ulozeni.ZADNE : new OknoFotekNalezu.Ulozeni() {
+				@Override
+				public Rectangle nacti() {
+					return m.getUmisteniProhlizece();
+				}
+
+				@Override
+				public void uloz(final Rectangle umisteni) {
+					m.setUmisteniProhlizece(umisteni);
+				}
+			});
 		}
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index);
 	}
