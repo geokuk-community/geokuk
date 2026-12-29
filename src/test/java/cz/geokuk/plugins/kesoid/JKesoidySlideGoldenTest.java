@@ -220,7 +220,7 @@ public class JKesoidySlideGoldenTest {
 		}
 
 		@Override
-		public javax.swing.Icon bublina(final Kesoid kesoid, final Runnable poNacteni) {
+		public javax.swing.Icon bublina(final Kesoid kesoid, final java.awt.Dimension mapa, final Runnable poNacteni) {
 			return null;
 		}
 

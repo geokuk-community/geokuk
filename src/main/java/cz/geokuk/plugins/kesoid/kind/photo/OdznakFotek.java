@@ -7,6 +7,8 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import java.awt.Dimension;
+
 import javax.swing.Icon;
 import javax.swing.SwingUtilities;
 
@@ -38,6 +40,9 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 	});
 
 	private OdznakKesoiduModel model;
+	private FotkyKNalezuModel fotkyKNalezu;
+	/** Strana náhledů v bublině, když není model (testy). */
+	private int strana = IkonaPruhuFotek.VYCHOZI_STRANA;
 	private Map<Kesoid, Integer> pocty = Map.of();
 	private boolean zapnuto = true;
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
@@ -58,6 +63,10 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 
 	public void inject(final OdznakKesoiduModel model) {
 		this.model = model;
+	}
+
+	public void inject(final FotkyKNalezuModel fotkyKNalezu) {
+		this.fotkyKNalezu = fotkyKNalezu;
 	}
 
 	@Override
@@ -162,7 +171,7 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 	}
 
 	@Override
-	public Icon bublina(final Kesoid kesoid, final Runnable poNacteni) {
+	public Icon bublina(final Kesoid kesoid, final Dimension mapa, final Runnable poNacteni) {
 		if (kesoid != bublinaKes) {
 			bublinaKes = kesoid;
 			bublinaFotky = null;
@@ -174,7 +183,23 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 			});
 			return null;
 		}
-		return bublinaFotky == null || bublinaFotky.isEmpty() ? null : new IkonaPruhuFotek(nahledy, bublinaFotky, poNacteni);
+		return bublinaFotky == null || bublinaFotky.isEmpty() ? null : new IkonaPruhuFotek(nahledy, bublinaFotky, poNacteni, strana(), mapa);
+	}
+
+	/** Ctrl+kolečko nad odznakem mění velikost náhledů v bublině. */
+	@Override
+	public boolean kolecko(final Kesoid kesoid, final int zuby) {
+		final int nova = IkonaPruhuFotek.omezStranu(strana() - zuby * IkonaPruhuFotek.KROK_STRANY);
+		if (fotkyKNalezu != null) {
+			fotkyKNalezu.setStranaBubliny(nova);
+		} else {
+			strana = nova;
+		}
+		return true;
+	}
+
+	int strana() {
+		return fotkyKNalezu != null ? fotkyKNalezu.getStranaBubliny() : strana;
 	}
 
 	@Override

@@ -403,7 +403,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			if (odznakPodMysi != null) {
 				// Najetí na odznak ukáže místo bubliny kešoidu obsah odznaku.
 				jakoTooltip.setText(odznak.popis(odznakPodMysi));
-				obrazek = odznak.bublina(odznakPodMysi, obnovBublinu);
+				obrazek = odznak.bublina(odznakPodMysi, new Dimension(getWidth(), getHeight()), obnovBublinu);
 			} else {
 				jakoTooltip.setText(wptPodMysi.textToolTipu());
 				final KesoidPlugin plugin = wptPodMysi.getKesoidPluginNeboNull();
@@ -451,6 +451,16 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	@Override
 	public void mouseWheelMoved(final MouseWheelEvent e, final MouseGestureContext ctx) {
+		if (e.isControlDown() && odznak != null && getSoord().getMoumer() >= ZOOM_POPISKU) {
+			final Kesoid sOdznakem = odznakVBode(e.getPoint());
+			if (sOdznakem != null && odznak.kolecko(sOdznakem, e.getWheelRotation())) {
+				// Ctrl+kolečko nad odznakem mění bublinu, mapa se nezoomuje.
+				e.consume();
+				posledniBodMysi = e.getPoint();
+				vyberPodMysi(posledniBodMysi);
+				return;
+			}
+		}
 		// Zoom kolečkem: po změně výřezu se vybere kešoid pod kurzorem (onVyrezChanged).
 		posledniBodMysi = new Point(e.getX(), e.getY());
 		zrusPodMysi();

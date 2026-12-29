@@ -29,6 +29,7 @@ import cz.geokuk.util.file.Filex;
 public class OdznakFotekTest {
 
 	private static final ZoneId PRAHA = ZoneId.of("Europe/Prague");
+	private static final java.awt.Dimension MAPA = new java.awt.Dimension(1280, 800);
 
 	/** Fotky u keší z {@link PravidloNalezuTest#kes}: dvě s polohou 1. 6. v 18 a 23 h, jedna bez polohy 1. 6. v 10 h. */
 	private static VytahFotek vytah() {
@@ -182,15 +183,28 @@ public class OdznakFotekTest {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
 		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(FotkyUNalezuTest.seznam(8));
 		final int[] obnoveno = new int[1];
-		naEdt(() -> assertThat(odznak.bublina(kes, () -> obnoveno[0]++)).isNull());
+		naEdt(() -> assertThat(odznak.bublina(kes, MAPA, () -> obnoveno[0]++)).isNull());
 		naEdt(() -> {});
 		assertThat(obnoveno[0]).isEqualTo(1);
 		naEdt(() -> {
-			final IkonaPruhuFotek ikona = (IkonaPruhuFotek) odznak.bublina(kes, () -> {});
-			assertThat(ikona.ukazanych()).isEqualTo(6);
-			assertThat(ikona.dalsich()).isEqualTo(2);
+			final IkonaPruhuFotek ikona = (IkonaPruhuFotek) odznak.bublina(kes, MAPA, () -> {});
+			assertThat(ikona.ukazanych()).isEqualTo(8);
+			assertThat(ikona.dalsich()).isEqualTo(0);
 		});
 		verify(katalog, times(1)).kNalezu(any(), any(), anyDouble(), any());
+	}
+
+	/** Ctrl+kolečko nahoru náhledy zvětší, dolů zmenší, v mezích 64–200. */
+	@Test
+	public void koleckoMeniVelikostNahledu() {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.VYCHOZI_STRANA);
+		assertThat(odznak.kolecko(kes, -2)).isTrue();
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.VYCHOZI_STRANA + 2 * IkonaPruhuFotek.KROK_STRANY);
+		odznak.kolecko(kes, 100);
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.NEJMENSI_STRANA);
+		odznak.kolecko(kes, -100);
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.NEJVETSI_STRANA);
 	}
 
 	@Test
