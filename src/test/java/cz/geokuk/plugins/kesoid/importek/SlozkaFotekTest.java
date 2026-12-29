@@ -131,6 +131,94 @@ public class SlozkaFotekTest {
 		assertThat(hlaseni).hasSize(2);
 	}
 
+	/** Zdroje pro testy úklidu: složka a zapnutí. */
+	private void nastavZdroje(final boolean prenacti, final Object... slozkaAZapnuti) {
+		final List<ZdrojFotek> zdroje = new ArrayList<>();
+		for (int i = 0; i < slozkaAZapnuti.length; i += 2) {
+			zdroje.add(ZdrojFotek.novy("f" + (i / 2 + 1), "", new Filex((File) slozkaAZapnuti[i], false, (Boolean) slozkaAZapnuti[i + 1])));
+		}
+		nacitac.setRootDirs(prenacti, kese, null, null, null, null, zdroje, Collections.<File>emptySet());
+	}
+
+	private int vIndexu(final File slozka) throws Exception {
+		try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + KesoidUmisteniSouboru.INDEX_FOTEK);
+				PreparedStatement ps = c.prepareStatement("SELECT count(*) FROM fotka f JOIN slozka s ON s.id = f.slozka WHERE s.cesta = ?")) {
+			ps.setString(1, slozka.getPath());
+			try (ResultSet rs = ps.executeQuery()) {
+				return rs.getInt(1);
+			}
+		}
+	}
+
+	/** Vypnutý zdroj na odpojeném disku: údaje jeho fotek v indexu zůstanou, i po restartu. */
+	@Test
+	public void uklidNesahaNaVypnutyZdroj() throws Exception {
+		fotka(fotky, "a.nef");
+		final File usb = tmp.newFolder("usb");
+		fotka(usb, "b.nef");
+		nastavZdroje(true, fotky, true, usb, true);
+		nacti();
+		assertThat(vIndexu(usb)).isEqualTo(1);
+
+		final File odpojeny = new File(tmp.getRoot(), "usb-pryc");
+		assertThat(usb.renameTo(odpojeny)).isTrue();
+		nastavZdroje(true, fotky, true, usb, false);
+		nacti();
+		assertThat(vIndexu(usb)).isEqualTo(1);
+
+		final MultiNacitac poRestartu = new MultiNacitac(ZapojeniIndexuFotekTest.model());
+		poRestartu.setRootDirs(true, kese, null, null, null, null, List.of(ZdrojFotek.novy("f1", "", new Filex(fotky, false, true)),
+				ZdrojFotek.novy("f2", "", new Filex(usb, false, false))), Collections.<File>emptySet());
+		poRestartu.nacti(new CompletableFuture<Void>(), genom);
+		assertThat(vIndexu(usb)).isEqualTo(1);
+		assertThat(vIndexu(fotky)).isEqualTo(1);
+	}
+
+	/** Odebraný zdroj, jehož složka na disku zůstala: údaje jeho fotek se smažou, za běhu i po restartu. */
+	@Test
+	public void uklidSmazeOdebranyZdroj() throws Exception {
+		fotka(fotky, "a.nef");
+		final File stara = tmp.newFolder("stara");
+		fotka(stara, "b.nef");
+		final File starsi = tmp.newFolder("starsi");
+		fotka(starsi, "c.nef");
+		nastavZdroje(true, fotky, true, stara, true, starsi, true);
+		nacti();
+		assertThat(vIndexu(stara)).isEqualTo(1);
+
+		nastavZdroje(true, fotky, true, starsi, true);
+		nacti();
+		assertThat(vIndexu(stara)).isEqualTo(0);
+		assertThat(vIndexu(starsi)).isEqualTo(1);
+
+		final MultiNacitac poRestartu = new MultiNacitac(ZapojeniIndexuFotekTest.model());
+		poRestartu.setRootDirs(true, kese, null, null, null, null, List.of(ZdrojFotek.novy("f1", "", new Filex(fotky, false, true))), Collections.<File>emptySet());
+		poRestartu.nacti(new CompletableFuture<Void>(), genom);
+		assertThat(vIndexu(starsi)).isEqualTo(0);
+		assertThat(vIndexu(fotky)).isEqualTo(1);
+	}
+
+	/** Odpojená složka zapnutého zdroje: úklid při načítání dostane nedostupné složky a údaje fotek nesmaže; po připojení se fotky nečtou znovu. */
+	@Test
+	public void odpojenaSlozkaZdrojeIndexNesmaze() throws Exception {
+		final File usb = tmp.newFolder("usb");
+		fotka(usb, "b.nef");
+		nastavZdroje(true, usb, true);
+		nacti();
+		assertThat(vIndexu(usb)).isEqualTo(1);
+
+		final File pryc = new File(tmp.getRoot(), "usb-pryc");
+		assertThat(usb.renameTo(pryc)).isTrue();
+		nastavZdroje(false, usb, true);
+		nacti();
+		assertThat(vIndexu(usb)).isEqualTo(1);
+
+		final MultiNacitac poRestartu = new MultiNacitac(ZapojeniIndexuFotekTest.model());
+		poRestartu.setRootDirs(true, kese, null, null, null, null, List.of(ZdrojFotek.novy("f1", "", new Filex(usb, false, true))), Collections.<File>emptySet());
+		poRestartu.nacti(new CompletableFuture<Void>(), genom);
+		assertThat(vIndexu(usb)).isEqualTo(1);
+	}
+
 	@Test
 	public void poRestartuSeZIndexuSmazouZmizeleFotkySlozky() throws Exception {
 		fotka(fotky, "a.nef");

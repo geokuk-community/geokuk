@@ -50,6 +50,8 @@
   dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
+  a fotky ze složek, které už nejsou mezi zdroji, smaže bez čtení disku.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
   svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého
