@@ -70,9 +70,10 @@
   Fotky se načtou, až se 5 sekund nemění, při kopírování víc fotek tedy
   najednou, nejpozději po minutě.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
-- Zdroje fotek neprocházejí skryté složky (začínají tečkou) a složky náhledů
-  jiných programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají.
-  U zdroje jde vynechání vypnout.
+- Zdroje fotek neprocházejí skryté složky (začínají tečkou), koš
+  (`$RECYCLE.BIN`), `System Volume Information` a složky náhledů jiných
+  programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají. U zdroje
+  jde vynechání vypnout. Složka, kterou nejde projít, se v logu ohlásí jednou.
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.

@@ -52,6 +52,32 @@ public class DirScannerTest {
 		Assert.assertTrue("ostatní soubory se najdou", scan().size() >= 1);
 	}
 
+	/** Složka, kterou nejde projít, se ohlásí jednou, ne při každé kontrole změn; znovu, až se mezitím jednou přečte. */
+	@Test
+	public void necitelnaSlozkaSeOhlasiJednou() throws Exception {
+		Files.write(tmp.newFile("a.gpx").toPath(), "x".getBytes(StandardCharsets.UTF_8));
+		final File podslozka = tmp.newFolder("smycka");
+		try {
+			Files.createSymbolicLink(Paths.get(podslozka.getPath(), "zpet"), tmp.getRoot().toPath());
+		} catch (final UnsupportedOperationException | FileSystemException e) {
+			Assume.assumeNoException("systém nebo uživatel odkazy vytvářet neumí", e);
+		}
+		final DirScanner ds = new DirScanner();
+		final List<String> hlaseni = new java.util.ArrayList<>();
+		ds.ohlasovac = hlaseni::add;
+		ds.seRootDirs(true, new Root(tmp.getRoot(), VSE));
+		ds.coMamNacist();
+		ds.coMamNacist();
+		ds.coMamNacist();
+		Assert.assertEquals(1, hlaseni.size());
+
+		Files.delete(Paths.get(podslozka.getPath(), "zpet"));
+		ds.coMamNacist();
+		Files.createSymbolicLink(Paths.get(podslozka.getPath(), "zpet"), tmp.getRoot().toPath());
+		ds.coMamNacist();
+		Assert.assertEquals(2, hlaseni.size());
+	}
+
 	@Test
 	public void vynechanaSlozkaSeNeprochazi() throws Exception {
 		Files.write(tmp.newFile("a.gpx").toPath(), "x".getBytes(StandardCharsets.UTF_8));

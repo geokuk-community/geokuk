@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,6 +22,9 @@ public class DirScanner {
 	/** Bez zámku, aby GUI nečekalo, než doběhne sken velké složky. */
 	private volatile boolean nacistZnovu = true;
 	private volatile Set<File> nedostupne = Collections.emptySet();
+	/** Nečitelné složky, které už jsou ohlášené; znovu se ohlásí, až se mezitím jednou přečtou. */
+	private final Set<File> ohlasene = ConcurrentHashMap.newKeySet();
+	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
 
 	/**
 	 * Vrátí null, pokud není co načítat, protože nedošlo ke změně. Prázdný seznam je něco jiného, to ke změně došlo takové, že zmizely všechny soubory. Když se změní byť jediný soubor, je to změna a načítá se.
@@ -36,6 +41,7 @@ public class DirScanner {
 			set.addAll(li);
 		}
 		nedostupne = nedostupneTed;
+		ohlasene.retainAll(nedostupneTed);
 		final List<KeFile> list = new ArrayList<>(set);
 		final Set<String> otisk = otisk(list);
 		if (!vynutit && otisk.equals(lastScaned)) {
@@ -125,7 +131,9 @@ public class DirScanner {
 				@Override
 				public FileVisitResult visitFileFailed(final Path path, final IOException e) {
 					// nečitelná složka ani zacyklený odkaz nesmí shodit celý sken
-					log.warn("Přeskakuji {}: {}", path, e.toString());
+					if (ohlasene.add(path.toFile())) {
+						ohlasovac.accept("Přeskakuji " + path + ": " + e);
+					}
 					nedostupneSlozky.add(path.toFile());
 					return FileVisitResult.CONTINUE;
 				}
