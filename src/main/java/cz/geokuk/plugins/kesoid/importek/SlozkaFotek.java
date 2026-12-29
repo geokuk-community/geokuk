@@ -53,10 +53,10 @@ final class SlozkaFotek {
 		}
 	}
 
-/** Složky náhledů a pomocných souborů jiných programů; fotky v nich nemají polohu a bývá jich hodně. */
-	private static final Set<String> SLOZKY_NAHLEDU = Set.of("thumbnails.exfoto", "@eadir");
+/** Složky náhledů a pomocných souborů jiných programů, koš a systémová složka disku; fotky z nich na mapu nepatří. */
+	private static final Set<String> SLOZKY_NAHLEDU = Set.of("thumbnails.exfoto", "@eadir", "$recycle.bin", "system volume information");
 
-	/** Skrytá složka (začíná tečkou) nebo složka náhledů jiného programu, která se neprochází. */
+	/** Skrytá složka (začíná tečkou), složka náhledů jiného programu, koš nebo systémová složka disku, která se neprochází. */
 	static boolean jeSlozkaNahledu(final String jmeno) {
 		return jmeno.startsWith(".") || SLOZKY_NAHLEDU.contains(jmeno.toLowerCase(Locale.ROOT));
 	}

@@ -327,6 +327,8 @@ public class SlozkaFotekTest {
 		fotka(fotky, "2026/@eaDir/a.nef");
 		fotka(fotky, ".thumbnails/a.jpg");
 		fotka(fotky, "2026/.picasaoriginals/b.nef");
+		fotka(fotky, "$RECYCLE.BIN/S-1-5-21/$R1A2B3C.jpg");
+		fotka(fotky, "System Volume Information/c.jpg");
 		nastav(fotky);
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
 
