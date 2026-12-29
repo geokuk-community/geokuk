@@ -79,8 +79,10 @@
 - GPX z geocaching.com: datum nálezu se načte z vašeho logu, pokud je
   v souboru. Log se pozná podle nicku nebo čísla v Soubor > Nastavit nick.
 - Zdroj keší, který je na OneDrivu nebo iCloudu jen v cloudu, se stáhne na
-  pozadí a pak načte, stejně tak fotky ze zdroje Fotky. Ostatní zdroje na něj
-  nečekají, vypnuté se nestahují.
+  pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
+  Fotky zdroje Fotky, které jsou jen v cloudu, se nestahují: fotky na disku
+  se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu. Načtou
+  se při dalším čtení zdroje, až budou na disku.
   Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
   objeví po stažení souboru.
 - Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu

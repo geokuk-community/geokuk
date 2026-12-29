@@ -110,6 +110,11 @@ class StahovaniZCloudu {
 		return vysledek;
 	}
 
+	/** Které ze souborů jsou jen v cloudu; nic se nestahuje. */
+	Set<File> souboryJenVCloudu(final Collection<File> soubory) {
+		return soubory.isEmpty() ? Set.of() : jenVCloudu.apply(soubory);
+	}
+
 	/** Spustí stahování, pokud už neběží, a vrátí, proč se zdroj teď nečte. */
 	JenVCloudu stahni(final File soubor) {
 		final Stahovani s = stahovane.computeIfAbsent(soubor, z -> spust(z, vClouduPoZdrojich.getOrDefault(z, List.of(z))));

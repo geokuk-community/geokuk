@@ -147,26 +147,34 @@ public class ZdrojVClouduTest {
 		return f;
 	}
 
-	/** Fotky se čtou ve smyčce načítání; složka zdroje Fotky se kvůli nim nesmí otevírat jako soubor. */
+	/** Fotka jen v cloudu se nestahuje; zdroj se načte hned s fotkami na disku a ve stavu je, kolik fotek je jen v cloudu. */
 	@Test
-	public void fotkaJenVClouduSeStahujeNaPozadi() throws Exception {
+	public void zdrojSFotkouJenVClouduSeNacteBezStahovani() throws Exception {
 		vCloudu.clear();
 		slozkaFotek = tmp.newFolder("fotky");
-		final File fotka = fotka("a.tif");
-		vCloudu.add(fotka);
-		assertEquals(Set.of("GC0001", "GC0002"), nacti());
+		final File vCloudu1 = fotka("a.tif");
+		fotka("b.tif");
+		vCloudu.add(vCloudu1);
+		final Set<String> nactene = nacti();
+		assertEquals(3, nactene.size());
+		assertTrue(nactene.stream().anyMatch(k -> k.endsWith("b.tif")));
+		assertFalse(nactene.stream().anyMatch(k -> k.endsWith("a.tif")));
 		assertFalse("na složku se cloudu neptá", dotazovane.contains(slozkaFotek));
-		assertEquals(StavZdroje.STAHUJE_SE, polozka(slozkaFotek).getStav());
-		assertEquals(1, stahovani.size());
-
-		assertNull("dokud se stahuje, nic se nenačítá", dalsiKontrola());
-		stahovani.remove().run();
-		vCloudu.clear();
-		final Set<String> poStazeni = dalsiKontrola();
-		assertEquals(3, poStazeni.size());
-		assertTrue(poStazeni.stream().anyMatch(k -> k.endsWith("a.tif")));
-		assertEquals(StavZdroje.NACTENO, polozka(slozkaFotek).getStav());
+		assertTrue(dotazovane.contains(vCloudu1));
+		assertEquals("nic se nestahuje", 0, stahovani.size());
+		assertFalse(nacitac.cloud.sleduje(slozkaFotek));
+		assertEquals(StavZdroje.CHYBA, polozka(slozkaFotek).getStav());
+		assertEquals(MultiNacitac.popisFotekVCloudu(List.of("a.tif")), polozka(slozkaFotek).getChyba());
 		assertEquals(List.of(), hlaseni);
+
+		vCloudu.clear();
+		fotka("c.tif");
+		// Se změnou GPX se na klid ve složce fotek nečeká.
+		gpx("dalsi.gpx", "GC0003");
+		final Set<String> poZmene = nacti();
+		assertEquals("fotka stažená mimo GeoKuk se načte s dalším čtením zdroje", 6, poZmene.size());
+		assertTrue(poZmene.stream().anyMatch(k -> k.endsWith("a.tif")));
+		assertEquals(StavZdroje.NACTENO, polozka(slozkaFotek).getStav());
 	}
 
 	/** Fotka z indexu se nečte, stahovat ji nemá smysl. */

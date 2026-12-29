@@ -60,7 +60,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		UdajeFotky udaje = zIndexu(file);
 		if (udaje == null) {
 			final IndexFotek.Klic klic = IndexFotek.Klic.z(file);
-			try (FileInputStream fis = new FileInputStream(file); InputStream istm = wrapByProgressor(fis, file.toString(), progressModel)) {
+			try (InputStream fis = otevri(file); InputStream istm = wrapByProgressor(fis, file.toString(), progressModel)) {
 				udaje = precti(istm, klic.velikost(), file.toString());
 			}
 			if (index != null) {
@@ -68,6 +68,11 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			}
 		}
 		predej(udaje, file.toString(), builder);
+	}
+
+	/** V testu jde podvrhnout výpadek čtení. */
+	InputStream otevri(final File file) throws IOException {
+		return new FileInputStream(file);
 	}
 
 	/** Fotka se nezměnila od chvíle, kdy se přečetla, a znovu se číst nebude. */
@@ -134,15 +139,18 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 	 *            délka proudu; bez ní by se soubor založený na TIFF (většina RAW) přečetl celý
 	 */
 	static UdajeFotky precti(final InputStream istm, final long delka, final String name) throws IOException {
-		final BufferedInputStream bis = istm instanceof final BufferedInputStream b ? b : new BufferedInputStream(istm);
+		final HlidanyProud hlidany = new HlidanyProud(istm);
+		final BufferedInputStream bis = new BufferedInputStream(hlidany);
 		final Metadata metadata;
 		try {
 			final FileType typ = FileTypeDetector.detectFileType(bis);
 			metadata = typ == FileType.Crx ? MetadataCr3.precti(bis) : ImageMetadataReader.readMetadata(bis, delka, typ);
 		} catch (final ImageProcessingException e) {
+			hlidany.vyhodChybu();
 			log.error("The input stream for file " + name + "couldn't be loaded!", e);
 			return UdajeFotky.ZADNE;
 		}
+		hlidany.vyhodChybu();
 		final GpsDirectory gps = metadata.getFirstDirectoryOfType(GpsDirectory.class);
 		final ExifIFD0Directory ifd0 = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
 		final Integer orientace = ifd0 == null ? null : ifd0.getInteger(ExifDirectoryBase.TAG_ORIENTATION);
@@ -224,4 +232,52 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		return Files.getFileExtension(jmeno.toLowerCase(Locale.ROOT));
 	}
 
+	/** Knihovna u HEIC a AVIF chybu čtení spolkne a vrátí metadata bez údajů; fotka by se tak do indexu zapsala jako prázdná. */
+	private static final class HlidanyProud extends FilterInputStream {
+		private IOException chyba;
+
+		HlidanyProud(final InputStream in) {
+			super(in);
+		}
+
+		@Override
+		public int read() throws IOException {
+			try {
+				return super.read();
+			} catch (final IOException e) {
+				throw zapamatuj(e);
+			}
+		}
+
+		@Override
+		public int read(final byte[] b, final int off, final int len) throws IOException {
+			try {
+				return super.read(b, off, len);
+			} catch (final IOException e) {
+				throw zapamatuj(e);
+			}
+		}
+
+		@Override
+		public long skip(final long n) throws IOException {
+			try {
+				return super.skip(n);
+			} catch (final IOException e) {
+				throw zapamatuj(e);
+			}
+		}
+
+		private IOException zapamatuj(final IOException e) {
+			if (chyba == null) {
+				chyba = e;
+			}
+			return e;
+		}
+
+		void vyhodChybu() throws IOException {
+			if (chyba != null) {
+				throw chyba;
+			}
+		}
+	}
 }

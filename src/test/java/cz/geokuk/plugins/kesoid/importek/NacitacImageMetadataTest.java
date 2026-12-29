@@ -188,6 +188,68 @@ public class NacitacImageMetadataTest {
 		assertThat(precti(VzorkyFotek.tiffSNulovymCasemVPrvnimBloku()).porizeno()).isEqualTo(VzorkyFotek.PORIZENO);
 	}
 
+	/** Výpadek disku nebo sítě při čtení HEIC (na začátku i uprostřed metadat) skončí chybou a fotka se do indexu nezapíše, takže se příště přečte znovu. */
+	@Test
+	public void vypadekCteniHeicSeDoIndexuNezapise() throws Exception {
+		final File fotka = new File(tmp.getRoot(), "a.heic");
+		try (InputStream in = getClass().getResourceAsStream("/fotky/fotka.heic")) {
+			Files.copy(in, fotka.toPath());
+		}
+		final IndexFotek index = new IndexFotek(new File(tmp.getRoot(), "fotky.sqlite"));
+		try {
+			for (final int po : new int[] { 30, 9000, 16000, 19000 }) {
+				final NacitacImageMetadata nacitac = new NacitacImageMetadata(index) {
+					@Override
+					InputStream otevri(final File f) throws IOException {
+						return new Vypadek(new FileInputStream(f), po);
+					}
+				};
+				Assert.assertThrows("výpadek po " + po + " B", IOException.class, () -> nacitac.nacti(fotka, new Zaznamy(fotka), new CompletableFuture<Void>(), progress));
+				assertThat(index.najdi(IndexFotek.Klic.z(fotka))).isNull();
+			}
+			new NacitacImageMetadata(index).nacti(fotka, new Zaznamy(fotka), new CompletableFuture<Void>(), progress);
+			assertThat(index.najdi(IndexFotek.Klic.z(fotka)).porizeno()).isEqualTo("2015:05:08 11:50:56");
+		} finally {
+			index.zavri();
+		}
+	}
+
+	/** Proud, který po {@code limit} bajtech hlásí chybu čtení. */
+	private static final class Vypadek extends FilterInputStream {
+		private final int limit;
+		private int precteno;
+
+		Vypadek(final InputStream in, final int limit) {
+			super(in);
+			this.limit = limit;
+		}
+
+		@Override
+		public int read() throws IOException {
+			final byte[] b = new byte[1];
+			return read(b, 0, 1) < 0 ? -1 : b[0] & 0xff;
+		}
+
+		@Override
+		public int read(final byte[] b, final int off, final int len) throws IOException {
+			if (precteno >= limit) {
+				throw new IOException("výpadek čtení");
+			}
+			final int n = super.read(b, off, Math.min(len, limit - precteno));
+			if (n > 0) {
+				precteno += n;
+			}
+			return n;
+		}
+
+		@Override
+		public long skip(final long n) throws IOException {
+			final byte[] b = new byte[(int) Math.min(n, 8192)];
+			final int r = read(b, 0, b.length);
+			return Math.max(r, 0);
+		}
+	}
+
 	/** DNG z Androidu má čas pořízení jen v IFD0. */
 	@Test
 	public void dngZAndroiduMaCasZIfd0() throws Exception {
