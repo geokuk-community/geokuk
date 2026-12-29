@@ -128,9 +128,9 @@ public class MultiNacitac {
 	private final AtomicLong verzeKorenu = new AtomicLong();
 	/** Verze kořenů, pro které proběhl poslední sken. */
 	private long verzeSkenu = -1;
-	/** Fotky složky z posledního skenu, které nebyly v indexu; s novým skenem se zjistí znovu. */
 	/** Fotky zapnutých zdrojů, které nejsou v indexu a jsou jen v cloudu; nečtou se, čtení by je stáhlo. */
 	private volatile Set<File> fotkyJenVCloudu = Set.of();
+	/** Fotky složky z posledního skenu, které nebyly v indexu; s novým skenem se zjistí znovu. */
 	private SlozkaFotek slozkaMimoIndex;
 	private List<KeFile> mimoIndex = List.of();
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
@@ -150,6 +150,8 @@ public class MultiNacitac {
 	 * zůstane v přehledu zdrojů chybný.
 	 */
 	private final Map<File, String> chybyCteni = new ConcurrentHashMap<>();
+	/** Popis fotek jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
+	private final Map<File, String> fotkyVClouduZdroju = new ConcurrentHashMap<>();
 
 	private final List<Nacitac0> nacitace = new ArrayList<>();
 	private final KesoidModel kesoidModel;
@@ -997,6 +999,7 @@ public class MultiNacitac {
 			final Set<SkupinyZdroju.Skupina> prevzate, final Object kontext) {
 		znameZdroje.keySet().retainAll(poSouboru.keySet());
 		chybyCteni.keySet().retainAll(poSouboru.keySet());
+		fotkyVClouduZdroju.keySet().retainAll(poSouboru.keySet());
 		for (final File f : cteni.precteno) {
 			final KliceZdroje k = klice.getOrDefault(f, KliceZdroje.PRAZDNE);
 			znameZdroje.put(f, new SkupinyZdroju.ZnamyZdroj(otisky.get(f), k));
@@ -1403,10 +1406,13 @@ public class MultiNacitac {
 	/** Zdroj s chybou z posledního čtení zůstane chybný, i když se tentokrát jen převzal. */
 	private void hotovoNeboChyba(final int generace, final File soubor, final int celkem, final int brano) {
 		final String chyba = chybyCteni.get(soubor);
-		if (chyba == null) {
-			registr.hotovo(generace, soubor, celkem, brano);
+		final String vCloudu = fotkyVClouduZdroju.get(soubor);
+		if (chyba != null) {
+			registr.chybaPoNacteni(generace, soubor, celkem, brano, vCloudu == null ? chyba : chyba + "; " + vCloudu);
+		} else if (vCloudu != null) {
+			registr.castJenVCloudu(generace, soubor, celkem, brano, vCloudu);
 		} else {
-			registr.chybaPoNacteni(generace, soubor, celkem, brano, chyba);
+			registr.hotovo(generace, soubor, celkem, brano);
 		}
 	}
 
@@ -1691,14 +1697,12 @@ public class MultiNacitac {
 			Nacitac0.setPopisPrubehu(null);
 			prubeh.finish();
 		}
-		final List<String> chyby = new ArrayList<>();
-		if (!vCloudu.isEmpty()) {
-			chyby.add(popisFotekVCloudu(vCloudu));
+		if (vCloudu.isEmpty()) {
+			fotkyVClouduZdroju.remove(kefile.getFile());
+		} else {
+			fotkyVClouduZdroju.put(kefile.getFile(), popisFotekVCloudu(vCloudu));
 		}
-		if (!neprectene.isEmpty()) {
-			chyby.add(popisNeprectenych(neprectene));
-		}
-		return chyby;
+		return neprectene.isEmpty() ? Collections.emptyList() : Collections.singletonList(popisNeprectenych(neprectene));
 	}
 
 	static String popisFotekVCloudu(final List<String> fotky) {
