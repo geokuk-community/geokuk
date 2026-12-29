@@ -63,8 +63,10 @@ public class SlozkaFotekTest {
 		return nacti();
 	}
 
+	/** Jako program: po načtení bez fotek (nový zdroj za běhu) hned načte i fotky. */
 	private KesBag nacti() throws Exception {
-		return nacitac.nacti(new CompletableFuture<Void>(), genom);
+		final KesBag bag = nacitac.nacti(new CompletableFuture<Void>(), genom);
+		return nacitac.isCekajiFotky() ? nacitac.nacti(new CompletableFuture<Void>(), genom) : bag;
 	}
 
 	private static List<String> jmena(final KesBag bag) {

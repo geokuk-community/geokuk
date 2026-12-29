@@ -85,12 +85,14 @@ public class MultiNacitac {
 	private Set<File> nedostupneBezFotek = Set.of();
 	/** Zdroje fotek v pořadí, i vypnuté. */
 	private volatile List<ZdrojFotek> zdrojeFotek = List.of();
+	/** Kořeny už jednou nastavené; další nastavení je změna za běhu. */
+	private boolean korenyNastaveny;
 	/** Fotky zdrojů fotek z posledního skenu; zdroj bez fotek v něm není. */
 	private volatile List<SlozkaFotek> slozkyFotek = List.of();
 	/** Fotky skenu {@link #posledniSken}; sken bez složek fotek je zahodí, načítání bez skenu je vrátí. */
 	private List<SlozkaFotek> slozkySkenu = List.of();
-	/** Proběhl sken se složkami zdrojů fotek, {@link #slozkySkenu} říká, které zdroje mají fotky. */
-	private boolean fotkySkenovany;
+	/** Zapnuté zdroje fotek posledního skenu; u nich {@link #slozkySkenu} říká, které mají fotky. */
+	private Set<File> zdrojeSkenu = Set.of();
 	/** Naposledy vrácený výsledek obsahoval i složky zdrojů fotek. */
 	private volatile boolean fotkyZobrazene;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
@@ -267,7 +269,7 @@ public class MultiNacitac {
 		slozky.forEach(s -> list.add(s.zdroj));
 		slozkyFotek = slozky;
 		slozkySkenu = slozky;
-		fotkySkenovany = true;
+		zdrojeSkenu = identityZdrojuFotek();
 		posledniSken = List.copyOf(list);
 		verzeSkenu = verze;
 		nacitacFotek().setKlicZeSkenu(f -> {
@@ -658,7 +660,8 @@ public class MultiNacitac {
 	}
 
 	/**
-	 * Složky zapnutých zdrojů fotek, které se ještě nikdy celé nepřečetly (nemají záznam po přečtení), a mají fotky; před prvním skenem fotek každý takový zdroj.
+	 * Složky zapnutých zdrojů fotek, které se ještě nikdy celé nepřečetly (nemají záznam po přečtení), a mají fotky; zdroj, který poslední sken neznal, i bez
+	 * zjištěných fotek.
 	 */
 	private List<File> nedocteneZdrojeFotek() {
 		final Set<File> sFotkami = new HashSet<>();
@@ -669,7 +672,7 @@ public class MultiNacitac {
 				continue;
 			}
 			final File identita = ZdrojFotek.identita(z, zdrojeFotek);
-			if (kesoidModel.maSeNacist(identita) && casyDat.get(identita) == null && (!fotkySkenovany || sFotkami.contains(identita))) {
+			if (kesoidModel.maSeNacist(identita) && casyDat.get(identita) == null && (!zdrojeSkenu.contains(identita) || sFotkami.contains(identita))) {
 				vysledek.add(z.koren());
 			}
 		}
@@ -1615,7 +1618,14 @@ public class MultiNacitac {
 		}
 		oblastUklidu = OblastUklidu.z(skenovane, platne.stream().filter(z -> !z.jeZapnuty()).map(ZdrojFotek::koren).toList());
 		final boolean zmena = prenacti || !roots.equals(koreny) || !platne.equals(zdrojeFotek);
+		final Set<File> drivejsi = identityZdrojuFotek();
+		final boolean zaBehu = korenyNastaveny;
+		korenyNastaveny = true;
 		zdrojeFotek = List.copyOf(platne);
+		// Zdroj přidaný za běhu bez záznamu se čte dlouho; keše a ostatní zdroje se nejdřív načtou bez něj.
+		if (zaBehu && identityZdrojuFotek().stream().anyMatch(i -> !drivejsi.contains(i) && casyDat.get(i) == null)) {
+			bezFotek.set(true);
+		}
 		koreny = List.copyOf(roots);
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
 		if (zmena) {

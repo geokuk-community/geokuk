@@ -92,4 +92,42 @@ public class NedocteneZdrojeFotekTest {
 		assertThat(bag.getWpts()).hasSize(3);
 		assertThat(bag.getNedocteneZdrojeFotek()).isEmpty();
 	}
+
+	/** Zdroj přidaný v Umístění souborů za běhu: nejdřív vyjde bag bez fotek, který ho hlásí jako nedočtený, pak celé načtení bez něj v seznamu. */
+	@Test
+	public void zdrojPridanyZaBehuJeNedoctenyDokudSeNeprecte() throws Exception {
+		final List<ZdrojFotek> pridany = zdroje;
+		zdroje = List.of();
+		final MultiNacitac nacitac = new MultiNacitac(model);
+		assertThat(nacti(nacitac).getWpts()).hasSize(1);
+		zdroje = pridany;
+		final KesBag bezFotek = nacti(nacitac);
+		assertThat(bezFotek.getWpts()).hasSize(1);
+		assertThat(bezFotek.getNedocteneZdrojeFotek()).containsExactly(fotky);
+		final KesBag sFotkami = nacti(nacitac);
+		assertThat(sFotkami.getWpts()).hasSize(2);
+		assertThat(sFotkami.getNedocteneZdrojeFotek()).isEmpty();
+	}
+
+	/** Zdroj, který poslední sken neznal, je nedočtený, i když rychlé načtení vyšlo až po dřívějším skenu fotek. */
+	@Test
+	public void zdrojPridanyPoSkenuFotekJeNedocteny() throws Exception {
+		final File druhe = tmp.newFolder("druhe");
+		Files.write(new File(druhe, "b.nef").toPath(), VzorkyFotek.tiff(300));
+		final MultiNacitac nacitac = new MultiNacitac(model);
+		assertThat(nacti(nacitac).getNedocteneZdrojeFotek()).isEmpty();
+		zdroje = List.of(zdroje.get(0), ZdrojFotek.novy("f2", "Druhé", new Filex(druhe, false, true)));
+		nacitac.setRootDirs(false, kese, null, null, null, null, zdroje, Collections.<File>emptySet());
+		final KesBag bezFotek = nacitac.nacti(new CompletableFuture<Void>(), genom);
+		assertThat(bezFotek.getNedocteneZdrojeFotek()).containsExactly(druhe);
+	}
+
+	/** Zdroj vypnutý zaškrtávátkem se do nedočtených nepočítá, jeho fotky zůstávají u nálezu (d69). */
+	@Test
+	public void vypnutyZdrojNeniNedocteny() throws Exception {
+		doReturn(false).when(model).maSeNacist(fotky);
+		final MultiNacitac nacitac = new MultiNacitac(model);
+		nacitac.nejdrivBezFotek();
+		assertThat(nacti(nacitac).getNedocteneZdrojeFotek()).isEmpty();
+	}
 }
