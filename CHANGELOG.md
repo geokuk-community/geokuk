@@ -88,7 +88,8 @@
 - Zdroj keší, který je na OneDrivu nebo iCloudu jen v cloudu, se stáhne na
   pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
   Fotky zdroje Fotky, které jsou jen v cloudu, se nestahují: fotky na disku
-  se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu. Načtou
+  se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu; klik
+  na stav otevře jejich úplný seznam s cestami, který jde zkopírovat. Načtou
   se při dalším čtení zdroje, až budou na disku.
   Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
   objeví po stažení souboru.

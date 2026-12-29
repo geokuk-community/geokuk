@@ -80,7 +80,8 @@ public class RegistrStavuZdroju {
 					stav = StavZdroje.CEKA_NA_RADU;
 				}
 				final StavPolozky nova = predtim != null ? predtim.sTypem(noveTypy.get(f)) : new StavPolozky(f, nazev.apply(f), noveTypy.get(f), stav, 0, 0, StavPolozky.NEZNAMO, 0, zap, vypnutyTyp, null);
-				polozky.put(f, nova.sZapnutim(zap).sTypVypnut(vypnutyTyp).s(stav, 0, (stav == StavZdroje.CHYBA || stav == StavZdroje.CAST_JEN_V_CLOUDU) && predtim != null ? predtim.getChyba() : null).sVelikosti(velikost.applyAsLong(f)));
+				polozky.put(f, nova.sZapnutim(zap).sTypVypnut(vypnutyTyp).s(stav, 0, (stav == StavZdroje.CHYBA || stav == StavZdroje.CAST_JEN_V_CLOUDU) && predtim != null ? predtim.getChyba() : null)
+						.sFotkamiVCloudu(predtim != null && stav == predtim.getStav() ? predtim.getFotkyVCloudu() : List.of()).sVelikosti(velikost.applyAsLong(f)));
 			}
 			serad();
 			obnovSnimek();
@@ -155,14 +156,19 @@ public class RegistrStavuZdroju {
 		zmen(gen, soubor, p -> p.s(StavZdroje.CHYBA, 0, chyba));
 	}
 
-	/** Zdroj fotek se načetl, část fotek je jen v cloudu; text říká kolik a které. */
-	public void castJenVCloudu(final int gen, final File soubor, final int celkem, final int brano, final String popis) {
-		zmen(gen, soubor, p -> p.s(StavZdroje.CAST_JEN_V_CLOUDU, 0, popis).sPocty(celkem, brano));
+	/** Zdroj fotek se načetl, část fotek je jen v cloudu; text říká kolik, seznam které. */
+	public void castJenVCloudu(final int gen, final File soubor, final int celkem, final int brano, final String popis, final List<File> fotkyVCloudu) {
+		zmen(gen, soubor, p -> p.s(StavZdroje.CAST_JEN_V_CLOUDU, 0, popis).sPocty(celkem, brano).sFotkamiVCloudu(fotkyVCloudu));
 	}
 
 	/** Zdroj se přečetl jen zčásti: co se přečetlo, se použije (počty waypointů), ale stav je chyba s důvodem. */
 	public void chybaPoNacteni(final int gen, final File soubor, final int celkem, final int brano, final String chyba) {
-		zmen(gen, soubor, p -> p.s(StavZdroje.CHYBA, 0, chyba).sPocty(celkem, brano));
+		chybaPoNacteni(gen, soubor, celkem, brano, chyba, List.of());
+	}
+
+	/** Jako {@link #chybaPoNacteni(int, File, int, int, String)}, u zdroje fotek i se seznamem fotek jen v cloudu. */
+	public void chybaPoNacteni(final int gen, final File soubor, final int celkem, final int brano, final String chyba, final List<File> fotkyVCloudu) {
+		zmen(gen, soubor, p -> p.s(StavZdroje.CHYBA, 0, chyba).sPocty(celkem, brano).sFotkamiVCloudu(fotkyVCloudu));
 	}
 
 	private void zmen(final int gen, final File soubor, final Function<StavPolozky, StavPolozky> uprava) {
