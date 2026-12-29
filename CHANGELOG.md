@@ -51,6 +51,9 @@
   jako fotka bez polohy a JPG s polohou 0, 0 nezakryje na mapě ani u nálezu
   RAW téhož snímku se skutečnou polohou. Ve Windows se fotky nepočítají
   dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
+- Zdroj fotek, který se ještě nikdy celý nenačetl, se čte až po ostatních
+  zdrojích; víc takových zdrojů se čte od nejmenšího. Ostatní zdroje tak
+  na první čtení velkého zdroje fotek nečekají.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
 - Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,

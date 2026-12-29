@@ -563,7 +563,7 @@ public class MultiNacitac {
 		boolean posledniPokus = false;
 		while (true) {
 			cteni = new Cteni(new KesoidImportBuilder(genom, kesoidModel.getGccomNick(), kesoidModel.getProgressModel(), kesoidModel.getKesopidPluginManager()), pamatovat);
-			precti(serazene(list, poradi), kCteni, prevzate, cteni, future, kontext, generace, vCloudu);
+			precti(serazene(list, poradi, noveZdrojeFotek(poradi.keySet())), kCteni, prevzate, cteni, future, kontext, generace, vCloudu);
 			pocetCteni += cteni.zkouseno.size() - cteni.prehrane.size();
 			for (final File f : cteni.zkouseno) {
 				if (!cteni.prehrane.contains(f)) {
@@ -671,11 +671,32 @@ public class MultiNacitac {
 		}
 	}
 
-	/** Zapnuté zdroje od nejnovějších dat (při shodě podle cesty), první vyhrává duplicitu; vypnuté na konci, jen do přehledu zdrojů. */
-	private static List<KeFile> serazene(final List<KeFile> list, final Map<File, Long> poradi) {
+	/**
+	 * Zapnuté zdroje od nejnovějších dat (při shodě podle cesty), první vyhrává duplicitu; vypnuté na konci, jen do přehledu zdrojů. Zdroje fotek, které se ještě nikdy
+	 * celé nepřečetly, jdou mezi zapnutými poslední, od nejmenšího počtu fotek: první čtení velkého zdroje trvá hodiny a ostatní na něj nečekají. Fotky patří
+	 * jen svému zdroji, s jinými zdroji duplicitu netvoří.
+	 *
+	 * @param noveFotky
+	 *            počet fotek u zdrojů fotek bez záznamu po přečtení
+	 */
+	static List<KeFile> serazene(final List<KeFile> list, final Map<File, Long> poradi, final Map<File, Integer> noveFotky) {
 		final List<KeFile> vysledek = new ArrayList<>(list);
-		vysledek.sort(Comparator.<KeFile, Boolean> comparing(f -> !poradi.containsKey(f.getFile())).thenComparing(f -> -poradi.getOrDefault(f.getFile(), 0L))
+		vysledek.sort(Comparator.<KeFile, Boolean> comparing(f -> !poradi.containsKey(f.getFile()))
+				.thenComparing(f -> noveFotky.getOrDefault(f.getFile(), -1))
+				.thenComparing(f -> -poradi.getOrDefault(f.getFile(), 0L))
 				.thenComparing(f -> f.getFile().getPath()));
+		return vysledek;
+	}
+
+	/** Zdroje fotek mezi zapnutými, které nemají záznam po přečtení, s počtem fotek. */
+	private Map<File, Integer> noveZdrojeFotek(final Set<File> zapnute) {
+		final Map<File, Integer> vysledek = new HashMap<>();
+		for (final SlozkaFotek s : slozkyFotek) {
+			final File f = s.zdroj.getFile();
+			if (zapnute.contains(f) && casyDat.get(f) == null) {
+				vysledek.put(f, s.fotky.size());
+			}
+		}
 		return vysledek;
 	}
 
