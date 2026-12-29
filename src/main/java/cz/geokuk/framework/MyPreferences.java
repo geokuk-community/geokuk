@@ -870,7 +870,16 @@ public class MyPreferences extends Preferences {
 
 	/** Bez řešení odkazů, stejně jako cesty z prohledávání složek, jinak by se soubor přes symlink s uloženým nikdy neshodoval. */
 	private String pack(final File f) {
-		return cestaDoNastaveni(f.getAbsoluteFile().toPath().normalize().toFile(), FConst.KOREN);
+		return cestaSouboruDoNastaveni(f);
+	}
+
+	/** Neplatná cesta (ručně upravené nastavení) se uloží, jak je, ať ji uživatel opraví. */
+	static String cestaSouboruDoNastaveni(final File f) {
+		try {
+			return cestaDoNastaveni(f.getAbsoluteFile().toPath().normalize().toFile(), FConst.KOREN);
+		} catch (final java.nio.file.InvalidPathException e) {
+			return f.getPath();
+		}
 	}
 
 	private String pack(final Mou bod) {

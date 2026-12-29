@@ -4,6 +4,7 @@ import java.io.File;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import cz.geokuk.core.coordinates.Wgs;
@@ -48,6 +49,8 @@ class IndexFotek {
 	private long posledniZapis;
 	/** Fotky nalezené při minulém úklidu; null = úklid ještě neproběhl. */
 	private Set<String> minuleNalezene;
+	/** Systém souborů nerozlišuje velikost písmen (Windows): fotka nalezená pod cestou s jinými písmeny je táž a starý záznam se smaže. */
+	boolean velikostPismenNerozlisuje = System.getProperty("os.name", "").startsWith("Windows");
 	/** Do konce tohoto načítání se index nepoužije. */
 	private boolean nejde;
 	/** Záznamy naposled použitých složek podle cesty fotky. */
@@ -119,8 +122,10 @@ class IndexFotek {
 		final Set<String> minule = minuleNalezene;
 		minuleNalezene = jsou;
 		slozky.clear();
+		final Set<String> jsouMale = velikostPismenNerozlisuje ? jsou.stream().map(IndexFotek::male).collect(Collectors.toSet()) : Set.of();
+		final Predicate<String> smazat = c -> !jsou.contains(c) && (jsouMale.contains(male(c)) || jeZmizela(c, nedostupne));
 		if (minule != null) {
-			uklidZmizele(minule.stream().filter(c -> !jsou.contains(c) && jeZmizela(c, nedostupne)).toList());
+			uklidZmizele(minule.stream().filter(smazat).toList());
 			return;
 		}
 		final List<String> zmizele = new ArrayList<>();
@@ -129,7 +134,7 @@ class IndexFotek {
 			try (ResultSet rs = vse.executeQuery("SELECT s.cesta, f.jmeno, f.slozka FROM fotka f JOIN slozka s ON s.id = f.slozka")) {
 				while (rs.next()) {
 					final String cesta = cesta(rs);
-					if (!jsou.contains(cesta) && jeZmizela(cesta, nedostupne)) {
+					if (smazat.test(cesta)) {
 						zmizele.add(rs.getString(2));
 						slozkyZmizelych.add(rs.getLong(3));
 					}
@@ -146,6 +151,10 @@ class IndexFotek {
 		} catch (final SQLException e) {
 			selhal(e);
 		}
+	}
+
+	private static String male(final String cesta) {
+		return cesta.toLowerCase(Locale.ROOT);
 	}
 
 	private static boolean jeZmizela(final String cesta, final Set<File> nedostupne) {

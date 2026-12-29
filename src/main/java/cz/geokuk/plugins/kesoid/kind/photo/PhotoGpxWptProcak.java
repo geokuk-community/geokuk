@@ -24,6 +24,8 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 	private final KesoidyBuilder builder;
 	/** Fotky z JPG podle cesty bez přípony, čekají na RAW téhož snímku. */
 	private final Map<String, Photo> jpg = new HashMap<>();
+	/** Snímky, jejichž JPG má polohu 0, 0 (fotoaparát bez signálu); RAW se skutečnou polohou se k nim nepřipojí. */
+	private final Set<String> jpgNaNule = new HashSet<>();
 	private boolean druheKolo;
 
 
@@ -45,11 +47,13 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 		final String snimek = fotka.cesta().substring(0, fotka.cesta().length() - pripona.length()).toLowerCase(Locale.ROOT);
 		if (JPG.contains(pripona)) {
 			builder.vazba(fotka.bod().zdroj(), VAZBA + snimek);
-			jpg.putIfAbsent(snimek, photo);
+			if (jpg.putIfAbsent(snimek, photo) == null && naNule(fotka)) {
+				jpgNaNule.add(snimek);
+			}
 		} else if (RAW.contains(pripona)) {
 			builder.vazba(fotka.bod().zdroj(), VAZBA + snimek);
 			final Photo zJpg = jpg.get(snimek);
-			if (zJpg != null && zJpg.muzeBytTyzSnimek(photo)) {
+			if (zJpg != null && zJpg.muzeBytTyzSnimek(photo) && (naNule(fotka) || !jpgNaNule.contains(snimek))) {
 				zJpg.pridejRaw(fotka.jmenoSouboru());
 				return EProcakResult.DONE;
 			}
@@ -63,6 +67,10 @@ public class PhotoGpxWptProcak implements ZaznamProcak {
 				.hotovo();
 		log.debug("photo: " + photo.getFirstWpt());
 		return EProcakResult.DONE;
+	}
+
+	private static boolean naNule(final Fotka fotka) {
+		return fotka.bod().wgs() != null && fotka.bod().wgs().lat == 0 && fotka.bod().wgs().lon == 0;
 	}
 
 	private static String pripona(final String cesta) {

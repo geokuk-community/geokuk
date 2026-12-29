@@ -195,6 +195,18 @@ public class KatalogFotekTest {
 		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(2);
 	}
 
+	/** JPG s polohou 0, 0 vedle RAW se skutečnou polohou: k nálezu se počítá RAW, jednou. */
+	@Test
+	public void jpgNaNuleUstoupiRawSPolohou() {
+		uloz("/f/C.jpg", new Wgs(0, 0), "2026:06:01 10:00:00", null);
+		uloz("/f/C.nef", BLIZKO, "2026:06:01 10:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/f/C.nef");
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(1);
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, null))).containsExactly("/f/C.nef");
+	}
+
 	/** Neplatná složka zdroje (ručně upravené nastavení) dotazy neshodí, jen v ní žádné fotky nejsou. */
 	@Test
 	public void neplatnaSlozkaZdrojeNevadi() {

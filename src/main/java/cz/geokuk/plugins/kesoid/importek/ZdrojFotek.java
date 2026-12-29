@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -49,6 +50,19 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 	/** Zdroj se skenuje: je zapnutý a má složku. */
 	public boolean jeZapnuty() {
 		return slozka != null && slozka.isActive() && slozka.getFile() != null;
+	}
+
+	/** Složka zdroje i vynechané podsložky jsou cesty, se kterými jde pracovat; neplatná bývá jen po ruční úpravě nastavení. */
+	public boolean maPlatnouCestu() {
+		try {
+			if (koren() != null) {
+				koren().toPath();
+			}
+			vynechaneSlozky.forEach(File::toPath);
+			return true;
+		} catch (final InvalidPathException e) {
+			return false;
+		}
 	}
 
 	/** Složka zdroje, jak se skenuje. */
@@ -170,7 +184,7 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 	public static ZdrojFotek zdrojFotky(final List<ZdrojFotek> zdroje, final File fotka) {
 		final Path cesta = fotka.toPath().toAbsolutePath().normalize();
 		for (final ZdrojFotek z : zdroje) {
-			if (z.jeZapnuty() && z.prijima(z.koren().toPath().toAbsolutePath().normalize(), cesta)) {
+			if (z.jeZapnuty() && z.maPlatnouCestu() && z.prijima(z.koren().toPath().toAbsolutePath().normalize(), cesta)) {
 				return z;
 			}
 		}

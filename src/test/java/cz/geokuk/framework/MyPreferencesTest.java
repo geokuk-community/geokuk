@@ -12,6 +12,7 @@ import java.util.*;
 import java.util.prefs.AbstractPreferences;
 import java.util.prefs.BackingStoreException;
 
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -477,6 +478,26 @@ public class MyPreferencesTest {
 		preferences.putFileCollection("soubory", soubory);
 		assertThat((Iterable<File>) preferences.getFileCollection("soubory", null)).containsExactlyElementsIn(soubory).inOrder();
 		assertThat((Iterable<File>) preferences.getFileCollection("jine", soubory)).isEqualTo(soubory);
+	}
+
+	/** Neplatná cesta (ručně upravené nastavení) převod do nastavení neshodí a uloží se, jak je. */
+	@Test
+	public void neplatnaCestaSeUloziJakJe() {
+		final File neplatna = new File(new File("/tmp").getAbsoluteFile(), "a\0b");
+		assertThat(MyPreferences.cestaSouboruDoNastaveni(neplatna)).isEqualTo(neplatna.getPath());
+		assertThat(MyPreferences.cestaDoNastaveni(neplatna, new File("/tmp"))).isEqualTo(neplatna.getPath());
+		assertThat(MyPreferences.cestaSouboruDoNastaveni(new File("/tmp/x/../c").getAbsoluteFile())).isEqualTo(new File("/tmp/c").getAbsolutePath());
+	}
+
+	/** Ve Windows neplatná cesta (třeba s otazníkem) jde uložit i přečíst zpět beze změny, složka i seznam. */
+	@Test
+	public void neplatnaCestaVeWindowsSeUloziAPrecte() {
+		Assume.assumeTrue(System.getProperty("os.name", "").startsWith("Windows"));
+		final File neplatna = new File(new File("C:\\fotky"), "a?b");
+		preferences.putFileCollection("soubory", List.of(neplatna));
+		preferences.putFilex("slozka", new Filex(neplatna, false, true));
+		assertThat((Iterable<File>) preferences.getFileCollection("soubory", null)).containsExactly(neplatna);
+		assertThat(preferences.getFilex("slozka", null).getFile()).isEqualTo(neplatna);
 	}
 
 	@Test

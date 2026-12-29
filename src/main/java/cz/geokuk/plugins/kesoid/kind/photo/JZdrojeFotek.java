@@ -549,6 +549,10 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 				chyby.add(jmeno + ": chybí složka.");
 				continue;
 			}
+			if (!z.maPlatnouCestu()) {
+				chyby.add(jmeno + ": cesta ke složce nebo k vynechané složce není platná. Opravte ji.");
+				continue;
+			}
 			for (final File v : z.vynechaneSlozky()) {
 				if (!v.toPath().toAbsolutePath().normalize().startsWith(z.koren().toPath().toAbsolutePath().normalize())) {
 					chyby.add(jmeno + ": vynechaná složka \"" + v + "\" neleží ve složce zdroje.");

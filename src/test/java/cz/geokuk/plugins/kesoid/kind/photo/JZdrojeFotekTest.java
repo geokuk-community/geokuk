@@ -34,6 +34,18 @@ public class JZdrojeFotekTest {
 		assertThat(panel.getZdroje().get(ZdrojFotek.NEJVIC - 1).id()).isEqualTo("f3");
 	}
 
+	/** Neplatná cesta zdroje (ručně upravené nastavení) se ohlásí jako chyba, i když má zdroj vynechané složky. */
+	@Test
+	public void neplatnaCestaJeChyba() throws Exception {
+		final File neplatna = new File("a\0b").getAbsoluteFile();
+		final ZdrojFotek koren = new ZdrojFotek("f1", "A", new Filex(neplatna, false, false), null, "", "", List.of(new File(neplatna, "x")), true, null);
+		final File platna = new File("c").getAbsoluteFile();
+		final ZdrojFotek vynechana = new ZdrojFotek("f2", "B", new Filex(platna, false, false), null, "", "", List.of(new File(platna, "x\0y")), true, null);
+
+		assertThat(JZdrojeFotek.chyby(List.of(koren, vynechana))).containsExactly("Zdroj fotek „A“: cesta ke složce nebo k vynechané složce není platná. Opravte ji.",
+				"Zdroj fotek „B“: cesta ke složce nebo k vynechané složce není platná. Opravte ji.");
+	}
+
 	@Test
 	public void posunAUpravaBunek() {
 		final ZdrojFotek a = ZdrojFotek.novy("f1", "A", new Filex(new File("a").getAbsoluteFile(), false, true));
