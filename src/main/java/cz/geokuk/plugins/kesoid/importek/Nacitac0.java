@@ -39,6 +39,26 @@ public abstract class Nacitac0 {
 	private static final ThreadLocal<String> POPIS_PRUBEHU = new ThreadLocal<>();
 	/** Chyby částí souboru, který se právě čte ve vlákně; null mimo {@link #nactiBezVyjimky(File, IImportBuilder, Future, ProgressModel)}. */
 	private static final ThreadLocal<List<String>> CHYBY_CASTI = new ThreadLocal<>();
+	/** Chyby souborů, které volající ohlásí jedním souhrnem; null = každá do logu zvlášť. */
+	private static final ThreadLocal<List<Throwable>> SOUHRN_CHYB = new ThreadLocal<>();
+
+	/** Chyby souborů čtených ve vlákně se místo do logu přidají do {@code chyby}; null to vrátí. */
+	static void sbirejChyby(final List<Throwable> chyby) {
+		if (chyby == null) {
+			SOUHRN_CHYB.remove();
+		} else {
+			SOUHRN_CHYB.set(chyby);
+		}
+	}
+
+	private static void ohlasChybuSouboru(final Throwable chyba, final String okolnost) {
+		final List<Throwable> souhrn = SOUHRN_CHYB.get();
+		if (souhrn != null) {
+			souhrn.add(chyba);
+		} else {
+			FExceptionDumper.dump(chyba, EExceptionSeverity.CATCHE, okolnost);
+		}
+	}
 
 	/**
 	 * Část souboru nejde přečíst (třeba vlastní hodnoty nebo většina keší databáze), zbytek se načte. Okno se neotevírá: soubor bude v přehledu zdrojů chybný s
@@ -139,14 +159,14 @@ public abstract class Nacitac0 {
 			if (RozepsanySoubor.jeRozepsany(file)) {
 				throw new RozepsanySoubor.Rozepsany(file, e);
 			}
-			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Problém při načítání souboru \"" + file + "\", ostatní soubory se načtou");
+			ohlasChybuSouboru(e, "Problém při načítání souboru \"" + file + "\", ostatní soubory se načtou");
 			return sChybamiCasti(popisChyby(e), chybyCasti);
 		} catch (final StackOverflowError | OutOfMemoryError e) {
 			// Poškozený soubor (třeba EXIF fotky) nesmí ukončit načítání ostatních.
 			if (e instanceof OutOfMemoryError && jeMaloPameti()) {
 				throw e;
 			}
-			FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Soubor \"" + file + "\" je asi poškozený, ostatní soubory se načtou");
+			ohlasChybuSouboru(e, "Soubor \"" + file + "\" je asi poškozený, ostatní soubory se načtou");
 			return sChybamiCasti(POSKOZENY, chybyCasti);
 		} finally {
 			CHYBY_CASTI.remove();
