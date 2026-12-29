@@ -129,6 +129,8 @@ public class MultiNacitac {
 	/** Verze kořenů, pro které proběhl poslední sken. */
 	private long verzeSkenu = -1;
 	/** Fotky složky z posledního skenu, které nebyly v indexu; s novým skenem se zjistí znovu. */
+	/** Fotky zapnutých zdrojů, které nejsou v indexu a jsou jen v cloudu; nečtou se, čtení by je stáhlo. */
+	private volatile Set<File> fotkyJenVCloudu = Set.of();
 	private SlozkaFotek slozkaMimoIndex;
 	private List<KeFile> mimoIndex = List.of();
 	/** Hodiny pro okno po zápisu; testy je nahradí. */
@@ -504,7 +506,9 @@ public class MultiNacitac {
 				poradi.put(soubor, z != null && !zmeneny ? z.cas : CasyDatZdroju.casZmeny(soubor));
 			}
 		}
-		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet(), this::souboryKeCteni);
+		// Složka zdroje fotek na stažení nečeká: fotky jen v cloudu se nestahují, načte se, co je na disku.
+		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet(), z -> slozkaFotek(z) == null ? List.of(z) : List.of());
+		fotkyJenVCloudu = cloud.souboryJenVCloudu(otiskyTed.keySet().stream().filter(z -> slozkaFotek(z) != null).flatMap(z -> souboryKeCteni(z).stream()).toList());
 		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu);
 		final Set<File> kCteni = new HashSet<>(otiskyTed.keySet());
 		for (final SkupinyZdroju.Skupina g : prevzate) {
@@ -1655,6 +1659,8 @@ public class MultiNacitac {
 		}
 		final Nacitac0 nacitac = nacitacFotek();
 		final List<String> neprectene = new ArrayList<>();
+		final List<String> vCloudu = new ArrayList<>();
+		final Set<File> jenVCloudu = fotkyJenVCloudu;
 		final String popis = popisPrubehu(slozka);
 		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, slozka.koren().getPath());
 		// Postup zdroje je počet fotek, čtení jedné velké fotky ho nesmí přepsat.
@@ -1664,6 +1670,11 @@ public class MultiNacitac {
 			for (final File fotka : slozka.fotky) {
 				if (future != null && future.isCancelled()) {
 					break;
+				}
+				if (jenVCloudu.contains(fotka)) {
+					vCloudu.add(fotka.getName());
+					prubeh.incProgress();
+					continue;
 				}
 				try {
 					if (nacitac.nactiBezVyjimky(fotka, builder, future, kesoidModel.getProgressModel()) != null) {
@@ -1680,7 +1691,19 @@ public class MultiNacitac {
 			Nacitac0.setPopisPrubehu(null);
 			prubeh.finish();
 		}
-		return neprectene.isEmpty() ? Collections.emptyList() : Collections.singletonList(popisNeprectenych(neprectene));
+		final List<String> chyby = new ArrayList<>();
+		if (!vCloudu.isEmpty()) {
+			chyby.add(popisFotekVCloudu(vCloudu));
+		}
+		if (!neprectene.isEmpty()) {
+			chyby.add(popisNeprectenych(neprectene));
+		}
+		return chyby;
+	}
+
+	static String popisFotekVCloudu(final List<String> fotky) {
+		return "Fotky jen v cloudu (" + fotky.size() + "): " + fotky.stream().limit(VYPSAT_FOTEK).collect(Collectors.joining(", ")) + (fotky.size() > VYPSAT_FOTEK ? "…" : "")
+				+ ". Nestahují se, načtou se při dalším čtení zdroje, až budou na disku";
 	}
 
 	static String popisNeprectenych(final List<String> fotky) {
