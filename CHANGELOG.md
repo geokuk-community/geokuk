@@ -51,6 +51,8 @@
   jako fotka bez polohy a JPG s polohou 0, 0 nezakryje na mapě ani u nálezu
   RAW téhož snímku se skutečnou polohou. Ve Windows se fotky nepočítají
   dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
+- Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
+  s fotkou rovnou označenou.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
 - Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
