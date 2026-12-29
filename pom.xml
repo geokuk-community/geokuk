@@ -111,7 +111,26 @@
 							<value>cz.geokuk.testy.NezachyceneVyjimky,cz.geokuk.testy.ZabranaZaseknuti,cz.geokuk.util.exception.TichyPrehledProblemu</value>
 						</property>
 					</properties>
+					<excludes>
+						<exclude>${geokuk.testy.sFokusem}</exclude>
+					</excludes>
 				</configuration>
+				<executions>
+					<!-- Testy se skutečným fokusem okna běží až po ostatních a v jednom procesu: okno, které ukáže test v jiném procesu, by jim fokus vzalo. -->
+					<execution>
+						<id>skutecny-fokus</id>
+						<goals>
+							<goal>test</goal>
+						</goals>
+						<configuration>
+							<forkCount>1</forkCount>
+							<includes>
+								<include>${geokuk.testy.sFokusem}</include>
+							</includes>
+							<excludes combine.self="override" />
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>com.github.spotbugs</groupId>
@@ -314,6 +333,7 @@
 	</profiles>
 	<properties>
 		<geokuk.testy.procesu>4</geokuk.testy.procesu>
+		<geokuk.testy.sFokusem>%regex[.*(PopupNadBlokemOkrajOknaTest|JMapyPopupVlastniOknoTest)\.class]</geokuk.testy.sFokusem>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<geokuk.version>${project.version}</geokuk.version>
 		<geokuk.commit></geokuk.commit>
