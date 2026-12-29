@@ -38,7 +38,8 @@
   nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Bez času
   je to u tradiční a dalších keší den nálezu ±1 den, u eventu den konání,
   u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
-  den nálezu ±1 den.
+  den nálezu ±1 den. Poslední den takového intervalu se počítá až do 3:00
+  ráno následujícího dne.
 - Nalezená keš s fotkami z nálezu má na mapě vpravo dole u ikony odznak
   s počtem fotek, při tečkách prstýnek. Najetí na odznak ukáže náhledy,
   klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
