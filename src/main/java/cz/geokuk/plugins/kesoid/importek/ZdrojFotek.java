@@ -126,10 +126,25 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 			return false;
 		}
 		final Path jmeno = fotka.getFileName();
-		if (jmeno == null || !prijimaJmeno(jmeno.toString())) {
+		if (jmeno == null || !prijimaJmeno(jmeno.toString()) || jePopisKose(fotka)) {
 			return false;
 		}
 		return !vynechanaSlozka(koren, fotka.getParent());
+	}
+
+	/** Popisný soubor koše Windows ({@code $I…} v {@code $RECYCLE.BIN}): má příponu fotky, ale fotka to není. */
+	static boolean jePopisKose(final Path fotka) {
+		final Path jmeno = fotka.getFileName();
+		if (jmeno == null || !jmeno.toString().regionMatches(true, 0, "$I", 0, 2)) {
+			return false;
+		}
+		for (Path slozka = fotka.getParent(); slozka != null; slozka = slozka.getParent()) {
+			final Path cast = slozka.getFileName();
+			if (cast != null && cast.toString().equalsIgnoreCase("$RECYCLE.BIN")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Podsložka zdroje, která se neprochází: je mezi vynechanými, leží v nich, nebo je to složka náhledů. */
