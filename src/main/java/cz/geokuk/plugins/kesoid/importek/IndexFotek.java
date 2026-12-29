@@ -25,7 +25,7 @@ class IndexFotek {
 	}
 
 	/** Zvýší se, když se z fotek čte něco navíc nebo jinak; starší index se zahodí a fotky se přečtou znovu. */
-	static final int VERZE = 3;
+	static final int VERZE = 4;
 	static final int DAVKA = 500;
 	/** Déle se zápis nedrží, aby druhý GeoKuk nad stejnými daty nečekal na zámek. */
 	static final long NEJDELE_BEZ_ZAPISU_MS = 2000;

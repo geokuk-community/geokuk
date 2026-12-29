@@ -21,7 +21,10 @@
 - Poloha a čas pořízení se přečtou i v zápisu, který některé fotoaparáty
   a programy píšou jinak: světová strana slovem („West“), záporná čísla
   u strany, datum s pomlčkami nebo lomítky, čas bez vteřin. U RAW se čas
-  vezme z bloku Exif, který ho má.
+  vezme z bloku Exif, který ho má, u DNG z telefonů s Androidem z IFD0.
+- Zdroje fotek načítají i PNG, třeba snímky obrazovky z telefonu. Polohu
+  snímek obrazovky obvykle nemá, k nalezené keši patří podle času pořízení.
+  Ze složky GPX se PNG nenačítají.
 - Bublina na mapě a detail ukazují náhled fotky a čas pořízení. Náhled mají
   JPG, TIFF a většina RAW, HEIC a AVIF ho nemají.
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
