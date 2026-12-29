@@ -200,6 +200,9 @@
 - Chyba v obsahu popupu ve stavovém řádku (zdroje, mapy, výlety) se nahlásí
   jednou a popup se zavře, nezůstane viset otevřený. Popupy se dál otevírají,
   ne až po restartu.
+- Když nová verze ve Windows skončí s chybou před otevřením okna, vrátí se
+  předchozí verze i tehdy, když jar nové verze ještě chvíli drží jiný program,
+  třeba antivir.
 
 ## 6.5.1
 

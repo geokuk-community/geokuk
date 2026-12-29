@@ -196,6 +196,15 @@ public final class Start {
 
 	/** Vadná nová verze se odloží jako {@code geokuk.jar.vadny} a na její místo přijde záloha. Vrátí false, když záloha není nebo výměna nejde. */
 	static boolean vratPredchozi(final File adresar, final long cekaniMs) {
+		return vratPredchozi(adresar, cekaniMs, Files::move);
+	}
+
+	/** Přesun souboru, v testu nahraditelný. */
+	interface Presun {
+		void presun(Path z, Path na, CopyOption... volby) throws IOException;
+	}
+
+	static boolean vratPredchozi(final File adresar, final long cekaniMs, final Presun presun) {
 		final File bak = new File(adresar, JAR + ".bak");
 		final Path jar = new File(adresar, JAR).toPath();
 		final Path vadny = new File(adresar, JAR + ".vadny").toPath();
@@ -206,9 +215,10 @@ public final class Start {
 			if (!jeSpustitelny(bak)) {
 				return false;
 			}
-			Files.move(jar, vadny, StandardCopyOption.REPLACE_EXISTING);
+			final long konec = System.nanoTime() + cekaniMs * 1_000_000;
+			presunAzBudeVolny(presun, jar, vadny, konec, StandardCopyOption.REPLACE_EXISTING);
 			try {
-				Files.move(bak.toPath(), jar);
+				presunAzBudeVolny(presun, bak.toPath(), jar, konec);
 			} catch (final IOException e) {
 				Files.move(vadny, jar);
 				throw e;
@@ -217,6 +227,28 @@ public final class Start {
 		} catch (final IOException e) {
 			zapisDoLogu(adresar, "Návrat předchozí verze selhal: " + e);
 			return false;
+		}
+	}
+
+	/** Ve Windows drží jar ještě chvíli po skončení procesu, který ho četl, jiný proces (třeba antivir); přesun se proto zkouší znovu až do konce čekání. */
+	private static void presunAzBudeVolny(final Presun presun, final Path z, final Path na, final long konec, final CopyOption... volby) throws IOException {
+		while (true) {
+			try {
+				presun.presun(z, na, volby);
+				return;
+			} catch (final NoSuchFileException | FileAlreadyExistsException e) {
+				throw e;
+			} catch (final FileSystemException e) {
+				if (System.nanoTime() > konec) {
+					throw e;
+				}
+			}
+			try {
+				Thread.sleep(50);
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new InterruptedIOException("čekání na uvolnění jaru bylo přerušeno");
+			}
 		}
 	}
 

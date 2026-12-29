@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.jar.*;
@@ -193,6 +194,23 @@ public class PrvniStartTest {
 		assertEquals(Collections.singletonList("nova hlidana=true zaloha=null"), Files.readAllLines(zaznam().toPath()));
 		assertTrue(je(Start.JAR + ".bak"));
 		assertFalse(je(Start.JAR + ".vadny"));
+	}
+
+	/** Ve Windows drží jar skončené verze chvíli jiný proces (antivir): návrat na uvolnění počká. */
+	@Test
+	public void navratPockaNaUvolneniJaru() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		final byte[] predchozi = Files.readAllBytes(verze(Start.JAR + ".bak", "predchozi", true, 0).toPath());
+		final int[] pokusu = new int[1];
+		assertTrue(Start.vratPredchozi(tmp.getRoot(), 10_000, (z, na, volby) -> {
+			if (pokusu[0]++ < 3) {
+				throw new FileSystemException(z.toString(), na.toString(), "The process cannot access the file because it is being used by another process");
+			}
+			Files.move(z, na, volby);
+		}));
+		assertArrayEquals(predchozi, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR + ".vadny").toPath()));
+		assertFalse(je(Start.JAR + ".bak"));
 	}
 
 	@Test
