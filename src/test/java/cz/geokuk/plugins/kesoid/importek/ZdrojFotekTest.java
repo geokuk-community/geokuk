@@ -63,6 +63,17 @@ public class ZdrojFotekTest {
 		assertThat(z.prijima(koren, new File(KOREN.getParentFile(), "jinde/a.jpg").toPath())).isFalse();
 	}
 
+	/** Bez vynechání složek se fotka z koše načte, popisný soubor koše {@code $I…} ne. */
+	@Test
+	public void popisKoseSeNeceteAniBezVynechani() {
+		final ZdrojFotek z = new ZdrojFotek("f1", "", new Filex(KOREN, false, true), Set.of("jpg"), "", "", List.of(), false, null);
+		final Path koren = KOREN.toPath().toAbsolutePath().normalize();
+		assertThat(z.prijima(koren, cesta("$RECYCLE.BIN/S-1-5-21/$R1A2B3C.jpg"))).isTrue();
+		assertThat(z.prijima(koren, cesta("$RECYCLE.BIN/S-1-5-21/$I1A2B3C.jpg"))).isFalse();
+		assertThat(z.prijima(koren, cesta("$Recycle.Bin/S-1-5-21/$i1A2B3C.JPG"))).isFalse();
+		assertThat(z.prijima(koren, cesta("2026/$I1A2B3C.jpg"))).isTrue();
+	}
+
 	@Test
 	public void fotkaPatriPrvnimuZapnutemuZdrojiKteryJiPrijme() {
 		final ZdrojFotek fotak = zdroj("f1", "", "PXL_*");

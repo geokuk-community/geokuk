@@ -96,6 +96,8 @@ public class MultiNacitac {
 	Consumer<String> ohlasovac = zprava -> log.warn(zprava);
 	/** Zdroje fotek s neplatnou cestou, které už jsou ohlášené; znovu se ohlásí až po změně zdrojů. */
 	private List<ZdrojFotek> ohlaseneNeplatne = List.of();
+	/** Složky GPX a zdrojů fotek pro úklid indexu fotek; null = ještě nenastavené. */
+	private volatile OblastUklidu oblastUklidu;
 
 	/** Databáze, které při posledním načítání zamykal jiný program; znovu se načítá, až je pustí. */
 	private volatile Set<File> zamcene = Collections.emptySet();
@@ -150,8 +152,12 @@ public class MultiNacitac {
 	 * zůstane v přehledu zdrojů chybný.
 	 */
 	private final Map<File, String> chybyCteni = new ConcurrentHashMap<>();
-	/** Popis fotek jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
-	private final Map<File, String> fotkyVClouduZdroju = new ConcurrentHashMap<>();
+	/** Chyba zdroje fotek, po které se zdroj už jednou zkusil přečíst znovu; trvale vadná fotka se tak nečte při každé kontrole změn. */
+	private final Map<File, String> docitaneFotky = new ConcurrentHashMap<>();
+	/** Zdroje fotek, které se při příštím načtení čtou znovu, i když se nezměnily. */
+	private volatile Set<File> kDocteni = Set.of();
+	/** Fotky jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
+	private final Map<File, List<File>> fotkyVClouduZdroju = new ConcurrentHashMap<>();
 
 	private final List<Nacitac0> nacitace = new ArrayList<>();
 	private final KesoidModel kesoidModel;
@@ -386,7 +392,8 @@ public class MultiNacitac {
 			if (vysledek != null && !jenKese) {
 				final List<File> soubory = posledniSeznam.stream().map(KeFile::getFile).collect(Collectors.toList());
 				slozkyFotek.forEach(s -> soubory.addAll(s.fotky));
-				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne()));
+				final OblastUklidu oblast = oblastUklidu;
+				nacitace.forEach(n -> n.uklid(soubory, ds.getNedostupne(), oblast));
 			}
 			return vysledek;
 		} finally {
@@ -436,7 +443,7 @@ public class MultiNacitac {
 				oknoUplynulo = true;
 			}
 		}
-		if (list == null && zmenilaSeSledovana()) {
+		if (list == null && (zmenilaSeSledovana() || docistFotky())) {
 			ds.nulujLastScaned();
 			list = sken();
 		}
@@ -511,7 +518,8 @@ public class MultiNacitac {
 		// Složka zdroje fotek na stažení nečeká: fotky jen v cloudu se nestahují, načte se, co je na disku.
 		final Set<File> vCloudu = cloud.jenVCloudu(otiskyTed.keySet(), z -> slozkaFotek(z) == null ? List.of(z) : List.of());
 		fotkyJenVCloudu = cloud.souboryJenVCloudu(otiskyTed.keySet().stream().filter(z -> slozkaFotek(z) != null).flatMap(z -> souboryKeCteni(z).stream()).toList());
-		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu);
+		final Set<SkupinyZdroju.Skupina> prevzate = platneSkupiny(poSouboru, otiskyTed, kontext, vCloudu, kDocteni);
+		kDocteni = Set.of();
 		final Set<File> kCteni = new HashSet<>(otiskyTed.keySet());
 		for (final SkupinyZdroju.Skupina g : prevzate) {
 			kCteni.removeAll(g.otisky.keySet());
@@ -968,7 +976,7 @@ public class MultiNacitac {
 
 	/** Skupiny z minulého dokončeného načtení, jejichž členům se nic nezměnilo: zapnuté, stejný soubor, nezamčené, stejný kontext. */
 	private Set<SkupinyZdroju.Skupina> platneSkupiny(final Map<File, KeFile> soubory, final Map<File, String> otiskyZapnutych, final Object kontext,
-			final Set<File> vCloudu) {
+			final Set<File> vCloudu, final Set<File> docist) {
 		final Set<SkupinyZdroju.Skupina> vysledek = new LinkedHashSet<>();
 		for (final SkupinyZdroju.Skupina skupina : new LinkedHashSet<>(cacheSkupin.values())) {
 			if (!skupina.kontext.equals(kontext)) {
@@ -979,7 +987,7 @@ public class MultiNacitac {
 				final File clen = e.getKey();
 				// Přečtený zdroj, který se mezitím uvolnil z disku do cloudu, platí dál; zkouška zámku by ho stáhla.
 				// Databázi, kterou jiný program právě zamkl, je třeba zkusit číst, aby se zamčení ohlásilo a převzalo se z minula.
-				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && !vCloudu.contains(clen) && DatabazeJinehoProgramu.jeZamcena(clen)) {
+				if (!e.getValue().equals(otiskyZapnutych.get(clen)) || zamcene.contains(clen) || docist.contains(clen) || typ(soubory.get(clen)).jeDatabaze() && !vCloudu.contains(clen) && DatabazeJinehoProgramu.jeZamcena(clen)) {
 					beze = false;
 					break;
 				}
@@ -1306,6 +1314,22 @@ public class MultiNacitac {
 		return true;
 	}
 
+	/**
+	 * Zdroj fotek má z posledního čtení nepřečtené fotky a po téhle chybě se ještě znovu nečetl. Krátký výpadek disku sken nepozná (soubory mají stejné jméno,
+	 * velikost i čas), fotky se tak dočtou při další kontrole změn.
+	 */
+	private boolean docistFotky() {
+		docitaneFotky.keySet().retainAll(chybyCteni.keySet());
+		final Set<File> docist = new HashSet<>();
+		for (final Map.Entry<File, String> e : chybyCteni.entrySet()) {
+			if (slozkaFotek(e.getKey()) != null && !e.getValue().equals(docitaneFotky.put(e.getKey(), e.getValue()))) {
+				docist.add(e.getKey());
+			}
+		}
+		kDocteni = docist;
+		return !docist.isEmpty();
+	}
+
 	/** Sledovaná databáze se od načtení změnila a jiný program ji už nedrží. */
 	private boolean zmenilaSeSledovana() {
 		final Set<File> naposledyNactene = new HashSet<>();
@@ -1406,11 +1430,11 @@ public class MultiNacitac {
 	/** Zdroj s chybou z posledního čtení zůstane chybný, i když se tentokrát jen převzal. */
 	private void hotovoNeboChyba(final int generace, final File soubor, final int celkem, final int brano) {
 		final String chyba = chybyCteni.get(soubor);
-		final String vCloudu = fotkyVClouduZdroju.get(soubor);
+		final List<File> vCloudu = fotkyVClouduZdroju.getOrDefault(soubor, List.of());
 		if (chyba != null) {
-			registr.chybaPoNacteni(generace, soubor, celkem, brano, vCloudu == null ? chyba : chyba + "; " + vCloudu);
-		} else if (vCloudu != null) {
-			registr.castJenVCloudu(generace, soubor, celkem, brano, vCloudu);
+			registr.chybaPoNacteni(generace, soubor, celkem, brano, vCloudu.isEmpty() ? chyba : chyba + "; " + popisFotekVCloudu(vCloudu.size()), vCloudu);
+		} else if (!vCloudu.isEmpty()) {
+			registr.castJenVCloudu(generace, soubor, celkem, brano, popisFotekVCloudu(vCloudu.size()), vCloudu);
 		} else {
 			registr.hotovo(generace, soubor, celkem, brano);
 		}
@@ -1550,6 +1574,11 @@ public class MultiNacitac {
 			}
 		}
 		poSlozkach.forEach((slozka, zdrojeSlozky) -> roots.add(new Root(slozka, new SlozkaFotek.Def(slozka, zdrojeSlozky))));
+		final List<File> skenovane = new ArrayList<>(poSlozkach.keySet());
+		if (kesDir != null) {
+			skenovane.add(kesDir);
+		}
+		oblastUklidu = OblastUklidu.z(skenovane, platne.stream().filter(z -> !z.jeZapnuty()).map(ZdrojFotek::koren).toList());
 		final boolean zmena = prenacti || !roots.equals(koreny) || !platne.equals(zdrojeFotek);
 		zdrojeFotek = List.copyOf(platne);
 		koreny = List.copyOf(roots);
@@ -1665,7 +1694,7 @@ public class MultiNacitac {
 		}
 		final Nacitac0 nacitac = nacitacFotek();
 		final List<String> neprectene = new ArrayList<>();
-		final List<String> vCloudu = new ArrayList<>();
+		final List<File> vCloudu = new ArrayList<>();
 		final Set<File> jenVCloudu = fotkyJenVCloudu;
 		final String popis = popisPrubehu(slozka);
 		final Progressor prubeh = kesoidModel.getProgressModel().start(slozka.fotky.size(), popis, slozka.koren().getPath());
@@ -1681,7 +1710,7 @@ public class MultiNacitac {
 					break;
 				}
 				if (jenVCloudu.contains(fotka)) {
-					vCloudu.add(fotka.getName());
+					vCloudu.add(fotka);
 					prubeh.incProgress();
 					continue;
 				}
@@ -1708,14 +1737,13 @@ public class MultiNacitac {
 		if (vCloudu.isEmpty()) {
 			fotkyVClouduZdroju.remove(kefile.getFile());
 		} else {
-			fotkyVClouduZdroju.put(kefile.getFile(), popisFotekVCloudu(vCloudu));
+			fotkyVClouduZdroju.put(kefile.getFile(), List.copyOf(vCloudu));
 		}
 		return neprectene.isEmpty() ? Collections.emptyList() : Collections.singletonList(popisNeprectenych(neprectene));
 	}
 
-	static String popisFotekVCloudu(final List<String> fotky) {
-		return "Fotky jen v cloudu (" + fotky.size() + "): " + fotky.stream().limit(VYPSAT_FOTEK).collect(Collectors.joining(", ")) + (fotky.size() > VYPSAT_FOTEK ? "…" : "")
-				+ ". Nestahují se, načtou se při dalším čtení zdroje, až budou na disku";
+	static String popisFotekVCloudu(final int pocet) {
+		return "Fotky jen v cloudu: " + pocet + ". Nestahují se, načtou se při dalším čtení zdroje, až budou na disku";
 	}
 
 	static String popisNeprectenych(final List<String> fotky) {

@@ -8,6 +8,7 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.util.*;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -197,9 +198,9 @@ public class JTabulkaZdroju extends JPanel {
 						ovladani.nactiZmenyHned();
 					}
 				} else if (r >= 0) {
-					final List<StavPolozky> chybne = chybne(radky.get(r));
-					if (!chybne.isEmpty()) {
-						ukazovacChyb.accept(chybne);
+					final List<StavPolozky> sPodrobnostmi = sPodrobnostmi(radky.get(r));
+					if (!sPodrobnostmi.isEmpty()) {
+						ukazovacChyb.accept(sPodrobnostmi);
 					}
 				}
 			}
@@ -635,7 +636,7 @@ public class JTabulkaZdroju extends JPanel {
 				return "<html>" + FString.html(p.getChyba()) + "<br><i>" + FString.html(RADA_KLIK) + "</i>";
 			}
 			if (p.getStav() == StavZdroje.CAST_JEN_V_CLOUDU && p.getChyba() != null) {
-				return p.getChyba();
+				return "<html>" + FString.html(p.getChyba()) + "<br><i>" + FString.html(RADA_KLIK) + "</i>";
 			}
 			if (p.getStav() == StavZdroje.CEKA_NA_ZAPIS) {
 				return RADA_ZAMCENO;
@@ -651,40 +652,43 @@ public class JTabulkaZdroju extends JPanel {
 	static final String RADA_KLIK = "Kliknutím zobrazíte podrobnosti.";
 	static final Color BARVA_CHYBY = new Color(0xC00000);
 
-	/** Načítané položky řádku, které skončily chybou: u řádku souboru on sám, u řádku typu všechny jeho chybné. */
-	List<StavPolozky> chybne(final Radek radek) {
-		return chybne(radek.polozka != null ? List.of(radek.polozka) : stav.getPolozky(radek.typ));
+	/** Načítané položky řádku s oknem podrobností: u řádku souboru on sám, u řádku typu všechny takové. */
+	List<StavPolozky> sPodrobnostmi(final Radek radek) {
+		return sPodrobnostmi(radek.polozka != null ? List.of(radek.polozka) : stav.getPolozky(radek.typ));
 	}
 
-	/** Načítané položky, které skončily chybou. */
-	static List<StavPolozky> chybne(final List<StavPolozky> polozky) {
+	/** Načítané položky, které skončily chybou nebo mají část fotek jen v cloudu. */
+	static List<StavPolozky> sPodrobnostmi(final List<StavPolozky> polozky) {
 		final List<StavPolozky> vysledek = new ArrayList<>();
 		for (final StavPolozky p : polozky) {
-			if (p.isNacitat() && p.getStav() == StavZdroje.CHYBA) {
+			if (p.isNacitat() && (p.getStav() == StavZdroje.CHYBA || p.getStav() == StavZdroje.CAST_JEN_V_CLOUDU)) {
 				vysledek.add(p);
 			}
 		}
 		return vysledek;
 	}
 
-	/** Text okna s chybami: u každého souboru název, celá cesta a důvod. */
-	static String textChyb(final List<StavPolozky> chybne) {
+	/** Text okna podrobností: u každého souboru název, celá cesta, důvod a celé cesty fotek jen v cloudu. */
+	static String textPodrobnosti(final List<StavPolozky> polozky) {
 		final StringBuilder sb = new StringBuilder();
-		for (final StavPolozky p : chybne) {
+		for (final StavPolozky p : polozky) {
 			if (sb.length() > 0) {
 				sb.append("\n\n");
 			}
-			sb.append(p.getNazev()).append('\n').append(p.getCesta()).append("\n\n").append(p.getChyba() != null ? p.getChyba() : StavZdroje.CHYBA.getText());
+			sb.append(p.getNazev()).append('\n').append(p.getCesta()).append("\n\n").append(p.getChyba() != null ? p.getChyba() : p.getStav().getText());
+			if (!p.getFotkyVCloudu().isEmpty()) {
+				sb.append("\n\n").append(p.getFotkyVCloudu().stream().map(File::getPath).collect(Collectors.joining("\n")));
+			}
 		}
 		return sb.toString();
 	}
 
 	/**
-	 * Okno s důvody, proč se soubory nenačetly. Text jde označit a zkopírovat; co se ze souboru přečíst dalo, zůstává načtené a soubor se zkusí znovu, až se
-	 * změní.
+	 * Okno s důvody, proč se soubory nenačetly, a s úplným seznamem fotek jen v cloudu. Text jde označit a zkopírovat; co se ze souboru přečíst dalo, zůstává
+	 * načtené a soubor se zkusí znovu, až se změní.
 	 */
-	static void ukazChyby(final Component vlastnik, final List<StavPolozky> chybne) {
-		final JTextArea text = new JTextArea(textChyb(chybne));
+	static void ukazChyby(final Component vlastnik, final List<StavPolozky> polozky) {
+		final JTextArea text = new JTextArea(textPodrobnosti(polozky));
 		text.setEditable(false);
 		text.setLineWrap(true);
 		text.setWrapStyleWord(true);
@@ -693,9 +697,14 @@ public class JTabulkaZdroju extends JPanel {
 		text.setOpaque(false);
 		final JPanel obsah = new JPanel(new BorderLayout(0, 8));
 		obsah.add(new JScrollPane(text), BorderLayout.CENTER);
-		obsah.add(new JLabel("Soubor se zkusí načíst znovu, až se změní. Co se z něj přečíst dalo, je načtené."), BorderLayout.SOUTH);
 		final Window okno = vlastnik == null ? null : SwingUtilities.getWindowAncestor(vlastnik);
-		JOptionPane.showMessageDialog(okno, obsah, chybne.size() == 1 ? "Soubor se nenačetl celý" : "Soubory se nenačetly celé", JOptionPane.WARNING_MESSAGE);
+		final long chybnych = polozky.stream().filter(p -> p.getStav() == StavZdroje.CHYBA).count();
+		if (chybnych == 0) {
+			JOptionPane.showMessageDialog(okno, obsah, StavZdroje.CAST_JEN_V_CLOUDU.getText(), JOptionPane.INFORMATION_MESSAGE);
+			return;
+		}
+		obsah.add(new JLabel("Soubor se zkusí načíst znovu, až se změní. Co se z něj přečíst dalo, je načtené."), BorderLayout.SOUTH);
+		JOptionPane.showMessageDialog(okno, obsah, chybnych == 1 ? "Soubor se nenačetl celý" : "Soubory se nenačetly celé", JOptionPane.WARNING_MESSAGE);
 	}
 	static final String RADA_SLOZKA = "Zkontrolujte složku v Soubor > Umístění souborů.";
 	static final String RADA_CLOUD = "Soubor je jen v cloudu (OneDrive, iCloud). Načte se, až se stáhne.";

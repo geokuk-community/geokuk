@@ -112,9 +112,9 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 	}
 
 	@Override
-	void uklid(final Collection<File> soubory, final Set<File> nedostupne) {
+	void uklid(final Collection<File> soubory, final Set<File> nedostupne, final OblastUklidu oblast) {
 		if (index != null) {
-			index.uklid(soubory, nedostupne);
+			index.uklid(soubory, nedostupne, oblast);
 		}
 	}
 

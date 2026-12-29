@@ -38,7 +38,8 @@
   nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Bez času
   je to u tradiční a dalších keší den nálezu ±1 den, u eventu den konání,
   u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
-  den nálezu ±1 den.
+  den nálezu ±1 den. Poslední den takového intervalu se počítá až do 3:00
+  ráno následujícího dne.
 - Nalezená keš s fotkami z nálezu má na mapě vpravo dole u ikony odznak
   s počtem fotek, při tečkách prstýnek. Najetí na odznak ukáže náhledy,
   klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
@@ -52,6 +53,8 @@
   dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
+  a fotky ze složek, které už nejsou mezi zdroji, smaže bez čtení disku.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
   svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého
@@ -69,11 +72,14 @@
 - Přidaná nebo smazaná fotka se pozná sama, i když je GeoKuk na pozadí.
   Fotky se načtou, až se 5 sekund nemění, při kopírování víc fotek tedy
   najednou, nejpozději po minutě.
+  Fotky, které se nepřečetly kvůli krátkému výpadku disku nebo sítě, se
+  dočtou při další kontrole změn.
 - Složka se stovkami souborů GPX nebo tisíci fotek se načte rychleji.
 - Zdroje fotek neprocházejí skryté složky (začínají tečkou), koš
   (`$RECYCLE.BIN`), `System Volume Information` a složky náhledů jiných
   programů (`@eaDir`, `thumbnails.exfoto`), náhledy polohu nemají. U zdroje
-  jde vynechání vypnout. Složka, kterou nejde projít, se v logu ohlásí jednou.
+  jde vynechání vypnout, popisné soubory koše (`$I…`) se ani pak nečtou.
+  Složka, kterou nejde projít, se v logu ohlásí jednou.
 - Když se změní jedna databáze GeoGetu, GSAKu nebo OpenSAKu, přečte se jen
   ona. Ostatní databáze a GPX se stejnými kešemi se znovu nečtou, program si
   je pamatuje. Potřebuje na to víc paměti, nejvýš asi pětinu paměti programu.
@@ -84,7 +90,8 @@
 - Zdroj keší, který je na OneDrivu nebo iCloudu jen v cloudu, se stáhne na
   pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
   Fotky zdroje Fotky, které jsou jen v cloudu, se nestahují: fotky na disku
-  se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu. Načtou
+  se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu; klik
+  na stav otevře jejich úplný seznam s cestami, který jde zkopírovat. Načtou
   se při dalším čtení zdroje, až budou na disku.
   Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
   objeví po stažení souboru.
