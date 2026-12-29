@@ -17,6 +17,7 @@ import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
+import cz.geokuk.util.exception.*;
 import cz.geokuk.util.file.Filex;
 
 /** Zdroj Fotky: celá složka je v přehledu zdrojů jedna položka a fotky v ní nepatří složce GPX. */
@@ -269,6 +270,33 @@ public class SlozkaFotekTest {
 		assertThat(p.getStav()).isEqualTo(StavZdroje.CHYBA);
 		assertThat(p.getChyba()).isEqualTo("Nepřečtené fotky (1): b.jpg");
 		assertThat(p.getWpBrano()).isEqualTo(2);
+	}
+
+	/** Nepřečtené fotky zdroje (výpadek disku uprostřed čtení) jdou do logu a do informací pro hlášení chyby jedním souhrnem, ne každá zvlášť. */
+	@Test
+	public void neprecteneFotkyJednimSouhrnem() throws Exception {
+		fotka(fotky, "a.nef");
+		for (final String jmeno : List.of("b.jpg", "c.jpg", "d.jpg")) {
+			// JPG, jehož první část tvrdí, že je delší než soubor
+			zapis(fotky, jmeno, new byte[] { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe1, 0x40, 0, 'E' });
+		}
+		final List<String> hlaseni = new ArrayList<>();
+		FExceptionDumper.setExceptionDumper(new ExceptionDumper() {
+			@Override
+			public synchronized AExcId dump(final Throwable t, final EExceptionSeverity s, final String okolnost, final ExceptionDumperRepositorySpi r) {
+				hlaseni.add(okolnost);
+				return null;
+			}
+		});
+		try {
+			nastav(fotky);
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+		} finally {
+			FExceptionDumper.setExceptionDumper(null);
+		}
+		assertThat(hlaseni).hasSize(1);
+		assertThat(hlaseni.get(0)).contains("Nepřečtené fotky (3): b.jpg, c.jpg, d.jpg");
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (3): b.jpg, c.jpg, d.jpg");
 	}
 
 	/** Záznamy v paměti potřebuje jen skupina s databází, která se po změně databáze přehrává; složka fotek databáze není. */

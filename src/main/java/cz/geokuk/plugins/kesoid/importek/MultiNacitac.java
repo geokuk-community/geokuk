@@ -1672,6 +1672,9 @@ public class MultiNacitac {
 		// Postup zdroje je počet fotek, čtení jedné velké fotky ho nesmí přepsat.
 		ProgressModel.setSledovacPostupu(null);
 		Nacitac0.setPopisPrubehu(popis);
+		// Při výpadku disku selžou tisíce fotek; do logu a do informací pro hlášení chyby jde jeden souhrn.
+		final List<Throwable> chybyFotek = new ArrayList<>();
+		Nacitac0.sbirejChyby(chybyFotek);
 		try {
 			for (final File fotka : slozka.fotky) {
 				if (future != null && future.isCancelled()) {
@@ -1694,8 +1697,13 @@ public class MultiNacitac {
 				prubeh.incProgress();
 			}
 		} finally {
+			Nacitac0.sbirejChyby(null);
 			Nacitac0.setPopisPrubehu(null);
 			prubeh.finish();
+		}
+		if (!chybyFotek.isEmpty()) {
+			FExceptionDumper.dump(chybyFotek.get(0), EExceptionSeverity.CATCHE,
+					"Zdroj fotek " + slozka.koren() + ": " + popisNeprectenych(neprectene) + ", ostatní fotky se načtou");
 		}
 		if (vCloudu.isEmpty()) {
 			fotkyVClouduZdroju.remove(kefile.getFile());
