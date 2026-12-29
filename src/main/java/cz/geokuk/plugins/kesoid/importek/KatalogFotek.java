@@ -59,7 +59,10 @@ public class KatalogFotek {
 
 	private final File soubor;
 	/** Složky zdrojů fotek; null = všechny fotky indexu. */
-	private volatile List<Path> slozky;
+	private volatile Slozky slozky;
+
+	/** Složky zdrojů a v nich složky, jejichž fotky se nepočítají. */
+	private record Slozky(List<Path> zdroje, List<Path> vynechane) {}
 
 	public KatalogFotek() {
 		this(KesoidUmisteniSouboru.INDEX_FOTEK);
@@ -82,7 +85,18 @@ public class KatalogFotek {
 
 	/** Omezí dotazy na fotky z těchto složek a jejich podsložek. */
 	public void setSlozky(final Collection<File> slozkyZdroju) {
-		slozky = slozkyZdroju.stream().filter(Objects::nonNull).map(KatalogFotek::cesta).filter(Objects::nonNull).toList();
+		setSlozky(slozkyZdroju, List.of());
+	}
+
+	/**
+	 * Omezí dotazy na fotky z těchto složek a jejich podsložek kromě fotek ve {@code vynechane}; fotka ve vynechané složce se počítá, když leží v užší složce zdroje.
+	 */
+	public void setSlozky(final Collection<File> slozkyZdroju, final Collection<File> vynechane) {
+		slozky = new Slozky(cesty(slozkyZdroju), cesty(vynechane));
+	}
+
+	private static List<Path> cesty(final Collection<File> slozky) {
+		return slozky.stream().filter(Objects::nonNull).map(KatalogFotek::cesta).filter(Objects::nonNull).toList();
 	}
 
 	/** Fotky pořízené v okně, seřazené podle času. */
@@ -135,7 +149,7 @@ public class KatalogFotek {
 		if (!soubor.isFile()) {
 			return VytahFotek.PRAZDNY;
 		}
-		final List<Path> zdroje = slozky;
+		final Slozky zdroje = slozky;
 		try (Connection c = IndexFotek.pripoj(soubor)) {
 			if (!jeAktualni(c)) {
 				return VytahFotek.PRAZDNY;
@@ -197,12 +211,27 @@ public class KatalogFotek {
 	}
 
 	/** Složka fotky leží v některé složce zdrojů; bez nastavených zdrojů každá. */
-	private static boolean jeVeZdrojich(final String slozka, final List<Path> zdroje) {
+	private static boolean jeVeZdrojich(final String slozka, final Slozky zdroje) {
 		if (zdroje == null) {
 			return true;
 		}
 		final Path p = cesta(new File(slozka));
-		return p != null && zdroje.stream().anyMatch(p::startsWith);
+		if (p == null) {
+			return false;
+		}
+		final int zdroj = nejdelsi(p, zdroje.zdroje());
+		return zdroj >= 0 && zdroj > nejdelsi(p, zdroje.vynechane());
+	}
+
+	/** Počet částí nejdelší složky, ve které cesta leží, -1 když v žádné. */
+	private static int nejdelsi(final Path p, final List<Path> slozky) {
+		int nejvic = -1;
+		for (final Path s : slozky) {
+			if (p.startsWith(s)) {
+				nejvic = Math.max(nejvic, s.getNameCount());
+			}
+		}
+		return nejvic;
 	}
 
 	/** Null u neplatné cesty (ručně upravené nastavení); taková složka žádné fotky nemá. */
@@ -319,7 +348,7 @@ public class KatalogFotek {
 		if (!soubor.isFile()) {
 			return List.of();
 		}
-		final List<Path> zdroje = slozky;
+		final Slozky zdroje = slozky;
 		final List<FotkaVKatalogu> fotky = new ArrayList<>();
 		try (Connection c = IndexFotek.pripoj(soubor)) {
 			if (!jeAktualni(c)) {

@@ -89,6 +89,8 @@ public class MultiNacitac {
 	private volatile List<SlozkaFotek> slozkyFotek = List.of();
 	/** Fotky skenu {@link #posledniSken}; sken bez složek fotek je zahodí, načítání bez skenu je vrátí. */
 	private List<SlozkaFotek> slozkySkenu = List.of();
+	/** Proběhl sken se složkami zdrojů fotek, {@link #slozkySkenu} říká, které zdroje mají fotky. */
+	private boolean fotkySkenovany;
 	/** Naposledy vrácený výsledek obsahoval i složky zdrojů fotek. */
 	private volatile boolean fotkyZobrazene;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
@@ -265,6 +267,7 @@ public class MultiNacitac {
 		slozky.forEach(s -> list.add(s.zdroj));
 		slozkyFotek = slozky;
 		slozkySkenu = slozky;
+		fotkySkenovany = true;
 		posledniSken = List.copyOf(list);
 		verzeSkenu = verze;
 		nacitacFotek().setKlicZeSkenu(f -> {
@@ -618,7 +621,9 @@ public class MultiNacitac {
 		}
 		ulozCache(poSouboru, cteni, klice, casyPoCteni, otiskyTed, prevzate, kontext);
 		// Zdroj v dočasně nedostupné složce (síť, USB) si čas dat nechá.
-		final Set<String> casy = casyDat.ponechej(f -> poSouboru.containsKey(f) || nedostupne.stream().anyMatch(d -> f.toPath().startsWith(d.toPath())));
+		// Běh bez fotek zdroje fotek nečetl, jejich záznamy platí dál.
+		final Set<File> zdrojeFotekBezCteni = jenKese ? identityZdrojuFotek() : Set.of();
+		final Set<String> casy = casyDat.ponechej(f -> poSouboru.containsKey(f) || zdrojeFotekBezCteni.contains(f) || nedostupne.stream().anyMatch(d -> f.toPath().startsWith(d.toPath())));
 		if (!casy.equals(ulozeneCasy)) {
 			kesoidModel.setCasyDatZdroju(casy);
 			ulozeneCasy = casy;
@@ -638,7 +643,37 @@ public class MultiNacitac {
 		zobrazeneInformace = bag.getInformaceOZdrojich();
 		zobrazenyKontext = kontext;
 		fotkyZobrazene = !jenKese;
+		bag.setNedocteneZdrojeFotek(nedocteneZdrojeFotek());
 		return bag;
+	}
+
+	private Set<File> identityZdrojuFotek() {
+		final Set<File> vysledek = new HashSet<>();
+		for (final ZdrojFotek z : zdrojeFotek) {
+			if (z.jeZapnuty()) {
+				vysledek.add(ZdrojFotek.identita(z, zdrojeFotek));
+			}
+		}
+		return vysledek;
+	}
+
+	/**
+	 * Složky zapnutých zdrojů fotek, které se ještě nikdy celé nepřečetly (nemají záznam po přečtení), a mají fotky; před prvním skenem fotek každý takový zdroj.
+	 */
+	private List<File> nedocteneZdrojeFotek() {
+		final Set<File> sFotkami = new HashSet<>();
+		slozkySkenu.forEach(s -> sFotkami.add(s.zdroj.getFile()));
+		final List<File> vysledek = new ArrayList<>();
+		for (final ZdrojFotek z : zdrojeFotek) {
+			if (!z.jeZapnuty()) {
+				continue;
+			}
+			final File identita = ZdrojFotek.identita(z, zdrojeFotek);
+			if (kesoidModel.maSeNacist(identita) && casyDat.get(identita) == null && (!fotkySkenovany || sFotkami.contains(identita))) {
+				vysledek.add(z.koren());
+			}
+		}
+		return vysledek;
 	}
 
 	/** Jeden průchod zdroji; při opakování běhu se zahodí celý. */

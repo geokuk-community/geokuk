@@ -159,6 +159,25 @@ public class KatalogFotekTest {
 		assertThat(cesty(katalog.vCase(den))).containsExactly("/nova/a.jpg", "/nova/pod/b.jpg").inOrder();
 	}
 
+	/** Fotky vynechané složky (zdroj, který se teprve čte) se nepočítají; fotky v užší složce jiného zdroje uvnitř ní ano. */
+	@Test
+	public void vynechanaSlozkaKromeUzsihoZdroje() {
+		uloz("/f/a.jpg", BLIZKO, "2026:06:01 10:00:00", null);
+		uloz("/f/mobil/b.jpg", BLIZKO, "2026:06:01 11:00:00", null);
+		uloz("/g/c.jpg", null, "2026:06:01 12:00:00", null);
+		final CasoveOkno den = CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 0);
+
+		katalog.setSlozky(List.of(new File("/f"), new File("/f/mobil"), new File("/g")), List.of(new File("/f")));
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/f/mobil/b.jpg", "/g/c.jpg").inOrder();
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(2);
+
+		katalog.setSlozky(List.of(new File("/f"), new File("/f/mobil"), new File("/g")), List.of(new File("/f/mobil")));
+
+		assertThat(cesty(katalog.kNalezu(KES, den, 300, den))).containsExactly("/f/a.jpg", "/g/c.jpg").inOrder();
+		assertThat(katalog.vytah().pocetKNalezu(KES, den, 300, den)).isEqualTo(2);
+	}
+
 	/** RAW s JPG téhož snímku je jedna fotka jako na mapě (JPG, bez polohy JPG RAW); RAW s jiným časem nebo bez JPG je fotka sama. */
 	@Test
 	public void rawSJpgTehozSnimkuJednou() {

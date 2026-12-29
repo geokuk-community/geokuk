@@ -43,6 +43,8 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
 	private KesBag kese;
 	private List<File> slozky;
+	/** Složky zdrojů fotek, které se teprve poprvé čtou; jejich fotky se nepočítají. */
+	private List<File> nedoctene = List.of();
 	/** Počty patří k tomuto bagu a nastavení; null = ještě nespočítané. */
 	private KesBag spocitaneKese;
 	private NastaveniFotekKNalezu spocitaneNastaveni;
@@ -70,6 +72,10 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 			return;
 		}
 		kese = event.getVsechny();
+		if (!kese.getNedocteneZdrojeFotek().equals(nedoctene)) {
+			nedoctene = kese.getNedocteneZdrojeFotek();
+			nastavKatalog();
+		}
 		pocty = Map.of();
 		bublinaKes = null;
 		prepocitej();
@@ -81,7 +87,7 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 			return;
 		}
 		slozky = nove;
-		katalog.setSlozky(nove);
+		nastavKatalog();
 		spocitaneKese = null;
 		bublinaKes = null;
 		prepocitej();
@@ -97,6 +103,12 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 		prepocitej();
 		if (zmenaZapnuti) {
 			model.zmena();
+		}
+	}
+
+	private void nastavKatalog() {
+		if (slozky != null) {
+			katalog.setSlozky(slozky, nedoctene);
 		}
 	}
 
