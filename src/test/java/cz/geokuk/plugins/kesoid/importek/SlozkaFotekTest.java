@@ -13,9 +13,12 @@ import java.util.stream.Collectors;
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
+import cz.geokuk.framework.ProgressModel;
+import cz.geokuk.framework.Progressor;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.util.exception.*;
 import cz.geokuk.util.file.Filex;
@@ -707,6 +710,35 @@ public class SlozkaFotekTest {
 		nacitac.getRegistr().setPosluchac(() -> polozky(TypZdroje.FOTKY).stream().filter(p -> p.getStav() == StavZdroje.NACITA_SE).forEach(p -> postup.add(p.getPostup())));
 		nacti();
 		assertThat((Iterable<Integer>) postup).containsExactly(0, 25, 50, 75, 99);
+	}
+
+	/** Fotka ve zdroji fotek nezakládá vlastní průběh; ve stavovém řádku je jeden pruh na zdroj, ne druhý se stejným popisem. */
+	@Test
+	public void jedenPrubehNaZdrojFotek() throws Exception {
+		fotka(fotky, "a.nef");
+		fotka(fotky, "b.nef");
+		final List<String> prubehy = new ArrayList<>();
+		final ProgressModel pocitany = new ProgressModel() {
+			@Override
+			public Progressor start(final int max, final String text) {
+				synchronized (prubehy) {
+					prubehy.add(text);
+				}
+				return super.start(max, text);
+			}
+		};
+		pocitany.inject(udalost -> {});
+		final KesoidModel model = ZapojeniIndexuFotekTest.model();
+		model.inject(pocitany);
+		final MultiNacitac vlastni = new MultiNacitac(model);
+		vlastni.setRootDirs(true, kese, null, null, null, null, List.of(zdroj("f1", "Dovolená", fotky, "", "")), Collections.<File>emptySet());
+
+		assertThat(vlastni.nacti(new CompletableFuture<Void>(), genom).getWpts()).hasSize(2);
+		final List<String> fotek;
+		synchronized (prubehy) {
+			fotek = prubehy.stream().filter(t -> t.contains("Dovolená")).toList();
+		}
+		assertThat(fotek).hasSize(1);
 	}
 
 	@Test
