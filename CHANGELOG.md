@@ -103,7 +103,7 @@
 - Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící
   složky založí, až když jsou ostatní v pořádku.
 - Umístění souborů se otevře tak velké, aby se žádná záložka nemusela
-  posouvat, nejvýš přes pracovní plochu monitoru. Posouvá se, jen když se
+  posouvat, nejvýš na celou pracovní plochu monitoru. Posouvá se, jen když se
   obsah nevejde ani na ni. Větší, než potřebuje obsah, okno roztáhnout nejde.
 - Plánovač challenge: nastavení nemá volbu Nálezy. Počítají se vždy nálezy
   ze zapnutých zdrojů.
