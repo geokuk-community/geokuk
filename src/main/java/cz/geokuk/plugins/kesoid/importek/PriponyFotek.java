@@ -24,8 +24,12 @@ public final class PriponyFotek {
 		return vysledek;
 	}
 
+	/** Přípony v pořadí výchozích přípon (jpg první), neznámé za nimi podle abecedy; množina přípon zdroje pořadí nedrží. */
 	public static String text(final Set<String> pripony) {
-		return String.join(" ", pripony);
+		final List<String> vychozi = VYCHOZI.asList();
+		final List<String> serazene = new ArrayList<>(pripony);
+		serazene.sort(Comparator.comparingInt((final String p) -> vychozi.contains(p) ? vychozi.indexOf(p) : vychozi.size()).thenComparing(Comparator.naturalOrder()));
+		return String.join(" ", serazene);
 	}
 
 	/** Přípony, ze kterých program polohu přečíst neumí. */
