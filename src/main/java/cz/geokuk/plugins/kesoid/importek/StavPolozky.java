@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.importek;
 
 import java.io.File;
+import java.util.List;
 
 /** Neměnný snímek stavu jedné položky zdroje. */
 public final class StavPolozky {
@@ -18,9 +19,15 @@ public final class StavPolozky {
 	private final boolean zapnuto;
 	private final boolean typVypnut;
 	private final String chyba;
+	private final List<File> fotkyVCloudu;
 
 	StavPolozky(final File soubor, final String nazev, final TypZdroje typ, final StavZdroje stav, final int postup, final long velikostNaDisku, final int wpCelkem, final int wpBrano, final boolean zapnuto,
 			final boolean typVypnut, final String chyba) {
+		this(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, List.of());
+	}
+
+	private StavPolozky(final File soubor, final String nazev, final TypZdroje typ, final StavZdroje stav, final int postup, final long velikostNaDisku, final int wpCelkem, final int wpBrano,
+			final boolean zapnuto, final boolean typVypnut, final String chyba, final List<File> fotkyVCloudu) {
 		this.soubor = soubor;
 		this.nazev = nazev;
 		this.typ = typ;
@@ -32,6 +39,7 @@ public final class StavPolozky {
 		this.zapnuto = zapnuto;
 		this.typVypnut = typVypnut;
 		this.chyba = chyba;
+		this.fotkyVCloudu = fotkyVCloudu;
 	}
 
 	public File getSoubor() {
@@ -100,28 +108,38 @@ public final class StavPolozky {
 		return chyba;
 	}
 
+	/** Fotky zdroje fotek, které jsou jen v cloudu a při posledním čtení se přeskočily; jinak prázdný seznam. */
+	public List<File> getFotkyVCloudu() {
+		return fotkyVCloudu;
+	}
+
+	/** Nový stav; seznam fotek jen v cloudu se vyprázdní. */
 	StavPolozky s(final StavZdroje novyStav, final int novyPostup, final String novaChyba) {
-		return new StavPolozky(soubor, nazev, typ, novyStav, novyPostup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, novaChyba);
+		return new StavPolozky(soubor, nazev, typ, novyStav, novyPostup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, novaChyba, List.of());
+	}
+
+	StavPolozky sFotkamiVCloudu(final List<File> fotky) {
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, List.copyOf(fotky));
 	}
 
 	StavPolozky sPocty(final int celkem, final int brano) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, celkem, brano, zapnuto, typVypnut, chyba);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, celkem, brano, zapnuto, typVypnut, chyba, fotkyVCloudu);
 	}
 
 	StavPolozky sVelikosti(final long velikost) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikost, wpCelkem, wpBrano, zapnuto, typVypnut, chyba);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikost, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu);
 	}
 
 	StavPolozky sTypem(final TypZdroje novyTyp) {
-		return new StavPolozky(soubor, nazev, novyTyp, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba);
+		return new StavPolozky(soubor, nazev, novyTyp, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu);
 	}
 
 	StavPolozky sTypVypnut(final boolean nove) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, nove, chyba);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, nove, chyba, fotkyVCloudu);
 	}
 
 	StavPolozky sZapnutim(final boolean nove) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, nove, typVypnut, chyba);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, nove, typVypnut, chyba, fotkyVCloudu);
 	}
 
 	@Override

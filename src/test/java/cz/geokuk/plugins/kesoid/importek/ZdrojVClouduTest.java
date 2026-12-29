@@ -164,7 +164,8 @@ public class ZdrojVClouduTest {
 		assertEquals("nic se nestahuje", 0, stahovani.size());
 		assertFalse(nacitac.cloud.sleduje(slozkaFotek));
 		assertEquals(StavZdroje.CAST_JEN_V_CLOUDU, polozka(slozkaFotek).getStav());
-		assertEquals(MultiNacitac.popisFotekVCloudu(List.of("a.tif")), polozka(slozkaFotek).getChyba());
+		assertEquals(MultiNacitac.popisFotekVCloudu(1), polozka(slozkaFotek).getChyba());
+		assertEquals(List.of(vCloudu1), polozka(slozkaFotek).getFotkyVCloudu());
 		assertEquals(List.of(), hlaseni);
 
 		vCloudu.clear();
@@ -175,6 +176,7 @@ public class ZdrojVClouduTest {
 		assertEquals("fotka stažená mimo GeoKuk se načte s dalším čtením zdroje", 6, poZmene.size());
 		assertTrue(poZmene.stream().anyMatch(k -> k.endsWith("a.tif")));
 		assertEquals(StavZdroje.NACTENO, polozka(slozkaFotek).getStav());
+		assertEquals(List.of(), polozka(slozkaFotek).getFotkyVCloudu());
 	}
 
 	/** Nečitelná fotka je chyba zdroje i s fotkami jen v cloudu; popis uvede obojí. */
@@ -182,13 +184,15 @@ public class ZdrojVClouduTest {
 	public void chybaFotkyMaPrednostPredFotkamiVCloudu() throws Exception {
 		vCloudu.clear();
 		slozkaFotek = tmp.newFolder("fotky");
-		vCloudu.add(fotka("a.tif"));
+		final File a = fotka("a.tif");
+		vCloudu.add(a);
 		fotka("b.tif");
 		final File vadna = new File(slozkaFotek, "c.cr3");
 		Files.write(vadna.toPath(), Arrays.copyOf(VzorkyFotek.cr3(), 60));
 		assertEquals(3, nacti().size());
 		assertEquals(StavZdroje.CHYBA, polozka(slozkaFotek).getStav());
-		assertEquals(MultiNacitac.popisNeprectenych(List.of("c.cr3")) + "; " + MultiNacitac.popisFotekVCloudu(List.of("a.tif")), polozka(slozkaFotek).getChyba());
+		assertEquals(MultiNacitac.popisNeprectenych(List.of("c.cr3")) + "; " + MultiNacitac.popisFotekVCloudu(1), polozka(slozkaFotek).getChyba());
+		assertEquals(List.of(a), polozka(slozkaFotek).getFotkyVCloudu());
 		assertEquals(0, stahovani.size());
 	}
 

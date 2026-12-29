@@ -166,9 +166,9 @@ public class JPrepinaceZdroju extends JPanel {
 			ikona.addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(final MouseEvent e) {
-					final List<StavPolozky> chybne = JTabulkaZdroju.chybne(stav.getPolozky(typ));
-					if (SwingUtilities.isLeftMouseButton(e) && !chybne.isEmpty()) {
-						ukazChyby(chybne);
+					final List<StavPolozky> sPodrobnostmi = JTabulkaZdroju.sPodrobnostmi(stav.getPolozky(typ));
+					if (SwingUtilities.isLeftMouseButton(e) && !sPodrobnostmi.isEmpty()) {
+						ukazChyby(sPodrobnostmi);
 					} else {
 						klikNaHodiny(typ, e);
 					}
@@ -666,7 +666,7 @@ public class JPrepinaceZdroju extends JPanel {
 				sb.append("<br>").append(FString.html(JTabulkaZdroju.RADA_ZAMCENO));
 			} else if (s == StavZdroje.STAHUJE_SE) {
 				sb.append("<br>").append(FString.html(JTabulkaZdroju.RADA_CLOUD));
-			} else if (s == StavZdroje.CHYBA) {
+			} else {
 				sb.append("<br><i>").append(FString.html(JTabulkaZdroju.RADA_KLIK)).append("</i>");
 			}
 		}
