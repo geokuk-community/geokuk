@@ -17,7 +17,8 @@
 - Fotky s GPS se načtou i z HEIC, AVIF a RAW formátů fotoaparátů (CR2, CR3,
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou. Po aktualizaci z 6.6.0-beta se při prvním spuštění
-  přečtou všechny fotky znovu, u desítek tisíc fotek asi minutu.
+  přečtou všechny fotky znovu, u desítek tisíc fotek to může trvat i několik
+  minut.
 - Poloha a čas pořízení se přečtou i v zápisu, který některé fotoaparáty
   a programy píšou jinak: světová strana slovem („West“), záporná čísla
   u strany, datum s pomlčkami nebo lomítky, čas bez vteřin. U RAW se čas
@@ -30,7 +31,8 @@
 - RAW a JPG téhož snímku (stejné jméno ve stejné složce) jsou na mapě jedna
   fotka. Zobrazí se JPG, RAW je uvedený v detailu.
 - Fotky z nálezu: k nalezené keši patří fotky ze zdrojů fotek pořízené
-  kolem nálezu poblíž keše a fotky bez polohy pořízené ve stejnou dobu.
+  kolem nálezu poblíž keše a fotky bez polohy pořízené v den nálezu (u eventu
+  v den konání), s časem nálezu ve stejném intervalu.
   Když zdroj keší zná čas nálezu (GeoGet, GSAK a OpenSAK s časem, GPX
   z GeoGetu), jsou to fotky ±2 hodiny kolem něj; interval, nebo jen den
   nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Bez času
@@ -50,6 +52,10 @@
   dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
+  a fotky ze složek, které už nejsou mezi zdroji, smaže bez čtení disku.
+  Ze zdrojů fotek se neprochází koš (`$RECYCLE.BIN`) ani `System Volume
+  Information`. Složka, kterou nejde projít, se v logu ohlásí jednou.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
   z vybraných složek. Platí do ukončení programu. Fotky mají na mapě vzhled
   svého zdroje fotek, stejný jako složka v okně Filtr fotek. Bez zapnutého
