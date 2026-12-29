@@ -119,6 +119,68 @@ public class VelkeFotkyTest {
 		assertThat(cteni).containsExactly(1024, 2048, 2048).inOrder();
 	}
 
+	/** Fotka, která se dočte až po přelistování, nepřepíše na plátně právě vybranou. */
+	@Test
+	public void opozdenaFotkaNeprepiseVybranou() throws Exception {
+		final List<String> cesty = seznam(3).stream().map(f -> f.cesta()).toList();
+		final CountDownLatch prvni = new CountDownLatch(1);
+		final CountDownLatch druha = new CountDownLatch(1);
+		final List<String> zacate = new CopyOnWriteArrayList<>();
+		final VelkeFotky velke = new VelkeFotky() {
+			@Override
+			BufferedImage nacti(final File soubor, final int orientace, final int strana) throws IOException {
+				final int i = cesty.indexOf(soubor.getPath());
+				zacate.add(soubor.getPath());
+				try {
+					(i == 0 ? prvni : druha).await(20, TimeUnit.SECONDS);
+				} catch (final InterruptedException e) {
+					throw new IOException(e);
+				}
+				return new BufferedImage(700 + i, 500, BufferedImage.TYPE_INT_RGB);
+			}
+		};
+		final JProhlizecFotekNalezu[] p = new JProhlizecFotekNalezu[1];
+		naEdt(() -> {
+			p[0] = new JProhlizecFotekNalezu(new NahledyFotek(), velke);
+			p[0].ukaz(seznam(3), 0);
+			p[0].platno().setSize(900, 600);
+		});
+		pockej(() -> zacate.contains(cesty.get(0)));
+		naEdt(() -> p[0].posun(1));
+		prvni.countDown();
+		pockej(() -> zacate.contains(cesty.get(1)));
+		// Obnova po dočtení první fotky je ve frontě Swingu před tímto voláním.
+		naEdt(() -> {});
+		assertThat(naEdtVrat(() -> !p[0].platno().maVelkou())).isTrue();
+		druha.countDown();
+		pockej(() -> naEdtVrat(() -> p[0].platno().maVelkou() && p[0].platno().getObrazek().getWidth(null) == 701));
+	}
+
+	/** V paměti zůstávají jen dvě naposledy použité fotky; třetí vytlačí tu, na kterou se nejdéle nesáhlo. */
+	@Test
+	public void vPametiDveNaposledyPouzite() throws Exception {
+		final List<String> cteni = new CopyOnWriteArrayList<>();
+		final VelkeFotky velke = new VelkeFotky() {
+			@Override
+			BufferedImage nacti(final File soubor, final int orientace, final int strana) {
+				cteni.add(soubor.getName());
+				return new BufferedImage(strana, strana / 2, BufferedImage.TYPE_INT_RGB);
+			}
+		};
+		for (final String f : List.of("a.jpg", "b.jpg")) {
+			velke.najdi("/f/" + f, 1, 1024, () -> {});
+			pockej(() -> cteni.contains(f) && !velke.cteSe());
+		}
+		assertThat(velke.najdi("/f/a.jpg", 1, 1024, () -> {})).isNotNull();
+		velke.najdi("/f/c.jpg", 1, 1024, () -> {});
+		pockej(() -> cteni.contains("c.jpg") && !velke.cteSe());
+		assertThat(velke.najdi("/f/a.jpg", 1, 1024, () -> {})).isNotNull();
+		assertThat(velke.najdi("/f/c.jpg", 1, 1024, () -> {})).isNotNull();
+		assertThat(velke.najdi("/f/b.jpg", 1, 1024, () -> {})).isNull();
+		pockej(() -> cteni.size() == 4 && !velke.cteSe());
+		assertThat(cteni).containsExactly("a.jpg", "b.jpg", "c.jpg", "b.jpg").inOrder();
+	}
+
 	private static BufferedImage nactiPockej(final VelkeFotky velke, final File soubor, final int strana) throws Exception {
 		final CompletableFuture<Void> hotovo = new CompletableFuture<>();
 		BufferedImage o = velke.najdi(soubor.getPath(), 1, strana, () -> hotovo.complete(null));
