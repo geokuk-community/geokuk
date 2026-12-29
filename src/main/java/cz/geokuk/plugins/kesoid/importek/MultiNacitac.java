@@ -77,6 +77,8 @@ public class MultiNacitac {
 	private volatile List<Root> koreny = List.of();
 	/** Příští načítání vynechá složky zdrojů fotek, aby se keše po startu nenačítaly až po průchodu všech fotek. */
 	private final AtomicBoolean bezFotek = new AtomicBoolean();
+	/** Příští načítání vynechá zdroje fotek bez záznamu po přečtení, ostatní zdroje načte jako obvykle. */
+	private final AtomicBoolean bezNovychFotek = new AtomicBoolean();
 	/** Načetly se keše bez fotek, hned se má načítat znovu i s nimi. */
 	private volatile boolean cekajiFotky;
 	/** Běžící načítání vynechalo složky zdrojů fotek. */
@@ -430,6 +432,16 @@ public class MultiNacitac {
 		} else {
 			list = sken();
 		}
+		if (!jenKese && bezNovychFotek.getAndSet(false) && list != null) {
+			final Set<File> nove = noveZdrojeFotek();
+			if (!nove.isEmpty()) {
+				list = new ArrayList<>(list);
+				list.removeIf(f -> nove.contains(f.getFile()));
+				cekajiFotky = true;
+				// Další načítání vezme celý tento sken i s novými zdroji.
+				bezSkenu.set(true);
+			}
+		}
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
 			if (!zamcene.stream().allMatch(f -> cloud.sleduje(f) ? cloud.poradCeka(f) : DatabazeJinehoProgramu.jeZamcena(f))) {
@@ -647,6 +659,17 @@ public class MultiNacitac {
 		fotkyZobrazene = !jenKese;
 		bag.setNedocteneZdrojeFotek(nedocteneZdrojeFotek());
 		return bag;
+	}
+
+	/** Zapnuté zdroje fotek, které se mají načíst a nemají záznam po přečtení. */
+	private Set<File> noveZdrojeFotek() {
+		final Set<File> vysledek = new HashSet<>();
+		for (final File identita : identityZdrojuFotek()) {
+			if (kesoidModel.maSeNacist(identita) && casyDat.get(identita) == null) {
+				vysledek.add(identita);
+			}
+		}
+		return vysledek;
 	}
 
 	private Set<File> identityZdrojuFotek() {
@@ -1622,9 +1645,9 @@ public class MultiNacitac {
 		final boolean zaBehu = korenyNastaveny;
 		korenyNastaveny = true;
 		zdrojeFotek = List.copyOf(platne);
-		// Zdroj přidaný za běhu bez záznamu se čte dlouho; keše a ostatní zdroje se nejdřív načtou bez něj.
-		if (zaBehu && identityZdrojuFotek().stream().anyMatch(i -> !drivejsi.contains(i) && casyDat.get(i) == null)) {
-			bezFotek.set(true);
+		// Zdroj přidaný za běhu bez záznamu se čte dlouho; keše a ostatní zdroje se nejdřív načtou bez něj (noveZdrojeFotek).
+		if (zaBehu && !drivejsi.containsAll(identityZdrojuFotek())) {
+			bezNovychFotek.set(true);
 		}
 		koreny = List.copyOf(roots);
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));

@@ -130,4 +130,35 @@ public class NedocteneZdrojeFotekTest {
 		nacitac.nejdrivBezFotek();
 		assertThat(nacti(nacitac).getNedocteneZdrojeFotek()).isEmpty();
 	}
+
+	/** Přidání dalšího zdroje za běhu nechá fotky dočtených zdrojů na mapě; vynechá se jen nový zdroj. */
+	@Test
+	public void fotkyDoctenehoZdrojeZustanouPoPridaniDalsiho() throws Exception {
+		final File druhe = tmp.newFolder("druhe");
+		Files.write(new File(druhe, "b.nef").toPath(), VzorkyFotek.tiff(300));
+		final MultiNacitac nacitac = new MultiNacitac(model);
+		assertThat(nacti(nacitac).getWpts()).hasSize(2);
+		zdroje = List.of(zdroje.get(0), ZdrojFotek.novy("f2", "Druhé", new Filex(druhe, false, true)));
+		final KesBag bezNoveho = nacti(nacitac);
+		assertThat(bezNoveho.getWpts()).hasSize(2);
+		assertThat(bezNoveho.getNedocteneZdrojeFotek()).containsExactly(druhe);
+		assertThat(nacitac.isCekajiFotky()).isTrue();
+		final KesBag cele = nacti(nacitac);
+		assertThat(cele.getWpts()).hasSize(3);
+		assertThat(cele.getNedocteneZdrojeFotek()).isEmpty();
+	}
+
+	/** Zdroj vypnutý a hned zase zapnutý v Umístění souborů má záznam a načte se rovnou celý. */
+	@Test
+	public void znovuZapnutyZdrojSeZaznamemSeNacteHned() throws Exception {
+		final MultiNacitac nacitac = new MultiNacitac(model);
+		assertThat(nacti(nacitac).getWpts()).hasSize(2);
+		final ZdrojFotek zapnuty = zdroje.get(0);
+		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(new ZdrojFotek(zapnuty.id(), zapnuty.nazev(), new Filex(fotky, false, false), zapnuty.pripony(),
+				zapnuty.zahrnout(), zapnuty.vyloucit(), zapnuty.vynechaneSlozky(), zapnuty.vynechatNahledy(), zapnuty.vzhled())), Collections.<File>emptySet());
+		nacitac.setRootDirs(true, kese, null, null, null, null, zdroje, Collections.<File>emptySet());
+		final KesBag bag = nacitac.nacti(new CompletableFuture<Void>(), genom);
+		assertThat(bag.getWpts()).hasSize(2);
+		assertThat(nacitac.isCekajiFotky()).isFalse();
+	}
 }
