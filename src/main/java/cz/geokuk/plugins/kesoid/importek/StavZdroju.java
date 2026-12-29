@@ -93,6 +93,7 @@ public final class StavZdroju {
 		boolean stahuje = false;
 		boolean nacita = false;
 		boolean chyba = false;
+		boolean castVCloudu = false;
 		for (final StavPolozky p : polozky) {
 			if (p.getTyp() != typ || !p.isNacitat()) {
 				continue;
@@ -108,6 +109,9 @@ public final class StavZdroju {
 			case STAHUJE_SE:
 				stahuje = true;
 				break;
+			case CAST_JEN_V_CLOUDU:
+				castVCloudu = true;
+				break;
 			case NACITA_SE:
 			case CEKA_NA_RADU:
 				nacita = true;
@@ -119,7 +123,7 @@ public final class StavZdroju {
 		if (!zapnuto) {
 			return StavZdroje.VYPNUTO;
 		}
-		return nacita ? StavZdroje.NACITA_SE : chyba ? StavZdroje.CHYBA : cekaNaZapis ? StavZdroje.CEKA_NA_ZAPIS : stahuje ? StavZdroje.STAHUJE_SE : StavZdroje.NACTENO;
+		return nacita ? StavZdroje.NACITA_SE : chyba ? StavZdroje.CHYBA : cekaNaZapis ? StavZdroje.CEKA_NA_ZAPIS : stahuje ? StavZdroje.STAHUJE_SE : castVCloudu ? StavZdroje.CAST_JEN_V_CLOUDU : StavZdroje.NACTENO;
 	}
 
 	/** Stav zaškrtávátka typu: zapnuto, vypnuto (typ vypnutý nebo žádná zapnutá položka), částečně (některé položky mají vlastní volbu vypnuto). */

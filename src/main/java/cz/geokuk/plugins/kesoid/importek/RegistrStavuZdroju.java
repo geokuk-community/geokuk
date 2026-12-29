@@ -74,13 +74,13 @@ public class RegistrStavuZdroju {
 				if (!zap || vypnutyTyp) {
 					stav = StavZdroje.VYPNUTO;
 				} else if (predtim != null && predtim.isNacitat() && (predtim.getStav() == StavZdroje.NACTENO || predtim.getStav() == StavZdroje.CHYBA || predtim.getStav() == StavZdroje.CEKA_NA_ZAPIS
-						|| predtim.getStav() == StavZdroje.STAHUJE_SE)) {
+						|| predtim.getStav() == StavZdroje.STAHUJE_SE || predtim.getStav() == StavZdroje.CAST_JEN_V_CLOUDU)) {
 					stav = predtim.getStav();
 				} else {
 					stav = StavZdroje.CEKA_NA_RADU;
 				}
 				final StavPolozky nova = predtim != null ? predtim.sTypem(noveTypy.get(f)) : new StavPolozky(f, nazev.apply(f), noveTypy.get(f), stav, 0, 0, StavPolozky.NEZNAMO, 0, zap, vypnutyTyp, null);
-				polozky.put(f, nova.sZapnutim(zap).sTypVypnut(vypnutyTyp).s(stav, 0, stav == StavZdroje.CHYBA && predtim != null ? predtim.getChyba() : null).sVelikosti(velikost.applyAsLong(f)));
+				polozky.put(f, nova.sZapnutim(zap).sTypVypnut(vypnutyTyp).s(stav, 0, (stav == StavZdroje.CHYBA || stav == StavZdroje.CAST_JEN_V_CLOUDU) && predtim != null ? predtim.getChyba() : null).sVelikosti(velikost.applyAsLong(f)));
 			}
 			serad();
 			obnovSnimek();
@@ -153,6 +153,11 @@ public class RegistrStavuZdroju {
 
 	public void chyba(final int gen, final File soubor, final String chyba) {
 		zmen(gen, soubor, p -> p.s(StavZdroje.CHYBA, 0, chyba));
+	}
+
+	/** Zdroj fotek se načetl, část fotek je jen v cloudu; text říká kolik a které. */
+	public void castJenVCloudu(final int gen, final File soubor, final int celkem, final int brano, final String popis) {
+		zmen(gen, soubor, p -> p.s(StavZdroje.CAST_JEN_V_CLOUDU, 0, popis).sPocty(celkem, brano));
 	}
 
 	/** Zdroj se přečetl jen zčásti: co se přečetlo, se použije (počty waypointů), ale stav je chyba s důvodem. */

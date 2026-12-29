@@ -95,7 +95,7 @@ public final class StavPolozky {
 		return zapnuto && !typVypnut;
 	}
 
-	/** Krátká věta pro stav {@link StavZdroje#CHYBA}, jinak null. */
+	/** Krátká věta pro stav {@link StavZdroje#CHYBA} nebo popis fotek pro {@link StavZdroje#CAST_JEN_V_CLOUDU}, jinak null. */
 	public String getChyba() {
 		return chyba;
 	}

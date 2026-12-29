@@ -10,6 +10,8 @@ public enum StavZdroje {
 	/** Soubor je jen v cloudu, načte se po stažení. */
 	STAHUJE_SE("Stahuje se z cloudu"),
 	NACTENO("Načteno"),
+	/** Zdroj fotek se načetl, ale část jeho fotek je jen v cloudu a nečte se. */
+	CAST_JEN_V_CLOUDU("Část fotek jen v cloudu"),
 	CHYBA("Chyba čtení"),
 	VYPNUTO("Vypnuto");
 

@@ -110,6 +110,7 @@ final class IkonyZdroju {
 	static Icon pro(final StavZdroje stav) {
 		switch (stav) {
 		case NACTENO:
+		case CAST_JEN_V_CLOUDU:
 			return NACTENO;
 		case NACITA_SE:
 			return NACITA_SE;

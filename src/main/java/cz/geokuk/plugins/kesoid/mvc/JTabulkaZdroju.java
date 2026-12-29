@@ -323,7 +323,7 @@ public class JTabulkaZdroju extends JPanel {
 
 	/** Změna se ukazuje u načítané databáze, dokud se nezačne opravdu číst; null bez čekající změny. */
 	static Long zmena(final StavZdroju stav, final StavPolozky p) {
-		return p.isNacitat() && (p.getStav() == StavZdroje.NACTENO || p.getStav() == StavZdroje.CEKA_NA_RADU) ? stav.getZmena(p.getSoubor()) : null;
+		return p.isNacitat() && (p.getStav() == StavZdroje.NACTENO || p.getStav() == StavZdroje.CAST_JEN_V_CLOUDU || p.getStav() == StavZdroje.CEKA_NA_RADU) ? stav.getZmena(p.getSoubor()) : null;
 	}
 
 	private String odpocet(final long kdy) {
@@ -633,6 +633,9 @@ public class JTabulkaZdroju extends JPanel {
 		if (sloupec == SL_STAV && p != null && p.isNacitat()) {
 			if (p.getStav() == StavZdroje.CHYBA && p.getChyba() != null) {
 				return "<html>" + FString.html(p.getChyba()) + "<br><i>" + FString.html(RADA_KLIK) + "</i>";
+			}
+			if (p.getStav() == StavZdroje.CAST_JEN_V_CLOUDU && p.getChyba() != null) {
+				return p.getChyba();
 			}
 			if (p.getStav() == StavZdroje.CEKA_NA_ZAPIS) {
 				return RADA_ZAMCENO;

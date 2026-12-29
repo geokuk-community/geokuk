@@ -656,7 +656,7 @@ public class JPrepinaceZdroju extends JPanel {
 			return null;
 		}
 		final StringBuilder sb = new StringBuilder("<html>").append(FString.html(typ.getNazev() + ": " + JTabulkaZdroju.textStavu(s, postup(stav, typ)))).append(radekSlozky);
-		if (s == StavZdroje.CEKA_NA_ZAPIS || s == StavZdroje.STAHUJE_SE || s == StavZdroje.CHYBA) {
+		if (s == StavZdroje.CEKA_NA_ZAPIS || s == StavZdroje.STAHUJE_SE || s == StavZdroje.CHYBA || s == StavZdroje.CAST_JEN_V_CLOUDU) {
 			for (final StavPolozky p : stav.getPolozky(typ)) {
 				if (p.isNacitat() && p.getStav() == s) {
 					sb.append("<br>").append(FString.html(p.getNazev() + (p.getChyba() != null ? ": " + p.getChyba() : "")));
@@ -666,7 +666,7 @@ public class JPrepinaceZdroju extends JPanel {
 				sb.append("<br>").append(FString.html(JTabulkaZdroju.RADA_ZAMCENO));
 			} else if (s == StavZdroje.STAHUJE_SE) {
 				sb.append("<br>").append(FString.html(JTabulkaZdroju.RADA_CLOUD));
-			} else {
+			} else if (s == StavZdroje.CHYBA) {
 				sb.append("<br><i>").append(FString.html(JTabulkaZdroju.RADA_KLIK)).append("</i>");
 			}
 		}
