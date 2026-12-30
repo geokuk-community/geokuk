@@ -61,6 +61,16 @@ public class OdznakFotekTest {
 		odznak.inject(model);
 	}
 
+	/** Dva nálezy s časem 1. 6. v 17:00 a 18:20: fotka v 18 h patří oběma, v 10 h jen dřívějšímu a ve 23 h jen pozdějšímu. */
+	@Test
+	public void spocitejSOriznutimSousednimNalezem() {
+		final Kes prvni = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T17:00", null);
+		final Kes druhy = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T18:20", null);
+		final NastaveniFotekKNalezu osm = new NastaveniFotekKNalezu(true, 8);
+		assertThat(OdznakFotek.spocitej(List.of(prvni), vytah(), osm, PRAHA)).isEqualTo(Map.of(prvni, 3));
+		assertThat(OdznakFotek.spocitej(List.of(prvni, druhy), vytah(), osm, PRAHA)).isEqualTo(Map.of(prvni, 2, druhy, 2));
+	}
+
 	@Test
 	public void spocitejPodleNastaveni() {
 		final Kes bezCasu = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);

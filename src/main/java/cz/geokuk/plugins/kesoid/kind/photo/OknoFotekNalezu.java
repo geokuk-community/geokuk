@@ -6,6 +6,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.*;
 
@@ -41,6 +42,7 @@ final class OknoFotekNalezu extends JDialog {
 	}
 
 	private final JProhlizecFotekNalezu prohlizec;
+	private final JZuzeniFotek zuzeni;
 	private final transient Ulozeni ulozeni;
 	private boolean umisteno;
 	/** Pro nejbližší {@link #ukaz(String, List, int)}. */
@@ -51,7 +53,12 @@ final class OknoFotekNalezu extends JDialog {
 		this.ulozeni = ulozeni;
 		setDefaultCloseOperation(HIDE_ON_CLOSE);
 		prohlizec = new JProhlizecFotekNalezu(nahledy);
-		setContentPane(prohlizec);
+		zuzeni = new JZuzeniFotek(prohlizec::zmenVyber, prohlizec::vyberFotku);
+		prohlizec.setPriVyberu(zuzeni::setVybrana);
+		final JPanel obsah = new JPanel(new BorderLayout());
+		obsah.add(zuzeni, BorderLayout.NORTH);
+		obsah.add(prohlizec, BorderLayout.CENTER);
+		setContentPane(obsah);
 		getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "zavrit");
 		getRootPane().getActionMap().put("zavrit", new AbstractAction() {
 			private static final long serialVersionUID = 1L;
@@ -79,6 +86,7 @@ final class OknoFotekNalezu extends JDialog {
 		if (!isVisible()) {
 			prohlizec.zapomenVelke();
 		}
+		zuzeni.skryj();
 		prohlizec.ukaz(fotky, index, vuciNalezu);
 		vuciNalezu = null;
 		if (!umisteno) {
@@ -98,6 +106,19 @@ final class OknoFotekNalezu extends JDialog {
 	/** Pro testy: popis vybrané fotky. */
 	String popisFotky() {
 		return prohlizec.popis();
+	}
+
+	/**
+	 * Fotky celého intervalu se zúžením a sousední keše, u kterých jsou fotky také (podle cesty fotky); přijde po {@link #ukaz} a ukáže výchozí zúžení.
+	 */
+	void setRozsireni(final List<FotkaVKatalogu> vsechny, final ZuzeniFotek z, final Map<String, String> takeU) {
+		prohlizec.setTakeU(takeU);
+		zuzeni.nastav(vsechny, z);
+	}
+
+	/** Pro testy. */
+	JZuzeniFotek zuzeni() {
+		return zuzeni;
 	}
 
 	/** Uložené umístění, celé na monitoru; jinak výchozí velikost uprostřed hlavního okna. */
