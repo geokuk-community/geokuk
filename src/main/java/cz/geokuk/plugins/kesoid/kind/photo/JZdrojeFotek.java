@@ -255,7 +255,7 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 		nadpisDetailu.setFont(nadpisDetailu.getFont().deriveFont(Font.BOLD));
 		detail.add(nadpisDetailu, c);
 		jSlozka.setToolTipText("Složka zdroje; prochází se i s podsložkami.");
-		jZahrnout.setToolTipText("Masky jmen souborů, které se načtou, oddělené mezerou (IMG_* DSC*); prázdné = všechny.");
+		jZahrnout.setToolTipText("Masky jmen souborů, které se načtou, oddělené mezerou (IMG_* DSC*); mezeru ve jménu nahraďte otazníkem (WhatsApp?Image*); prázdné = všechny.");
 		jVyloucit.setToolTipText("Masky jmen souborů, které se nenačtou (PXL_*).");
 		jPripony.setToolTipText("Které soubory se ze složky načtou; přípony oddělte mezerou.");
 		jVynechane.setToolTipText("Podsložky, které se neprocházejí, ani jejich podsložky.");
@@ -569,6 +569,27 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 		return chyby;
 	}
 
+	/** Masky s mezerou, ze kterých vznikla maska, která nevyhoví žádné fotce; uložit jde, uživatel se ale nejdřív zeptá. */
+	static List<String> upozorneni(final List<ZdrojFotek> zdroje) {
+		final List<String> upozorneni = new ArrayList<>();
+		for (final ZdrojFotek z : zdroje) {
+			upozorneni(upozorneni, z, "Jen soubory", z.zahrnout());
+			upozorneni(upozorneni, z, "Kromě souborů", z.vyloucit());
+		}
+		return upozorneni;
+	}
+
+	private static void upozorneni(final List<String> upozorneni, final ZdrojFotek z, final String pole, final String masky) {
+		if (!masky.matches(".*\\s.*")) {
+			return;
+		}
+		final List<String> bezFotek = z.maskyBezFotek(masky);
+		if (!bezFotek.isEmpty()) {
+			upozorneni.add("Zdroj fotek „" + z.popis() + "“, " + pole + " „" + masky + "“: mezera odděluje masky, maska „" + String.join("“, „", bezFotek)
+					+ "“ nevyhoví žádné fotce. Mezeru ve jménu souboru nahraďte otazníkem: " + masky.replaceAll("\\s+", "?") + ".");
+		}
+	}
+
 	@Override
 	public Class<KesoidUmisteniSouboru> typUmisteni() {
 		return KesoidUmisteniSouboru.class;
@@ -608,5 +629,10 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 	@Override
 	public List<String> chyby(final KesoidUmisteniSouboru umisteni) throws JPrehledSouboru.YNejdeTo {
 		return chyby(umisteni.getZdrojeFotek());
+	}
+
+	@Override
+	public List<String> upozorneni(final KesoidUmisteniSouboru umisteni) {
+		return upozorneni(umisteni.getZdrojeFotek());
 	}
 }

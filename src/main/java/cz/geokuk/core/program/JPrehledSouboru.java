@@ -139,6 +139,10 @@ public class JPrehledSouboru extends JPanel {
 		List<String> chyby(final Object umisteni) throws YNejdeTo {
 			return zalozka.typUmisteni().isInstance(umisteni) ? zalozka.chyby(zalozka.typUmisteni().cast(umisteni)) : List.of();
 		}
+
+		List<String> upozorneni(final Object umisteni) {
+			return zalozka.typUmisteni().isInstance(umisteni) ? zalozka.upozorneni(zalozka.typUmisteni().cast(umisteni)) : List.of();
+		}
 	}
 
 	private void zobraz(final Object umisteni) {
@@ -360,6 +364,10 @@ public class JPrehledSouboru extends JPanel {
 	private void registerEvents(final JButton ulozit) {
 		ulozit.addActionListener(aE -> {
 			final Ulozeni ulozeni = priprav();
+			final List<String> upozorneni = ulozeni.upozorneni();
+			if (!upozorneni.isEmpty() && !Dlg.anone(String.join("\n", upozorneni) + "\n\nUložit přesto?")) {
+				return;
+			}
 			// Prověření složek sahá na disk (síťový disk může dlouho neodpovídat), proto mimo EDT; dialog mezitím ukazuje, že pracuje.
 			final Component okno = SwingUtilities.getRoot(this);
 			ulozit.setEnabled(false);
@@ -419,6 +427,16 @@ public class JPrehledSouboru extends JPanel {
 			final Filex f = panel.vezmiSoubor();
 			kProvereni.put(panel, f);
 			return f;
+		}
+
+		List<String> upozorneni() {
+			final List<String> upozorneni = new ArrayList<>();
+			for (final Pripojena<?> p : zalozky) {
+				for (final Object u : List.of(u1, u2, u3)) {
+					upozorneni.addAll(p.upozorneni(u));
+				}
+			}
+			return upozorneni;
 		}
 
 		/** Ohlásí všechny vadné složky najednou; chybějící zakládá, jen když jsou ostatní v pořádku. */

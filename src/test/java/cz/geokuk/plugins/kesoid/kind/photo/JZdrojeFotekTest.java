@@ -97,6 +97,26 @@ public class JZdrojeFotekTest {
 		assertThat(panel.jBarvy2.get(5).isEnabled()).isFalse();
 	}
 
+	/** Maska s mezerou, ze které vznikne maska bez fotek, vede před uložením k upozornění; masky oddělené mezerou schválně ne. */
+	@Test
+	public void maskaSMezerouBezFotekVaruje() {
+		final Filex slozka = new Filex(new File("a").getAbsoluteFile(), false, true);
+		final ZdrojFotek whatsapp = new ZdrojFotek("f1", "WhatsApp", slozka, null, "WhatsApp Image*", "", List.of(), true, null);
+		final ZdrojFotek fotak = new ZdrojFotek("f2", "Foťák", slozka, null, "IMG_* DSC*", "Screenshot 2026*", List.of(), true, null);
+		final ZdrojFotek jmena = new ZdrojFotek("f3", "Jména", slozka, null, "a.jpg b.HEIC", "", List.of(), true, null);
+		final ZdrojFotek bezMezery = new ZdrojFotek("f4", "Bez mezery", slozka, null, "WhatsApp", "", List.of(), true, null);
+		final KesoidUmisteniSouboru u = new KesoidUmisteniSouboru();
+		u.setZdrojeFotek(List.of(whatsapp, fotak, jmena, bezMezery));
+
+		assertThat(panel.upozorneni(u)).containsExactly(
+				"Zdroj fotek „WhatsApp“, Jen soubory „WhatsApp Image*“: mezera odděluje masky, maska „WhatsApp“ nevyhoví žádné fotce."
+						+ " Mezeru ve jménu souboru nahraďte otazníkem: WhatsApp?Image*.",
+				"Zdroj fotek „Foťák“, Kromě souborů „Screenshot 2026*“: mezera odděluje masky, maska „Screenshot“ nevyhoví žádné fotce."
+						+ " Mezeru ve jménu souboru nahraďte otazníkem: Screenshot?2026*.");
+		assertThat(ZdrojFotek.zdrojFotky(List.of(whatsapp), new File(slozka.getFile(), "WhatsApp Image 2026.jpg"))).isNull();
+		assertThat(new ZdrojFotek("f6", "", slozka, null, "WhatsApp?Image*", "", List.of(), true, null).prijimaJmeno("WhatsApp Image 2026.jpg")).isTrue();
+	}
+
 	@Test
 	public void zalozkaZapiseZdrojeDoUmisteni() {
 		final cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru u = new cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru();

@@ -9,8 +9,10 @@
   vynechat (třeba `PXL_*` z mobilu), vynechané podsložky a vzhled fotek na
   mapě (barvu a vzor). Jedna složka může
   být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
-  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
-  složce GPX se načítají dál.
+  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka, i když
+  nemá žádnou fotku. Masky odděluje mezera; na masku s mezerou ve jménu
+  souboru (`WhatsApp Image*`), která nevyhoví žádné fotce, okno před
+  uložením upozorní. Fotky ve složce GPX se načítají dál.
 - Najetí na Fotky ve stavovém řádku ukáže nad zdroji fotek podpanel: zdroje
   se zaškrtávátkem, vzhledem a počtem fotek a tlačítka Vše, Nic a Nastavit
   zdroje…, které otevře záložku Fotky v Umístění souborů.
