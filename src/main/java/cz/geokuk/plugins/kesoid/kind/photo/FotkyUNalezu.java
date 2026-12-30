@@ -216,6 +216,11 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index, vuci);
 	}
 
+	/** Pro testy; null, dokud se okénko neotevřelo. */
+	OknoFotekNalezu okno() {
+		return okno;
+	}
+
 	/** Pro testy. */
 	JFotkyUNalezu panel() {
 		return panel;

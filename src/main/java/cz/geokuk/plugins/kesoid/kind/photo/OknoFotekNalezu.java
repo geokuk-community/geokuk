@@ -95,6 +95,11 @@ final class OknoFotekNalezu extends JDialog {
 		ukaz(nazevKese, fotky, index);
 	}
 
+	/** Pro testy: popis vybrané fotky. */
+	String popisFotky() {
+		return prohlizec.popis();
+	}
+
 	/** Uložené umístění, celé na monitoru; jinak výchozí velikost uprostřed hlavního okna. */
 	private void umisti() {
 		final Rectangle ulozene = ulozeni.nacti();
