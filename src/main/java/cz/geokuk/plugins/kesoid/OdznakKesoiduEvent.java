@@ -6,13 +6,20 @@ import cz.geokuk.framework.Event0;
 public class OdznakKesoiduEvent extends Event0<OdznakKesoiduModel> {
 
 	private final OdznakKesoidu odznak;
+	private final ZvyrazneniNaMape zvyrazneni;
 
-	OdznakKesoiduEvent(final OdznakKesoidu odznak) {
+	OdznakKesoiduEvent(final OdznakKesoidu odznak, final ZvyrazneniNaMape zvyrazneni) {
 		this.odznak = odznak;
+		this.zvyrazneni = zvyrazneni;
 	}
 
 	/** Odznak, nebo null, když žádný není. */
 	public OdznakKesoidu getOdznak() {
 		return odznak;
+	}
+
+	/** Trvalé zvýraznění na mapě, null = žádné. */
+	public ZvyrazneniNaMape getZvyrazneni() {
+		return zvyrazneni;
 	}
 }

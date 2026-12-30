@@ -62,6 +62,11 @@ public class JKesoidySlideOdznakTest {
 		}
 
 		@Override
+		public ZvyrazneniNaMape zvyrazneni(final Kesoid kesoid) {
+			return new ZvyrazneniNaMape(List.of(MISTO), List.of());
+		}
+
+		@Override
 		public boolean kolecko(final Kesoid kesoid, final int zuby) {
 			zaznam.add("kolecko " + kesoid.getIdentifier() + " " + zuby);
 			return true;
@@ -95,7 +100,7 @@ public class JKesoidySlideOdznakTest {
 		slide.inject(poziceModel);
 		slide.setSoord(new Coord(zoom, MISTO, new Dimension(800, 600), 0));
 		slide.onEvent(new KeskyVyfiltrovanyEvent(bag, bag));
-		slide.onEvent(new OdznakKesoiduEvent(odznak));
+		slide.onEvent(new OdznakKesoiduEvent(odznak, null));
 		return slide;
 	}
 
@@ -118,6 +123,26 @@ public class JKesoidySlideOdznakTest {
 		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED, naOdznaku()), null);
 		assertThat(zaznam).containsExactly("bublina GC1", "otevri GC1").inOrder();
 		assertThat(poziceModel.getPoziceq().isNoPosition()).isTrue();
+	}
+
+	/** Najetí na odznak zvýrazní, co odznak určí; zvýraznění zmizí s odjetím. Trvalé zvýraznění přijde událostí a s myší se nemění. */
+	@Test
+	public void zvyrazneniOdznakuATrvale() {
+		final JKesoidySlide slide = slide(15);
+		final ZvyrazneniNaMape trvale = new ZvyrazneniNaMape(List.of(), List.of(MISTO));
+		slide.onEvent(new OdznakKesoiduEvent(odznak, trvale));
+		assertThat(slide.zvyrazneni()).asList().containsExactly(null, trvale).inOrder();
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, naOdznaku()), null);
+		assertThat(slide.zvyrazneni()).asList().containsExactly(new ZvyrazneniNaMape(List.of(MISTO), List.of()), trvale).inOrder();
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, new Point(10, 10)), null);
+		assertThat(slide.zvyrazneni()).asList().containsExactly(null, trvale).inOrder();
+		// Zvětšení ikon zruší výběr pod myší i se zvýrazněním odznaku.
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, naOdznaku()), null);
+		assertThat(slide.zvyrazneni()[0]).isNotNull();
+		slide.onEvent(new cz.geokuk.plugins.kesoid.mvc.ZvetseniIkonEvent(cz.geokuk.plugins.kesoid.mvc.ZvetseniIkonEvent.VYCHOZI));
+		assertThat(slide.zvyrazneni()).asList().containsExactly(null, trvale).inOrder();
+		slide.onEvent(new OdznakKesoiduEvent(odznak, null));
+		assertThat(slide.zvyrazneni()).asList().containsExactly(null, null);
 	}
 
 	private static MouseWheelEvent kolecko(final JKesoidySlide slide, final Point p, final int modifikatory) {

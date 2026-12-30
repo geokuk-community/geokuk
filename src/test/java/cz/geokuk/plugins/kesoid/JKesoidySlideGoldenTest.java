@@ -302,7 +302,7 @@ public class JKesoidySlideGoldenTest {
 		final JKesoidySlide slide = new JKesoidySlide(export);
 		pripravVrstvu(slide, zoom, data, okno);
 		if (odznak != null) {
-			slide.onEvent(new OdznakKesoiduEvent(odznak));
+			slide.onEvent(new OdznakKesoiduEvent(odznak, null));
 		}
 		final BufferedImage img = new BufferedImage(okno.width, okno.height, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = img.createGraphics();

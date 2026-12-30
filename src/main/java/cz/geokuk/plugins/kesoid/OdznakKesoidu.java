@@ -35,6 +35,11 @@ public interface OdznakKesoidu {
 		return false;
 	}
 
+	/** Co se má na mapě zvýraznit při najetí na odznak; null = nic. */
+	default ZvyrazneniNaMape zvyrazneni(final Kesoid kesoid) {
+		return null;
+	}
+
 	/** Klik na odznak. */
 	void otevri(Kesoid kesoid);
 }

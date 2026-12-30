@@ -6,19 +6,28 @@ import cz.geokuk.framework.Model0;
 public class OdznakKesoiduModel extends Model0 {
 
 	private OdznakKesoidu odznak;
+	private ZvyrazneniNaMape zvyrazneni;
 
 	public void nastav(final OdznakKesoidu novy) {
 		odznak = novy;
-		fire(new OdznakKesoiduEvent(odznak));
+		fire(new OdznakKesoiduEvent(odznak, zvyrazneni));
+	}
+
+	/** Zvýraznění na mapě, které trvá bez myši nad odznakem (vybraná fotka v okénku); null zvýraznění zruší. */
+	public void zvyrazni(final ZvyrazneniNaMape nove) {
+		if (!java.util.Objects.equals(nove, zvyrazneni)) {
+			zvyrazneni = nove;
+			fire(new OdznakKesoiduEvent(odznak, zvyrazneni));
+		}
 	}
 
 	/** Počty na odznaku se změnily, mapa se má překreslit. */
 	public void zmena() {
-		fire(new OdznakKesoiduEvent(odznak));
+		fire(new OdznakKesoiduEvent(odznak, zvyrazneni));
 	}
 
 	@Override
 	protected void initAndFire() {
-		fire(new OdznakKesoiduEvent(odznak));
+		fire(new OdznakKesoiduEvent(odznak, zvyrazneni));
 	}
 }

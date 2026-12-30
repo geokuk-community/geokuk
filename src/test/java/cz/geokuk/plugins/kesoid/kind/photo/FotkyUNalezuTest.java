@@ -18,7 +18,9 @@ import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.OdznakKesoiduModel;
 import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.plugins.kesoid.ZvyrazneniNaMape;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
@@ -77,6 +79,46 @@ public class FotkyUNalezuTest {
 			naEdt(() -> skutecne.otevriOkno(kes));
 			naEdt(() -> {});
 			naEdt(() -> assertThat(skutecne.okno().popisFotky()).isEqualTo("1 / 3: f0.jpg, 1. 6. 2026 10:00 · −30 min od nálezu"));
+		} finally {
+			naEdt(() -> {
+				if (skutecne.okno() != null) {
+					skutecne.okno().dispose();
+				}
+			});
+		}
+	}
+
+	/** Okénko zvýrazní na mapě vybranou fotku, u fotky bez polohy keš; zavření zvýraznění zruší. */
+	@Test
+	public void oknoZvyrazniVybranouFotku() throws Exception {
+		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:30", null);
+		final List<FotkaVKatalogu> seznam = new ArrayList<>(seznam(1));
+		seznam.add(new FotkaVKatalogu("/nic/a.jpg", null, LocalDateTime.of(2026, 6, 1, 10, 5), null, 0, null));
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam);
+		final List<ZvyrazneniNaMape> zvyrazneni = new java.util.concurrent.CopyOnWriteArrayList<>();
+		final OdznakKesoiduModel model = new OdznakKesoiduModel() {
+			@Override
+			public void zvyrazni(final ZvyrazneniNaMape nove) {
+				zvyrazneni.add(nove == null ? new ZvyrazneniNaMape(List.of(), List.of()) : nove);
+			}
+		};
+		final FotkyUNalezu skutecne = new FotkyUNalezu(new NahledyFotek());
+		skutecne.katalog = katalog;
+		skutecne.pasmo = PRAHA;
+		skutecne.naPozadi = Runnable::run;
+		skutecne.inject(model);
+		final ZvyrazneniNaMape fotka = new ZvyrazneniNaMape(List.of(seznam.get(0).poloha().toMou()), List.of());
+		final ZvyrazneniNaMape kesZv = new ZvyrazneniNaMape(List.of(), List.of(kes.getMainWpt().getMou()));
+		final ZvyrazneniNaMape nic = new ZvyrazneniNaMape(List.of(), List.of());
+		try {
+			naEdt(() -> skutecne.otevriOkno(kes));
+			pockej(() -> zvyrazneni.contains(fotka));
+			naEdt(() -> skutecne.okno().prohlizec().posun(1));
+			assertThat(zvyrazneni.get(zvyrazneni.size() - 1)).isEqualTo(kesZv);
+			naEdt(() -> skutecne.okno().setVisible(false));
+			pockej(() -> zvyrazneni.get(zvyrazneni.size() - 1).equals(nic));
+			assertThat(zvyrazneni).containsExactly(fotka, kesZv, nic).inOrder();
 		} finally {
 			naEdt(() -> {
 				if (skutecne.okno() != null) {
@@ -251,6 +293,16 @@ public class FotkyUNalezuTest {
 			s.add(new FotkaVKatalogu("/nic/f" + i + ".jpg", new Wgs(49.5, 16.25), LocalDateTime.of(2026, 6, 1, 10, i), null, 0, null));
 		}
 		return s;
+	}
+
+	private static void pockej(final java.util.function.BooleanSupplier podminka) throws InterruptedException {
+		final long konec = System.currentTimeMillis() + 20_000;
+		while (!podminka.getAsBoolean()) {
+			if (System.currentTimeMillis() > konec) {
+				throw new AssertionError("nedočkal jsem se");
+			}
+			Thread.sleep(10);
+		}
 	}
 
 	static void naEdt(final Runnable r) throws Exception {
