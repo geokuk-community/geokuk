@@ -145,6 +145,44 @@ public class JKesoidySlideOdznakTest {
 		assertThat(slide.zvyrazneni()).asList().containsExactly(null, null);
 	}
 
+	/** Změna jen zvýraznění (listování okénkem) překreslí jen jeho obdélník; změna odznaku celou vrstvu. Zvýraznění roste se zvětšením ikon. */
+	@Test
+	public void zmenaZvyrazneniPrekresliJenObdelnik() {
+		final List<Rectangle> prekresleno = new ArrayList<>();
+		final int[] celych = new int[1];
+		final JKesoidySlide slide = new JKesoidySlide(false) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			void computeSklivec(final Wpt wpt) {}
+
+			@Override
+			public void repaint() {
+				celych[0]++;
+			}
+
+			@Override
+			public void repaint(final Rectangle r) {
+				prekresleno.add(r);
+			}
+		};
+		slide.inject(poziceModel);
+		slide.setSoord(new Coord(15, MISTO, new Dimension(800, 600), 0));
+		slide.onEvent(new OdznakKesoiduEvent(odznak, null));
+		celych[0] = 0;
+		slide.onEvent(new OdznakKesoiduEvent(odznak, new ZvyrazneniNaMape(List.of(MISTO), List.of())));
+		slide.onEvent(new OdznakKesoiduEvent(odznak, new ZvyrazneniNaMape(List.of(), List.of(MISTO))));
+		assertThat(celych[0]).isEqualTo(0);
+		assertThat(prekresleno).hasSize(2);
+		assertThat(prekresleno.get(0).contains(STRED)).isTrue();
+		// Počty na odznaku se změnily (stejný odznak i zvýraznění): celá vrstva.
+		slide.onEvent(new OdznakKesoiduEvent(odznak, new ZvyrazneniNaMape(List.of(), List.of(MISTO))));
+		assertThat(celych[0]).isEqualTo(1);
+		final int strana = slide.stranaTrvalehoZvyrazneni();
+		slide.onEvent(new cz.geokuk.plugins.kesoid.mvc.ZvetseniIkonEvent(2 * cz.geokuk.plugins.kesoid.mvc.ZvetseniIkonEvent.VYCHOZI));
+		assertThat(slide.stranaTrvalehoZvyrazneni()).isGreaterThan(strana);
+	}
+
 	private static MouseWheelEvent kolecko(final JKesoidySlide slide, final Point p, final int modifikatory) {
 		return new MouseWheelEvent(slide, MouseEvent.MOUSE_WHEEL, 0, modifikatory, p.x, p.y, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, -1);
 	}

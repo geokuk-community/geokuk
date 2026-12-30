@@ -227,6 +227,9 @@ public class OdznakFotekTest {
 		naEdt(() -> {});
 		final cz.geokuk.core.coordinates.Mou misto = fotky.get(0).poloha().toMou();
 		assertThat(odznak.zvyrazneni(kes)).isEqualTo(new ZvyrazneniNaMape(List.of(misto, misto), List.of()));
+		// Odznak jiné keše fotky z bubliny první nezvýrazní.
+		final Kes jina = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-02", null);
+		assertThat(odznak.zvyrazneni(jina)).isNull();
 		fotky.add(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null));
 		assertThat(OdznakFotek.zvyrazneni(kes, fotky)).isEqualTo(new ZvyrazneniNaMape(List.of(misto, misto), List.of(kes.getMainWpt().getMou())));
 		assertThat(OdznakFotek.zvyrazneni(kes, fotky.subList(2, 3))).isEqualTo(new ZvyrazneniNaMape(List.of(), List.of(kes.getMainWpt().getMou())));

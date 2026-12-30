@@ -55,6 +55,10 @@ final class KresleniZvyrazneni {
 		polomer = (int) Math.ceil(POLOMER * meritkoIkon);
 	}
 
+	int strana() {
+		return strana;
+	}
+
 	ZvyrazneniNaMape zvyrazneni() {
 		return zvyrazneni;
 	}

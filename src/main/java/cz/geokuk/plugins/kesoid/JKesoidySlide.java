@@ -501,8 +501,15 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	}
 
 	public void onEvent(final OdznakKesoiduEvent event) {
+		// Do exportu se zvýraznění nekreslí, vrstva exportu ho proto ani nedrží.
+		final ZvyrazneniNaMape zvyrazneni = vykreslovatOkamtiteAleDlouho ? null : event.getZvyrazneni();
+		if (event.getOdznak() == odznak && isSoordInitialized() && !Objects.equals(zvyrazneni, zvyrazneniTrvale.zvyrazneni())) {
+			// Změnilo se jen zvýraznění (listování okénkem fotek), překreslí se jen jeho obdélník.
+			prekresli(zvyrazneniTrvale.nastav(zvyrazneni, getSoord(), meritkoIkon));
+			return;
+		}
 		odznak = event.getOdznak();
-		zvyrazneniTrvale.nastav(event.getZvyrazneni(), meritkoIkon);
+		zvyrazneniTrvale.nastav(zvyrazneni, meritkoIkon);
 		repaint();
 	}
 
@@ -530,6 +537,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		if (posledniBodMysi != null && isVisible()) {
 			vyberPodMysi(posledniBodMysi);
 		}
+	}
+
+	/** Strana čtverečku trvalého zvýraznění v pixelech (testy). */
+	int stranaTrvalehoZvyrazneni() {
+		return zvyrazneniTrvale.strana();
 	}
 
 	/** Zvýraznění od odznaku pod myší a trvalé (testy). */
@@ -692,8 +704,10 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 			if (kresliKrouzkySouvisejicich()) {
 				souvisejiciPodMysi.kresli(gg, getSoord());
 			}
-			zvyrazneniTrvale.kresli(gg, getSoord());
-			zvyrazneniOdznaku.kresli(gg, getSoord());
+			if (!vykreslovatOkamtiteAleDlouho) {
+				zvyrazneniTrvale.kresli(gg, getSoord());
+				zvyrazneniOdznaku.kresli(gg, getSoord());
+			}
 			if (MERIT && !vykreslovatOkamtiteAleDlouho) {
 				log.info("Kreslení kešoidů: {}, waypointů {}, {} ms", prekrocenLimitTecek || prekrocenLimit ? "nad limitem" : husteTecky ? "tečky" : "ikony", pocet,
 						(System.nanoTime() - zacatek) / 1_000_000);
