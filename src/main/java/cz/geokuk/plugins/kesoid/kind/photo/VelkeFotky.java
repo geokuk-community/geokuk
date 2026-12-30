@@ -25,7 +25,7 @@ class VelkeFotky {
 	 * @param strana
 	 *            o jakou delší stranu se žádalo; obrázek s kratší delší stranou je celá fotka nebo největší náhled v RAW
 	 */
-	private record Velka(BufferedImage obrazek, int strana) {
+	private record Velka(BufferedImage obrazek, int strana, int puvodniDelsi) {
 		boolean staci(final int potreba) {
 			return strana >= potreba || Math.max(obrazek.getWidth(), obrazek.getHeight()) < strana;
 		}
@@ -90,7 +90,7 @@ class VelkeFotky {
 					return;
 				}
 			}
-			BufferedImage obrazek = null;
+			ObrazekFotky.Nacteny obrazek = null;
 			try {
 				obrazek = nacti(new File(p.cesta()), p.orientace(), p.strana());
 			} catch (final IOException | RuntimeException | OutOfMemoryError e) {
@@ -100,7 +100,7 @@ class VelkeFotky {
 				if (obrazek == null) {
 					nejdou.add(p.cesta());
 				} else {
-					hotove.put(p.cesta(), new Velka(obrazek, p.strana()));
+					hotove.put(p.cesta(), new Velka(obrazek.obrazek(), p.strana(), obrazek.puvodniDelsi()));
 				}
 				ctena = null;
 			}
@@ -116,13 +116,23 @@ class VelkeFotky {
 	}
 
 	/** Pro testy jde čtení nahradit. */
-	BufferedImage nacti(final File soubor, final int orientace, final int strana) throws IOException {
-		return soubor.isFile() ? ObrazekFotky.nacti(soubor, orientace, strana) : null;
+	ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) throws IOException {
+		return soubor.isFile() ? ObrazekFotky.nactiSPuvodni(soubor, orientace, strana) : null;
+	}
+
+	/** Delší strana fotky v souboru, 0, když fotka v paměti není. */
+	synchronized int puvodniDelsi(final String cesta) {
+		final Velka v = hotove.get(cesta);
+		return v == null ? 0 : v.puvodniDelsi();
+	}
+
+	/** Delší strana načítané fotky, aby se dala ukázat {@code bodu} body obrazovky, zaokrouhlená nahoru na {@link #KROK}, nejvýš {@link #NEJVIC}. */
+	static int zaokrouhli(final int bodu) {
+		return Math.min(NEJVIC, Math.max(KROK, (bodu + KROK - 1) / KROK * KROK));
 	}
 
 	/** Delší strana fotky, která vyplní plátno {@code sirka × vyska} v bodech obrazovky, zaokrouhlená nahoru na {@link #KROK}, nejvýš {@link #NEJVIC}. */
 	static int strana(final int sirka, final int vyska, final double meritkoObrazovky) {
-		final int body = (int) Math.ceil(Math.max(sirka, vyska) * meritkoObrazovky);
-		return Math.min(NEJVIC, Math.max(KROK, (body + KROK - 1) / KROK * KROK));
+		return zaokrouhli((int) Math.ceil(Math.max(sirka, vyska) * meritkoObrazovky));
 	}
 }

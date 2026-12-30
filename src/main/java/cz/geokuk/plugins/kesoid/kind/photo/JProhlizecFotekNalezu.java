@@ -4,6 +4,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -13,7 +14,10 @@ import javax.swing.*;
 
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
-/** Obsah okénka fotek z nálezu: vybraná fotka ve velikosti okna, šipky, proužek malých náhledů, Otevřít a Otevřít složku. */
+/**
+ * Obsah okénka fotek z nálezu: vybraná fotka ve velikosti okna, šipky, proužek malých náhledů, Otevřít a Otevřít složku. Fotku jde dočasně otočit a zvětšit
+ * (kolečko, tažení, dvojklik, klávesy R, +, -, 0, 1).
+ */
 final class JProhlizecFotekNalezu extends JPanel {
 
 	private static final long serialVersionUID = 1L;
@@ -30,6 +34,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private transient CasVuciNalezu vuciNalezu;
 	private transient List<FotkaVKatalogu> fotky = List.of();
 	private int vybrana;
+	private String popisFotky = " ";
 
 	JProhlizecFotekNalezu(final NahledyFotek nahledy) {
 		this(nahledy, new VelkeFotky());
@@ -45,6 +50,10 @@ final class JProhlizecFotekNalezu extends JPanel {
 			public void componentResized(final ComponentEvent e) {
 				nactiVelkou();
 			}
+		});
+		velky.addPropertyChangeListener(PlatnoFotky.ZOBRAZENI, e -> {
+			aktualizujPopis();
+			nactiVelkou();
 		});
 		predchozi.setToolTipText("Předchozí fotka (šipka vlevo)");
 		dalsi.setToolTipText("Další fotka (šipka vpravo)");
@@ -76,10 +85,21 @@ final class JProhlizecFotekNalezu extends JPanel {
 		klavesa(KeyEvent.VK_LEFT, "predchozi", () -> posun(-1));
 		klavesa(KeyEvent.VK_RIGHT, "dalsi", () -> posun(1));
 		klavesa(KeyEvent.VK_ENTER, "otevrit", () -> NahledyVPruhu.otevri(soubor()));
+		klavesa(KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "otocVpravo", () -> velky.otoc(1));
+		klavesa(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK), "otocVlevo", () -> velky.otoc(-1));
+		klavesa(KeyStroke.getKeyStroke('+'), "zvetsit", () -> velky.zoomKolemStredu(PlatnoFotky.KROK_ZOOMU));
+		klavesa(KeyStroke.getKeyStroke('-'), "zmensit", () -> velky.zoomKolemStredu(1 / PlatnoFotky.KROK_ZOOMU));
+		klavesa(KeyStroke.getKeyStroke('0'), "prizpusobit", velky::prizpusob);
+		klavesa(KeyStroke.getKeyStroke('1'), "sto", () -> velky.zoomKolemStredu(1 / velky.getZoom()));
 	}
 
 	private void klavesa(final int klavesa, final String jmeno, final Runnable akce) {
-		getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(klavesa, 0), jmeno);
+		klavesa(KeyStroke.getKeyStroke(klavesa, 0), jmeno, akce);
+	}
+
+	/** Znakové klávesy (+, -, 0, 1) jdou jako napsaný znak, platí tak na číselné řadě i na numerické klávesnici. */
+	private void klavesa(final KeyStroke klavesa, final String jmeno, final Runnable akce) {
+		getInputMap(WHEN_IN_FOCUSED_WINDOW).put(klavesa, jmeno);
 		getActionMap().put(jmeno, new AbstractAction() {
 			private static final long serialVersionUID = 1L;
 
@@ -139,7 +159,9 @@ final class JProhlizecFotekNalezu extends JPanel {
 			return;
 		}
 		final FotkaVKatalogu fotka = fotky.get(index);
-		popis.setText((index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka) + vuciNalezu(fotka));
+		popisFotky = (index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka) + vuciNalezu(fotka);
+		velky.zrusZobrazeni();
+		aktualizujPopis();
 		final Runnable[] poNacteni = new Runnable[1];
 		poNacteni[0] = () -> {
 			if (vybranaFotka() == fotka && !velky.maVelkou()) {
@@ -166,17 +188,38 @@ final class JProhlizecFotekNalezu extends JPanel {
 		if (fotka == null || velky.getWidth() <= 0 || velky.getHeight() <= 0) {
 			return;
 		}
-		final int strana = VelkeFotky.strana(velky.getWidth(), velky.getHeight(), velky.meritkoObrazovky());
+		final int strana = Math.max(VelkeFotky.strana(velky.getWidth(), velky.getHeight(), velky.meritkoObrazovky()), VelkeFotky.zaokrouhli(velky.potrebnaDelsi()));
 		final Runnable[] poNacteni = new Runnable[1];
 		poNacteni[0] = () -> {
 			if (vybranaFotka() == fotka) {
 				final BufferedImage obrazek = velke.najdi(fotka.cesta(), fotka.orientace(), strana, poNacteni[0]);
-				if (obrazek != null) {
-					velky.setObrazek(obrazek, false);
+				if (obrazek != null && obrazek != velky.getObrazek()) {
+					velky.setObrazek(obrazek, false, velke.puvodniDelsi(fotka.cesta()));
 				}
 			}
 		};
 		poNacteni[0].run();
+	}
+
+	/** Popis fotky, a když je otočená nebo zvětšená, i jak. */
+	private void aktualizujPopis() {
+		if (fotky.isEmpty()) {
+			popis.setText(" ");
+			return;
+		}
+		popis.setText(popisFotky + popisZobrazeni(velky.getOtoceni(), velky.jePrizpusobena() ? null : velky.getZoom()));
+	}
+
+	/** Například „ · 150 % · otočeno o 90° vpravo“; prázdné, když je fotka celá a neotočená. */
+	static String popisZobrazeni(final int otoceni, final Double zoom) {
+		final StringBuilder sb = new StringBuilder();
+		if (zoom != null) {
+			sb.append(" · ").append(Math.round(zoom * 100)).append(" %");
+		}
+		if (otoceni != 0) {
+			sb.append(" · otočeno o ").append(otoceni == 2 ? "180°" : otoceni == 1 ? "90° vpravo" : "90° vlevo");
+		}
+		return sb.toString();
 	}
 
 	/** S novým otevřením okénka se velké fotky čtou znovu. */
