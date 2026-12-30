@@ -61,6 +61,11 @@
   jen velikostí písmen.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
+- Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší
+  kolem kurzoru, tažením se zvětšená fotka posouvá, dvojklik přepne mezi celou
+  fotkou a 100 %, klávesy R a Shift+R otočí, + a - zvětší a zmenší, 0 ukáže
+  celou fotku a 1 zobrazí 100 %. Soubor se nemění, další fotka se ukáže celá
+  a neotočená.
 - Zdroj fotek, který se ještě nikdy celý nenačetl, se čte až po ostatních
   zdrojích; víc takových zdrojů se čte od nejmenšího. Ostatní zdroje tak
   na první čtení velkého zdroje fotek nečekají.
