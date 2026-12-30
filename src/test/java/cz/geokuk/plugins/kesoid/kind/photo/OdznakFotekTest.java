@@ -226,6 +226,25 @@ public class OdznakFotekTest {
 		verify(katalog, times(1)).kNalezu(any(), any(), anyDouble(), any());
 	}
 
+	/** Najetí na odznak zvýrazní fotky s polohou na místě pořízení a za fotky bez polohy keš; před načtením fotek nic. */
+	@Test
+	public void zvyrazneniFotekNalezu() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final List<FotkaVKatalogu> fotky = new ArrayList<>(FotkyUNalezuTest.seznam(2));
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(fotky);
+		naEdt(() -> assertThat(odznak.zvyrazneni(kes)).isNull());
+		naEdt(() -> odznak.bublina(kes, MAPA, () -> {}));
+		naEdt(() -> {});
+		final cz.geokuk.core.coordinates.Mou misto = fotky.get(0).poloha().toMou();
+		assertThat(odznak.zvyrazneni(kes)).isEqualTo(new ZvyrazneniNaMape(List.of(misto, misto), List.of()));
+		// Odznak jiné keše fotky z bubliny první nezvýrazní.
+		final Kes jina = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-02", null);
+		assertThat(odznak.zvyrazneni(jina)).isNull();
+		fotky.add(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null));
+		assertThat(OdznakFotek.zvyrazneni(kes, fotky)).isEqualTo(new ZvyrazneniNaMape(List.of(misto, misto), List.of(kes.getMainWpt().getMou())));
+		assertThat(OdznakFotek.zvyrazneni(kes, fotky.subList(2, 3))).isEqualTo(new ZvyrazneniNaMape(List.of(), List.of(kes.getMainWpt().getMou())));
+	}
+
 	/** Bublina s načtenými fotkami rozepíše, kolik jich je bez polohy. */
 	@Test
 	public void popisBublinyRozepiseFotkyBezPolohy() throws Exception {

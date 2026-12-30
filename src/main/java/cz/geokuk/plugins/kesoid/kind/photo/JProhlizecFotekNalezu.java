@@ -41,6 +41,8 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private transient List<FotkaVKatalogu> fotky = List.of();
 	private int vybrana;
 	private String popisFotky = " ";
+	/** Vlastnost s vybranou fotkou ({@link FotkaVKatalogu}), null bez fotek. */
+	static final String VYBRANA = "vybrana";
 
 	JProhlizecFotekNalezu(final NahledyFotek nahledy) {
 		this(nahledy, new VelkeFotky());
@@ -229,12 +231,14 @@ final class JProhlizecFotekNalezu extends JPanel {
 		if (!jsou) {
 			velky.setObrazek(null, true);
 			popis.setText(" ");
+			firePropertyChange(VYBRANA, null, null);
 			return;
 		}
 		final FotkaVKatalogu fotka = fotky.get(index);
 		popisFotky = (index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka) + vuciNalezu(fotka);
 		velky.zrusZobrazeni();
 		aktualizujPopis();
+		firePropertyChange(VYBRANA, null, fotka);
 		final Runnable[] poNacteni = new Runnable[1];
 		poNacteni[0] = () -> {
 			if (vybranaFotka() == fotka && !velky.maVelkou()) {
@@ -251,7 +255,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 		}
 	}
 
-	private FotkaVKatalogu vybranaFotka() {
+	FotkaVKatalogu vybranaFotka() {
 		return vybrana < fotky.size() ? fotky.get(vybrana) : null;
 	}
 

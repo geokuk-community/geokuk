@@ -18,6 +18,7 @@ import cz.geokuk.core.program.MainFrameHolder;
 import cz.geokuk.framework.AfterInjectInit;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
+import cz.geokuk.plugins.kesoid.OdznakKesoiduModel;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.PanelDetailuKese;
 import cz.geokuk.plugins.kesoid.detail.PanelDetailuModel;
@@ -50,6 +51,9 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	}
 
 	private PanelDetailuModel model;
+	private OdznakKesoiduModel odznakModel;
+	/** Keš, jejíž fotky ukazuje okénko. */
+	private Kesoid vOkne;
 	private MainFrameHolder hlavniOkno;
 	private FotkyKNalezuModel fotkyKNalezu;
 	private JFotkyUNalezu panel;
@@ -78,6 +82,10 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	public void inject(final PanelDetailuModel model) {
 		this.model = model;
+	}
+
+	public void inject(final OdznakKesoiduModel odznakModel) {
+		this.odznakModel = odznakModel;
 	}
 
 	public void inject(final MainFrameHolder hlavniOkno) {
@@ -246,7 +254,13 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 					m.setUmisteniProhlizece(umisteni);
 				}
 			});
+			okno.priVyberu(fotka -> {
+				if (odznakModel != null) {
+					odznakModel.zvyrazni(fotka == null || vOkne == null ? null : OdznakFotek.zvyrazneni(vOkne, List.of(fotka)));
+				}
+			});
 		}
+		vOkne = kesoid;
 		final CasVuciNalezu vuci = kesoid instanceof final Kes kes ? PravidloNalezu.stred(kes, pasmo, nastaveni) : null;
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index, vuci);
 		if (kesoid instanceof final Kes kes) {

@@ -236,6 +236,15 @@ public class JKesoidySlideGoldenTest {
 		Assert.assertEquals("do exportu ne", 0, rozdilnych(vykresliSOdznakem(true, keseZblizka, okno, 16, null), vykresliSOdznakem(true, keseZblizka, okno, 16, ODZNAK)));
 	}
 
+	/** Zvýraznění z okénka fotek je jen na obrazovce, do exportu se nekreslí. */
+	@Test
+	public void zvyrazneniJenNaObrazovce() {
+		final Dimension okno = new Dimension(400, 200);
+		final ZvyrazneniNaMape z = new ZvyrazneniNaMape(List.of(STRED.toMou()), List.of(STRED.toMou()));
+		Assert.assertTrue(rozdilnych(vykresliSOdznakem(false, keseZblizka, okno, 16, ODZNAK), vykresliSOdznakem(false, keseZblizka, okno, 16, ODZNAK, z)) > 100);
+		Assert.assertEquals("do exportu ne", 0, rozdilnych(vykresliSOdznakem(true, keseZblizka, okno, 16, ODZNAK), vykresliSOdznakem(true, keseZblizka, okno, 16, ODZNAK, z)));
+	}
+
 	/** Export nakreslí spočítaný sklivec, i když ho ve waypointu hned zneplatní výpočet na jiném vlákně (jiný slide zneplatní všechny sklivce). */
 	@Test
 	public void exportKresliISklivecZneplatnenyJinymVlaknem() {
@@ -299,10 +308,15 @@ public class JKesoidySlideGoldenTest {
 	}
 
 	private static BufferedImage vykresliSOdznakem(final boolean export, final KesBag data, final Dimension okno, final int zoom, final OdznakKesoidu odznak) {
+		return vykresliSOdznakem(export, data, okno, zoom, odznak, null);
+	}
+
+	private static BufferedImage vykresliSOdznakem(final boolean export, final KesBag data, final Dimension okno, final int zoom, final OdznakKesoidu odznak,
+			final ZvyrazneniNaMape zvyrazneni) {
 		final JKesoidySlide slide = new JKesoidySlide(export);
 		pripravVrstvu(slide, zoom, data, okno);
-		if (odznak != null) {
-			slide.onEvent(new OdznakKesoiduEvent(odznak));
+		if (odznak != null || zvyrazneni != null) {
+			slide.onEvent(new OdznakKesoiduEvent(odznak, zvyrazneni));
 		}
 		final BufferedImage img = new BufferedImage(okno.width, okno.height, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = img.createGraphics();

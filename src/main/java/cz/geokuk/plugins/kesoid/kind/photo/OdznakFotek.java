@@ -219,6 +219,27 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 	}
 
 	@Override
+	public ZvyrazneniNaMape zvyrazneni(final Kesoid kesoid) {
+		return kesoid == bublinaKes && bublinaFotky != null ? zvyrazneni(kesoid, bublinaFotky) : null;
+	}
+
+	/** Fotky s polohou se zvýrazní na místě pořízení, za fotky bez polohy keš. */
+	static ZvyrazneniNaMape zvyrazneni(final Kesoid kesoid, final List<FotkaVKatalogu> fotky) {
+		final List<cz.geokuk.core.coordinates.Mou> body = new ArrayList<>();
+		boolean bezPolohy = false;
+		for (final FotkaVKatalogu f : fotky) {
+			if (f.poloha() != null) {
+				body.add(f.poloha().toMou());
+			} else {
+				bezPolohy = true;
+			}
+		}
+		final Wpt w = kesoid.getMainWpt();
+		final boolean kes = bezPolohy && w != null && !w.hasEmptyCoords();
+		return new ZvyrazneniNaMape(body, kes ? List.of(w.getMou()) : List.of());
+	}
+
+	@Override
 	public void otevri(final Kesoid kesoid) {
 		fotkyUNalezu.otevriOkno(kesoid);
 	}

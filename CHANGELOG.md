@@ -87,6 +87,8 @@
   na první čtení velkého zdroje fotek nečekají.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Najetí na odznak fotek zvýrazní na mapě fotky nálezu, okénko fotek
+  z nálezu zvýrazní vybranou fotku. U fotky bez polohy se zvýrazní keš.
 - Bublina odznaku fotek a titulek okénka fotek z nálezu rozepíšou počet,
   například „6 fotek, 2 bez polohy“. Fotka bez polohy má značku „bez polohy ·
   podle času“, k nálezu ji přiřadil jen čas pořízení.

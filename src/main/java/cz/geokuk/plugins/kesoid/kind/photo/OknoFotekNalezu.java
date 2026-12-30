@@ -143,4 +143,32 @@ final class OknoFotekNalezu extends JDialog {
 	static String titulek(final String nazevKese, final List<FotkaVKatalogu> fotky) {
 		return "Fotky z nálezu: " + nazevKese + " (" + NahledyVPruhu.rozpis(fotky) + ")";
 	}
+
+	/**
+	 * @param priVyberu
+	 *            dostane vybranou fotku, null bez fotek a po zavření okénka
+	 */
+	void priVyberu(final java.util.function.Consumer<FotkaVKatalogu> priVyberu) {
+		prohlizec.addPropertyChangeListener(JProhlizecFotekNalezu.VYBRANA, e -> {
+			if (isVisible()) {
+				priVyberu.accept((FotkaVKatalogu) e.getNewValue());
+			}
+		});
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentShown(final ComponentEvent e) {
+				priVyberu.accept(prohlizec.vybranaFotka());
+			}
+
+			@Override
+			public void componentHidden(final ComponentEvent e) {
+				priVyberu.accept(null);
+			}
+		});
+	}
+
+	/** Pro testy. */
+	JProhlizecFotekNalezu prohlizec() {
+		return prohlizec;
+	}
 }
