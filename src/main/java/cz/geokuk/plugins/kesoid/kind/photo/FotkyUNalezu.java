@@ -292,7 +292,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		fotkyKese.forEach(f -> cesty.add(f.cesta()));
 		final Map<String, String> vysledek = new HashMap<>();
 		for (final Kes soused : poradi.sousede(kes)) {
-			final PravidloNalezu p = soused == null || soused.getMainWpt() == null ? null : poradi.pravidlo(soused);
+			final PravidloNalezu p = soused.getMainWpt() == null ? null : poradi.pravidlo(soused);
 			if (p == null) {
 				continue;
 			}

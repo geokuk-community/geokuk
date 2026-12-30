@@ -63,10 +63,11 @@
 - Okénko fotek z nálezu ukazuje u fotky, kdy byla pořízena vůči nálezu,
   třeba „−25 min od nálezu“, bez času nálezu ve dnech („den před nálezem“).
 - Fotky z nálezu u nálezů jdoucích po sobě: interval kolem času nálezu končí
-  u předchozího a dalšího nálezu s časem, takže fotka patří nejvýš ke třem
-  keším. Interval nálezu jen s datem končí na hranici dne, ve kterém byl
-  jiný nález; eventy se nezkracují. Okénko u fotky, která patří i sousednímu
-  nálezu, ukazuje řádek „Také u“ s jeho keší.
+  u předchozího a dalšího jiného času nálezu, takže fotka patří nejvýš
+  k nálezům ze tří časů; nálezy ve stejném čase mají interval společný.
+  Interval nálezu jen s datem končí na hranici dne, ve kterém byl jiný nález;
+  eventy se nezkracují a jiné nálezy nezkracují. Okénko u fotky, která patří
+  i sousednímu nálezu, ukazuje řádek „Také u“ s jeho keší.
 - Okénko fotek z nálezu jde jednorázově zúžit přepínačem Zúžit (Do sousedních,
   ±30 min, ±1 h, Celé ±N h; klávesy Alt+1 až Alt+4), u nálezu jen s datem po
   dnech. Volba platí do zavření okénka, nastavení ani odznak na mapě nemění.

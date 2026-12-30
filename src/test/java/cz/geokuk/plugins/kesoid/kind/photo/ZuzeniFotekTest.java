@@ -61,6 +61,18 @@ public class ZuzeniFotekTest {
 		assertThat(z.volby().get(3).obsahuje(fotka(t(11, 30), true))).isTrue();
 	}
 
+	/** Nálezy ve stejném čase nemají na ose vlastní značku, nálezy jednoho sousedního času mají jednu společnou. */
+	@Test
+	public void osaSeStejnymiCasy() {
+		final Kes a1 = tradicni("GC1A", "2026-06-01T11:40");
+		final Kes a2 = tradicni("GC2A", "2026-06-01T11:40");
+		final Kes b = tradicni("GC1B", "2026-06-01T13:10");
+		final Kes b2 = tradicni("GC2B", "2026-06-01T13:10");
+		final PoradiNalezu poradi = new PoradiNalezu(List.of(a1, a2, b, b2), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		final ZuzeniFotek z = ZuzeniFotek.pro(b, poradi, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		assertThat(z.osa().sousede()).containsExactly(new ZuzeniFotek.Znacka(t(11, 40), "GC1A, GC2A"));
+	}
+
 	@Test
 	public void kratsiIntervalNemaDelsiVolby() {
 		final Kes b = tradicni("GC1B", "2026-06-01T13:10");

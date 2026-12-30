@@ -12,8 +12,9 @@ import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
 /**
- * Nálezy keší seřazené podle času; okno fotek nálezu končí u předchozího a dalšího nálezu, takže fotka patří nejvýš ke třem nálezům. Nález jen s datem se
- * neořezává časem, jen jeho přesah do sousedního dne končí, když je v tom dni jiný nález. Eventy se neořezávají a jiné nálezy neořezávají časem.
+ * Nálezy keší seřazené podle času; okno fotek nálezu končí u předchozího a dalšího jiného času nálezu, takže fotka patří nejvýš k nálezům ze tří časů
+ * (nálezy ve stejném čase mají stejné okno). Nález jen s datem se neořezává časem, jen jeho přesah do sousedního dne končí, když je v tom dni jiný nález.
+ * Eventy se neořezávají a jiné nálezy neořezávají.
  */
 final class PoradiNalezu {
 
@@ -22,7 +23,9 @@ final class PoradiNalezu {
 
 	private final ZoneId pasmo;
 	private final NastaveniFotekKNalezu nastaveni;
-	private final List<Nalez> sCasem = new ArrayList<>();
+	/** Různé časy nálezů vzestupně. */
+	private final List<LocalDateTime> casy = new ArrayList<>();
+	private final Map<LocalDateTime, List<Kes>> nalezyVCase = new HashMap<>();
 	private final Map<Kes, Integer> poradi = new HashMap<>();
 	/** Počet nálezů v jednotlivých dnech. */
 	private final Map<LocalDate, Integer> nalezuVeDni = new HashMap<>();
@@ -30,22 +33,30 @@ final class PoradiNalezu {
 	PoradiNalezu(final Collection<? extends Kesoid> kesoidy, final NastaveniFotekKNalezu nastaveni, final ZoneId pasmo) {
 		this.pasmo = pasmo;
 		this.nastaveni = nastaveni;
+		final List<Nalez> sCasem = new ArrayList<>();
 		for (final Kesoid k : kesoidy) {
 			if (!(k instanceof final Kes kes) || kes.getVztah() != EKesVztah.FOUND) {
 				continue;
 			}
 			final LocalDateTime cas = nastaveni.podleCasu() ? DatumyKese.casNalezu(kes.getFountTime()) : null;
 			final LocalDate den = cas != null ? cas.toLocalDate() : DatumyKese.datum(kes.getFountTime(), pasmo);
+			if (PravidloNalezu.jeEvent(kes)) {
+				continue;
+			}
 			if (den != null) {
 				nalezuVeDni.merge(den, 1, Integer::sum);
 			}
-			if (cas != null && !PravidloNalezu.jeEvent(kes)) {
+			if (cas != null) {
 				sCasem.add(new Nalez(cas, kes));
 			}
 		}
 		sCasem.sort(Comparator.comparing(Nalez::cas).thenComparing(n -> n.kes().getIdentifier(), Comparator.nullsFirst(Comparator.naturalOrder())));
-		for (int i = 0; i < sCasem.size(); i++) {
-			poradi.put(sCasem.get(i).kes(), i);
+		for (final Nalez n : sCasem) {
+			if (casy.isEmpty() || !casy.get(casy.size() - 1).equals(n.cas())) {
+				casy.add(n.cas());
+			}
+			nalezyVCase.computeIfAbsent(n.cas(), c -> new ArrayList<>()).add(n.kes());
+			poradi.put(n.kes(), casy.size() - 1);
 		}
 	}
 
@@ -57,8 +68,8 @@ final class PoradiNalezu {
 		}
 		final Integer i = poradi.get(kes);
 		if (i != null) {
-			final LocalDateTime od = i > 0 ? sCasem.get(i - 1).cas() : null;
-			final LocalDateTime doCasu = i + 1 < sCasem.size() ? sCasem.get(i + 1).cas().plusSeconds(1) : null;
+			final LocalDateTime od = i > 0 ? casy.get(i - 1) : null;
+			final LocalDateTime doCasu = i + 1 < casy.size() ? casy.get(i + 1).plusSeconds(1) : null;
 			return new PravidloNalezu(orizni(p.okno(), od, doCasu), p.metru(), orizni(p.oknoBezPolohy(), od, doCasu));
 		}
 		final LocalDate den = DatumyKese.datum(kes.getFountTime(), pasmo);
@@ -70,13 +81,21 @@ final class PoradiNalezu {
 		return new PravidloNalezu(orizni(p.okno(), od, doCasu), p.metru(), p.oknoBezPolohy());
 	}
 
-	/** Předchozí a další nález s časem (null, když není), u nálezu bez času ani jeden. */
+	/** Ostatní nálezy ve stejném čase, nálezy předchozího a dalšího času, v tomto pořadí; u nálezu bez času a eventu žádné. */
 	List<Kes> sousede(final Kes kes) {
 		final Integer i = poradi.get(kes);
 		if (i == null) {
-			return Arrays.asList(null, null);
+			return List.of();
 		}
-		return Arrays.asList(i > 0 ? sCasem.get(i - 1).kes() : null, i + 1 < sCasem.size() ? sCasem.get(i + 1).kes() : null);
+		final List<Kes> vysledek = new ArrayList<>();
+		nalezyVCase.get(casy.get(i)).stream().filter(k -> k != kes).forEach(vysledek::add);
+		if (i > 0) {
+			vysledek.addAll(nalezyVCase.get(casy.get(i - 1)));
+		}
+		if (i + 1 < casy.size()) {
+			vysledek.addAll(nalezyVCase.get(casy.get(i + 1)));
+		}
+		return vysledek;
 	}
 
 	private static CasoveOkno orizni(final CasoveOkno okno, final LocalDateTime od, final LocalDateTime doCasu) {

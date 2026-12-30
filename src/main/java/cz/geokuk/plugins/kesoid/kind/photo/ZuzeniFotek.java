@@ -6,6 +6,8 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
@@ -83,13 +85,14 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 			}
 		}
 		volby.add(new Volba("Celé ±" + nastaveni.hodin() + " h", cele.okno(), cele.oknoBezPolohy()));
-		final List<Znacka> sousede = new ArrayList<>();
+		final Map<LocalDateTime, String> podleCasu = new TreeMap<>();
 		for (final Kes soused : poradi.sousede(kes)) {
-			final LocalDateTime cas = soused == null ? null : DatumyKese.casNalezu(soused.getFountTime());
-			if (cas != null) {
-				sousede.add(new Znacka(cas, soused.getIdentifier()));
+			final LocalDateTime cas = DatumyKese.casNalezu(soused.getFountTime());
+			if (cas != null && !cas.equals(stred.cas())) {
+				podleCasu.merge(cas, soused.getIdentifier(), (a, b) -> a + ", " + b);
 			}
 		}
+		final List<Znacka> sousede = podleCasu.entrySet().stream().map(e -> new Znacka(e.getKey(), e.getValue())).toList();
 		return new ZuzeniFotek(volby, new Osa(cele.okno(), new Znacka(stred.cas(), "nález"), sousede));
 	}
 }

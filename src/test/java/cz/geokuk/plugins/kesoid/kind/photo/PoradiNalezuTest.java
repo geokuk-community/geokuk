@@ -6,7 +6,6 @@ import static cz.geokuk.plugins.kesoid.kind.photo.PravidloNalezuTest.kes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
@@ -43,8 +42,8 @@ public class PoradiNalezuTest {
 		assertThat(p.pravidlo(b).okno()).isEqualTo(new CasoveOkno(t(10, 0), t(12, 30).plusSeconds(1)));
 		assertThat(p.pravidlo(c).okno()).isEqualTo(new CasoveOkno(t(11, 0), t(14, 30).plusSeconds(1)));
 		assertThat(p.pravidlo(b).oknoBezPolohy()).isEqualTo(p.pravidlo(b).okno());
-		assertThat(p.sousede(b)).isEqualTo(Arrays.asList(a, c));
-		assertThat(p.sousede(a)).isEqualTo(Arrays.asList(null, b));
+		assertThat(p.sousede(b)).containsExactly(a, c).inOrder();
+		assertThat(p.sousede(a)).containsExactly(b);
 	}
 
 	/** Fotka přesně v čase nálezu je nejvýš u tří keší, mezi dvěma nálezy jen u dvou. */
@@ -75,6 +74,57 @@ public class PoradiNalezuTest {
 		assertThat(new PoradiNalezu(List.of(bezCasu), PODLE_CASU, PRAHA).pravidlo(bezCasu).okno()).isEqualTo(CasoveOkno.kolemDne(den, 1));
 	}
 
+	/** Nálezy ve stejném čase mají stejné okno od předchozího do dalšího jiného času; fotka je u nálezů nejvýš tří časů. */
+	@Test
+	public void stejnyCasDvouNalezu() {
+		final Kes a = tradicni("2026-06-01T10:00");
+		final Kes b = tradicni("2026-06-01T11:00");
+		final Kes c = tradicni("2026-06-01T11:00");
+		final Kes d = tradicni("2026-06-01T12:00");
+		final List<Kes> kese = List.of(a, b, c, d);
+		final PoradiNalezu p = new PoradiNalezu(kese, PODLE_CASU, PRAHA);
+		final CasoveOkno spolecne = new CasoveOkno(t(10, 0), t(12, 0).plusSeconds(1));
+		assertThat(p.pravidlo(b).okno()).isEqualTo(spolecne);
+		assertThat(p.pravidlo(c).okno()).isEqualTo(spolecne);
+		assertThat(p.pravidlo(a).okno()).isEqualTo(new CasoveOkno(t(8, 0), t(11, 0).plusSeconds(1)));
+		assertThat(p.pravidlo(d).okno()).isEqualTo(new CasoveOkno(t(11, 0), t(14, 0).plusSeconds(1)));
+		assertThat(kese.stream().filter(k -> obsahuje(p.pravidlo(k).okno(), t(10, 30))).toList()).containsExactly(a, b, c);
+		assertThat(kese.stream().filter(k -> obsahuje(p.pravidlo(k).okno(), t(11, 30))).toList()).containsExactly(b, c, d);
+		assertThat(kese.stream().filter(k -> obsahuje(p.pravidlo(k).okno(), t(11, 0))).toList()).containsExactly(a, b, c, d);
+		assertThat(p.sousede(b)).containsExactly(c, a, d).inOrder();
+		assertThat(p.sousede(a)).containsExactly(b, c);
+	}
+
+	/** Čtyři nálezy ve stejném čase mají celé okno, oříznuté jen jiným časem. */
+	@Test
+	public void ctyriNalezyVeStejnemCase() {
+		final List<Kes> stejne = List.of(tradicni("2026-06-01T10:00"), tradicni("2026-06-01T10:00"), tradicni("2026-06-01T10:00"), tradicni("2026-06-01T10:00"));
+		final PoradiNalezu p = new PoradiNalezu(stejne, PODLE_CASU, PRAHA);
+		for (final Kes k : stejne) {
+			assertThat(p.pravidlo(k).okno()).isEqualTo(new CasoveOkno(t(8, 0), t(12, 0).plusSeconds(1)));
+		}
+		final List<Kes> sDalsim = new java.util.ArrayList<>(stejne);
+		sDalsim.add(tradicni("2026-06-01T11:00"));
+		final PoradiNalezu q = new PoradiNalezu(sDalsim, PODLE_CASU, PRAHA);
+		for (final Kes k : stejne) {
+			assertThat(q.pravidlo(k).okno()).isEqualTo(new CasoveOkno(t(8, 0), t(11, 0).plusSeconds(1)));
+		}
+	}
+
+	/** Event v sousedním dni nález jen s datem neořízne; event se neořízne ani nálezem v sousedním dni. */
+	@Test
+	public void eventNeorezavaNalezJenSDatem() {
+		final Kes bezCasu = tradicni("20260601");
+		final Kes event = kes("Event Cache", EKesVztah.FOUND, "20260531", "2026-05-31");
+		final PoradiNalezu p = new PoradiNalezu(List.of(bezCasu, event), PODLE_CASU, PRAHA);
+		assertThat(p.pravidlo(bezCasu).okno()).isEqualTo(CasoveOkno.kolemDne(LocalDate.of(2026, 6, 1), 1));
+
+		final Kes megaEvent = kes("Mega-Event Cache", EKesVztah.FOUND, "20260601", "2026-06-01");
+		final Kes vcera = tradicni("20260531");
+		final PoradiNalezu q = new PoradiNalezu(List.of(megaEvent, vcera, tradicni("20260602")), PODLE_CASU, PRAHA);
+		assertThat(q.pravidlo(megaEvent)).isEqualTo(PravidloNalezu.pro(megaEvent, PRAHA, PODLE_CASU));
+	}
+
 	/** Event se neořezává a nálezy během něj nekončí u něj, jen navzájem. */
 	@Test
 	public void eventSeNeorezava() {
@@ -84,7 +134,7 @@ public class PoradiNalezuTest {
 		final PoradiNalezu p = new PoradiNalezu(List.of(event, a, b), PODLE_CASU, PRAHA);
 		assertThat(p.pravidlo(event)).isEqualTo(PravidloNalezu.pro(event, PRAHA, PODLE_CASU));
 		assertThat(p.pravidlo(a).okno()).isEqualTo(new CasoveOkno(t(8, 0), t(11, 0).plusSeconds(1)));
-		assertThat(p.sousede(event)).isEqualTo(Arrays.asList(null, null));
+		assertThat(p.sousede(event)).isEmpty();
 	}
 
 	/** S nastavením „jen den nálezu“ se čas nálezu nepoužívá ani pro pořadí. */
