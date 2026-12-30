@@ -60,6 +60,8 @@
   nezakryje na mapě ani u nálezu RAW téhož snímku se skutečnou polohou.
   Ve Windows se fotky nepočítají dvakrát, když se cesta zdroje fotek liší
   jen velikostí písmen.
+- Okénko fotek z nálezu ukazuje u fotky, kdy byla pořízena vůči nálezu,
+  třeba „−25 min od nálezu“, bez času nálezu ve dnech („den před nálezem“).
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší

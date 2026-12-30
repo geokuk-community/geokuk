@@ -212,7 +212,13 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 				}
 			});
 		}
-		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index);
+		final CasVuciNalezu vuci = kesoid instanceof final Kes kes ? PravidloNalezu.stred(kes, pasmo, nastaveni) : null;
+		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index, vuci);
+	}
+
+	/** Pro testy; null, dokud se okénko neotevřelo. */
+	OknoFotekNalezu okno() {
+		return okno;
 	}
 
 	/** Pro testy. */

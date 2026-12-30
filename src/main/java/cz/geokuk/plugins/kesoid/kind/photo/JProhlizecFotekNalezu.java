@@ -31,6 +31,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private final JButton otevrit = new JButton("Otevřít");
 	private final JButton otevritSlozku = new JButton("Otevřít složku");
 	private final JPanel prouzek = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+	private transient CasVuciNalezu vuciNalezu;
 	private transient List<FotkaVKatalogu> fotky = List.of();
 	private int vybrana;
 	private String popisFotky = " ";
@@ -110,6 +111,12 @@ final class JProhlizecFotekNalezu extends JPanel {
 	}
 
 	void ukaz(final List<FotkaVKatalogu> nove, final int index) {
+		ukaz(nove, index, null);
+	}
+
+	/** @param vuci čas nebo den nálezu pro popis, kdy byla fotka pořízena; null bez něj */
+	void ukaz(final List<FotkaVKatalogu> nove, final int index, final CasVuciNalezu vuci) {
+		vuciNalezu = vuci;
 		fotky = List.copyOf(nove);
 		prouzek.removeAll();
 		for (int i = 0; i < fotky.size(); i++) {
@@ -120,6 +127,12 @@ final class JProhlizecFotekNalezu extends JPanel {
 		}
 		prouzek.revalidate();
 		vyber(fotky.isEmpty() ? 0 : Math.floorMod(index, fotky.size()));
+	}
+
+	/** Například „ · −25 min od nálezu“; prázdné bez času pořízení nebo nálezu. */
+	private String vuciNalezu(final FotkaVKatalogu fotka) {
+		final String vuci = vuciNalezu == null ? "" : vuciNalezu.popis(fotka.porizeno());
+		return vuci.isEmpty() ? "" : " · " + vuci;
 	}
 
 	JComponent nahledVProuzku(final int i) {
@@ -146,7 +159,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 			return;
 		}
 		final FotkaVKatalogu fotka = fotky.get(index);
-		popisFotky = (index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka);
+		popisFotky = (index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka) + vuciNalezu(fotka);
 		velky.zrusZobrazeni();
 		aktualizujPopis();
 		final Runnable[] poNacteni = new Runnable[1];

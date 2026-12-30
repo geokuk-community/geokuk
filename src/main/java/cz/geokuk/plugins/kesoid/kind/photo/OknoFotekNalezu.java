@@ -43,6 +43,8 @@ final class OknoFotekNalezu extends JDialog {
 	private final JProhlizecFotekNalezu prohlizec;
 	private final transient Ulozeni ulozeni;
 	private boolean umisteno;
+	/** Pro nejbližší {@link #ukaz(String, List, int)}. */
+	private transient CasVuciNalezu vuciNalezu;
 
 	OknoFotekNalezu(final Window vlastnik, final NahledyFotek nahledy, final Ulozeni ulozeni) {
 		super(vlastnik, ModalityType.MODELESS);
@@ -77,13 +79,25 @@ final class OknoFotekNalezu extends JDialog {
 		if (!isVisible()) {
 			prohlizec.zapomenVelke();
 		}
-		prohlizec.ukaz(fotky, index);
+		prohlizec.ukaz(fotky, index, vuciNalezu);
+		vuciNalezu = null;
 		if (!umisteno) {
 			umisti();
 			umisteno = true;
 		}
 		setVisible(true);
 		toFront();
+	}
+
+	/** @param vuci čas nebo den nálezu pro popis, kdy byla fotka pořízena; null bez něj */
+	void ukaz(final String nazevKese, final List<FotkaVKatalogu> fotky, final int index, final CasVuciNalezu vuci) {
+		vuciNalezu = vuci;
+		ukaz(nazevKese, fotky, index);
+	}
+
+	/** Pro testy: popis vybrané fotky. */
+	String popisFotky() {
+		return prohlizec.popis();
 	}
 
 	/** Uložené umístění, celé na monitoru; jinak výchozí velikost uprostřed hlavního okna. */
