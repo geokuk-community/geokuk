@@ -563,7 +563,7 @@ public class MultiNacitac {
 		boolean posledniPokus = false;
 		while (true) {
 			cteni = new Cteni(new KesoidImportBuilder(genom, kesoidModel.getGccomNick(), kesoidModel.getProgressModel(), kesoidModel.getKesopidPluginManager()), pamatovat);
-			precti(serazene(list, poradi, noveZdrojeFotek(poradi.keySet())), kCteni, prevzate, cteni, future, kontext, generace, vCloudu);
+			precti(serazene(list, poradi, pocetFotekNovychZdroju(poradi.keySet())), kCteni, prevzate, cteni, future, kontext, generace, vCloudu);
 			pocetCteni += cteni.zkouseno.size() - cteni.prehrane.size();
 			for (final File f : cteni.zkouseno) {
 				if (!cteni.prehrane.contains(f)) {
@@ -689,7 +689,7 @@ public class MultiNacitac {
 	}
 
 	/** Zdroje fotek mezi zapnutými, které nemají záznam po přečtení, s počtem fotek. */
-	private Map<File, Integer> noveZdrojeFotek(final Set<File> zapnute) {
+	private Map<File, Integer> pocetFotekNovychZdroju(final Set<File> zapnute) {
 		final Map<File, Integer> vysledek = new HashMap<>();
 		for (final SlozkaFotek s : slozkyFotek) {
 			final File f = s.zdroj.getFile();
