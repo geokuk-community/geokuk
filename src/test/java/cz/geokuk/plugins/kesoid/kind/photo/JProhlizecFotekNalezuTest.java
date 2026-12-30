@@ -48,6 +48,18 @@ public class JProhlizecFotekNalezuTest {
 		});
 	}
 
+	/** S časem nálezu má popis fotky i čas vůči němu. */
+	@Test
+	public void popisVuciNalezu() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
+			p.ukaz(seznam(3), 2, new CasVuciNalezu(java.time.LocalDateTime.of(2026, 6, 1, 10, 30), null));
+			assertThat(p.popis()).isEqualTo("3 / 3: f2.jpg, 1. 6. 2026 10:02 · −28 min od nálezu");
+			p.ukaz(seznam(1), 0, null);
+			assertThat(p.popis()).isEqualTo("1 / 1: f0.jpg, 1. 6. 2026 10:00");
+		});
+	}
+
 	@Test
 	public void bezFotekNicNevybira() throws Exception {
 		naEdt(() -> {

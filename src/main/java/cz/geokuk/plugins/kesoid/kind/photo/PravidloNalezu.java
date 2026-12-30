@@ -29,22 +29,36 @@ record PravidloNalezu(CasoveOkno okno, double metru, CasoveOkno oknoBezPolohy) {
 			final CasoveOkno okno = CasoveOkno.kolemCasu(cas, nastaveni.okoli());
 			return new PravidloNalezu(okno, metru, okno);
 		}
+		final LocalDate den = den(kes, pasmo, typ);
+		// Velké eventy trvají i několik dní.
+		final int dni = jeVelkyEvent(typ) ? 2 : jeEvent(typ) ? 0 : 1;
+		return den == null ? null : new PravidloNalezu(CasoveOkno.kolemDne(den, dni), metru, CasoveOkno.kolemDne(den, 0));
+	}
+
+	/** Čas nálezu, nebo bez něj den, kolem kterého se fotky hledají; null u nenalezené keše bez data. */
+	static CasVuciNalezu stred(final Kes kes, final ZoneId pasmo, final NastaveniFotekKNalezu nastaveni) {
+		if (kes.getVztah() != EKesVztah.FOUND) {
+			return null;
+		}
+		final LocalDateTime cas = nastaveni.podleCasu() ? DatumyKese.casNalezu(kes.getFountTime()) : null;
+		if (cas != null) {
+			return new CasVuciNalezu(cas, null);
+		}
+		final LocalDate den = den(kes, pasmo, typ(kes));
+		return den == null ? null : new CasVuciNalezu(null, den);
+	}
+
+	/** Den nálezu, u eventu den konání. */
+	private static LocalDate den(final Kes kes, final ZoneId pasmo, final String typ) {
 		final LocalDate nalez = DatumyKese.datum(kes.getFountTime(), pasmo);
 		final LocalDate konani = DatumyKese.datum(kes.getHidden(), null);
-		final LocalDate den;
-		final int dni;
 		if (jeVelkyEvent(typ)) {
-			// Velké eventy trvají i několik dní.
-			den = nalez != null ? nalez : konani;
-			dni = 2;
-		} else if (jeEvent(typ)) {
-			den = konani != null ? konani : nalez;
-			dni = 0;
-		} else {
-			den = nalez;
-			dni = 1;
+			return nalez != null ? nalez : konani;
 		}
-		return den == null ? null : new PravidloNalezu(CasoveOkno.kolemDne(den, dni), metru, CasoveOkno.kolemDne(den, 0));
+		if (jeEvent(typ)) {
+			return konani != null ? konani : nalez;
+		}
+		return nalez;
 	}
 
 	private static double metru(final String typ) {

@@ -109,4 +109,15 @@ public class PravidloNalezuTest {
 		assertThat(pro(kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T18:45:00Z", null))).isEqualTo(dny(NALEZ, 1, 500));
 		assertThat(PravidloNalezu.pro(kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T18:45", null), PRAHA, JEN_DEN)).isEqualTo(dny(NALEZ, 1, 500));
 	}
+
+	/** Okénko popisuje čas fotky vůči času nálezu, bez něj vůči dni, u eventu vůči dni konání. */
+	@Test
+	public void stredProPopisFotek() {
+		final Kes sCasem = kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T12:21", "2010-01-01");
+		assertThat(PravidloNalezu.stred(sCasem, PRAHA, PODLE_CASU)).isEqualTo(new CasVuciNalezu(java.time.LocalDateTime.of(2026, 6, 1, 12, 21), null));
+		assertThat(PravidloNalezu.stred(sCasem, PRAHA, JEN_DEN)).isEqualTo(new CasVuciNalezu(null, NALEZ));
+		assertThat(PravidloNalezu.stred(kes("Traditional Cache", EKesVztah.FOUND, "20260601", "2010-01-01"), PRAHA, PODLE_CASU)).isEqualTo(new CasVuciNalezu(null, NALEZ));
+		assertThat(PravidloNalezu.stred(kes("Event Cache", EKesVztah.FOUND, "20260601", "2026-05-30"), PRAHA, PODLE_CASU)).isEqualTo(new CasVuciNalezu(null, KONANI));
+		assertThat(PravidloNalezu.stred(kes("Traditional Cache", EKesVztah.NORMAL, "20260601", "2010-01-01"), PRAHA, PODLE_CASU)).isNull();
+	}
 }
