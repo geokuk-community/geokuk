@@ -83,4 +83,13 @@ public class FotkyKNalezuModelTest {
 			assertThat(p.interval().getSelectedItem()).isEqualTo("8 h");
 		});
 	}
+
+	/** Umístění okénka fotek se uloží a po novém načtení nastavení obnoví; dokud uložené není, je null. */
+	@Test
+	public void umisteniProhlizeceSeUloziAObnovi() {
+		final FotkyKNalezuModel m = model();
+		assertThat(m.getUmisteniProhlizece()).isNull();
+		m.setUmisteniProhlizece(new java.awt.Rectangle(-1500, 40, 1100, 800));
+		assertThat(model().getUmisteniProhlizece()).isEqualTo(new java.awt.Rectangle(-1500, 40, 1100, 800));
+	}
 }

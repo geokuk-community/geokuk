@@ -393,30 +393,7 @@ public class JMainFrame extends JFrame implements SlideListProvider {
 	 * když okno není vidět vůbec nebo je nesmyslně malé.
 	 */
 	private static Rectangle umistiNaObrazovku(final OknoUmisteniDto u) {
-		final Dimension velikost = u.getVelikost();
-		if (velikost.width < 200 || velikost.height < 200) {
-			return null;
-		}
-		final Rectangle okno = new Rectangle(u.getPozice(), velikost);
-		Rectangle nejlepsi = null;
-		long nejvic = 0;
-		for (final GraphicsDevice gd : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) {
-			final Rectangle plocha = JMyDialog0.pracovniPlocha(gd.getDefaultConfiguration());
-			final Rectangle prunik = plocha.intersection(okno);
-			final long obsah = prunik.isEmpty() ? 0 : (long) prunik.width * prunik.height;
-			if (obsah > nejvic) {
-				nejvic = obsah;
-				nejlepsi = plocha;
-			}
-		}
-		if (nejlepsi == null) {
-			return null;
-		}
-		final int w = Math.min(okno.width, nejlepsi.width);
-		final int h = Math.min(okno.height, nejlepsi.height);
-		final int x = Math.max(nejlepsi.x, Math.min(okno.x, nejlepsi.x + nejlepsi.width - w));
-		final int y = Math.max(nejlepsi.y, Math.min(okno.y, nejlepsi.y + nejlepsi.height - h));
-		return new Rectangle(x, y, w, h);
+		return JMyDialog0.naPlochu(new Rectangle(u.getPozice(), u.getVelikost()), JMyDialog0.pracovniPlochy());
 	}
 
 	void ulozeStav() {
