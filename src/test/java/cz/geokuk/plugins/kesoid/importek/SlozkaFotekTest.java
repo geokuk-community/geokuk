@@ -682,33 +682,6 @@ public class SlozkaFotekTest {
 		assertThat(MultiNacitac.popisNeprectenych(Arrays.asList("1", "2", "3", "4", "5", "6"))).isEqualTo("Nepřečtené fotky (6): 1, 2, 3, 4, 5…");
 	}
 
-	@Test
-	public void prazdnaAChybejiciSlozkaMaDuvod() throws Exception {
-		nastav(fotky);
-		nacti();
-		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Ve složkách zdrojů nejsou žádné fotky, které by zdroje přijaly.");
-		nastav(new File(fotky, "neni"));
-		nacti();
-		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Složka není dostupná.");
-		fotka(fotky, "a.nef");
-		nastav(fotky);
-		nacti();
-		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isNull();
-	}
-
-	/** Postup položky je podíl přečtených fotek, ne postup čtení jedné z nich. */
-	@Test
-	public void postupPodlePoctuFotek() throws Exception {
-		for (int i = 0; i < 4; i++) {
-			zapis(fotky, i + ".nef", VzorkyFotek.tiff(100 + i));
-		}
-		nastav(fotky);
-		final Set<Integer> postup = new TreeSet<>();
-		nacitac.getRegistr().setPosluchac(() -> polozky(TypZdroje.FOTKY).stream().filter(p -> p.getStav() == StavZdroje.NACITA_SE).forEach(p -> postup.add(p.getPostup())));
-		nacti();
-		assertThat((Iterable<Integer>) postup).containsExactly(0, 25, 50, 75, 99);
-	}
-
 	/** Zdroj, který se čte poprvé, hlásí počet přečtených fotek včetně těch, které už jsou v indexu; při dalším čtení jen procento. */
 	@Test
 	public void prvniCteniZdrojeHlasiPocetFotek() throws Exception {
@@ -740,6 +713,33 @@ public class SlozkaFotekTest {
 	private KesBag zkontrolujZdroj(final File slozka, final String id) throws Exception {
 		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(zdroj(id, "Vše", slozka, "", "")), Collections.<File>emptySet());
 		return nacti();
+	}
+
+	@Test
+	public void prazdnaAChybejiciSlozkaMaDuvod() throws Exception {
+		nastav(fotky);
+		nacti();
+		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Ve složkách zdrojů nejsou žádné fotky, které by zdroje přijaly.");
+		nastav(new File(fotky, "neni"));
+		nacti();
+		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isEqualTo("Složka není dostupná.");
+		fotka(fotky, "a.nef");
+		nastav(fotky);
+		nacti();
+		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isNull();
+	}
+
+	/** Postup položky je podíl přečtených fotek, ne postup čtení jedné z nich. */
+	@Test
+	public void postupPodlePoctuFotek() throws Exception {
+		for (int i = 0; i < 4; i++) {
+			zapis(fotky, i + ".nef", VzorkyFotek.tiff(100 + i));
+		}
+		nastav(fotky);
+		final Set<Integer> postup = new TreeSet<>();
+		nacitac.getRegistr().setPosluchac(() -> polozky(TypZdroje.FOTKY).stream().filter(p -> p.getStav() == StavZdroje.NACITA_SE).forEach(p -> postup.add(p.getPostup())));
+		nacti();
+		assertThat((Iterable<Integer>) postup).containsExactly(0, 25, 50, 75, 99);
 	}
 
 	@Test

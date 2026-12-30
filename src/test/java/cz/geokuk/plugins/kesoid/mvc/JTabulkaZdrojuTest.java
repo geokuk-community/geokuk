@@ -260,20 +260,6 @@ public class JTabulkaZdrojuTest {
 		Assert.assertEquals("–", text(t, TypZdroje.OPENSAK, null, JTabulkaZdroju.SL_WP));
 	}
 
-	@Test
-	public void stavyTextem() {
-		final File gsak = data.snimek().getPolozky(TypZdroje.GSAK).get(0).getSoubor();
-		data.registr.cekaNaZapis(data.registr.getGenerace(), gsak);
-		final File gg = data.snimek().getPolozky(TypZdroje.GEOGET).get(0).getSoubor();
-		data.registr.zacina(data.registr.getGenerace(), gg);
-		data.registr.postup(data.registr.getGenerace(), gg, 40);
-		final JTabulkaZdroju t = tabulka(null);
-		Assert.assertEquals("Zamčeno", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals("Zamčeno", text(t, TypZdroje.GSAK, null, JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals("Načítá se 40 %", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
-		Assert.assertEquals("Načítá se 70 %", text(t, TypZdroje.GEOGET, null, JTabulkaZdroju.SL_STAV));
-	}
-
 	/** Zdroj fotek, který se čte poprvé, má ve stavu počet přečtených fotek místo procenta; postup zdroje ho nepřepíše. */
 	@Test
 	public void prvniCteniFotekUkazujePocet() {
@@ -290,6 +276,20 @@ public class JTabulkaZdrojuTest {
 		s.registr.hotovo(s.registr.getGenerace(), fotky, 41225, 41225);
 		t.obnov(s.snimek());
 		Assert.assertEquals("Načteno", text(t, TypZdroje.FOTKY, "Fotky", JTabulkaZdroju.SL_STAV));
+	}
+
+	@Test
+	public void stavyTextem() {
+		final File gsak = data.snimek().getPolozky(TypZdroje.GSAK).get(0).getSoubor();
+		data.registr.cekaNaZapis(data.registr.getGenerace(), gsak);
+		final File gg = data.snimek().getPolozky(TypZdroje.GEOGET).get(0).getSoubor();
+		data.registr.zacina(data.registr.getGenerace(), gg);
+		data.registr.postup(data.registr.getGenerace(), gg, 40);
+		final JTabulkaZdroju t = tabulka(null);
+		Assert.assertEquals("Zamčeno", text(t, TypZdroje.GSAK, "Domov.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Zamčeno", text(t, TypZdroje.GSAK, null, JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Načítá se 40 %", text(t, TypZdroje.GEOGET, "Cesko.db3", JTabulkaZdroju.SL_STAV));
+		Assert.assertEquals("Načítá se 70 %", text(t, TypZdroje.GEOGET, null, JTabulkaZdroju.SL_STAV));
 	}
 
 	@Test
