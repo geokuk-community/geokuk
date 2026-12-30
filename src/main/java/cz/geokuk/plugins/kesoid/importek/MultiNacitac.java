@@ -1728,7 +1728,8 @@ public class MultiNacitac {
 					continue;
 				}
 				try {
-					if (nacitac.nactiBezVyjimky(fotka, builder, future, kesoidModel.getProgressModel()) != null) {
+					// Bez modelu průběhu: fotka nezakládá vlastní pruh vedle pruhu zdroje.
+					if (nacitac.nactiBezVyjimky(fotka, builder, future, null) != null) {
 						neprectene.add(fotka.getName());
 					}
 				} catch (final DatabazeJinehoProgramu.Zamcena e) {

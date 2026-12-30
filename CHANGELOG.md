@@ -157,6 +157,8 @@
 - Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
   každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
   změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
+- Při čtení zdroje fotek je ve stavovém řádku jeden pruh průběhu na zdroj,
+  čtení jednotlivé fotky vlastní pruh nezakládá.
 - Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
   po nich.
 - Postup načítání u řádku typu v přehledu zdrojů a v bublině ve stavovém

@@ -286,7 +286,11 @@ public abstract class Nacitac0 {
 		}
 	}
 
+	/** Proud s průběhem čtení; bez modelu průběhu ({@code null}) jen s vyrovnávací pamětí. */
 	protected InputStream wrapByProgressor(final InputStream istm, final String sourceName, final ProgressModel aProgressModel) {
+		if (aProgressModel == null) {
+			return new BufferedInputStream(istm);
+		}
 		return new BufferedInputStream(new ProgressorInputStream(aProgressModel, popisPrubehu(sourceName), sourceName, istm));
 	}
 
