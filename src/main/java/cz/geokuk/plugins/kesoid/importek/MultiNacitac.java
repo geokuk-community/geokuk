@@ -108,6 +108,8 @@ public class MultiNacitac {
 	/** Databáze, které při posledním načítání zamykal jiný program; znovu se načítá, až je pustí. */
 	private volatile Set<File> zamcene = Collections.emptySet();
 	private List<KeFile> posledniSeznam;
+	/** Generace běhu, který právě čte; zapisuje se jen ve vlákně načítání ({@link #nacti} je synchronized). */
+	private int generaceCteni;
 	/** Zapnuté zdroje a kontext běhu, který naposledy zjistil zamčené databáze; jejich změna se načte, i když zámek trvá. */
 	private Set<File> posledniZapnute = Collections.emptySet();
 	private Object posledniKontext;
@@ -508,6 +510,7 @@ public class MultiNacitac {
 		}
 		// Až po zařazení nových databází, ty mohou být vypnuté („Načítat až po vybrání“).
 		final int generace = prepisRegistr(list);
+		generaceCteni = generace;
 		registr.setProblemySlozek(generace, problemySlozek);
 		if (kesoidModel.getVsechnyKesoidy() == null) {
 			kesoidModel.setNacitaneZdroje(predbezneZdroje(list));
@@ -1784,6 +1787,19 @@ public class MultiNacitac {
 		return chyby;
 	}
 
+	/** Jak často se v přehledu zdrojů obnoví počet přečtených fotek; po každé fotce by se přehled překresloval tisíckrát. */
+	static final long OHLASENI_POCTU_FOTEK_MS = 250;
+
+	private static Set<File> fotkyVIndexu(final SlozkaFotek slozka, final NacitacImageMetadata nacitac) {
+		final Set<File> vysledek = new HashSet<>();
+		for (final File f : slozka.fotky) {
+			if (nacitac.jeVIndexu(slozka.klic(f))) {
+				vysledek.add(f);
+			}
+		}
+		return vysledek;
+	}
+
 	/** Kolik jmen fotek, které nejde přečíst, se vypíše do stavu zdroje. */
 	private static final int VYPSAT_FOTEK = 5;
 
@@ -1794,7 +1810,14 @@ public class MultiNacitac {
 		if (!nacitat || slozka == null) {
 			return Collections.emptyList();
 		}
-		final Nacitac0 nacitac = nacitacFotek();
+		final NacitacImageMetadata nacitac = nacitacFotek();
+		// Zdroj, který se čte poprvé, ukazuje počet přečtených fotek; procento by po přerušení začalo od nuly, i když fotky přečtené předtím jsou v indexu.
+		final Set<File> vIndexu = casyDat.get(kefile.getFile()) == null ? fotkyVIndexu(slozka, nacitac) : null;
+		int precteno = vIndexu == null ? 0 : vIndexu.size();
+		long ohlaseno = hodiny.getAsLong();
+		if (vIndexu != null) {
+			registr.postupFotek(generaceCteni, kefile.getFile(), precteno, slozka.fotky.size());
+		}
 		final List<String> neprectene = new ArrayList<>();
 		final List<File> vCloudu = new ArrayList<>();
 		final Set<File> jenVCloudu = fotkyJenVCloudu;
@@ -1825,6 +1848,14 @@ public class MultiNacitac {
 					// Dopsaná fotka změní otisk složky a složka se načte znovu; ostatní fotky na ni nečekají.
 					log.info(e.getMessage());
 					neprectene.add(fotka.getName());
+				}
+				if (vIndexu != null && !vIndexu.contains(fotka)) {
+					precteno++;
+					final long ted = hodiny.getAsLong();
+					if (ted - ohlaseno >= OHLASENI_POCTU_FOTEK_MS) {
+						ohlaseno = ted;
+						registr.postupFotek(generaceCteni, kefile.getFile(), precteno, slozka.fotky.size());
+					}
 				}
 				prubeh.incProgress();
 			}

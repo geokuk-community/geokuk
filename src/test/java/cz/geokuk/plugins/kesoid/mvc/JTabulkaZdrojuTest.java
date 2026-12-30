@@ -260,6 +260,24 @@ public class JTabulkaZdrojuTest {
 		Assert.assertEquals("–", text(t, TypZdroje.OPENSAK, null, JTabulkaZdroju.SL_WP));
 	}
 
+	/** Zdroj fotek, který se čte poprvé, má ve stavu počet přečtených fotek místo procenta; postup zdroje ho nepřepíše. */
+	@Test
+	public void prvniCteniFotekUkazujePocet() {
+		final StavyZdrojuProTesty s = new StavyZdrojuProTesty();
+		final File fotky = s.pridej(TypZdroje.FOTKY, "Fotky");
+		s.prepis();
+		s.registr.zacina(s.registr.getGenerace(), fotky);
+		s.registr.postupFotek(s.registr.getGenerace(), fotky, 1234, 41225);
+		s.registr.postup(s.registr.getGenerace(), fotky, 3);
+		final JTabulkaZdroju t = new JTabulkaZdroju(null);
+		t.obnov(s.snimek());
+		Assert.assertEquals("Načítá se 1 234 z 41 225 fotek", text(t, TypZdroje.FOTKY, "Fotky", JTabulkaZdroju.SL_STAV).replace('\u00a0', ' ').replace('\u202f', ' '));
+
+		s.registr.hotovo(s.registr.getGenerace(), fotky, 41225, 41225);
+		t.obnov(s.snimek());
+		Assert.assertEquals("Načteno", text(t, TypZdroje.FOTKY, "Fotky", JTabulkaZdroju.SL_STAV));
+	}
+
 	@Test
 	public void stavyTextem() {
 		final File gsak = data.snimek().getPolozky(TypZdroje.GSAK).get(0).getSoubor();

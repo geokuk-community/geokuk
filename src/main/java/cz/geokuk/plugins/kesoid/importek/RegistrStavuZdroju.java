@@ -135,9 +135,14 @@ public class RegistrStavuZdroju {
 		zmen(gen, soubor, p -> p.s(StavZdroje.NACITA_SE, 0, null));
 	}
 
+	/** Počet přečtených fotek zdroje fotek, který se čte poprvé; jen během načítání. */
+	public void postupFotek(final int gen, final File soubor, final int precteno, final int celkem) {
+		zmen(gen, soubor, p -> p.getStav() == StavZdroje.NACITA_SE ? p.sPoctemFotek(new StavPolozky.PocetFotek(precteno, celkem)) : null);
+	}
+
 	/** Postup nikdy neklesá, loader může založit víc průběhů za sebou. */
 	public void postup(final int gen, final File soubor, final int procent) {
-		zmen(gen, soubor, p -> p.getStav() == StavZdroje.NACITA_SE && procent > p.getPostup() ? p.s(StavZdroje.NACITA_SE, Math.min(99, procent), null) : null);
+		zmen(gen, soubor, p -> p.getStav() == StavZdroje.NACITA_SE && procent > p.getPostup() ? p.s(StavZdroje.NACITA_SE, Math.min(99, procent), null).sPoctemFotek(p.getPocetFotek()) : null);
 	}
 
 	public void hotovo(final int gen, final File soubor, final int celkem, final int brano) {

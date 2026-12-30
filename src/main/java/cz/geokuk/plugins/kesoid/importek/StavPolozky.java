@@ -8,6 +8,9 @@ public final class StavPolozky {
 	/** Počet waypointů, který zatím není znám (položka se od startu programu nenačetla). */
 	public static final int NEZNAMO = -1;
 
+	/** Fotky zdroje fotek, který se čte poprvé: přečtené (i dřív, z indexu) z celkového počtu. */
+	public record PocetFotek(int precteno, int celkem) {}
+
 	private final File soubor;
 	private final String nazev;
 	private final TypZdroje typ;
@@ -20,14 +23,15 @@ public final class StavPolozky {
 	private final boolean typVypnut;
 	private final String chyba;
 	private final List<File> fotkyVCloudu;
+	private final PocetFotek pocetFotek;
 
 	StavPolozky(final File soubor, final String nazev, final TypZdroje typ, final StavZdroje stav, final int postup, final long velikostNaDisku, final int wpCelkem, final int wpBrano, final boolean zapnuto,
 			final boolean typVypnut, final String chyba) {
-		this(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, List.of());
+		this(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, List.of(), null);
 	}
 
 	private StavPolozky(final File soubor, final String nazev, final TypZdroje typ, final StavZdroje stav, final int postup, final long velikostNaDisku, final int wpCelkem, final int wpBrano,
-			final boolean zapnuto, final boolean typVypnut, final String chyba, final List<File> fotkyVCloudu) {
+			final boolean zapnuto, final boolean typVypnut, final String chyba, final List<File> fotkyVCloudu, final PocetFotek pocetFotek) {
 		this.soubor = soubor;
 		this.nazev = nazev;
 		this.typ = typ;
@@ -40,6 +44,7 @@ public final class StavPolozky {
 		this.typVypnut = typVypnut;
 		this.chyba = chyba;
 		this.fotkyVCloudu = fotkyVCloudu;
+		this.pocetFotek = pocetFotek;
 	}
 
 	public File getSoubor() {
@@ -113,33 +118,42 @@ public final class StavPolozky {
 		return fotkyVCloudu;
 	}
 
-	/** Nový stav; seznam fotek jen v cloudu se vyprázdní. */
+	/** Počet přečtených fotek ve stavu {@link StavZdroje#NACITA_SE} u zdroje fotek, který se čte poprvé; jinak null. */
+	public PocetFotek getPocetFotek() {
+		return pocetFotek;
+	}
+
+	StavPolozky sPoctemFotek(final PocetFotek pocet) {
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu, pocet);
+	}
+
+	/** Nový stav; seznam fotek jen v cloudu a počet fotek se vyprázdní. */
 	StavPolozky s(final StavZdroje novyStav, final int novyPostup, final String novaChyba) {
-		return new StavPolozky(soubor, nazev, typ, novyStav, novyPostup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, novaChyba, List.of());
+		return new StavPolozky(soubor, nazev, typ, novyStav, novyPostup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, novaChyba, List.of(), null);
 	}
 
 	StavPolozky sFotkamiVCloudu(final List<File> fotky) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, List.copyOf(fotky));
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, List.copyOf(fotky), pocetFotek);
 	}
 
 	StavPolozky sPocty(final int celkem, final int brano) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, celkem, brano, zapnuto, typVypnut, chyba, fotkyVCloudu);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, celkem, brano, zapnuto, typVypnut, chyba, fotkyVCloudu, pocetFotek);
 	}
 
 	StavPolozky sVelikosti(final long velikost) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikost, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikost, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu, pocetFotek);
 	}
 
 	StavPolozky sTypem(final TypZdroje novyTyp) {
-		return new StavPolozky(soubor, nazev, novyTyp, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu);
+		return new StavPolozky(soubor, nazev, novyTyp, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, typVypnut, chyba, fotkyVCloudu, pocetFotek);
 	}
 
 	StavPolozky sTypVypnut(final boolean nove) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, nove, chyba, fotkyVCloudu);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, zapnuto, nove, chyba, fotkyVCloudu, pocetFotek);
 	}
 
 	StavPolozky sZapnutim(final boolean nove) {
-		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, nove, typVypnut, chyba, fotkyVCloudu);
+		return new StavPolozky(soubor, nazev, typ, stav, postup, velikostNaDisku, wpCelkem, wpBrano, nove, typVypnut, chyba, fotkyVCloudu, pocetFotek);
 	}
 
 	@Override

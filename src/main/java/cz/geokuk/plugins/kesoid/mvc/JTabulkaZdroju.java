@@ -603,7 +603,7 @@ public class JTabulkaZdroju extends JPanel {
 			if (p != null && textZmeny(p) != null) {
 				return textZmeny(p);
 			}
-			return p != null ? (p.isNacitat() ? textStavu(p.getStav(), p.getPostup()) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), postupTypu(radek.typ));
+			return p != null ? (p.isNacitat() ? textStavu(p) : StavZdroje.VYPNUTO.getText()) : textStavu(stav.getStavTypu(radek.typ), postupTypu(radek.typ));
 		}
 	}
 
@@ -710,6 +710,15 @@ public class JTabulkaZdroju extends JPanel {
 	static final String RADA_SLOZKA = "Zkontrolujte složku v Soubor > Umístění souborů.";
 	static final String RADA_CLOUD = "Soubor je jen v cloudu (OneDrive, iCloud). Načte se, až se stáhne.";
 	static final String RADA_ZAMCENO = "Databázi má zamčenou jiný program. Načte se, až ji uvolní.";
+
+	/** Stav položky; zdroj fotek, který se čte poprvé, ukazuje místo procenta počet přečtených fotek. */
+	static String textStavu(final StavPolozky p) {
+		final StavPolozky.PocetFotek pocet = p.getPocetFotek();
+		if (p.getStav() == StavZdroje.NACITA_SE && pocet != null) {
+			return String.format(CS, "Načítá se %,d z %,d fotek", pocet.precteno(), pocet.celkem());
+		}
+		return textStavu(p.getStav(), p.getPostup());
+	}
 
 	static String textStavu(final StavZdroje s, final int postup) {
 		switch (s) {
