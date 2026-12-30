@@ -6,6 +6,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.*;
 
@@ -87,6 +88,11 @@ final class OknoFotekNalezu extends JDialog {
 		}
 		setVisible(true);
 		toFront();
+	}
+
+	/** Sousední keše, u kterých jsou fotky také, podle cesty fotky. */
+	void setTakeU(final Map<String, String> kese) {
+		prohlizec.setTakeU(kese);
 	}
 
 	/** @param vuci čas nebo den nálezu pro popis, kdy byla fotka pořízena; null bez něj */

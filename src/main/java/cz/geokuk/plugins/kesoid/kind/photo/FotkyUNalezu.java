@@ -4,10 +4,11 @@ import java.awt.Rectangle;
 import java.awt.Window;
 import java.io.File;
 import java.time.ZoneId;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -57,6 +58,12 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private List<File> slozky;
 	/** Složky zdrojů fotek, které se teprve poprvé čtou; jejich fotky se neukazují. */
 	private List<File> nedoctene = List.of();
+	/** Keše posledního načtení, z nich pořadí nálezů. */
+	private List<Kesoid> kesoidy = List.of();
+	/** Pořadí nálezů pro {@link #kesoidy}, {@link #nastaveni} a {@link #pasmo}; null = spočítat znovu. */
+	private volatile PoradiNalezu poradi;
+	/** Počet otevření okénka; pozdě došlé „Také u“ staršího otevření se zahodí. */
+	private int otevreni;
 	/** Keš, ke které patří {@link #fotky}, nebo ke které se hledají. */
 	private Kesoid zobrazena;
 	private Wpt posledni;
@@ -91,6 +98,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 			return;
 		}
 		nastaveni = event.getNastaveni();
+		poradi = null;
 		zobrazena = null;
 		if (posledni != null && panel != null) {
 			napln(posledni);
@@ -108,6 +116,10 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	public void onEvent(final KeskyNactenyEvent event) {
 		final KesBag bag = event.getVsechny();
+		if (bag != null && bag.getKesoidy() != kesoidy) {
+			kesoidy = bag.getKesoidy();
+			poradi = null;
+		}
 		if (bag == null || bag.getNedocteneZdrojeFotek().equals(nedoctene)) {
 			return;
 		}
@@ -172,19 +184,42 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	/** Jako {@link #hledej(Kesoid, Consumer)}, ale když {@code jesteTreba} na pozadí řekne ne, katalog se nečte a nic se nepředá. */
 	void hledej(final Kesoid kesoid, final BooleanSupplier jesteTreba, final Consumer<List<FotkaVKatalogu>> naEdt) {
-		final PravidloNalezu p = kesoid instanceof final Kes kes ? PravidloNalezu.pro(kes, pasmo, nastaveni) : null;
-		if (p == null) {
+		if (!(kesoid instanceof final Kes kes) || kes.getMainWpt() == null) {
 			return;
 		}
-		final Wgs bod = kesoid.getMainWpt().getWgs();
 		final KatalogFotek k = katalog;
+		final Supplier<PoradiNalezu> pr = poradiProVypocet();
 		naPozadi.execute(() -> {
 			if (!jesteTreba.getAsBoolean()) {
 				return;
 			}
-			final List<FotkaVKatalogu> nalezene = k.kNalezu(bod, p.okno(), p.metru(), p.oknoBezPolohy());
+			final PravidloNalezu p = pr.get().pravidlo(kes);
+			if (p == null) {
+				return;
+			}
+			final List<FotkaVKatalogu> nalezene = k.kNalezu(kes.getMainWpt().getWgs(), p.okno(), p.metru(), p.oknoBezPolohy());
 			SwingUtilities.invokeLater(() -> naEdt.accept(nalezene));
 		});
+	}
+
+	/** Pořadí nálezů ze stavu na vlákně Swingu; spočítá se až na pozadí a jen jednou pro stejné keše a nastavení. */
+	private Supplier<PoradiNalezu> poradiProVypocet() {
+		final PoradiNalezu hotove = poradi;
+		if (hotove != null) {
+			return () -> hotove;
+		}
+		final List<Kesoid> k = kesoidy;
+		final NastaveniFotekKNalezu n = nastaveni;
+		final ZoneId z = pasmo;
+		return () -> {
+			final PoradiNalezu nove = new PoradiNalezu(k, n, z);
+			SwingUtilities.invokeLater(() -> {
+				if (kesoidy == k && nastaveni.equals(n) && pasmo.equals(z)) {
+					poradi = nove;
+				}
+			});
+			return nove;
+		};
 	}
 
 	/** Najde fotky k nálezu keše a otevře je v okénku. */
@@ -214,6 +249,44 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		}
 		final CasVuciNalezu vuci = kesoid instanceof final Kes kes ? PravidloNalezu.stred(kes, pasmo, nastaveni) : null;
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index, vuci);
+		if (kesoid instanceof final Kes kes) {
+			final OknoFotekNalezu o = okno;
+			final int toto = ++otevreni;
+			hledejTakeU(kes, nalezene, takeU -> {
+				if (toto == otevreni && o.isVisible()) {
+					o.setTakeU(takeU);
+				}
+			});
+		}
+	}
+
+	/** Mimo vlákno Swingu zjistí, u kterých sousedních nálezů jsou fotky také, a předá to na vlákně Swingu. */
+	void hledejTakeU(final Kes kes, final List<FotkaVKatalogu> fotkyKese, final Consumer<Map<String, String>> naEdt) {
+		final KatalogFotek k = katalog;
+		final Supplier<PoradiNalezu> pr = poradiProVypocet();
+		naPozadi.execute(() -> {
+			final Map<String, String> vysledek = takeU(kes, fotkyKese, pr.get(), k);
+			SwingUtilities.invokeLater(() -> naEdt.accept(vysledek));
+		});
+	}
+
+	/** Cesta fotky → sousední keše (předchozí a další nález), u kterých je fotka také. */
+	static Map<String, String> takeU(final Kes kes, final List<FotkaVKatalogu> fotkyKese, final PoradiNalezu poradi, final KatalogFotek katalog) {
+		final Set<String> cesty = new HashSet<>();
+		fotkyKese.forEach(f -> cesty.add(f.cesta()));
+		final Map<String, String> vysledek = new HashMap<>();
+		for (final Kes soused : poradi.sousede(kes)) {
+			final PravidloNalezu p = soused.getMainWpt() == null ? null : poradi.pravidlo(soused);
+			if (p == null) {
+				continue;
+			}
+			for (final FotkaVKatalogu f : katalog.kNalezu(soused.getMainWpt().getWgs(), p.okno(), p.metru(), p.oknoBezPolohy())) {
+				if (cesty.contains(f.cesta())) {
+					vysledek.merge(f.cesta(), soused.getIdentifier() + " " + soused.getNazev(), (a, b) -> a + ", " + b);
+				}
+			}
+		}
+		return vysledek;
 	}
 
 	/** Pro testy; null, dokud se okénko neotevřelo. */

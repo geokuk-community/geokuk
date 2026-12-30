@@ -34,6 +34,21 @@ public class JProhlizecFotekNalezuTest {
 
 	/** Šipky listují i po kliknutí do proužku: náhled fokus nepřebere a posuvník proužku šipky nezpracuje. */
 	@Test
+	public void radekTakeU() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
+			final List<FotkaVKatalogu> fotky = seznam(3);
+			p.ukaz(fotky, 0);
+			p.setTakeU(java.util.Map.of(fotky.get(1).cesta(), "GC1A Ráno"));
+			assertThat(p.getTakeU()).isEqualTo(" ");
+			p.posun(1);
+			assertThat(p.getTakeU()).isEqualTo("Také u GC1A Ráno");
+			p.ukaz(fotky, 1);
+			assertThat(p.getTakeU()).isEqualTo(" ");
+		});
+	}
+
+	@Test
 	public void sipkyNepreberePruh() throws Exception {
 		naEdt(() -> {
 			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
