@@ -67,6 +67,24 @@ public class FotkyUNalezuTest {
 		assertThat(fotky.panel().nadpis()).isEqualTo("Fotky z nálezu (2)…");
 	}
 
+	/** Okénko dostane fotky celého intervalu a zúžení; u eventu jen nalezené fotky bez zúžení. */
+	@Test
+	public void rozsireniProZuzeni() {
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final Kes b = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final PoradiNalezu poradi = new PoradiNalezu(List.of(a, b), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		final PravidloNalezu cele = PravidloNalezu.pro(b, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		when(katalog.kNalezu(any(Wgs.class), eq(cele.okno()), anyDouble(), eq(cele.oknoBezPolohy()))).thenReturn(seznam(6));
+		final FotkyUNalezu.Rozsireni r = FotkyUNalezu.rozsireni(b, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		assertThat(r.vsechny()).isEqualTo(seznam(6));
+		assertThat(r.zuzeni().volby()).hasSize(4);
+
+		final Kes event = PravidloNalezuTest.kes("Event Cache", EKesVztah.FOUND, "2026-06-01T10:30", "2026-06-01");
+		final FotkyUNalezu.Rozsireni e = FotkyUNalezu.rozsireni(event, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		assertThat(e.vsechny()).isEqualTo(seznam(2));
+		assertThat(e.zuzeni()).isEqualTo(ZuzeniFotek.ZADNE);
+	}
+
 	/** Řádek „Také u“: fotky keše, které patří i předchozímu nebo dalšímu nálezu. */
 	@Test
 	public void takeUSousednichNalezu() {
@@ -114,6 +132,46 @@ public class FotkyUNalezuTest {
 			naEdt(() -> skutecne.otevriOkno(kes));
 			naEdt(() -> {});
 			naEdt(() -> assertThat(skutecne.okno().popisFotky()).isEqualTo("1 / 3: f0.jpg, 1. 6. 2026 10:00 · −30 min od nálezu"));
+		} finally {
+			naEdt(() -> {
+				if (skutecne.okno() != null) {
+					skutecne.okno().dispose();
+				}
+			});
+		}
+	}
+
+	/** Okénko otevřené z keše se sousedním nálezem má lištu zúžení s výchozí volbou a po přepnutí ukáže fotky celého intervalu. */
+	@Test
+	public void oknoMaZuzeni() throws Exception {
+		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T09:00", null);
+		final Kes b = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:01", null);
+		final KesBag bag = mock(KesBag.class);
+		when(bag.getKesoidy()).thenReturn(List.of(a, b));
+		when(bag.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final PravidloNalezu cele = PravidloNalezu.pro(b, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		final List<FotkaVKatalogu> vsechny = new ArrayList<>(seznam(3));
+		vsechny.add(0, new FotkaVKatalogu("/nic/rano.jpg", new Wgs(49.5, 16.25), LocalDateTime.of(2026, 6, 1, 8, 30), null, 0, null));
+		when(katalog.kNalezu(any(Wgs.class), any(), anyDouble(), any())).thenReturn(seznam(3));
+		when(katalog.kNalezu(any(Wgs.class), eq(cele.okno()), anyDouble(), any())).thenReturn(vsechny);
+		final FotkyUNalezu skutecne = new FotkyUNalezu(new NahledyFotek());
+		skutecne.katalog = katalog;
+		skutecne.pasmo = PRAHA;
+		skutecne.naPozadi = Runnable::run;
+		try {
+			naEdt(() -> skutecne.onEvent(new KeskyNactenyEvent(bag)));
+			naEdt(() -> skutecne.otevriOkno(b));
+			naEdt(() -> {});
+			naEdt(() -> {
+				final JZuzeniFotek lista = skutecne.okno().zuzeni();
+				assertThat(lista.isVisible()).isTrue();
+				assertThat(lista.zvolena()).isEqualTo(0);
+				assertThat(lista.pocet()).isEqualTo("3 z 4 fotek");
+				assertThat(skutecne.okno().popisFotky()).startsWith("1 / 3: f0.jpg");
+				lista.zvol(3);
+				assertThat(skutecne.okno().popisFotky()).startsWith("2 / 4: f0.jpg");
+			});
 		} finally {
 			naEdt(() -> {
 				if (skutecne.okno() != null) {
