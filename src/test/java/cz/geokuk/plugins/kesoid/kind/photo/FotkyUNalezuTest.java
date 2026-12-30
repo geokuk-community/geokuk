@@ -112,7 +112,11 @@ public class FotkyUNalezuTest {
 		final OdznakKesoiduModel model = new OdznakKesoiduModel() {
 			@Override
 			public void zvyrazni(final ZvyrazneniNaMape nove) {
-				zvyrazneni.add(nove == null ? new ZvyrazneniNaMape(List.of(), List.of()) : nove);
+				// Opakované stejné zvýraznění skutečný model zahodí.
+				final ZvyrazneniNaMape z = nove == null ? new ZvyrazneniNaMape(List.of(), List.of()) : nove;
+				if (zvyrazneni.isEmpty() || !zvyrazneni.get(zvyrazneni.size() - 1).equals(z)) {
+					zvyrazneni.add(z);
+				}
 			}
 		};
 		final FotkyUNalezu skutecne = new FotkyUNalezu(new NahledyFotek());
