@@ -761,6 +761,8 @@ public class SlozkaFotekTest {
 		nacitac.getRegistr().setPosluchac(() -> polozky(TypZdroje.FOTKY).stream().filter(p -> p.getStav() == StavZdroje.NACITA_SE && p.getPocetFotek() != null)
 				.map(StavPolozky::getPocetFotek).filter(p -> pocty.isEmpty() || !pocty.get(pocty.size() - 1).equals(p)).forEach(pocty::add));
 		nastav(zdroj("f2", "Vše", nadrazena, "", ""));
+		// Zdroj přidaný za běhu se v prvním načtení vynechá (nedočtený), fotky přečte až další.
+		assertThat(nacti().getWpts()).isEmpty();
 		assertThat(nacti().getWpts()).hasSize(4);
 		assertThat(pocty).containsExactly(new StavPolozky.PocetFotek(2, 4), new StavPolozky.PocetFotek(3, 4), new StavPolozky.PocetFotek(4, 4)).inOrder();
 		assertThat(polozky(TypZdroje.FOTKY).get(0).getPocetFotek()).isNull();
