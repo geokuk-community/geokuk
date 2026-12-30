@@ -77,12 +77,16 @@ public class PlatnoFotkyTest {
 		p.zoomKolem(PlatnoFotky.KROK_ZOOMU, new Point(400, 300));
 		final double celaPred = 800.0 / 256;
 		final double nakreslenaPred = p.getZoom() / celaPred;
+		final java.util.List<Object> zmeny = new java.util.ArrayList<>();
+		p.addPropertyChangeListener(PlatnoFotky.ZOBRAZENI, e -> zmeny.add(e.getNewValue()));
 		p.setObrazek(new BufferedImage(1024, 768, BufferedImage.TYPE_INT_RGB), false, 6000);
 		// Vůči celé fotce je zvětšení pořád 1,25×, ne skok o desítky.
 		final double celaPo = 800.0 / 1024 * 1024 / 6000;
 		org.junit.Assert.assertEquals(nakreslenaPred, p.getZoom() / celaPo, 1e-9);
 		org.junit.Assert.assertEquals(PlatnoFotky.KROK_ZOOMU, p.getZoom() / celaPo, 1e-9);
 		assertThat(p.potrebnaDelsi()).isEqualTo((int) Math.ceil(PlatnoFotky.KROK_ZOOMU * celaPo * 6000 - 1e-6));
+		// Popis pod fotkou se obnoví s přepočteným zvětšením.
+		assertThat(zmeny).hasSize(1);
 	}
 
 	@Test

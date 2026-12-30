@@ -90,7 +90,8 @@ final class PlatnoFotky extends JComponent {
 	 *            delší strana fotky v souboru, 0 = neznámá, bere se obrázek
 	 */
 	void setObrazek(final Image novy, final boolean zvetsovat, final int puvodniDelsi) {
-		if (zoom != null && obrazek != null && novy != null) {
+		final boolean prepocet = zoom != null && obrazek != null && novy != null;
+		if (prepocet) {
 			// Zvětšení nad zástupným náhledem se vztahuje k náhledu; s větší fotkou se přepočte, aby se nakreslená velikost nezměnila.
 			final int nove = Math.max(1, Math.max(novy.getWidth(null), novy.getHeight(null)));
 			zoom = Math.min(NEJVETSI_ZOOM, zoom * puvodni() / (puvodniDelsi > 0 ? puvodniDelsi : nove));
@@ -98,7 +99,11 @@ final class PlatnoFotky extends JComponent {
 		obrazek = novy;
 		this.zvetsovat = zvetsovat;
 		this.puvodniDelsi = puvodniDelsi;
-		repaint();
+		if (prepocet) {
+			zmeneno();
+		} else {
+			repaint();
+		}
 	}
 
 	Image getObrazek() {
