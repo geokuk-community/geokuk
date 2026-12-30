@@ -69,6 +69,17 @@ public class ObrazekFotkyTest {
 		zkontrolujRohy(nacti("a.raf", ObrazkyProTesty.raf(jpg), 0), "0123");
 	}
 
+	/** Načtený obrázek zná delší stranu fotky v souboru, i když se četl zmenšený. */
+	@Test
+	public void zmensenyZnaPuvodniDelsi() throws Exception {
+		final File soubor = new File(tmp.getRoot(), "velka.jpg");
+		Files.write(soubor.toPath(), ObrazkyProTesty.obrazek(3000, 2000, "jpg"));
+		final ObrazekFotky.Nacteny n = ObrazekFotky.nactiSPuvodni(soubor, 6, 512);
+		assertThat(Math.max(n.obrazek().getWidth(), n.obrazek().getHeight())).isEqualTo(512);
+		assertThat(n.obrazek().getHeight()).isGreaterThan(n.obrazek().getWidth());
+		assertThat(n.puvodniDelsi()).isEqualTo(3000);
+	}
+
 	@Test
 	public void heicNahledNema() throws Exception {
 		try (InputStream istm = getClass().getResourceAsStream("/fotky/fotka.heic")) {

@@ -180,6 +180,9 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 
 	@Override
 	public String popis(final Kesoid kesoid) {
+		if (kesoid == bublinaKes && bublinaFotky != null && !bublinaFotky.isEmpty()) {
+			return "Fotky z nálezu: " + NahledyVPruhu.rozpis(bublinaFotky);
+		}
 		return "Fotky z nálezu (" + pocet(kesoid) + ")";
 	}
 
