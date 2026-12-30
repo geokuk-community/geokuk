@@ -60,6 +60,8 @@
   nezakryje na mapě ani u nálezu RAW téhož snímku se skutečnou polohou.
   Ve Windows se fotky nepočítají dvakrát, když se cesta zdroje fotek liší
   jen velikostí písmen.
+- Okénko fotek z nálezu ukazuje u fotky, kdy byla pořízena vůči nálezu,
+  třeba „−25 min od nálezu“, bez času nálezu ve dnech („den před nálezem“).
 - Fotky z nálezu u nálezů jdoucích po sobě: interval kolem času nálezu končí
   u předchozího a dalšího jiného času nálezu, takže fotka patří nejvýš
   k nálezům ze tří časů; nálezy ve stejném čase mají interval společný.

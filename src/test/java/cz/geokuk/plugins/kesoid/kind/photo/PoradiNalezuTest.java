@@ -93,6 +93,7 @@ public class PoradiNalezuTest {
 		assertThat(kese.stream().filter(k -> obsahuje(p.pravidlo(k).okno(), t(11, 0))).toList()).containsExactly(a, b, c, d);
 		assertThat(p.sousede(b)).containsExactly(c, a, d).inOrder();
 		assertThat(p.sousede(a)).containsExactly(b, c);
+		assertThat(p.sousede(d)).containsExactly(b, c);
 	}
 
 	/** Čtyři nálezy ve stejném čase mají celé okno, oříznuté jen jiným časem. */

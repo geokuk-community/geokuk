@@ -127,6 +127,29 @@ public class FotkyUNalezuTest {
 		assertThat(panel.nadpis()).isEqualTo("Fotky z nálezu (8)…");
 	}
 
+	/** Otevřené okénko ukazuje u fotky čas vůči nálezu keše, ze které se otevřelo. */
+	@Test
+	public void oknoUkazeCasVuciNalezu() throws Exception {
+		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:30", null);
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(3));
+		final FotkyUNalezu skutecne = new FotkyUNalezu(new NahledyFotek());
+		skutecne.katalog = katalog;
+		skutecne.pasmo = PRAHA;
+		skutecne.naPozadi = Runnable::run;
+		try {
+			naEdt(() -> skutecne.otevriOkno(kes));
+			naEdt(() -> {});
+			naEdt(() -> assertThat(skutecne.okno().popisFotky()).isEqualTo("1 / 3: f0.jpg, 1. 6. 2026 10:00 · −30 min od nálezu"));
+		} finally {
+			naEdt(() -> {
+				if (skutecne.okno() != null) {
+					skutecne.okno().dispose();
+				}
+			});
+		}
+	}
+
 	@Test
 	public void klikNaRadekOtevreOkno() throws Exception {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
