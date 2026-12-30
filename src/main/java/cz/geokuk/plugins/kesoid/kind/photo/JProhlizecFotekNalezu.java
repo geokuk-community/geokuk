@@ -8,6 +8,7 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.*;
 
@@ -22,6 +23,9 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private final transient VelkeFotky velke;
 	private final PlatnoFotky velky = new PlatnoFotky();
 	private final JLabel popis = new JLabel(" ", SwingConstants.CENTER);
+	private final JLabel takeU = new JLabel(" ", SwingConstants.CENTER);
+	/** Sousední keše podle cesty fotky, u kterých je fotka také. */
+	private transient Map<String, String> takeUKesi = Map.of();
 	private final JButton predchozi = new JButton("←");
 	private final JButton dalsi = new JButton("→");
 	private final JButton otevrit = new JButton("Otevřít");
@@ -58,7 +62,10 @@ final class JProhlizecFotekNalezu extends JPanel {
 		stred.add(predchozi, BorderLayout.WEST);
 		stred.add(velky, BorderLayout.CENTER);
 		stred.add(dalsi, BorderLayout.EAST);
-		stred.add(popis, BorderLayout.SOUTH);
+		final JPanel popisy = new JPanel(new GridLayout(2, 1));
+		popisy.add(popis);
+		popisy.add(takeU);
+		stred.add(popisy, BorderLayout.SOUTH);
 		final JPanel tlacitka = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
 		tlacitka.add(otevrit);
 		tlacitka.add(otevritSlozku);
@@ -97,6 +104,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	/** @param vuci čas nebo den nálezu pro popis, kdy byla fotka pořízena; null bez něj */
 	void ukaz(final List<FotkaVKatalogu> nove, final int index, final CasVuciNalezu vuci) {
 		vuciNalezu = vuci;
+		takeUKesi = Map.of();
 		fotky = List.copyOf(nove);
 		prouzek.removeAll();
 		for (int i = 0; i < fotky.size(); i++) {
@@ -115,6 +123,22 @@ final class JProhlizecFotekNalezu extends JPanel {
 		return vuci.isEmpty() ? "" : " · " + vuci;
 	}
 
+	/** U kterých sousedních keší je fotka podle cesty také, například „GC123 Název“. */
+	void setTakeU(final Map<String, String> kese) {
+		takeUKesi = Map.copyOf(kese);
+		zobrazTakeU();
+	}
+
+	private void zobrazTakeU() {
+		final FotkaVKatalogu fotka = vybranaFotka();
+		final String kese = fotka == null ? null : takeUKesi.get(fotka.cesta());
+		takeU.setText(kese == null ? " " : "Také u " + kese);
+	}
+
+	String getTakeU() {
+		return takeU.getText();
+	}
+
 	JComponent nahledVProuzku(final int i) {
 		return (JComponent) prouzek.getComponent(i);
 	}
@@ -128,6 +152,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	private void vyber(final int index) {
 		vybrana = index;
+		zobrazTakeU();
 		final boolean jsou = !fotky.isEmpty();
 		predchozi.setEnabled(fotky.size() > 1);
 		dalsi.setEnabled(fotky.size() > 1);
