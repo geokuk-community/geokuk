@@ -34,14 +34,11 @@ final class JProhlizecFotekNalezu extends JPanel {
 		predchozi.setToolTipText("Předchozí fotka (šipka vlevo)");
 		dalsi.setToolTipText("Další fotka (šipka vpravo)");
 		otevrit.setToolTipText("Otevře fotku v programu systému (Enter)");
-		otevritSlozku.setToolTipText("Otevře složku fotky ve správci souborů");
+		otevritSlozku.setToolTipText("Otevře složku fotky ve správci souborů a fotku v ní označí");
 		predchozi.addActionListener(e -> posun(-1));
 		dalsi.addActionListener(e -> posun(1));
 		otevrit.addActionListener(e -> NahledyVPruhu.otevri(soubor()));
-		otevritSlozku.addActionListener(e -> {
-			final File f = soubor();
-			NahledyVPruhu.otevri(f == null ? null : f.getParentFile());
-		});
+		otevritSlozku.addActionListener(e -> NahledyVPruhu.ukazVeSlozce(soubor()));
 		final JPanel stred = new JPanel(new BorderLayout());
 		stred.add(predchozi, BorderLayout.WEST);
 		stred.add(velky, BorderLayout.CENTER);
