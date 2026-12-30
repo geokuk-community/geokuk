@@ -61,6 +61,12 @@ record PravidloNalezu(CasoveOkno okno, double metru, CasoveOkno oknoBezPolohy) {
 		return 500;
 	}
 
+	/** Event, mega- i giga-event: trvá hodiny až dny, jeho fotky se neořezávají sousedními nálezy. */
+	static boolean jeEvent(final Kes kes) {
+		final String typ = typ(kes);
+		return jeVelkyEvent(typ) || jeEvent(typ);
+	}
+
 	private static boolean jeVelkyEvent(final String typ) {
 		return typ.contains("mega-event") || typ.contains("giga-event");
 	}

@@ -60,6 +60,11 @@
   nezakryje na mapě ani u nálezu RAW téhož snímku se skutečnou polohou.
   Ve Windows se fotky nepočítají dvakrát, když se cesta zdroje fotek liší
   jen velikostí písmen.
+- Fotky z nálezu u nálezů jdoucích po sobě: interval kolem času nálezu končí
+  u předchozího a dalšího nálezu s časem, takže fotka patří nejvýš ke třem
+  keším. Interval nálezu jen s datem končí na hranici dne, ve kterém byl
+  jiný nález; eventy se nezkracují. Okénko u fotky, která patří i sousednímu
+  nálezu, ukazuje řádek „Také u“ s jeho keší.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Zdroj fotek, který se ještě nikdy celý nenačetl, se čte až po ostatních
