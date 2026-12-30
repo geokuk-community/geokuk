@@ -67,6 +67,9 @@
   na první čtení velkého zdroje fotek nečekají.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Bublina odznaku fotek a titulek okénka fotek z nálezu rozepíšou počet,
+  například „6 fotek, 2 bez polohy“. Fotka bez polohy má značku „bez polohy ·
+  podle času“, k nálezu ji přiřadil jen čas pořízení.
 - Bublina odznaku fotek na mapě má větší náhledy. Co se nevejde do řádku,
   jde na další řádek, nejvýš do poloviny výšky mapy. Velikost náhledů mění
   Ctrl+kolečko nad odznakem a pamatuje si ji.

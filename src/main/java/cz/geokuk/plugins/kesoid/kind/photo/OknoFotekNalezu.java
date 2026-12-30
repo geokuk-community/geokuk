@@ -73,7 +73,7 @@ final class OknoFotekNalezu extends JDialog {
 	}
 
 	void ukaz(final String nazevKese, final List<FotkaVKatalogu> fotky, final int index) {
-		setTitle(titulek(nazevKese, fotky.size()));
+		setTitle(titulek(nazevKese, fotky));
 		if (!isVisible()) {
 			prohlizec.zapomenVelke();
 		}
@@ -105,7 +105,7 @@ final class OknoFotekNalezu extends JDialog {
 		}
 	}
 
-	static String titulek(final String nazevKese, final int pocet) {
-		return "Fotky z nálezu: " + nazevKese + " (" + pocet + ")";
+	static String titulek(final String nazevKese, final List<FotkaVKatalogu> fotky) {
+		return "Fotky z nálezu: " + nazevKese + " (" + NahledyVPruhu.rozpis(fotky) + ")";
 	}
 }

@@ -16,6 +16,8 @@ final class NahledyVPruhu {
 	/** Strana malého náhledu. */
 	static final int STRANA = 64;
 	private static final DateTimeFormatter CAS = DateTimeFormatter.ofPattern("d. M. yyyy H:mm");
+	/** Fotka bez polohy patří k nálezu jen podle času pořízení. */
+	static final String BEZ_POLOHY = "bez polohy · podle času";
 
 	private NahledyVPruhu() {}
 
@@ -38,9 +40,21 @@ final class NahledyVPruhu {
 			sb.append(", ").append(CAS.format(fotka.porizeno()));
 		}
 		if (fotka.poloha() == null) {
-			sb.append(", bez polohy");
+			sb.append(", ").append(BEZ_POLOHY);
 		}
 		return sb.toString();
+	}
+
+	/** Například „6 fotek, 2 bez polohy“; bez polohy se uvádí, jen když takové fotky jsou. */
+	static String rozpis(final java.util.List<FotkaVKatalogu> fotky) {
+		final long bezPolohy = fotky.stream().filter(f -> f.poloha() == null).count();
+		return fotek(fotky.size()) + (bezPolohy > 0 ? ", " + bezPolohy + " bez polohy" : "");
+	}
+
+	/** Počet fotek se správným tvarem slova: 1 fotka, 2 fotky, 5 fotek. */
+	static String fotek(final int pocet) {
+		final String slovo = pocet == 1 ? "fotka" : pocet >= 2 && pocet <= 4 ? "fotky" : "fotek";
+		return pocet + " " + slovo;
 	}
 
 	/** Otevírání spouští program systému, proto mimo vlákno Swingu. */
