@@ -723,15 +723,7 @@ public class JTabulkaZdroju extends JPanel {
 	}
 
 	private int postupTypu(final TypZdroje typ) {
-		int soucet = 0;
-		int pocet = 0;
-		for (final StavPolozky p : stav.getPolozky(typ)) {
-			if (p.isNacitat()) {
-				soucet += p.getStav() == StavZdroje.NACITA_SE ? p.getPostup() : p.getStav() == StavZdroje.CEKA_NA_RADU ? 0 : 100;
-				pocet++;
-			}
-		}
-		return pocet == 0 ? 0 : soucet / pocet;
+		return stav.getPostupTypu(typ);
 	}
 
 	private long velikostTypu(final TypZdroje typ) {

@@ -13,6 +13,8 @@ final class StavyZdrojuProTesty {
 	private final Map<File, TypZdroje> typy = new HashMap<>();
 	final Set<File> vypnute = new HashSet<>();
 	final Set<TypZdroje> vypnuteTypy = EnumSet.noneOf(TypZdroje.class);
+	/** Velikost na disku podle souboru; ostatní mají 1,5 MB. */
+	final Map<File, Long> velikosti = new HashMap<>();
 
 	File pridej(final TypZdroje typ, final String jmeno) {
 		final File f = new File("/data/" + typ + "/" + jmeno);
@@ -22,7 +24,7 @@ final class StavyZdrojuProTesty {
 	}
 
 	StavyZdrojuProTesty prepis() {
-		registr.prepis(soubory, typy::get, File::getName, f -> !vypnute.contains(f), vypnuteTypy::contains, f -> 1_500_000L);
+		registr.prepis(soubory, typy::get, File::getName, f -> !vypnute.contains(f), vypnuteTypy::contains, f -> velikosti.getOrDefault(f, 1_500_000L));
 		return this;
 	}
 

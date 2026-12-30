@@ -159,6 +159,9 @@
   změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
 - Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
   po nich.
+- Postup načítání u řádku typu v přehledu zdrojů a v bublině ve stavovém
+  řádku se počítá podle velikosti zdrojů na disku. Velký rozečtený zdroj
+  vedle malého čekajícího tak neukazuje poloviční procento.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
 - Políčko Přípony zdroje fotek ukazuje přípony vždy ve stejném pořadí,
   JPG první.
