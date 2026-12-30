@@ -122,7 +122,7 @@ public class VelkeFotkyTest {
 	/** Fotka, která se dočte až po přelistování, nepřepíše na plátně právě vybranou. */
 	@Test
 	public void opozdenaFotkaNeprepiseVybranou() throws Exception {
-		final List<String> cesty = seznam(3).stream().map(f -> f.cesta()).toList();
+		final List<String> cesty = seznam(3).stream().map(f -> new File(f.cesta()).getPath()).toList();
 		final CountDownLatch prvni = new CountDownLatch(1);
 		final CountDownLatch druha = new CountDownLatch(1);
 		final List<String> zacate = new CopyOnWriteArrayList<>();
