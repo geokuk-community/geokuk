@@ -493,6 +493,42 @@ public class SlozkaFotekTest {
 		assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (3): b.jpg, c.jpg, d.jpg");
 	}
 
+	/** Chyba GPX se hlásí sama i vedle souhrnu chyb fotek, a to i při další kontrole ve stejném vlákně po přečtení zdroje fotek. */
+	@Test
+	public void chybaGpxNejdeDoSouhrnuFotek() throws Exception {
+		fotka(fotky, "a.nef");
+		zapis(fotky, "b.jpg", new byte[] { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe1, 0x40, 0, 'E' });
+		zapis(kese, "body.gpx", GPX.getBytes("UTF-8"));
+		final byte[] vadne = "<gpx><wpt lat=".getBytes("UTF-8");
+		zapis(kese, "vadne1.gpx", vadne);
+		final List<String> hlaseni = new ArrayList<>();
+		FExceptionDumper.setExceptionDumper(new ExceptionDumper() {
+			@Override
+			public synchronized AExcId dump(final Throwable t, final EExceptionSeverity s, final String okolnost, final ExceptionDumperRepositorySpi r) {
+				hlaseni.add(okolnost);
+				return null;
+			}
+		});
+		try {
+			nastav(fotky);
+			nacti();
+			assertThat(hlaseni.stream().filter(h -> h.contains("vadne1.gpx")).count()).isEqualTo(1);
+			assertThat(hlaseni.stream().filter(h -> h.contains("Nepřečtené fotky (1): b.jpg")).count()).isEqualTo(1);
+			assertThat(hlaseni.stream().filter(h -> h.contains("Nepřečtené fotky")).noneMatch(h -> h.contains(".gpx"))).isTrue();
+
+			hlaseni.clear();
+			zapis(kese, "vadne2.gpx", vadne);
+			nacitac.nactiHned();
+			assertThat(zkontroluj()).isNotNull();
+			assertThat(hlaseni.stream().filter(h -> h.contains("vadne2.gpx")).count()).isEqualTo(1);
+		} finally {
+			FExceptionDumper.setExceptionDumper(null);
+		}
+		final Map<String, StavZdroje> stavy = new TreeMap<>();
+		polozky(TypZdroje.GPX).forEach(p -> stavy.put(p.getSoubor().getName(), p.getStav()));
+		assertThat(stavy).isEqualTo(Map.of("body.gpx", StavZdroje.NACTENO, "vadne1.gpx", StavZdroje.CHYBA, "vadne2.gpx", StavZdroje.CHYBA));
+	}
+
 	/** Záznamy v paměti potřebuje jen skupina s databází, která se po změně databáze přehrává; složka fotek databáze není. */
 	@Test
 	public void skupinaSeSlozkouFotekSeVPametiNedrzi() throws Exception {
