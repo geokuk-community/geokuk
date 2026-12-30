@@ -56,6 +56,15 @@ public class FotkyKNalezuModelTest {
 	}
 
 	@Test
+	public void stranaBublinySeUloziAOmezi() {
+		assertThat(model().getStranaBubliny()).isEqualTo(IkonaPruhuFotek.VYCHOZI_STRANA);
+		model().setStranaBubliny(160);
+		assertThat(model().getStranaBubliny()).isEqualTo(160);
+		MyPreferences.current().node(FPref.FOTKY_K_NALEZU_node).putInt(FPref.BUBLINA_FOTEK_NAHLED_value, 5000);
+		assertThat(model().getStranaBubliny()).isEqualTo(IkonaPruhuFotek.NEJVETSI_STRANA);
+	}
+
+	@Test
 	public void neplatnyIntervalJeVychozi() {
 		MyPreferences.current().node(FPref.FOTKY_K_NALEZU_node).putInt(FPref.FOTKY_K_NALEZU_HODIN_value, 3);
 		assertThat(model().getNastaveni().hodin()).isEqualTo(2);

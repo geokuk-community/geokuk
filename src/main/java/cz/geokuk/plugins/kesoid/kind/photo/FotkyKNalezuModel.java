@@ -11,6 +11,7 @@ public class FotkyKNalezuModel extends Model0 {
 
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
 	private boolean odznak = true;
+	private int stranaBubliny = IkonaPruhuFotek.VYCHOZI_STRANA;
 
 	@Override
 	protected void initAndFire() {
@@ -29,6 +30,7 @@ public class FotkyKNalezuModel extends Model0 {
 		nastaveni = new NastaveniFotekKNalezu(p.getBoolean(FPref.FOTKY_K_NALEZU_PODLE_CASU_value, NastaveniFotekKNalezu.VYCHOZI.podleCasu()),
 				p.getInt(FPref.FOTKY_K_NALEZU_HODIN_value, NastaveniFotekKNalezu.VYCHOZI.hodin()));
 		odznak = p.getBoolean(FPref.ODZNAK_FOTEK_value, true);
+		stranaBubliny = IkonaPruhuFotek.omezStranu(p.getInt(FPref.BUBLINA_FOTEK_NAHLED_value, IkonaPruhuFotek.VYCHOZI_STRANA));
 	}
 
 	public NastaveniFotekKNalezu getNastaveni() {
@@ -37,6 +39,17 @@ public class FotkyKNalezuModel extends Model0 {
 
 	public boolean isOdznak() {
 		return odznak;
+	}
+
+	/** Strana náhledů v bublině odznaku fotek. */
+	public int getStranaBubliny() {
+		return stranaBubliny;
+	}
+
+	/** Uloží stranu náhledů v bublině; událost se nevysílá, bublina si ji čte při každém zobrazení. */
+	public void setStranaBubliny(final int strana) {
+		stranaBubliny = IkonaPruhuFotek.omezStranu(strana);
+		currPrefe().node(FPref.FOTKY_K_NALEZU_node).putInt(FPref.BUBLINA_FOTEK_NAHLED_value, stranaBubliny);
 	}
 
 	public void setNastaveni(final NastaveniFotekKNalezu nove) {

@@ -1,5 +1,7 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.awt.Dimension;
+
 import javax.swing.Icon;
 
 /** Odznak s počtem u ikony kešoidu na mapě, který dodává jiný modul (odznak fotek). Volá se z vlákna Swingu. */
@@ -14,11 +16,24 @@ public interface OdznakKesoidu {
 	/**
 	 * Obrázek do bubliny při najetí na odznak.
 	 *
+	 * @param mapa
+	 *            velikost mapy, bublina se do ní má vejít
 	 * @param poNacteni
 	 *            zavolá se na vlákně Swingu, až se obrázek změní
 	 * @return null = zatím jen text
 	 */
-	Icon bublina(Kesoid kesoid, Runnable poNacteni);
+	Icon bublina(Kesoid kesoid, Dimension mapa, Runnable poNacteni);
+
+	/**
+	 * Ctrl+kolečko nad odznakem.
+	 *
+	 * @param zuby
+	 *            otočení kolečka, záporné od uživatele
+	 * @return true, když kolečko odznak použil a mapa se nemá zoomovat
+	 */
+	default boolean kolecko(final Kesoid kesoid, final int zuby) {
+		return false;
+	}
 
 	/** Klik na odznak. */
 	void otevri(Kesoid kesoid);

@@ -32,6 +32,7 @@ public class JPresCeleMysovaniTest {
 		private static final long serialVersionUID = 1L;
 		private final transient List<String> doslo = new ArrayList<>();
 		private boolean spotrebujeStisk;
+		private boolean spotrebujeKolecko;
 		private Cursor kurzor;
 		private transient Mouable upravena = KESOID;
 
@@ -96,6 +97,14 @@ public class JPresCeleMysovaniTest {
 		@Override
 		public void mouseReleased(final MouseEvent e, final MouseGestureContext ctx) {
 			doslo.add("puštění");
+		}
+
+		@Override
+		public void mouseWheelMoved(final MouseWheelEvent e, final MouseGestureContext ctx) {
+			doslo.add("kolečko");
+			if (spotrebujeKolecko) {
+				e.consume();
+			}
 		}
 	}
 
@@ -202,6 +211,17 @@ public class JPresCeleMysovaniTest {
 		vrstva.upravena = null;
 		koleckem(-1);
 		verify(vyrezModel, never()).zoomByGivenPoint(anyInt(), any());
+	}
+
+	/** Kolečko dostanou nejdřív vrstvy; když si ho některá vezme (Ctrl+kolečko nad odznakem), mapa se nezoomuje. */
+	@Test
+	public void koleckoSpotrebovaneVrstvouNezoomuje() {
+		koleckem(-1);
+		verify(vyrezModel).zoomByGivenPoint(anyInt(), any());
+		vrstva.spotrebujeKolecko = true;
+		koleckem(-1);
+		verify(vyrezModel, times(1)).zoomByGivenPoint(anyInt(), any());
+		assertEquals(List.of("kolečko", "kolečko"), vrstva.doslo);
 	}
 
 	private void koleckem(final int otoceni) {

@@ -7,6 +7,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,7 +51,7 @@ public class JKesoidySlideOdznakTest {
 		}
 
 		@Override
-		public Icon bublina(final Kesoid kesoid, final Runnable poNacteni) {
+		public Icon bublina(final Kesoid kesoid, final java.awt.Dimension mapa, final Runnable poNacteni) {
 			zaznam.add("bublina " + kesoid.getIdentifier());
 			return null;
 		}
@@ -58,6 +59,12 @@ public class JKesoidySlideOdznakTest {
 		@Override
 		public void otevri(final Kesoid kesoid) {
 			zaznam.add("otevri " + kesoid.getIdentifier());
+		}
+
+		@Override
+		public boolean kolecko(final Kesoid kesoid, final int zuby) {
+			zaznam.add("kolecko " + kesoid.getIdentifier() + " " + zuby);
+			return true;
 		}
 	};
 
@@ -111,6 +118,29 @@ public class JKesoidySlideOdznakTest {
 		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED, naOdznaku()), null);
 		assertThat(zaznam).containsExactly("bublina GC1", "otevri GC1").inOrder();
 		assertThat(poziceModel.getPoziceq().isNoPosition()).isTrue();
+	}
+
+	private static MouseWheelEvent kolecko(final JKesoidySlide slide, final Point p, final int modifikatory) {
+		return new MouseWheelEvent(slide, MouseEvent.MOUSE_WHEEL, 0, modifikatory, p.x, p.y, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, -1);
+	}
+
+	/** Ctrl+kolečko nad odznakem si vezme odznak a bublina se obnoví; bez Ctrl a mimo odznak kolečko zůstane mapě. */
+	@Test
+	public void ctrlKoleckoNadOdznakem() {
+		final JKesoidySlide slide = slide(15);
+		final MouseWheelEvent sCtrl = kolecko(slide, naOdznaku(), InputEvent.CTRL_DOWN_MASK);
+		slide.mouseWheelMoved(sCtrl, null);
+		assertThat(sCtrl.isConsumed()).isTrue();
+		assertThat(zaznam).containsExactly("kolecko GC1 -1", "bublina GC1").inOrder();
+
+		zaznam.clear();
+		final MouseWheelEvent bezCtrl = kolecko(slide, naOdznaku(), 0);
+		slide.mouseWheelMoved(bezCtrl, null);
+		final MouseWheelEvent mimo = kolecko(slide, new Point(STRED.x - 40, STRED.y - 40), InputEvent.CTRL_DOWN_MASK);
+		slide.mouseWheelMoved(mimo, null);
+		assertThat(bezCtrl.isConsumed()).isFalse();
+		assertThat(mimo.isConsumed()).isFalse();
+		assertThat(zaznam).isEmpty();
 	}
 
 	@Test

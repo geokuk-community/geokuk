@@ -63,6 +63,9 @@
   s fotkou rovnou označenou.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Bublina odznaku fotek na mapě má větší náhledy. Co se nevejde do řádku,
+  jde na další řádek, nejvýš do poloviny výšky mapy. Velikost náhledů mění
+  Ctrl+kolečko nad odznakem a pamatuje si ji.
 - Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
   a fotky ze složek, které už nejsou mezi zdroji, smaže bez čtení disku.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
