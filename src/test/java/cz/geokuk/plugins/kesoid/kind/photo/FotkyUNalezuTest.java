@@ -270,8 +270,22 @@ public class FotkyUNalezuTest {
 
 	@Test
 	public void popisFotkyBezPolohy() {
-		assertThat(NahledyVPruhu.popis(new FotkaVKatalogu("/f/a.jpg", null, null, null, 0, null))).isEqualTo("a.jpg, bez polohy");
+		assertThat(NahledyVPruhu.popis(new FotkaVKatalogu("/f/a.jpg", null, null, null, 0, null))).isEqualTo("a.jpg, bez polohy · podle času");
 		assertThat(NahledyVPruhu.popis(seznam(1).get(0))).isEqualTo("f0.jpg, 1. 6. 2026 10:00");
+	}
+
+	@Test
+	public void rozpisFotek() {
+		final List<FotkaVKatalogu> fotky = new ArrayList<>(seznam(4));
+		assertThat(NahledyVPruhu.rozpis(fotky)).isEqualTo("4 fotky");
+		fotky.add(new FotkaVKatalogu("/f/a.jpg", null, null, null, 0, null));
+		fotky.add(new FotkaVKatalogu("/f/b.jpg", null, null, null, 0, null));
+		assertThat(NahledyVPruhu.rozpis(fotky)).isEqualTo("6 fotek, 2 bez polohy");
+		assertThat(NahledyVPruhu.rozpis(fotky.subList(4, 5))).isEqualTo("1 fotka, 1 bez polohy");
+		assertThat(NahledyVPruhu.fotek(1)).isEqualTo("1 fotka");
+		assertThat(NahledyVPruhu.fotek(2)).isEqualTo("2 fotky");
+		assertThat(NahledyVPruhu.fotek(5)).isEqualTo("5 fotek");
+		assertThat(NahledyVPruhu.fotek(21)).isEqualTo("21 fotek");
 	}
 
 	static List<FotkaVKatalogu> seznam(final int n) {

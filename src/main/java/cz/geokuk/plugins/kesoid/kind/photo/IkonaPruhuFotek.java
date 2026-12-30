@@ -10,7 +10,7 @@ import javax.swing.Icon;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
- * Náhledy fotek s časem nebo „bez polohy“ pod každým a „+N další“ do bubliny odznaku fotek na mapě. Do řádku se vejde tolik náhledů, kolik dovolí šířka mapy,
+ * Náhledy fotek s časem nebo „bez polohy · podle času“ pod každým a „+N další“ do bubliny odznaku fotek na mapě. Do řádku se vejde tolik náhledů, kolik dovolí šířka mapy,
  * a řádky přibývají, dokud bublina nezabere polovinu výšky mapy.
  */
 final class IkonaPruhuFotek implements Icon {
@@ -43,13 +43,16 @@ final class IkonaPruhuFotek implements Icon {
 	private final Runnable poNacteni;
 	private final int strana;
 	private final Rozlozeni rozlozeni;
+	/** Výška popisku pod náhledem; fotka bez polohy má popisek na dva řádky. */
+	private final int popisek;
 
 	IkonaPruhuFotek(final NahledyFotek nahledy, final List<FotkaVKatalogu> fotky, final Runnable poNacteni, final int strana, final Dimension mapa) {
 		this.nahledy = nahledy;
 		this.fotky = fotky;
 		this.poNacteni = poNacteni;
 		this.strana = omezStranu(strana);
-		rozlozeni = rozloz(fotky.size(), this.strana, mapa);
+		popisek = fotky.stream().anyMatch(f -> f.poloha() == null) ? 2 * POPISEK : POPISEK;
+		rozlozeni = rozloz(fotky.size(), this.strana, mapa, popisek);
 	}
 
 	private static int sirka(final String text, final FontRenderContext frc) {
@@ -65,9 +68,14 @@ final class IkonaPruhuFotek implements Icon {
 	 * kolik jich drží v paměti {@link NahledyFotek}, jinak by se vytlačené četly dokola.
 	 */
 	static Rozlozeni rozloz(final int pocet, final int strana, final Dimension mapa) {
+		return rozloz(pocet, strana, mapa, POPISEK);
+	}
+
+	/** @param popisek výška popisku pod náhledem */
+	static Rozlozeni rozloz(final int pocet, final int strana, final Dimension mapa, final int popisek) {
 		final Dimension m = mapa == null || mapa.width <= 0 || mapa.height <= 0 ? VYCHOZI_MAPA : mapa;
 		final int vRadku = Math.max(1, Math.min(Math.max(pocet, 1), (m.width - DALSI) / (strana + MEZERA)));
-		final int nejvicRadku = Math.max(1, (m.height / 2 - TEXT_BUBLINY - RADEK_RADY + MEZERA) / (strana + POPISEK + MEZERA));
+		final int nejvicRadku = Math.max(1, (m.height / 2 - TEXT_BUBLINY - RADEK_RADY + MEZERA) / (strana + popisek + MEZERA));
 		final int radku = Math.max(1, Math.min(nejvicRadku, (pocet + vRadku - 1) / vRadku));
 		final int ukazanych = Math.min(Math.min(pocet, vRadku * radku), NahledyFotek.V_PAMETI);
 		return new Rozlozeni(vRadku, Math.max(1, (ukazanych + vRadku - 1) / vRadku), ukazanych);
@@ -87,9 +95,18 @@ final class IkonaPruhuFotek implements Icon {
 
 	static String popisek(final FotkaVKatalogu fotka) {
 		if (fotka.poloha() == null) {
-			return "bez polohy";
+			return NahledyVPruhu.BEZ_POLOHY;
 		}
 		return fotka.porizeno() == null ? "" : CAS.format(fotka.porizeno());
+	}
+
+	/** Popisek, který se pod náhled nevejde, se zalomí za „·“ na dva řádky. */
+	static java.util.List<String> radkyPopisku(final String text, final FontMetrics fm, final int strana) {
+		final int tecka = text.indexOf(" · ");
+		if (fm.stringWidth(text) <= strana || tecka < 0) {
+			return java.util.List.of(text);
+		}
+		return java.util.List.of(text.substring(0, tecka), text.substring(tecka + 3));
 	}
 
 	static String textDalsich(final int dalsich) {
@@ -103,7 +120,7 @@ final class IkonaPruhuFotek implements Icon {
 
 	@Override
 	public int getIconHeight() {
-		return rozlozeni.radku() * (strana + POPISEK + MEZERA) - MEZERA + RADEK_RADY;
+		return rozlozeni.radku() * (strana + popisek + MEZERA) - MEZERA + RADEK_RADY;
 	}
 
 	@Override
@@ -113,7 +130,7 @@ final class IkonaPruhuFotek implements Icon {
 			g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 			g2.setFont(PISMO);
 			final FontMetrics fm = g2.getFontMetrics();
-			final int vyskaRadku = strana + POPISEK + MEZERA;
+			final int vyskaRadku = strana + popisek + MEZERA;
 			for (int i = 0; i < ukazanych(); i++) {
 				final FotkaVKatalogu f = fotky.get(i);
 				final int x0 = x + i % rozlozeni.vRadku() * (strana + MEZERA);
@@ -125,9 +142,12 @@ final class IkonaPruhuFotek implements Icon {
 				} else {
 					nahled.paintIcon(c, g2, x0 + (strana - nahled.getIconWidth()) / 2, y0 + (strana - nahled.getIconHeight()) / 2);
 				}
-				final String text = popisek(f);
 				g2.setColor(Color.DARK_GRAY);
-				g2.drawString(text, x0 + (strana - fm.stringWidth(text)) / 2, y0 + strana + POPISEK - 3);
+				int radek = y0 + strana + POPISEK - 3;
+				for (final String text : radkyPopisku(popisek(f), fm, strana)) {
+					g2.drawString(text, x0 + (strana - fm.stringWidth(text)) / 2, radek);
+					radek += POPISEK;
+				}
 			}
 			g2.setColor(Color.DARK_GRAY);
 			if (dalsich() > 0) {

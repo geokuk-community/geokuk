@@ -29,6 +29,19 @@ final class ObrazekFotky {
 
 	private record CastSouboru(long zacatek, long delka) {}
 
+	/**
+	 * Přečtený obrázek a delší strana fotky v souboru, ze které se četl (u RAW vloženého JPG).
+	 *
+	 * @param puvodniDelsi
+	 *            delší strana před zmenšením, otočení ji nemění
+	 */
+	record Nacteny(BufferedImage obrazek, int puvodniDelsi) {
+		/** Obrázek, který se nezmenšoval; null zůstane null. */
+		static Nacteny z(final BufferedImage obrazek) {
+			return obrazek == null ? null : new Nacteny(obrazek, Math.max(obrazek.getWidth(), obrazek.getHeight()));
+		}
+	}
+
 	private ObrazekFotky() {}
 
 	/**
@@ -39,30 +52,36 @@ final class ObrazekFotky {
 	 * @return null, když v souboru není obrázek, který jde přečíst
 	 */
 	static BufferedImage nacti(final File soubor, final int orientace, final int strana) throws IOException {
+		final Nacteny n = nactiSPuvodni(soubor, orientace, strana);
+		return n == null ? null : n.obrazek();
+	}
+
+	/** Jako {@link #nacti(File, int, int)}, navíc s delší stranou fotky v souboru. */
+	static Nacteny nactiSPuvodni(final File soubor, final int orientace, final int strana) throws IOException {
 		final FileType typ;
 		try (InputStream istm = new BufferedInputStream(new FileInputStream(soubor))) {
 			typ = FileTypeDetector.detectFileType(istm);
 		}
 		final boolean tif = soubor.getName().toLowerCase(Locale.ROOT).matches(".*\\.tiff?");
-		final BufferedImage obrazek = switch (typ) {
+		final Nacteny obrazek = switch (typ) {
 		case Tiff, Arw, Cr2, Nef, Orf, Rw2 -> tif ? cely(soubor, strana) : vlozeny(soubor, castiTiff(soubor), strana);
 		case Crx -> vlozeny(soubor, castiCr3(soubor), strana);
 		case Raf -> vlozeny(soubor, castiRaf(soubor), strana);
 		default -> cely(soubor, strana);
 		};
-		return obrazek == null ? null : otocAZmensi(obrazek, orientace, strana);
+		return obrazek == null ? null : new Nacteny(otocAZmensi(obrazek.obrazek(), orientace, strana), obrazek.puvodniDelsi());
 	}
 
-	private static BufferedImage cely(final File soubor, final int strana) throws IOException {
+	private static Nacteny cely(final File soubor, final int strana) throws IOException {
 		try (ImageInputStream vstup = ImageIO.createImageInputStream(soubor)) {
 			return precti(vstup, strana, 0);
 		}
 	}
 
 	/** Nejmenší z vložených obrázků, který na náhled stačí, jinak největší. */
-	private static BufferedImage vlozeny(final File soubor, final List<CastSouboru> casti, final int strana) throws IOException {
+	private static Nacteny vlozeny(final File soubor, final List<CastSouboru> casti, final int strana) throws IOException {
 		casti.sort(Comparator.comparingLong(CastSouboru::delka));
-		BufferedImage nejlepsi = null;
+		Nacteny nejlepsi = null;
 		try (RandomAccessFile f = new RandomAccessFile(soubor, "r")) {
 			for (final CastSouboru c : casti) {
 				if (c.zacatek() < 0 || c.delka() < 4 || c.delka() > NEJDELSI_VLOZENY || c.zacatek() > f.length() - c.delka()) {
@@ -75,7 +94,7 @@ final class ObrazekFotky {
 					continue;
 				}
 				try (ImageInputStream vstup = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
-					final BufferedImage obrazek = precti(vstup, strana, strana);
+					final Nacteny obrazek = precti(vstup, strana, strana);
 					if (obrazek != null) {
 						return obrazek;
 					}
@@ -90,7 +109,7 @@ final class ObrazekFotky {
 	}
 
 	/** Přečte obrázek zmenšený nejvýš na dvojnásobek náhledu; null, když ho Java neumí nebo má delší stranu kratší než {@code nejmene}. */
-	private static BufferedImage precti(final ImageInputStream vstup, final int strana, final int nejmene) throws IOException {
+	private static Nacteny precti(final ImageInputStream vstup, final int strana, final int nejmene) throws IOException {
 		final Iterator<ImageReader> ctecky = ImageIO.getImageReaders(vstup);
 		if (!ctecky.hasNext()) {
 			return null;
@@ -105,7 +124,7 @@ final class ObrazekFotky {
 			final int krok = Math.max(1, delsi / (2 * strana));
 			final ImageReadParam param = ctecka.getDefaultReadParam();
 			param.setSourceSubsampling(krok, krok, 0, 0);
-			return ctecka.read(0, param);
+			return new Nacteny(ctecka.read(0, param), delsi);
 		} finally {
 			ctecka.dispose();
 		}

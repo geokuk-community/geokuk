@@ -221,8 +221,39 @@ public class OdznakFotekTest {
 			final IkonaPruhuFotek ikona = (IkonaPruhuFotek) odznak.bublina(kes, MAPA, () -> {});
 			assertThat(ikona.ukazanych()).isEqualTo(8);
 			assertThat(ikona.dalsich()).isEqualTo(0);
+			assertThat(odznak.popis(kes)).isEqualTo("Fotky z nálezu: 8 fotek");
 		});
 		verify(katalog, times(1)).kNalezu(any(), any(), anyDouble(), any());
+	}
+
+	/** Bublina s načtenými fotkami rozepíše, kolik jich je bez polohy. */
+	@Test
+	public void popisBublinyRozepiseFotkyBezPolohy() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final List<FotkaVKatalogu> fotky = new ArrayList<>(FotkyUNalezuTest.seznam(4));
+		fotky.add(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null));
+		fotky.add(new FotkaVKatalogu("/f/b.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 6), null, 0, null));
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(fotky);
+		naEdt(() -> odznak.bublina(kes, MAPA, () -> {}));
+		naEdt(() -> {});
+		assertThat(odznak.popis(kes)).isEqualTo("Fotky z nálezu: 6 fotek, 2 bez polohy");
+	}
+
+	/** Pod úzký náhled se „bez polohy · podle času“ zalomí na dva řádky, pod široký se vejde celé. */
+	@Test
+	public void znackaBezPolohyPodNahledem() {
+		final java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB);
+		final java.awt.Graphics2D g = img.createGraphics();
+		final java.awt.FontMetrics fm = g.getFontMetrics(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 10));
+		g.dispose();
+		assertThat(IkonaPruhuFotek.radkyPopisku(NahledyVPruhu.BEZ_POLOHY, fm, 64)).containsExactly("bez polohy", "podle času").inOrder();
+		assertThat(IkonaPruhuFotek.radkyPopisku(NahledyVPruhu.BEZ_POLOHY, fm, 200)).containsExactly(NahledyVPruhu.BEZ_POLOHY);
+		assertThat(IkonaPruhuFotek.radkyPopisku("10:00", fm, 64)).containsExactly("10:00");
+		// Bublina s fotkou bez polohy má na popisky dva řádky.
+		final List<FotkaVKatalogu> fotky = new ArrayList<>(FotkyUNalezuTest.seznam(2));
+		final int sPolohou = new IkonaPruhuFotek(null, fotky, () -> {}, 64, MAPA).getIconHeight();
+		fotky.add(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null));
+		assertThat(new IkonaPruhuFotek(null, fotky, () -> {}, 64, MAPA).getIconHeight()).isGreaterThan(sPolohou);
 	}
 
 	/** Ctrl+kolečko nahoru náhledy zvětší, dolů zmenší, v mezích 64–200. */
@@ -240,7 +271,7 @@ public class OdznakFotekTest {
 
 	@Test
 	public void popiskyPruhu() {
-		assertThat(IkonaPruhuFotek.popisek(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null))).isEqualTo("bez polohy");
+		assertThat(IkonaPruhuFotek.popisek(new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 9, 5), null, 0, null))).isEqualTo("bez polohy · podle času");
 		assertThat(IkonaPruhuFotek.popisek(FotkyUNalezuTest.seznam(1).get(0))).isEqualTo("10:00");
 		assertThat(IkonaPruhuFotek.textDalsich(4)).isEqualTo("+4 další");
 	}

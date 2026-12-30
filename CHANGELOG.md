@@ -68,11 +68,19 @@
   i sousednímu nálezu, ukazuje řádek „Také u“ s jeho keší.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
+- Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší
+  kolem kurzoru, tažením se zvětšená fotka posouvá, dvojklik přepne mezi celou
+  fotkou a 100 %, klávesy R a Shift+R otočí, + a - zvětší a zmenší, 0 ukáže
+  celou fotku a 1 zobrazí 100 %. Soubor se nemění, další fotka se ukáže celá
+  a neotočená.
 - Zdroj fotek, který se ještě nikdy celý nenačetl, se čte až po ostatních
   zdrojích; víc takových zdrojů se čte od nejmenšího. Ostatní zdroje tak
   na první čtení velkého zdroje fotek nečekají.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Bublina odznaku fotek a titulek okénka fotek z nálezu rozepíšou počet,
+  například „6 fotek, 2 bez polohy“. Fotka bez polohy má značku „bez polohy ·
+  podle času“, k nálezu ji přiřadil jen čas pořízení.
 - Bublina odznaku fotek na mapě má větší náhledy. Co se nevejde do řádku,
   jde na další řádek, nejvýš do poloviny výšky mapy. Velikost náhledů mění
   Ctrl+kolečko nad odznakem a pamatuje si ji.

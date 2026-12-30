@@ -78,6 +78,9 @@ public class JProhlizecFotekNalezuTest {
 
 	@Test
 	public void titulekOkna() {
-		assertThat(OknoFotekNalezu.titulek("GC1 Keš", 4)).isEqualTo("Fotky z nálezu: GC1 Keš (4)");
+		assertThat(OknoFotekNalezu.titulek("GC1 Keš", seznam(4))).isEqualTo("Fotky z nálezu: GC1 Keš (4 fotky)");
+		final List<FotkaVKatalogu> sBezPolohy = new java.util.ArrayList<>(seznam(5));
+		sBezPolohy.add(new FotkaVKatalogu("/f/a.jpg", null, null, null, 0, null));
+		assertThat(OknoFotekNalezu.titulek("GC1 Keš", sBezPolohy)).isEqualTo("Fotky z nálezu: GC1 Keš (6 fotek, 1 bez polohy)");
 	}
 }

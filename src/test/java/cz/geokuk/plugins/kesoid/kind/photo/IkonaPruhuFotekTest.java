@@ -34,9 +34,12 @@ public class IkonaPruhuFotekTest {
 
 	@Test
 	public void bublinaSeVejdeDoSirkyAPolovinyVysky() {
+		// Fotka bez polohy dá popisky na dva řádky.
+		final java.util.List<cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu> sBezPolohy = new java.util.ArrayList<>(java.util.Collections.nCopies(149, FotkyUNalezuTest.seznam(1).get(0)));
+		sBezPolohy.add(new cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu("/f/a.jpg", null, null, null, 0, null));
 		for (final Dimension mapa : new Dimension[] { new Dimension(1280, 800), new Dimension(640, 640), new Dimension(1920, 1080), new Dimension(500, 400) }) {
 			for (int strana = IkonaPruhuFotek.NEJMENSI_STRANA; strana <= IkonaPruhuFotek.NEJVETSI_STRANA; strana += IkonaPruhuFotek.KROK_STRANY) {
-				final IkonaPruhuFotek ikona = new IkonaPruhuFotek(null, java.util.Collections.nCopies(150, FotkyUNalezuTest.seznam(1).get(0)), () -> {}, strana, mapa);
+				final IkonaPruhuFotek ikona = new IkonaPruhuFotek(null, sBezPolohy, () -> {}, strana, mapa);
 				assertThat(ikona.getIconWidth()).isAtMost(mapa.width);
 				if (ikona.rozlozeni().radku() > 1) {
 					assertThat(ikona.getIconHeight()).isAtMost(mapa.height / 2);
