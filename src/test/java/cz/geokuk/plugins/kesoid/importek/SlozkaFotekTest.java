@@ -70,6 +70,13 @@ public class SlozkaFotekTest {
 		return nacitac.nacti(new CompletableFuture<Void>(), genom);
 	}
 
+	/** Po přidání zdroje bez záznamu za běhu: první bag je bez jeho fotek a hned po něm se načte i nový zdroj. */
+	private KesBag nactiSNovymZdrojem(final String... bezNoveho) throws Exception {
+		assertThat((Iterable<String>) jmena(nacti())).containsExactlyElementsIn(Arrays.asList(bezNoveho));
+		assertThat(nacitac.isCekajiFotky()).isTrue();
+		return nacti();
+	}
+
 	private static List<String> jmena(final KesBag bag) {
 		return bag.getWpts().stream().map((final Wpt w) -> new File(w.getKesoid().getIdentifier()).getName()).sorted().collect(Collectors.toList());
 	}
@@ -339,7 +346,7 @@ public class SlozkaFotekTest {
 
 		for (final File stejnaANadrazena : new File[] { kese, tmp.getRoot() }) {
 			nastav(stejnaANadrazena, "nef");
-			assertThat((Iterable<String>) jmena(nacti())).containsExactly("B1", "uvnitr.nef", "venku.nef");
+			assertThat((Iterable<String>) jmena(nactiSNovymZdrojem("B1"))).containsExactly("B1", "uvnitr.nef", "venku.nef");
 			assertThat((Iterable<StavPolozky>) polozky(TypZdroje.GPX)).hasSize(1);
 			assertThat(polozky(TypZdroje.FOTKY).get(0).getWpBrano()).isEqualTo(2);
 		}
@@ -665,7 +672,8 @@ public class SlozkaFotekTest {
 
 		final ZdrojFotek vypnuty = new ZdrojFotek("f1", "Vše", new Filex(fotky, false, false), PriponyFotek.VYCHOZI, "", "", List.of(), true, null);
 		nastav(vypnuty, mobil);
-		assertThat((Iterable<String>) jmena(nacti())).containsExactly("PXL_2.nef");
+		// Jediný zapnutý zdroj nad složkou má jinou identitu, a tak je bez záznamu.
+		assertThat((Iterable<String>) jmena(nactiSNovymZdrojem())).containsExactly("PXL_2.nef");
 		assertThat(poZdrojich()).isEqualTo(Map.of("f2", List.of("PXL_2.nef")));
 		// Jediný zapnutý zdroj nad složkou má v přehledu složku samu.
 		assertThat(polozky(TypZdroje.FOTKY).get(0).getSoubor()).isEqualTo(fotky);
@@ -687,7 +695,7 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "d.nef");
 
 		nastav(zdroj("f1", "", fotky, "", "", new File(fotky, "skeny")), zdroj("f2", "Skeny", new File(fotky, "skeny"), "", ""));
-		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "b.nef", "c.nef", "d.nef");
+		assertThat((Iterable<String>) jmena(nactiSNovymZdrojem("a.nef", "d.nef"))).containsExactly("a.nef", "b.nef", "c.nef", "d.nef");
 		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("a.nef", "d.nef"), "f2", List.of("b.nef", "c.nef")));
 	}
 

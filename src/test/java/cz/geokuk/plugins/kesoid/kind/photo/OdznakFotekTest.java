@@ -111,8 +111,29 @@ public class OdznakFotekTest {
 			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
 			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
 		});
-		verify(katalog, times(1)).setSlozky(List.of(kese.getEffectiveFile(), fotky.getEffectiveFile()));
+		verify(katalog, times(1)).setSlozky(List.of(kese.getEffectiveFile(), fotky.getEffectiveFile()), List.of());
 		assertThat(cekajici).hasSize(2);
+	}
+
+	/** Fotky zdroje, který se teprve poprvé čte, se nepočítají, dokud ho načtení nedočte. */
+	@Test
+	public void nedoctenyZdrojSeNepocita() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
+		final Filex kese = new Filex(new File("/kese"), false, true);
+		final Filex fotky = new Filex(new File("/fotky"), false, true);
+		umisteni.setKesDir(kese);
+		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", fotky)));
+		final List<File> slozky = List.of(kese.getEffectiveFile(), fotky.getEffectiveFile());
+		final KesBag cteSe = bag(kes);
+		cteSe.setNedocteneZdrojeFotek(List.of(fotky.getEffectiveFile()));
+		naEdt(() -> {
+			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+			odznak.onEvent(new KeskyNactenyEvent(cteSe));
+		});
+		verify(katalog).setSlozky(slozky, List.of(fotky.getEffectiveFile()));
+		naEdt(() -> odznak.onEvent(new KeskyNactenyEvent(bag(kes))));
+		verify(katalog, times(2)).setSlozky(slozky, List.of());
 	}
 
 	/** Výsledek výpočtu, který mezitím předběhla změna nastavení, se nepoužije. */

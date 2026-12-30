@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid;
 
+import java.io.File;
 import java.util.*;
 
 import cz.geokuk.plugins.kesoid.genetika.*;
@@ -58,6 +59,8 @@ public class KesBag {
 
 	private Souvislosti souvislosti = Souvislosti.ZADNE;
 	private boolean souvislostiNastaveny;
+	/** Složky zapnutých zdrojů fotek, které se ještě nikdy celé nepřečetly. */
+	private List<File> nedocteneZdrojeFotek = List.of();
 
 	/** Skupiny zdrojů v bagu: kešoidy a nejvyšší hodnoty se počítají za skupinu zvlášť a příště se převezmou celé. */
 	private final Map<Object, Skupina> skupiny = new LinkedHashMap<>();
@@ -288,5 +291,14 @@ public class KesBag {
 	 */
 	public void setInformaceOZdrojich(final InformaceOZdrojich informaceOZdrojich) {
 		iInformaceOZdrojich = informaceOZdrojich;
+	}
+
+	/** Složky zapnutých zdrojů fotek, které se ještě nikdy celé nepřečetly; jejich fotky v indexu jsou jen zčásti. */
+	public List<File> getNedocteneZdrojeFotek() {
+		return nedocteneZdrojeFotek;
+	}
+
+	public void setNedocteneZdrojeFotek(final List<File> slozky) {
+		nedocteneZdrojeFotek = List.copyOf(slozky);
 	}
 }
