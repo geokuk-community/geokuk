@@ -9,6 +9,8 @@ import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.*;
 
@@ -30,6 +32,10 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private final transient VelkeFotky velke;
 	private final PlatnoFotky velky = new PlatnoFotky();
 	private final JLabel popis = new JLabel(" ", SwingConstants.CENTER);
+	private final JLabel takeU = new JLabel(" ", SwingConstants.CENTER);
+	/** Sousední keše podle cesty fotky, u kterých je fotka také. */
+	private transient Map<String, String> takeUKesi = Map.of();
+	private transient Consumer<FotkaVKatalogu> priVyberu = f -> {};
 	private final JButton predchozi = new JButton("←");
 	private final JButton dalsi = new JButton("→");
 	private final JButton otevrit = new JButton("Otevřít");
@@ -84,7 +90,10 @@ final class JProhlizecFotekNalezu extends JPanel {
 		stredKarty.add(mrizka, MRIZKA);
 		stred.add(stredKarty, BorderLayout.CENTER);
 		stred.add(dalsi, BorderLayout.EAST);
-		stred.add(popis, BorderLayout.SOUTH);
+		final JPanel popisy = new JPanel(new GridLayout(2, 1));
+		popisy.add(popis);
+		popisy.add(takeU);
+		stred.add(popisy, BorderLayout.SOUTH);
 		final JPanel tlacitka = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
 		tlacitka.add(otevrit);
 		tlacitka.add(otevritSlozku);
@@ -200,6 +209,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	/** @param vuci čas nebo den nálezu pro popis, kdy byla fotka pořízena; null bez něj */
 	void ukaz(final List<FotkaVKatalogu> nove, final int index, final CasVuciNalezu vuci) {
 		vuciNalezu = vuci;
+		takeUKesi = Map.of();
 		fotky = List.copyOf(nove);
 		prouzek.removeAll();
 		for (int i = 0; i < fotky.size(); i++) {
@@ -221,6 +231,67 @@ final class JProhlizecFotekNalezu extends JPanel {
 		ukaz(nove, index, vuci);
 	}
 
+	/** Jiný výběr fotek téže keše; zůstane vybraná stejná fotka, a když ve výběru není, ta časově nejbližší. */
+	void zmenVyber(final List<FotkaVKatalogu> nove) {
+		final FotkaVKatalogu byla = vybranaFotka();
+		final Map<String, String> takeU = takeUKesi;
+		ukaz(nove, nejblizsi(nove, byla), vuciNalezu);
+		setTakeU(takeU);
+	}
+
+	private static int nejblizsi(final List<FotkaVKatalogu> fotky, final FotkaVKatalogu fotka) {
+		if (fotka == null) {
+			return 0;
+		}
+		int nejblizsi = 0;
+		long nejmene = Long.MAX_VALUE;
+		for (int i = 0; i < fotky.size(); i++) {
+			final FotkaVKatalogu f = fotky.get(i);
+			if (f.cesta().equals(fotka.cesta())) {
+				return i;
+			}
+			if (f.porizeno() != null && fotka.porizeno() != null) {
+				final long d = Math.abs(java.time.Duration.between(f.porizeno(), fotka.porizeno()).toSeconds());
+				if (d < nejmene) {
+					nejmene = d;
+					nejblizsi = i;
+				}
+			}
+		}
+		return nejblizsi;
+	}
+
+	/** Vybere fotku podle cesty, když je ve výběru. */
+	void vyberFotku(final FotkaVKatalogu fotka) {
+		for (int i = 0; i < fotky.size(); i++) {
+			if (fotky.get(i).cesta().equals(fotka.cesta())) {
+				vyber(i);
+				return;
+			}
+		}
+	}
+
+	/** Kdo se dozví o vybrané fotce (null bez fotek). */
+	void setPriVyberu(final Consumer<FotkaVKatalogu> priVyberu) {
+		this.priVyberu = priVyberu;
+	}
+
+	/** U kterých sousedních keší je fotka podle cesty také, například „GC123 Název“. */
+	void setTakeU(final Map<String, String> kese) {
+		takeUKesi = Map.copyOf(kese);
+		zobrazTakeU();
+	}
+
+	private void zobrazTakeU() {
+		final FotkaVKatalogu fotka = vybranaFotka();
+		final String kese = fotka == null ? null : takeUKesi.get(fotka.cesta());
+		takeU.setText(kese == null ? " " : "Také u " + kese);
+	}
+
+	String getTakeU() {
+		return takeU.getText();
+	}
+
 	/** Například „ · −25 min od nálezu“; prázdné bez času pořízení nebo nálezu. */
 	private String vuciNalezu(final FotkaVKatalogu fotka) {
 		final String vuci = vuciNalezu == null ? "" : vuciNalezu.popis(fotka.porizeno());
@@ -240,6 +311,8 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	private void vyber(final int index) {
 		vybrana = index;
+		zobrazTakeU();
+		priVyberu.accept(vybranaFotka());
 		final boolean jsou = !fotky.isEmpty();
 		predchozi.setEnabled(fotky.size() > 1);
 		dalsi.setEnabled(fotky.size() > 1);

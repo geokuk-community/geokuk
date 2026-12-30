@@ -34,6 +34,42 @@ public class JProhlizecFotekNalezuTest {
 
 	/** Šipky listují i po kliknutí do proužku: náhled fokus nepřebere a posuvník proužku šipky nezpracuje. */
 	@Test
+	public void radekTakeU() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
+			final List<FotkaVKatalogu> fotky = seznam(3);
+			p.ukaz(fotky, 0);
+			p.setTakeU(java.util.Map.of(fotky.get(1).cesta(), "GC1A Ráno"));
+			assertThat(p.getTakeU()).isEqualTo(" ");
+			p.posun(1);
+			assertThat(p.getTakeU()).isEqualTo("Také u GC1A Ráno");
+			p.ukaz(fotky, 1);
+			assertThat(p.getTakeU()).isEqualTo(" ");
+		});
+	}
+
+	/** Jiný výběr téže keše nechá vybranou stejnou fotku, čas vůči nálezu i „Také u“; jinak vybere časově nejbližší. */
+	@Test
+	public void zmenaVyberu() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
+			final List<FotkaVKatalogu> fotky = seznam(5);
+			final List<FotkaVKatalogu> vybrane = new java.util.ArrayList<>();
+			p.setPriVyberu(vybrane::add);
+			p.ukaz(fotky, 2, new CasVuciNalezu(java.time.LocalDateTime.of(2026, 6, 1, 10, 30), null));
+			p.setTakeU(java.util.Map.of(fotky.get(2).cesta(), "GC1A Ráno"));
+			p.zmenVyber(fotky.subList(1, 4));
+			assertThat(p.popis()).isEqualTo("2 / 3: f2.jpg, 1. 6. 2026 10:02 · −28 min od nálezu");
+			assertThat(p.getTakeU()).isEqualTo("Také u GC1A Ráno");
+			p.zmenVyber(List.of(fotky.get(0), fotky.get(4)));
+			assertThat(p.vybrana()).isEqualTo(0);
+			p.vyberFotku(fotky.get(4));
+			assertThat(p.vybrana()).isEqualTo(1);
+			assertThat(vybrane.get(vybrane.size() - 1)).isEqualTo(fotky.get(4));
+		});
+	}
+
+	@Test
 	public void sipkyNepreberePruh() throws Exception {
 		naEdt(() -> {
 			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());

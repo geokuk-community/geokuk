@@ -251,6 +251,28 @@ public class JMrizkaFotekTest {
 		});
 	}
 
+	/** Změna zúžení (i výchozí zúžení, které přijde po otevření) režim nepřepne, ani přes hranici 13 fotek. */
+	@Test
+	public void zuzeniNemeniRezim() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = prohlizec(20);
+			stiskni(p, KeyEvent.VK_ENTER);
+			p.zmenVyber(seznam(20));
+			assertThat(p.jeVMrizce()).isFalse();
+			p.zmenVyber(seznam(30));
+			assertThat(p.jeVMrizce()).isFalse();
+			stiskni(p, KeyEvent.VK_G);
+			p.zmenVyber(seznam(5));
+			assertThat(p.jeVMrizce()).isTrue();
+			p.zmenVyber(seznam(30));
+			assertThat(p.jeVMrizce()).isTrue();
+
+			final JProhlizecFotekNalezu malo = prohlizec(5);
+			malo.zmenVyber(seznam(30));
+			assertThat(malo.jeVMrizce()).isFalse();
+		});
+	}
+
 	@Test
 	public void oRadky() {
 		// 10 fotek po 4: řádky 0–3, 4–7, 8–9.

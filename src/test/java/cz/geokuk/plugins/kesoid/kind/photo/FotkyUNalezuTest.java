@@ -50,6 +50,92 @@ public class FotkyUNalezuTest {
 		fotky.otevreniOkna = (kes, seznam, index) -> otevrena.add(kes.getIdentifier() + ":" + seznam.size() + ":" + index);
 	}
 
+	/** Detail i okénko hledají ve stejném okně jako odznak: končí u předchozího a dalšího nálezu z posledního načtení. */
+	@Test
+	public void oknoKonciUSousednichNalezu() throws Exception {
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final Kes b = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final KesBag bag = mock(KesBag.class);
+		when(bag.getKesoidy()).thenReturn(List.of(a, b));
+		when(bag.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final CasoveOkno oriznute = new CasoveOkno(LocalDateTime.of(2026, 6, 1, 10, 0), LocalDateTime.of(2026, 6, 1, 13, 0, 1));
+		when(katalog.kNalezu(any(Wgs.class), eq(oriznute), eq(500.0), eq(oriznute))).thenReturn(seznam(2));
+
+		naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(bag)));
+		naEdt(() -> fotky.napln(b.getMainWpt()));
+		naEdt(() -> {});
+		assertThat(fotky.panel().nadpis()).isEqualTo("Fotky z nálezu (2)…");
+	}
+
+	/** Okénko dostane fotky celého intervalu a zúžení; u eventu jen nalezené fotky bez zúžení. */
+	@Test
+	public void rozsireniProZuzeni() {
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final Kes b = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final PoradiNalezu poradi = new PoradiNalezu(List.of(a, b), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		final PravidloNalezu cele = PravidloNalezu.pro(b, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		when(katalog.kNalezu(any(Wgs.class), eq(cele.okno()), anyDouble(), eq(cele.oknoBezPolohy()))).thenReturn(seznam(6));
+		final FotkyUNalezu.Rozsireni r = FotkyUNalezu.rozsireni(b, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		assertThat(r.vsechny()).isEqualTo(seznam(6));
+		assertThat(r.zuzeni().volby()).hasSize(4);
+
+		// Fotka mimo nalezené, kterou má i sousední nález, má v „Celé“ řádek „Také u“.
+		when(katalog.kNalezu(any(Wgs.class), eq(poradi.pravidlo(a).okno()), anyDouble(), any())).thenReturn(List.of(seznam(6).get(5)));
+		assertThat(FotkyUNalezu.rozsireni(b, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA).takeU()).containsKey(seznam(6).get(5).cesta());
+
+		final Kes event = PravidloNalezuTest.kes("Event Cache", EKesVztah.FOUND, "2026-06-01T10:30", "2026-06-01");
+		final FotkyUNalezu.Rozsireni e = FotkyUNalezu.rozsireni(event, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		assertThat(e.vsechny()).isEqualTo(seznam(2));
+		assertThat(e.zuzeni()).isEqualTo(ZuzeniFotek.ZADNE);
+	}
+
+	/** Po novém načtení keší (nové objekty) se pořadí nálezů spočítá znovu, okno skončí u nového sousedního nálezu. */
+	@Test
+	public void poradiPoNovemNacteni() throws Exception {
+		final Kes b1 = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final KesBag prvni = mock(KesBag.class);
+		when(prvni.getKesoidy()).thenReturn(List.of(b1));
+		when(prvni.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final Kes a2 = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final Kes b2 = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final KesBag druhy = mock(KesBag.class);
+		when(druhy.getKesoidy()).thenReturn(List.of(a2, b2));
+		when(druhy.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final List<CasoveOkno> okna = new ArrayList<>();
+		when(katalog.kNalezu(any(Wgs.class), any(), anyDouble(), any())).thenAnswer(i -> {
+			okna.add(i.getArgument(1));
+			return seznam(1);
+		});
+
+		naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(prvni)));
+		naEdt(() -> fotky.hledej(b1, f -> {}));
+		naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(druhy)));
+		naEdt(() -> fotky.hledej(b2, f -> {}));
+		naEdt(() -> {});
+		assertThat(okna).containsExactly(new CasoveOkno(LocalDateTime.of(2026, 6, 1, 9, 0), LocalDateTime.of(2026, 6, 1, 13, 0, 1)),
+				new CasoveOkno(LocalDateTime.of(2026, 6, 1, 10, 0), LocalDateTime.of(2026, 6, 1, 13, 0, 1))).inOrder();
+	}
+
+	/** Řádek „Také u“: fotky keše, které patří i předchozímu nebo dalšímu nálezu. */
+	@Test
+	public void takeUSousednichNalezu() {
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final Kes b = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final Kes c = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T12:00", null);
+		a.setIdentifier("GC1A");
+		a.getMainWpt().setNazev("Ráno");
+		c.setIdentifier("GC1C");
+		c.getMainWpt().setNazev("Večer");
+		final List<FotkaVKatalogu> fotkyB = seznam(3);
+		final PoradiNalezu poradi = new PoradiNalezu(List.of(a, b, c), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		when(katalog.kNalezu(any(Wgs.class), eq(poradi.pravidlo(a).okno()), anyDouble(), any())).thenReturn(List.of(fotkyB.get(0), fotkyB.get(1)));
+		when(katalog.kNalezu(any(Wgs.class), eq(poradi.pravidlo(c).okno()), anyDouble(), any())).thenReturn(List.of(fotkyB.get(1)));
+
+		final java.util.Map<String, String> takeU = FotkyUNalezu.takeU(b, fotkyB, poradi, katalog);
+		assertThat(takeU).isEqualTo(java.util.Map.of(fotkyB.get(0).cesta(), "GC1A Ráno", fotkyB.get(1).cesta(), "GC1A Ráno, GC1C Večer"));
+		assertThat(FotkyUNalezu.takeU(b, List.of(fotkyB.get(2)), poradi, katalog)).isEmpty();
+	}
+
 	@Test
 	public void nalezenaKesUkazeRadek() throws Exception {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
@@ -77,6 +163,55 @@ public class FotkyUNalezuTest {
 			naEdt(() -> skutecne.otevriOkno(kes));
 			naEdt(() -> {});
 			naEdt(() -> assertThat(skutecne.okno().popisFotky()).isEqualTo("1 / 3: f0.jpg, 1. 6. 2026 10:00 · −30 min od nálezu"));
+		} finally {
+			naEdt(() -> {
+				if (skutecne.okno() != null) {
+					skutecne.okno().dispose();
+				}
+			});
+		}
+	}
+
+	/** Okénko otevřené z keše se sousedním nálezem má lištu zúžení s výchozí volbou a po přepnutí ukáže fotky celého intervalu. */
+	@Test
+	public void oknoMaZuzeni() throws Exception {
+		Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T09:00", null);
+		final Kes b = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:01", null);
+		final KesBag bag = mock(KesBag.class);
+		when(bag.getKesoidy()).thenReturn(List.of(a, b));
+		when(bag.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final PravidloNalezu cele = PravidloNalezu.pro(b, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		final List<FotkaVKatalogu> vsechny = new ArrayList<>(seznam(3));
+		vsechny.add(0, new FotkaVKatalogu("/nic/rano.jpg", new Wgs(49.5, 16.25), LocalDateTime.of(2026, 6, 1, 8, 30), null, 0, null));
+		when(katalog.kNalezu(any(Wgs.class), any(), anyDouble(), any())).thenReturn(seznam(3));
+		when(katalog.kNalezu(any(Wgs.class), eq(cele.okno()), anyDouble(), any())).thenReturn(vsechny);
+		final FotkyUNalezu skutecne = new FotkyUNalezu(new NahledyFotek());
+		skutecne.katalog = katalog;
+		skutecne.pasmo = PRAHA;
+		skutecne.naPozadi = Runnable::run;
+		try {
+			naEdt(() -> skutecne.onEvent(new KeskyNactenyEvent(bag)));
+			naEdt(() -> skutecne.otevriOkno(b));
+			naEdt(() -> {});
+			naEdt(() -> {
+				final JZuzeniFotek lista = skutecne.okno().zuzeni();
+				assertThat(lista.isVisible()).isTrue();
+				assertThat(lista.zvolena()).isEqualTo(0);
+				assertThat(lista.pocet()).isEqualTo("3 z 4 fotek");
+				assertThat(skutecne.okno().popisFotky()).startsWith("1 / 3: f0.jpg");
+				lista.zvol(3);
+				assertThat(skutecne.okno().popisFotky()).startsWith("2 / 4: f0.jpg");
+				assertThat(lista.osa().vybrana()).isEqualTo(vsechny.get(1));
+				final JOsaNalezu osa = lista.osa();
+				osa.dispatchEvent(new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, osa.x(vsechny.get(0).porizeno()), 20, 1, false,
+						java.awt.event.MouseEvent.BUTTON1));
+				assertThat(skutecne.okno().popisFotky()).startsWith("1 / 4: rano.jpg");
+				assertThat(osa.vybrana()).isEqualTo(vsechny.get(0));
+				// Okénko otevřené pro jinou keš má lištu skrytou, dokud nepřijde její zúžení.
+				skutecne.okno().ukaz("GC2 Jiná", seznam(2), 0);
+				assertThat(lista.isVisible()).isFalse();
+			});
 		} finally {
 			naEdt(() -> {
 				if (skutecne.okno() != null) {
@@ -130,7 +265,9 @@ public class FotkyUNalezuTest {
 		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", new Filex(slozka, false, true))));
 		final KesBag cteSe = new KesBag(new Genom());
 		cteSe.setNedocteneZdrojeFotek(List.of(slozka));
+		cteSe.done();
 		final KesBag docteno = new KesBag(new Genom());
+		docteno.done();
 
 		naEdt(() -> {
 			fotky.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
