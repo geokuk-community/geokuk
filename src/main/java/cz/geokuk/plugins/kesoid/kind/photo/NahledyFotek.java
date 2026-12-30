@@ -37,6 +37,8 @@ class NahledyFotek {
 	private record Pozadavek(String klic, Supplier<File> soubor, int orientace) {}
 
 	LongSupplier hodiny = System::currentTimeMillis;
+	private final int strana;
+	private final int vPameti;
 
 	/** Podle cesty. */
 	private final Map<String, Nahled> hotove = new LinkedHashMap<>(16, 0.75f, true) {
@@ -44,7 +46,7 @@ class NahledyFotek {
 
 		@Override
 		protected boolean removeEldestEntry(final Map.Entry<String, Nahled> nejstarsi) {
-			return size() > V_PAMETI;
+			return size() > vPameti;
 		}
 	};
 	private final Map<String, Set<Runnable>> cekajici = new HashMap<>();
@@ -52,8 +54,20 @@ class NahledyFotek {
 	private final ThreadPoolExecutor vlakno;
 
 	NahledyFotek() {
+		this(STRANA, V_PAMETI, "Náhledy fotek");
+	}
+
+	/**
+	 * @param strana
+	 *            delší strana náhledu v bodech
+	 * @param vPameti
+	 *            kolik posledních náhledů zůstává v paměti
+	 */
+	NahledyFotek(final int strana, final int vPameti, final String jmenoVlakna) {
+		this.strana = strana;
+		this.vPameti = vPameti;
 		vlakno = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> {
-			final Thread t = new Thread(r, "Náhledy fotek");
+			final Thread t = new Thread(r, jmenoVlakna);
 			t.setDaemon(true);
 			return t;
 		});
@@ -121,7 +135,7 @@ class NahledyFotek {
 			return new Nahled(null, hodiny.getAsLong() + ZNOVU_ZA_MS);
 		}
 		try {
-			final BufferedImage obrazek = ObrazekFotky.nacti(soubor, fotka.orientace(), STRANA);
+			final BufferedImage obrazek = ObrazekFotky.nacti(soubor, fotka.orientace(), strana);
 			return new Nahled(obrazek == null ? null : new ImageIcon(obrazek), Long.MAX_VALUE);
 		} catch (final IOException | RuntimeException | OutOfMemoryError e) {
 			log.warn("Náhled fotky {} nejde udělat: {}", soubor, e.toString());

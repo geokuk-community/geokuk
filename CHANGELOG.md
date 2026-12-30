@@ -77,6 +77,9 @@
 - Bublina odznaku fotek a titulek okénka fotek z nálezu rozepíšou počet,
   například „6 fotek, 2 bez polohy“. Fotka bez polohy má značku „bez polohy ·
   podle času“, k nálezu ji přiřadil jen čas pořízení.
+- Okénko fotek z nálezu s 13 a více fotkami se otevře v mřížce náhledů.
+  Šipky, PgUp, PgDn, Home a End posouvají výběr, Enter nebo dvojklik otevře
+  fotku, G přepíná mezi mřížkou a fotkou a Esc se z fotky vrátí do mřížky.
 - Bublina odznaku fotek na mapě má větší náhledy. Co se nevejde do řádku,
   jde na další řádek, nejvýš do poloviny výšky mapy. Velikost náhledů mění
   Ctrl+kolečko nad odznakem a pamatuje si ji.

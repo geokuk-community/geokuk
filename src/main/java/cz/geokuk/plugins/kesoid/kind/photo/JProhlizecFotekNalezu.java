@@ -16,11 +16,15 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
  * Obsah okénka fotek z nálezu: vybraná fotka ve velikosti okna, šipky, proužek malých náhledů, Otevřít a Otevřít složku. Fotku jde dočasně otočit a zvětšit
- * (kolečko, tažení, dvojklik, klávesy R, +, -, 0, 1).
+ * (kolečko, tažení, dvojklik, klávesy R, +, -, 0, 1). Mnoho fotek se ukáže v mřížce náhledů; G přepíná mezi mřížkou a fotkou, Enter a dvojklik otevře fotku.
  */
 final class JProhlizecFotekNalezu extends JPanel {
 
 	private static final long serialVersionUID = 1L;
+	/** Od tolika fotek se okénko otevře v mřížce. */
+	static final int MRIZKA_OD = 13;
+	private static final String FOTKA = "fotka";
+	private static final String MRIZKA = "mrizka";
 
 	private final transient NahledyFotek nahledy;
 	private final transient VelkeFotky velke;
@@ -31,6 +35,13 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private final JButton otevrit = new JButton("Otevřít");
 	private final JButton otevritSlozku = new JButton("Otevřít složku");
 	private final JPanel prouzek = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+	private final JMrizkaFotek mrizka;
+	private final CardLayout karty = new CardLayout();
+	private final JPanel stredKarty = new JPanel(karty);
+	private final JScrollPane posuvnikProuzku;
+	private boolean vMrizce;
+	/** Okénko se s těmito fotkami otevřelo v mřížce; Esc z fotky se do ní vrátí. */
+	private boolean otevrenoVMrizce;
 	private transient CasVuciNalezu vuciNalezu;
 	private transient List<FotkaVKatalogu> fotky = List.of();
 	private int vybrana;
@@ -43,6 +54,10 @@ final class JProhlizecFotekNalezu extends JPanel {
 	JProhlizecFotekNalezu(final NahledyFotek nahledy, final VelkeFotky velke) {
 		this.nahledy = nahledy;
 		this.velke = velke;
+		mrizka = new JMrizkaFotek(new NahledyFotek(JMrizkaFotek.STRANA, JMrizkaFotek.V_PAMETI, "Náhledy mřížky fotek"), this::vyber, i -> {
+			vyber(i);
+			prepni(false);
+		});
 		setLayout(new BorderLayout(4, 4));
 		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 		velky.addComponentListener(new ComponentAdapter() {
@@ -65,7 +80,9 @@ final class JProhlizecFotekNalezu extends JPanel {
 		otevritSlozku.addActionListener(e -> NahledyVPruhu.ukazVeSlozce(soubor()));
 		final JPanel stred = new JPanel(new BorderLayout());
 		stred.add(predchozi, BorderLayout.WEST);
-		stred.add(velky, BorderLayout.CENTER);
+		stredKarty.add(velky, FOTKA);
+		stredKarty.add(mrizka, MRIZKA);
+		stred.add(stredKarty, BorderLayout.CENTER);
 		stred.add(dalsi, BorderLayout.EAST);
 		stred.add(popis, BorderLayout.SOUTH);
 		final JPanel tlacitka = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
@@ -77,6 +94,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 		posuvnik.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "none");
 		posuvnik.getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "none");
 		posuvnik.setPreferredSize(new Dimension(6 * (NahledyVPruhu.STRANA + 6), NahledyVPruhu.STRANA + 24));
+		posuvnikProuzku = posuvnik;
 		final JPanel dole = new JPanel(new BorderLayout(0, 4));
 		dole.add(posuvnik, BorderLayout.CENTER);
 		dole.add(tlacitka, BorderLayout.SOUTH);
@@ -84,13 +102,76 @@ final class JProhlizecFotekNalezu extends JPanel {
 		add(dole, BorderLayout.SOUTH);
 		klavesa(KeyEvent.VK_LEFT, "predchozi", () -> posun(-1));
 		klavesa(KeyEvent.VK_RIGHT, "dalsi", () -> posun(1));
-		klavesa(KeyEvent.VK_ENTER, "otevrit", () -> NahledyVPruhu.otevri(soubor()));
-		klavesa(KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "otocVpravo", () -> velky.otoc(1));
-		klavesa(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK), "otocVlevo", () -> velky.otoc(-1));
-		klavesa(KeyStroke.getKeyStroke('+'), "zvetsit", () -> velky.zoomKolemStredu(PlatnoFotky.KROK_ZOOMU));
-		klavesa(KeyStroke.getKeyStroke('-'), "zmensit", () -> velky.zoomKolemStredu(1 / PlatnoFotky.KROK_ZOOMU));
-		klavesa(KeyStroke.getKeyStroke('0'), "prizpusobit", velky::prizpusob);
-		klavesa(KeyStroke.getKeyStroke('1'), "sto", () -> velky.zoomKolemStredu(1 / velky.getZoom()));
+		klavesa(KeyEvent.VK_ENTER, "otevrit", () -> {
+			if (vMrizce) {
+				prepni(false);
+			} else {
+				NahledyVPruhu.otevri(soubor());
+			}
+		});
+		klavesa(KeyEvent.VK_G, "mrizka", () -> prepni(!vMrizce));
+		klavesa(KeyEvent.VK_UP, "nahoru", () -> oRadky(-1));
+		klavesa(KeyEvent.VK_DOWN, "dolu", () -> oRadky(1));
+		klavesa(KeyEvent.VK_PAGE_UP, "stranaNahoru", () -> oRadky(-mrizka.radkuNaStranku()));
+		klavesa(KeyEvent.VK_PAGE_DOWN, "stranaDolu", () -> oRadky(mrizka.radkuNaStranku()));
+		klavesa(KeyEvent.VK_HOME, "prvni", () -> vyberKrajni(0));
+		klavesa(KeyEvent.VK_END, "posledni", () -> vyberKrajni(fotky.size() - 1));
+		klavesa(KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "otocVpravo", veFotce(() -> velky.otoc(1)));
+		klavesa(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.SHIFT_DOWN_MASK), "otocVlevo", veFotce(() -> velky.otoc(-1)));
+		klavesa(KeyStroke.getKeyStroke('+'), "zvetsit", veFotce(() -> velky.zoomKolemStredu(PlatnoFotky.KROK_ZOOMU)));
+		klavesa(KeyStroke.getKeyStroke('-'), "zmensit", veFotce(() -> velky.zoomKolemStredu(1 / PlatnoFotky.KROK_ZOOMU)));
+		klavesa(KeyStroke.getKeyStroke('0'), "prizpusobit", veFotce(velky::prizpusob));
+		klavesa(KeyStroke.getKeyStroke('1'), "sto", veFotce(() -> velky.zoomKolemStredu(1 / velky.getZoom())));
+	}
+
+	/** Otočení a zoom platí jen pro fotku, v mřížce nic nedělají. */
+	private Runnable veFotce(final Runnable akce) {
+		return () -> {
+			if (!vMrizce) {
+				akce.run();
+			}
+		};
+	}
+
+	/** Šipky nahoru a dolů a stránky posouvají výběr po řádcích mřížky; ve fotce nic. */
+	private void oRadky(final int radku) {
+		if (vMrizce && !fotky.isEmpty()) {
+			vyber(JMrizkaFotek.oRadky(vybrana, fotky.size(), mrizka.sloupcu(), radku));
+		}
+	}
+
+	private void vyberKrajni(final int index) {
+		if (!fotky.isEmpty()) {
+			vyber(index);
+		}
+	}
+
+	/** Přepne mezi mřížkou náhledů a fotkou; vybraná fotka zůstává. */
+	void prepni(final boolean mrizkou) {
+		vMrizce = mrizkou && !fotky.isEmpty();
+		karty.show(stredKarty, vMrizce ? MRIZKA : FOTKA);
+		predchozi.setVisible(!vMrizce);
+		dalsi.setVisible(!vMrizce);
+		posuvnikProuzku.setVisible(!vMrizce);
+		if (vMrizce) {
+			mrizka.vyber(vybrana);
+		}
+		aktualizujPopis();
+		revalidate();
+		repaint();
+	}
+
+	boolean jeVMrizce() {
+		return vMrizce;
+	}
+
+	/** Esc ve fotce se vrátí do mřížky, když se okénko otevřelo v ní. @return false, když se má okénko zavřít */
+	boolean zpet() {
+		if (!vMrizce && otevrenoVMrizce) {
+			prepni(true);
+			return true;
+		}
+		return false;
 	}
 
 	private void klavesa(final int klavesa, final String jmeno, final Runnable akce) {
@@ -126,7 +207,10 @@ final class JProhlizecFotekNalezu extends JPanel {
 			prouzek.add(nahled);
 		}
 		prouzek.revalidate();
+		mrizka.ukaz(fotky);
 		vyber(fotky.isEmpty() ? 0 : Math.floorMod(index, fotky.size()));
+		otevrenoVMrizce = fotky.size() >= MRIZKA_OD;
+		prepni(otevrenoVMrizce);
 	}
 
 	/** Například „ · −25 min od nálezu“; prázdné bez času pořízení nebo nálezu. */
@@ -176,6 +260,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 		if (c instanceof final JComponent jc) {
 			jc.scrollRectToVisible(new Rectangle(0, 0, jc.getWidth(), jc.getHeight()));
 		}
+		mrizka.vyber(index);
 	}
 
 	private FotkaVKatalogu vybranaFotka() {
@@ -207,7 +292,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 			popis.setText(" ");
 			return;
 		}
-		popis.setText(popisFotky + popisZobrazeni(velky.getOtoceni(), velky.jePrizpusobena() ? null : velky.getZoom()));
+		popis.setText(popisFotky + (vMrizce ? " · dvojklik nebo Enter: fotka" : popisZobrazeni(velky.getOtoceni(), velky.jePrizpusobena() ? null : velky.getZoom())));
 	}
 
 	/** Například „ · 150 % · otočeno o 90° vpravo“; prázdné, když je fotka celá a neotočená. */
@@ -244,6 +329,11 @@ final class JProhlizecFotekNalezu extends JPanel {
 	/** Pro testy. */
 	String popis() {
 		return popis.getText();
+	}
+
+	/** Pro testy. */
+	JMrizkaFotek mrizka() {
+		return mrizka;
 	}
 
 	/** Pro testy. */
