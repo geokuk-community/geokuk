@@ -159,6 +159,8 @@
 - Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
   po nich.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
+- Políčko Přípony zdroje fotek ukazuje přípony vždy ve stejném pořadí,
+  JPG první.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.
 - Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
