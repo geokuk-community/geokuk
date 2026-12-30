@@ -111,7 +111,26 @@
 							<value>cz.geokuk.testy.NezachyceneVyjimky,cz.geokuk.testy.ZabranaZaseknuti,cz.geokuk.util.exception.TichyPrehledProblemu</value>
 						</property>
 					</properties>
+					<excludes>
+						<exclude>${geokuk.testy.sFokusem}</exclude>
+					</excludes>
 				</configuration>
+				<executions>
+					<!-- Testy se skutečným fokusem okna běží až po ostatních a v jednom procesu: okno, které ukáže test v jiném procesu, by jim fokus vzalo. -->
+					<execution>
+						<id>skutecny-fokus</id>
+						<goals>
+							<goal>test</goal>
+						</goals>
+						<configuration>
+							<forkCount>1</forkCount>
+							<includes>
+								<include>${geokuk.testy.sFokusem}</include>
+							</includes>
+							<excludes combine.self="override" />
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>com.github.spotbugs</groupId>
@@ -274,6 +293,31 @@
 	</dependencies>
 	<profiles>
 		<profile>
+			<!-- Se zadaným -Dtest stačí jeden běh, jinak by se vybrané testy pustily dvakrát. -->
+			<id>vybrane-testy</id>
+			<activation>
+				<property>
+					<name>test</name>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>skutecny-fokus</id>
+								<configuration>
+									<skip>true</skip>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<profile>
 			<!-- Ručně spouštěný smoke test celého programu, potřebuje displej: xvfb-run -a -s "-screen 0 1400x900x24" ./mvnw -B -P smoke verify -->
 			<id>smoke</id>
 			<build>
@@ -314,6 +358,7 @@
 	</profiles>
 	<properties>
 		<geokuk.testy.procesu>4</geokuk.testy.procesu>
+		<geokuk.testy.sFokusem>%regex[.*(PopupNadBlokemOkrajOknaTest|JMapyPopupVlastniOknoTest)\.class]</geokuk.testy.sFokusem>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<geokuk.version>${project.version}</geokuk.version>
 		<geokuk.commit></geokuk.commit>
