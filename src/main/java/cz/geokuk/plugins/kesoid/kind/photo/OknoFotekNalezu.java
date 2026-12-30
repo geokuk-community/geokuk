@@ -14,7 +14,7 @@ import cz.geokuk.framework.JMyDialog0;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
- * Nemodální okénko fotek z nálezu jedné keše; z mapy i z detailu keše se otevírá totéž. Esc ho zavře. Pamatuje si velikost a polohu, fotka se přizpůsobí
+ * Nemodální okénko fotek z nálezu jedné keše; z mapy i z detailu keše se otevírá totéž. Esc ho zavře, z fotky otevřené z mřížky se vrátí do mřížky. Pamatuje si velikost a polohu, fotka se přizpůsobí
  * velikosti okna.
  */
 final class OknoFotekNalezu extends JDialog {
@@ -65,7 +65,9 @@ final class OknoFotekNalezu extends JDialog {
 
 			@Override
 			public void actionPerformed(final ActionEvent e) {
-				setVisible(false);
+				if (!prohlizec.zpet()) {
+					setVisible(false);
+				}
 			}
 		});
 		addComponentListener(new ComponentAdapter() {
@@ -87,7 +89,7 @@ final class OknoFotekNalezu extends JDialog {
 			prohlizec.zapomenVelke();
 		}
 		zuzeni.skryj();
-		prohlizec.ukaz(fotky, index, vuciNalezu);
+		prohlizec.otevri(fotky, index, vuciNalezu);
 		vuciNalezu = null;
 		if (!umisteno) {
 			umisti();
