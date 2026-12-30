@@ -155,6 +155,8 @@ final class JProhlizecFotekNalezu extends JPanel {
 		posuvnikProuzku.setVisible(!vMrizce);
 		if (vMrizce) {
 			mrizka.vyber(vybrana);
+		} else {
+			nactiVelkou();
 		}
 		aktualizujPopis();
 		revalidate();
@@ -209,8 +211,14 @@ final class JProhlizecFotekNalezu extends JPanel {
 		prouzek.revalidate();
 		mrizka.ukaz(fotky);
 		vyber(fotky.isEmpty() ? 0 : Math.floorMod(index, fotky.size()));
-		otevrenoVMrizce = fotky.size() >= MRIZKA_OD;
-		prepni(otevrenoVMrizce);
+		prepni(vMrizce);
+	}
+
+	/** Nově otevřené fotky: s mnoha fotkami mřížka, jinak fotka. Jiný výběr fotek téže keše ({@link #ukaz}) zobrazení nemění. */
+	void otevri(final List<FotkaVKatalogu> nove, final int index, final CasVuciNalezu vuci) {
+		otevrenoVMrizce = nove.size() >= MRIZKA_OD;
+		vMrizce = otevrenoVMrizce;
+		ukaz(nove, index, vuci);
 	}
 
 	/** Například „ · −25 min od nálezu“; prázdné bez času pořízení nebo nálezu. */
@@ -270,7 +278,8 @@ final class JProhlizecFotekNalezu extends JPanel {
 	/** Vybraná fotka ve velikosti plátna; do jejího načtení zůstává náhled. */
 	private void nactiVelkou() {
 		final FotkaVKatalogu fotka = vybranaFotka();
-		if (fotka == null || velky.getWidth() <= 0 || velky.getHeight() <= 0) {
+		// V mřížce se velká fotka nečte, načte se až s přepnutím na fotku.
+		if (fotka == null || vMrizce || velky.getWidth() <= 0 || velky.getHeight() <= 0) {
 			return;
 		}
 		final int strana = Math.max(VelkeFotky.strana(velky.getWidth(), velky.getHeight(), velky.meritkoObrazovky()), VelkeFotky.zaokrouhli(velky.potrebnaDelsi()));
@@ -329,6 +338,11 @@ final class JProhlizecFotekNalezu extends JPanel {
 	/** Pro testy. */
 	String popis() {
 		return popis.getText();
+	}
+
+	/** Pro testy. */
+	boolean jeVidetProuzek() {
+		return posuvnikProuzku.isVisible();
 	}
 
 	/** Pro testy. */

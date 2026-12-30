@@ -6,7 +6,9 @@ import static cz.geokuk.plugins.kesoid.kind.photo.FotkyUNalezuTest.seznam;
 
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +25,7 @@ public class JMrizkaFotekTest {
 	/** Rozložený prohlížeč; mřížka má víc sloupců i řádků. */
 	private static JProhlizecFotekNalezu prohlizec(final int fotek) {
 		final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
-		p.ukaz(seznam(fotek), 0);
+		p.otevri(seznam(fotek), 0, null);
 		p.setSize(900, 700);
 		rozloz(p);
 		return p;
@@ -36,6 +38,22 @@ public class JMrizkaFotekTest {
 				rozloz(cc);
 			}
 		}
+	}
+
+	/** Prohlížeč uvnitř okénka, ať je obalený čímkoli. */
+	private static JProhlizecFotekNalezu prohlizec(final java.awt.Container c) {
+		for (final java.awt.Component k : c.getComponents()) {
+			if (k instanceof final JProhlizecFotekNalezu p) {
+				return p;
+			}
+			if (k instanceof final java.awt.Container cc) {
+				final JProhlizecFotekNalezu p = prohlizec(cc);
+				if (p != null) {
+					return p;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static void stiskni(final JComponent c, final KeyStroke klavesa) {
@@ -52,12 +70,14 @@ public class JMrizkaFotekTest {
 	public void mrizkaOdTrinactiFotek() throws Exception {
 		naEdt(() -> {
 			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
-			p.ukaz(seznam(JProhlizecFotekNalezu.MRIZKA_OD - 1), 0);
+			p.otevri(seznam(JProhlizecFotekNalezu.MRIZKA_OD - 1), 0, null);
 			assertThat(p.jeVMrizce()).isFalse();
-			p.ukaz(seznam(JProhlizecFotekNalezu.MRIZKA_OD), 0);
+			assertThat(p.jeVidetProuzek()).isTrue();
+			p.otevri(seznam(JProhlizecFotekNalezu.MRIZKA_OD), 0, null);
 			assertThat(p.jeVMrizce()).isTrue();
 			assertThat(p.mrizka().isVisible()).isTrue();
 			assertThat(p.platno().isVisible()).isFalse();
+			assertThat(p.jeVidetProuzek()).isFalse();
 		});
 	}
 
@@ -101,8 +121,11 @@ public class JMrizkaFotekTest {
 			stiskni(p, KeyEvent.VK_DOWN);
 			stiskni(p, KeyEvent.VK_RIGHT);
 			final int vybrana = p.vybrana();
+			// S fotkou na plátně by zoom zabral; v mřížce nesmí.
+			p.platno().setObrazek(new java.awt.image.BufferedImage(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB), false, 4000);
 			stiskni(p, KeyStroke.getKeyStroke(KeyEvent.VK_R, 0));
 			stiskni(p, KeyStroke.getKeyStroke('+'));
+			stiskni(p, KeyStroke.getKeyStroke('1'));
 			assertThat(p.platno().getOtoceni()).isEqualTo(0);
 			assertThat(p.platno().jePrizpusobena()).isTrue();
 			stiskni(p, KeyEvent.VK_ENTER);
@@ -148,12 +171,12 @@ public class JMrizkaFotekTest {
 			naEdt(() -> {
 				o[0] = new OknoFotekNalezu(null, new NahledyFotek(), OknoFotekNalezu.Ulozeni.ZADNE);
 				o[0].ukaz("GC1 Keš", seznam(20), 0);
-				stiskni(((JProhlizecFotekNalezu) o[0].getContentPane()), KeyEvent.VK_ENTER);
+				stiskni(prohlizec(o[0]), KeyEvent.VK_ENTER);
 				final JRootPane r = o[0].getRootPane();
 				final Action esc = r.getActionMap().get(r.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0)));
 				esc.actionPerformed(new ActionEvent(r, ActionEvent.ACTION_PERFORMED, ""));
 				assertThat(o[0].isVisible()).isTrue();
-				assertThat(((JProhlizecFotekNalezu) o[0].getContentPane()).jeVMrizce()).isTrue();
+				assertThat(prohlizec(o[0]).jeVMrizce()).isTrue();
 				esc.actionPerformed(new ActionEvent(r, ActionEvent.ACTION_PERFORMED, ""));
 				assertThat(o[0].isVisible()).isFalse();
 			});
@@ -166,19 +189,65 @@ public class JMrizkaFotekTest {
 		}
 	}
 
-	/** Klik vybere, dvojklik otevře fotku. */
+	/** Výběr v seznamu od myši (i klik vedle buněk, kde seznam vybere nejbližší) je vždy vybraná fotka prohlížeče. */
 	@Test
-	public void klikADvojklik() throws Exception {
+	public void vyberSeznamuJeVyberProhlizece() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = prohlizec(20);
+			p.mrizka().seznam().setSelectedIndex(19);
+			assertThat(p.vybrana()).isEqualTo(19);
+			assertThat(p.popis()).startsWith("20 / 20: ");
+			assertThat(p.jeVMrizce()).isTrue();
+			stiskni(p, KeyEvent.VK_HOME);
+			assertThat(p.mrizka().seznam().getSelectedIndex()).isEqualTo(0);
+		});
+	}
+
+	/** Myš: klik pod poslední řadu výběr nerozejde, dvojklik na buňku otevře fotku. */
+	@Test
+	public void klikADvojklikMysi() throws Exception {
+		org.junit.Assume.assumeFalse("bez displeje", java.awt.GraphicsEnvironment.isHeadless());
 		naEdt(() -> {
 			final JProhlizecFotekNalezu p = prohlizec(20);
 			final JList<FotkaVKatalogu> s = p.mrizka().seznam();
+			final Rectangle posledni = s.getCellBounds(19, 19);
+			mys(s, posledni.x + posledni.width + 30, posledni.y + posledni.height + 20, 1);
+			assertThat(p.vybrana()).isEqualTo(s.getSelectedIndex());
 			final Rectangle r = s.getCellBounds(3, 3);
-			p.mrizka().stisk(new java.awt.Point(r.x + 5, r.y + 5), 1);
+			mys(s, r.x + 5, r.y + 5, 1);
 			assertThat(p.vybrana()).isEqualTo(3);
 			assertThat(p.jeVMrizce()).isTrue();
-			p.mrizka().stisk(new java.awt.Point(r.x + 5, r.y + 5), 2);
+			mys(s, r.x + 5, r.y + 5, 2);
 			assertThat(p.jeVMrizce()).isFalse();
 			assertThat(p.vybrana()).isEqualTo(3);
+		});
+	}
+
+	private static void mys(final JComponent c, final int x, final int y, final int kliku) {
+		for (final int id : new int[] { MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED }) {
+			c.dispatchEvent(new MouseEvent(c, id, System.currentTimeMillis(), id == MouseEvent.MOUSE_RELEASED ? 0 : InputEvent.BUTTON1_DOWN_MASK, x, y, kliku, false,
+					MouseEvent.BUTTON1));
+		}
+	}
+
+	/** Jiný výběr fotek téže keše (zúžení) zobrazení nemění; bez fotek je fotka. */
+	@Test
+	public void jinyVyberNemeniZobrazeni() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = prohlizec(20);
+			stiskni(p, KeyEvent.VK_ENTER);
+			p.ukaz(seznam(20), 0);
+			assertThat(p.jeVMrizce()).isFalse();
+			p.ukaz(seznam(30), 0);
+			assertThat(p.jeVMrizce()).isFalse();
+			stiskni(p, KeyEvent.VK_G);
+			p.ukaz(seznam(5), 0);
+			assertThat(p.jeVMrizce()).isTrue();
+			p.ukaz(List.of(), 0);
+			assertThat(p.jeVMrizce()).isFalse();
+			// Nové otevření rozhoduje podle počtu.
+			p.otevri(seznam(20), 0, null);
+			assertThat(p.jeVMrizce()).isTrue();
 		});
 	}
 

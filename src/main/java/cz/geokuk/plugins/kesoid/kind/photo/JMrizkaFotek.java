@@ -36,6 +36,8 @@ final class JMrizkaFotek extends JScrollPane {
 	private final transient IntConsumer priOtevreni;
 	/** Pro každou buňku stejná instance, aby se k jedné fotce přidala jen jednou. */
 	private transient Runnable[] poNacteni = new Runnable[0];
+	/** Výběr podle prohlížeče; jiný výběr seznamu přišel od myši. */
+	private int vybrana = -1;
 
 	/**
 	 * @param priVyberu
@@ -62,26 +64,25 @@ final class JMrizkaFotek extends JScrollPane {
 		}
 		this.priVyberu = priVyberu;
 		this.priOtevreni = priOtevreni;
+		// Výběr myší (i klik vedle buněk a tažení, kde seznam vybere nejbližší) se předá prohlížeči, aby rámeček a vybraná fotka byly vždy tatáž.
+		seznam.addListSelectionListener(e -> {
+			final int i = seznam.getSelectedIndex();
+			if (i >= 0 && i != vybrana) {
+				vybrana = i;
+				this.priVyberu.accept(i);
+			}
+		});
 		seznam.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mousePressed(final MouseEvent e) {
-				if (SwingUtilities.isLeftMouseButton(e)) {
-					stisk(e.getPoint(), e.getClickCount());
+				if (SwingUtilities.isLeftMouseButton(e) && e.getClickCount() >= 2) {
+					final int i = bunka(e.getPoint());
+					if (i >= 0) {
+						priOtevreni.accept(i);
+					}
 				}
 			}
 		});
-	}
-
-	/** Klik vybere buňku, dvojklik ji otevře. */
-	void stisk(final Point bod, final int kliku) {
-		final int i = bunka(bod);
-		if (i >= 0) {
-			if (kliku >= 2) {
-				priOtevreni.accept(i);
-			} else {
-				priVyberu.accept(i);
-			}
-		}
 	}
 
 	/** Index buňky v bodě, -1 mimo buňky. */
@@ -101,12 +102,14 @@ final class JMrizkaFotek extends JScrollPane {
 				}
 			};
 		}
+		vybrana = -1;
 		seznam.setListData(fotky.toArray(FotkaVKatalogu[]::new));
 	}
 
 	/** Vybere buňku a posune mřížku, aby byla vidět. */
 	void vyber(final int index) {
 		if (index >= 0 && index < seznam.getModel().getSize()) {
+			vybrana = index;
 			seznam.setSelectedIndex(index);
 			seznam.ensureIndexIsVisible(index);
 		}

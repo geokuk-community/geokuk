@@ -81,7 +81,7 @@ final class OknoFotekNalezu extends JDialog {
 		if (!isVisible()) {
 			prohlizec.zapomenVelke();
 		}
-		prohlizec.ukaz(fotky, index, vuciNalezu);
+		prohlizec.otevri(fotky, index, vuciNalezu);
 		vuciNalezu = null;
 		if (!umisteno) {
 			umisti();
