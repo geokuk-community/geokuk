@@ -709,6 +709,39 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<Integer>) postup).containsExactly(0, 25, 50, 75, 99);
 	}
 
+	/** Zdroj, který se čte poprvé, hlásí počet přečtených fotek včetně těch, které už jsou v indexu; při dalším čtení jen procento. */
+	@Test
+	public void prvniCteniZdrojeHlasiPocetFotek() throws Exception {
+		final File nadrazena = tmp.newFolder("vse");
+		final File cast = new File(nadrazena, "cast");
+		fotka(cast, "a.nef");
+		fotka(cast, "b.nef");
+		nastav(zdroj("f1", "Část", cast, "", ""));
+		assertThat(nacti().getWpts()).hasSize(2);
+
+		fotka(nadrazena, "c.nef");
+		fotka(nadrazena, "d.nef");
+		nacitac.hodiny = () -> ted += MultiNacitac.OHLASENI_POCTU_FOTEK_MS;
+		final List<StavPolozky.PocetFotek> pocty = new ArrayList<>();
+		nacitac.getRegistr().setPosluchac(() -> polozky(TypZdroje.FOTKY).stream().filter(p -> p.getStav() == StavZdroje.NACITA_SE && p.getPocetFotek() != null)
+				.map(StavPolozky::getPocetFotek).filter(p -> pocty.isEmpty() || !pocty.get(pocty.size() - 1).equals(p)).forEach(pocty::add));
+		nastav(zdroj("f2", "Vše", nadrazena, "", ""));
+		assertThat(nacti().getWpts()).hasSize(4);
+		assertThat(pocty).containsExactly(new StavPolozky.PocetFotek(2, 4), new StavPolozky.PocetFotek(3, 4), new StavPolozky.PocetFotek(4, 4)).inOrder();
+		assertThat(polozky(TypZdroje.FOTKY).get(0).getPocetFotek()).isNull();
+
+		pocty.clear();
+		fotka(nadrazena, "e.nef");
+		nacitac.nactiHned();
+		assertThat(zkontrolujZdroj(nadrazena, "f2")).isNotNull();
+		assertThat(pocty).isEmpty();
+	}
+
+	private KesBag zkontrolujZdroj(final File slozka, final String id) throws Exception {
+		nacitac.setRootDirs(false, kese, null, null, null, null, List.of(zdroj(id, "Vše", slozka, "", "")), Collections.<File>emptySet());
+		return nacti();
+	}
+
 	@Test
 	public void hlidajiSePodslozkyNactenychFotek() throws Exception {
 		fotka(fotky, "2026/leto/a.nef");

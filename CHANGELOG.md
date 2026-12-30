@@ -18,7 +18,8 @@
   NEF, ARW, DNG a další), ne však ze zipu. Nezměněné fotky se po dalším
   spuštění znovu nečtou. Po aktualizaci z 6.6.0-beta se při prvním spuštění
   přečtou všechny fotky znovu, u desítek tisíc fotek to může trvat i několik
-  minut.
+  minut. U zdroje, který se čte poprvé, ukazuje Přehled zdrojů počet
+  přečtených fotek z celkového počtu.
 - Poloha a čas pořízení se přečtou i v zápisu, který některé fotoaparáty
   a programy píšou jinak: světová strana slovem („West“), záporná čísla
   u strany, datum s pomlčkami nebo lomítky, čas bez vteřin. U RAW se čas
