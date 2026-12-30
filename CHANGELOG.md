@@ -61,6 +61,9 @@
   jen velikostí písmen.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
+- Zdroj fotek, který se ještě nikdy celý nenačetl, se čte až po ostatních
+  zdrojích; víc takových zdrojů se čte od nejmenšího. Ostatní zdroje tak
+  na první čtení velkého zdroje fotek nečekají.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
 - Bublina odznaku fotek na mapě má větší náhledy. Co se nevejde do řádku,
