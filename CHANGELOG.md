@@ -35,10 +35,10 @@
   v den konání), s časem nálezu ve stejném intervalu.
   Když zdroj keší zná čas nálezu (GeoGet, GSAK a OpenSAK s časem, GPX
   z GeoGetu), jsou to fotky ±2 hodiny kolem něj; interval, nebo jen den
-  nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Když je
-  keš ve víc zdrojích se stejným dnem nálezu, platí čas nálezu ze zdroje,
-  který ho zná. Bez času je to u tradiční a dalších keší den nálezu ±1 den,
-  u eventu den konání,
+  nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Karta keše
+  ukazuje u nálezu i tento čas. Když je keš ve víc zdrojích se stejným dnem
+  nálezu, platí čas nálezu ze zdroje, který ho zná. Bez času je to u tradiční
+  a dalších keší den nálezu ±1 den, u eventu den konání,
   u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
   den nálezu ±1 den. Poslední den takového intervalu se počítá až do 3:00
   ráno následujícího dne.
@@ -53,6 +53,8 @@
   jako fotka bez polohy a JPG s polohou 0, 0 nezakryje na mapě ani u nálezu
   RAW téhož snímku se skutečnou polohou. Ve Windows se fotky nepočítají
   dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
+- Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
+  s fotkou rovnou označenou.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
 - Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
@@ -104,6 +106,9 @@
   říká, že po změně datové složky jsou blokované všechny databáze.
 - Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící
   složky založí, až když jsou ostatní v pořádku.
+- Umístění souborů se otevře tak velké, aby se žádná záložka nemusela
+  posouvat, nejvýš na celou pracovní plochu monitoru. Posouvá se, jen když se
+  obsah nevejde ani na ni. Větší, než potřebuje obsah, okno roztáhnout nejde.
 - Plánovač challenge: nastavení nemá volbu Nálezy. Počítají se vždy nálezy
   ze zapnutých zdrojů.
 - Plánovač challenge: jako kandidáti na chybějící sektor nebo políčko D/T se

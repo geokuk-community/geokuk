@@ -6,14 +6,13 @@ import cz.geokuk.framework.JMyDialog0;
 public class JUmisteniSouboruDialog extends JMyDialog0 implements AfterInjectInit {
 
 	private static final long serialVersionUID = 7180968190465321695L;
-	static final java.awt.Dimension VYCHOZI_VELIKOST = new java.awt.Dimension(900, 700);
+	/** Nejmenší velikost, ve které se ovládací prvky záložek ještě nerozpadnou a tlačítko Uložit je vidět. */
 	static final java.awt.Dimension NEJMENSI_VELIKOST = new java.awt.Dimension(640, 420);
 	private JPrehledSouboru jPrehledSoubor;
 
 	public JUmisteniSouboruDialog() {
 		setTitle("Umístění souborů");
 		init();
-		nastavVelikost(VYCHOZI_VELIKOST, NEJMENSI_VELIKOST);
 	}
 
 	public void fokusni(final ESouborPanelName panelName) {
@@ -33,6 +32,8 @@ public class JUmisteniSouboruDialog extends JMyDialog0 implements AfterInjectIni
 	@Override
 	public void initAfterInject() {
 		factory.init(jPrehledSoubor);
+		// Záložky modulů přibudou až tady, velikost se proto počítá až s nimi.
+		nastavVelikostPodleObsahu(NEJMENSI_VELIKOST);
 	}
 
 	@Override

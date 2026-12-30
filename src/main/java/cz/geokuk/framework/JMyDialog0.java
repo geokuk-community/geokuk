@@ -121,6 +121,44 @@ public abstract class JMyDialog0 extends JDialog {
 		final Rectangle plocha = pracovniPlocha(frame.getGraphicsConfiguration());
 		setMinimumSize(new Dimension(Math.min(nejmensi.width, plocha.width), Math.min(nejmensi.height, plocha.height)));
 		setSize(omezNaPlochu(vychozi, plocha));
+		umistiNaPlochu(plocha);
+	}
+
+	/**
+	 * Největší velikost okna podle obsahu: celý obsah bez posuvníku, nejvýš celá pracovní plocha, nejméně zadané minimum (i to nejvýš plocha).
+	 *
+	 * @param obsah
+	 *            velikost okna, ve které se celý obsah vejde
+	 */
+	public static Dimension velikostPodleObsahu(final Dimension obsah, final Dimension nejmensi, final Rectangle plocha) {
+		return new Dimension(Math.min(Math.max(obsah.width, nejmensi.width), plocha.width), Math.min(Math.max(obsah.height, nejmensi.height), plocha.height));
+	}
+
+	/**
+	 * Otevře už sestavené okno v největší velikosti, kterou potřebuje jeho obsah, omezené pracovní plochou monitoru s hlavním oknem; větší se roztáhnout nedá,
+	 * menší než minimum také ne. Posuvník obsahu zůstane, jen když se obsah nevejde ani na celou plochu.
+	 */
+	protected final void nastavVelikostPodleObsahu(final Dimension nejmensi) {
+		final Rectangle plocha = pracovniPlocha(frame.getGraphicsConfiguration());
+		final Dimension nejvetsi = velikostPodleObsahu(getPreferredSize(), nejmensi, plocha);
+		setMinimumSize(new Dimension(Math.min(nejmensi.width, nejvetsi.width), Math.min(nejmensi.height, nejvetsi.height)));
+		setMaximumSize(nejvetsi);
+		setSize(nejvetsi);
+		umistiNaPlochu(plocha);
+		// Okno systém nad nejvyšší velikost nehlídá, roztažené se vrátí.
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(final ComponentEvent e) {
+				final Dimension max = getMaximumSize();
+				if (getWidth() > max.width || getHeight() > max.height) {
+					setSize(Math.min(getWidth(), max.width), Math.min(getHeight(), max.height));
+				}
+			}
+		});
+	}
+
+	/** Vystředí okno na vlastníka a udrží ho celé v pracovní ploše. */
+	private void umistiNaPlochu(final Rectangle plocha) {
 		setLocationRelativeTo(frame);
 		final Point p = getLocation();
 		setLocation(Math.max(plocha.x, Math.min(p.x, plocha.x + plocha.width - getWidth())), Math.max(plocha.y, Math.min(p.y, plocha.y + plocha.height - getHeight())));
