@@ -67,6 +67,33 @@ public class FotkyUNalezuTest {
 		assertThat(fotky.panel().nadpis()).isEqualTo("Fotky z nálezu (2)…");
 	}
 
+	/** Po novém načtení keší (nové objekty) se pořadí nálezů spočítá znovu, okno skončí u nového sousedního nálezu. */
+	@Test
+	public void poradiPoNovemNacteni() throws Exception {
+		final Kes b1 = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final KesBag prvni = mock(KesBag.class);
+		when(prvni.getKesoidy()).thenReturn(List.of(b1));
+		when(prvni.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final Kes a2 = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final Kes b2 = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T11:00", null);
+		final KesBag druhy = mock(KesBag.class);
+		when(druhy.getKesoidy()).thenReturn(List.of(a2, b2));
+		when(druhy.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		final List<CasoveOkno> okna = new ArrayList<>();
+		when(katalog.kNalezu(any(Wgs.class), any(), anyDouble(), any())).thenAnswer(i -> {
+			okna.add(i.getArgument(1));
+			return seznam(1);
+		});
+
+		naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(prvni)));
+		naEdt(() -> fotky.hledej(b1, f -> {}));
+		naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(druhy)));
+		naEdt(() -> fotky.hledej(b2, f -> {}));
+		naEdt(() -> {});
+		assertThat(okna).containsExactly(new CasoveOkno(LocalDateTime.of(2026, 6, 1, 9, 0), LocalDateTime.of(2026, 6, 1, 13, 0, 1)),
+				new CasoveOkno(LocalDateTime.of(2026, 6, 1, 10, 0), LocalDateTime.of(2026, 6, 1, 13, 0, 1))).inOrder();
+	}
+
 	/** Řádek „Také u“: fotky keše, které patří i předchozímu nebo dalšímu nálezu. */
 	@Test
 	public void takeUSousednichNalezu() {

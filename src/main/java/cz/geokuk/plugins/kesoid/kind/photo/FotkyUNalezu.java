@@ -62,6 +62,8 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private List<Kesoid> kesoidy = List.of();
 	/** Pořadí nálezů pro {@link #kesoidy}, {@link #nastaveni} a {@link #pasmo}; null = spočítat znovu. */
 	private volatile PoradiNalezu poradi;
+	/** Počet otevření okénka; pozdě došlé „Také u“ staršího otevření se zahodí. */
+	private int otevreni;
 	/** Keš, ke které patří {@link #fotky}, nebo ke které se hledají. */
 	private Kesoid zobrazena;
 	private Wpt posledni;
@@ -248,8 +250,9 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index);
 		if (kesoid instanceof final Kes kes) {
 			final OknoFotekNalezu o = okno;
+			final int toto = ++otevreni;
 			hledejTakeU(kes, nalezene, takeU -> {
-				if (o.isVisible()) {
+				if (toto == otevreni && o.isVisible()) {
 					o.setTakeU(takeU);
 				}
 			});
@@ -272,7 +275,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		fotkyKese.forEach(f -> cesty.add(f.cesta()));
 		final Map<String, String> vysledek = new HashMap<>();
 		for (final Kes soused : poradi.sousede(kes)) {
-			final PravidloNalezu p = soused == null || soused.getMainWpt() == null ? null : poradi.pravidlo(soused);
+			final PravidloNalezu p = soused.getMainWpt() == null ? null : poradi.pravidlo(soused);
 			if (p == null) {
 				continue;
 			}
