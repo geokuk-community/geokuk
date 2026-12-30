@@ -47,6 +47,18 @@ public class JZdrojeFotekTest {
 				"Zdroj fotek „B“: cesta ke složce nebo k vynechané složce není platná. Opravte ji.");
 	}
 
+	/** Zúžené přípony jsou ve sloupci Jména souborů vidět, výchozí ne. */
+	@Test
+	public void zuzenePriponyJsouVTabulce() {
+		final Filex slozka = new Filex(new File("a").getAbsoluteFile(), false, true);
+		panel.setZdroje(List.of(new ZdrojFotek("f1", "Jpeg", slozka, Set.of("jpeg"), "", "", List.of(), true, null),
+				new ZdrojFotek("f2", "Mobil", slozka, Set.of("heic"), "PXL_*", "*.tmp.heic", List.of(), true, null), ZdrojFotek.novy("f3", "Vše", slozka)));
+
+		assertThat(panel.model.getValueAt(0, JZdrojeFotek.SL_JMENA)).isEqualTo("přípony jpeg");
+		assertThat(panel.model.getValueAt(1, JZdrojeFotek.SL_JMENA)).isEqualTo("přípony heic, jen PXL_*, kromě *.tmp.heic");
+		assertThat(panel.model.getValueAt(2, JZdrojeFotek.SL_JMENA)).isEqualTo("všechny");
+	}
+
 	@Test
 	public void posunAUpravaBunek() {
 		final ZdrojFotek a = ZdrojFotek.novy("f1", "A", new Filex(new File("a").getAbsoluteFile(), false, true));
@@ -96,18 +108,6 @@ public class JZdrojeFotekTest {
 		panel.jVzory.get(VzhledZdroje.Vzor.PLNY.ordinal()).doClick();
 		assertThat(panel.getZdroje().get(6).vzhled()).isEqualTo(VzhledZdroje.plny(VzhledZdroje.ORANZOVA));
 		assertThat(panel.jBarvy2.get(5).isEnabled()).isFalse();
-	}
-
-	/** Zúžené přípony jsou ve sloupci Jména souborů vidět, výchozí ne. */
-	@Test
-	public void zuzenePriponyJsouVTabulce() {
-		final Filex slozka = new Filex(new File("a").getAbsoluteFile(), false, true);
-		panel.setZdroje(List.of(new ZdrojFotek("f1", "Jpeg", slozka, Set.of("jpeg"), "", "", List.of(), true, null),
-				new ZdrojFotek("f2", "Mobil", slozka, Set.of("heic"), "PXL_*", "*.tmp.heic", List.of(), true, null), ZdrojFotek.novy("f3", "Vše", slozka)));
-
-		assertThat(panel.model.getValueAt(0, JZdrojeFotek.SL_JMENA)).isEqualTo("přípony jpeg");
-		assertThat(panel.model.getValueAt(1, JZdrojeFotek.SL_JMENA)).isEqualTo("přípony heic, jen PXL_*, kromě *.tmp.heic");
-		assertThat(panel.model.getValueAt(2, JZdrojeFotek.SL_JMENA)).isEqualTo("všechny");
 	}
 
 	@Test
