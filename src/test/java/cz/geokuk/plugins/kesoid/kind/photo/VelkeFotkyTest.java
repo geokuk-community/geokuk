@@ -53,7 +53,7 @@ public class VelkeFotkyTest {
 		final List<Integer> cteni = new CopyOnWriteArrayList<>();
 		final VelkeFotky velke = new VelkeFotky() {
 			@Override
-			BufferedImage nacti(final File soubor, final int orientace, final int strana) throws IOException {
+			ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) throws IOException {
 				cteni.add(strana);
 				return super.nacti(soubor, orientace, strana);
 			}
@@ -77,7 +77,7 @@ public class VelkeFotkyTest {
 		final List<Integer> cteni = new CopyOnWriteArrayList<>();
 		final VelkeFotky velke = new VelkeFotky() {
 			@Override
-			BufferedImage nacti(final File soubor, final int orientace, final int strana) {
+			ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) {
 				cteni.add(strana);
 				return null;
 			}
@@ -98,9 +98,9 @@ public class VelkeFotkyTest {
 		final List<Integer> cteni = new CopyOnWriteArrayList<>();
 		final VelkeFotky velke = new VelkeFotky() {
 			@Override
-			BufferedImage nacti(final File soubor, final int orientace, final int strana) {
+			ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) {
 				cteni.add(strana);
-				return new BufferedImage(strana, strana * 3 / 4, BufferedImage.TYPE_INT_RGB);
+				return ObrazekFotky.Nacteny.z(new BufferedImage(strana, strana * 3 / 4, BufferedImage.TYPE_INT_RGB));
 			}
 		};
 		final JProhlizecFotekNalezu[] p = new JProhlizecFotekNalezu[1];
@@ -128,7 +128,7 @@ public class VelkeFotkyTest {
 		final List<String> zacate = new CopyOnWriteArrayList<>();
 		final VelkeFotky velke = new VelkeFotky() {
 			@Override
-			BufferedImage nacti(final File soubor, final int orientace, final int strana) throws IOException {
+			ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) throws IOException {
 				final int i = cesty.indexOf(soubor.getPath());
 				zacate.add(soubor.getPath());
 				try {
@@ -136,7 +136,7 @@ public class VelkeFotkyTest {
 				} catch (final InterruptedException e) {
 					throw new IOException(e);
 				}
-				return new BufferedImage(700 + i, 500, BufferedImage.TYPE_INT_RGB);
+				return ObrazekFotky.Nacteny.z(new BufferedImage(700 + i, 500, BufferedImage.TYPE_INT_RGB));
 			}
 		};
 		final JProhlizecFotekNalezu[] p = new JProhlizecFotekNalezu[1];
@@ -162,9 +162,9 @@ public class VelkeFotkyTest {
 		final List<String> cteni = new CopyOnWriteArrayList<>();
 		final VelkeFotky velke = new VelkeFotky() {
 			@Override
-			BufferedImage nacti(final File soubor, final int orientace, final int strana) {
+			ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) {
 				cteni.add(soubor.getName());
-				return new BufferedImage(strana, strana / 2, BufferedImage.TYPE_INT_RGB);
+				return ObrazekFotky.Nacteny.z(new BufferedImage(strana, strana / 2, BufferedImage.TYPE_INT_RGB));
 			}
 		};
 		for (final String f : List.of("a.jpg", "b.jpg")) {
