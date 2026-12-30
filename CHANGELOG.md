@@ -7,7 +7,8 @@
   záložce Fotky v Soubor > Umístění souborů. Každý zdroj fotek jde zvlášť
   zapnout a má vlastní přípony, masky jmen souborů, které načíst nebo
   vynechat (třeba `PXL_*` z mobilu), vynechané podsložky a vzhled fotek na
-  mapě (barvu a vzor). Jedna složka může
+  mapě (barvu a vzor). Zúžené přípony a masky ukazuje tabulka zdrojů ve
+  sloupci Jména souborů. Jedna složka může
   být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
   v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka, i když
   nemá žádnou fotku. Masky odděluje mezera; na masku s mezerou ve jménu

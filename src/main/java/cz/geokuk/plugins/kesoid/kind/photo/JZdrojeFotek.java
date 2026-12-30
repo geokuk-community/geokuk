@@ -134,12 +134,16 @@ public class JZdrojeFotek extends JPanel implements ZalozkaUmisteniSouboru<Kesoi
 		}
 	}
 
-	/** Masky zdroje pro tabulku: „všechny“, „jen IMG_*“, „kromě PXL_*“. */
+	/** Masky a zúžené přípony zdroje pro tabulku: „všechny“, „jen IMG_*“, „kromě PXL_*“, „přípony jpeg“. */
 	static String jmenaSouboru(final ZdrojFotek z) {
-		if (z.zahrnout().isEmpty() && z.vyloucit().isEmpty()) {
+		final boolean vsechnyPripony = z.pripony().equals(PriponyFotek.VYCHOZI);
+		if (z.zahrnout().isEmpty() && z.vyloucit().isEmpty() && vsechnyPripony) {
 			return "všechny";
 		}
 		final List<String> casti = new ArrayList<>();
+		if (!vsechnyPripony) {
+			casti.add("přípony " + PriponyFotek.text(z.pripony()));
+		}
 		if (!z.zahrnout().isEmpty()) {
 			casti.add("jen " + z.zahrnout());
 		}
