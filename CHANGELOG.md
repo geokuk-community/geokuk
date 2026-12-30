@@ -36,8 +36,9 @@
   Když zdroj keší zná čas nálezu (GeoGet, GSAK a OpenSAK s časem, GPX
   z GeoGetu), jsou to fotky ±2 hodiny kolem něj; interval, nebo jen den
   nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Karta keše
-  ukazuje u nálezu i tento čas. Bez času je to u tradiční a dalších keší
-  den nálezu ±1 den, u eventu den konání,
+  ukazuje u nálezu i tento čas. Když je keš ve víc zdrojích se stejným dnem
+  nálezu, platí čas nálezu ze zdroje, který ho zná. Bez času je to u tradiční
+  a dalších keší den nálezu ±1 den, u eventu den konání,
   u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
   den nálezu ±1 den. Poslední den takového intervalu se počítá až do 3:00
   ráno následujícího dne.

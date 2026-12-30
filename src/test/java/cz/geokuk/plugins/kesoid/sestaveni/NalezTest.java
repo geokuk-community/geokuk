@@ -38,6 +38,23 @@ public class NalezTest {
 		assertSame(druhy, new Nalez("").starsi(druhy));
 	}
 
+	/** Při shodě dne vyhraje zápis s místním časem nálezu, aby se čas z jiné kopie keše neztratil. */
+	@Test
+	public void priShodeDneVyhrajeZapisSCasem() {
+		assertEquals("2009-09-13T12:21", Nalez.starsiDatum("20090913", "2009-09-13T12:21"));
+		assertEquals("2009-09-13T12:21", Nalez.starsiDatum("2009-09-13T12:21", "20090913"));
+		assertEquals("2009-09-13 12:21:30", Nalez.starsiDatum("2009-09-13T00:00:00", "2009-09-13 12:21:30"));
+		assertEquals(new Nalez("2009-09-13T12:21"), new Nalez("2009-09-13").starsi(new Nalez("2009-09-13T12:21")));
+	}
+
+	/** Čas s pásmem (gc.com) ani půlnoc nejsou místní čas nálezu, při shodě dne zůstává první. */
+	@Test
+	public void casSPasmemAniPulnocNejsouCasNalezu() {
+		assertEquals("20090913", Nalez.starsiDatum("20090913", "2009-09-13T19:00:00Z"));
+		assertEquals("20090913", Nalez.starsiDatum("20090913", "2009-09-13T00:00"));
+		assertEquals("2009-09-13", Nalez.starsiDatum("2009-09-13", ""));
+	}
+
 	@Test(expected = IllegalArgumentException.class)
 	public void nullZapisNejde() {
 		new Nalez(null);
