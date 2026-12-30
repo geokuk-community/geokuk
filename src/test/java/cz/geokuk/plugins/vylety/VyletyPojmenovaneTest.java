@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
@@ -28,6 +29,7 @@ public class VyletyPojmenovaneTest {
 	private File ano;
 	private File ne;
 	private VyletovyZperzistentnovac soubory;
+	private final List<VyletModel> modely = new ArrayList<>();
 
 	@Before
 	public void setUp() throws Exception {
@@ -46,6 +48,20 @@ public class VyletyPojmenovaneTest {
 		});
 	}
 
+	/** Aktivace načte výlet ještě na pozadí; dočasná složka se smaže až po jeho dočtení a zápisech, jinak by čtení selhalo v dalším testu. */
+	@After
+	public void dobehniNacteni() throws Exception {
+		for (final VyletModel model : modely) {
+			final long konec = System.currentTimeMillis() + 10_000;
+			while (model.isPrepina() && System.currentTimeMillis() < konec) {
+				Thread.sleep(20);
+			}
+			javax.swing.SwingUtilities.invokeAndWait(() -> {});
+			Assert.assertFalse("načtení výletu na pozadí doběhlo", model.isPrepina());
+			model.nactiPoZapisech(null);
+		}
+	}
+
 	private static void zapis(final File f, final String... kody) throws Exception {
 		Files.createDirectories(f.getParentFile().toPath());
 		Files.write(f.toPath(), Arrays.asList(kody), StandardCharsets.UTF_8);
@@ -59,11 +75,12 @@ public class VyletyPojmenovaneTest {
 		return new File(new File(new File(slozka, "ulozene"), id), soubor);
 	}
 
-	private static VyletModel model(final VyletovyZperzistentnovac soubory) {
+	private VyletModel model(final VyletovyZperzistentnovac soubory) {
 		final VyletModel model = new VyletModel();
 		model.inject(soubory);
 		model.inject(event -> {});
 		model.initAfterInject();
+		modely.add(model);
 		return model;
 	}
 
@@ -375,6 +392,7 @@ public class VyletyPojmenovaneTest {
 		model.inject(padajici);
 		model.inject(udalosti::add);
 		model.initAfterInject();
+		modely.add(model);
 		model.prevezmiNactenyVylet(model.nactiPoZapisech(null), 0, 0);
 		final String id = model.novy("Šumava", false).get();
 
