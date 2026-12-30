@@ -62,7 +62,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private List<Kesoid> kesoidy = List.of();
 	/** Pořadí nálezů pro {@link #kesoidy}, {@link #nastaveni} a {@link #pasmo}; null = spočítat znovu. */
 	private volatile PoradiNalezu poradi;
-	/** Počet otevření okénka; pozdě došlé „Také u“ staršího otevření se zahodí. */
+	/** Počet otevření okénka; pozdě došlé rozšíření staršího otevření se zahodí. */
 	private int otevreni;
 	/** Keš, ke které patří {@link #fotky}, nebo ke které se hledají. */
 	private Kesoid zobrazena;
@@ -252,22 +252,38 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		if (kesoid instanceof final Kes kes) {
 			final OknoFotekNalezu o = okno;
 			final int toto = ++otevreni;
-			hledejTakeU(kes, nalezene, takeU -> {
+			hledejRozsireni(kes, nalezene, r -> {
 				if (toto == otevreni && o.isVisible()) {
-					o.setTakeU(takeU);
+					o.setRozsireni(r.vsechny(), r.zuzeni(), r.takeU());
 				}
 			});
 		}
 	}
 
-	/** Mimo vlákno Swingu zjistí, u kterých sousedních nálezů jsou fotky také, a předá to na vlákně Swingu. */
-	void hledejTakeU(final Kes kes, final List<FotkaVKatalogu> fotkyKese, final Consumer<Map<String, String>> naEdt) {
+	/** Fotky celého intervalu nálezu (pro zúžení v okénku), zúžení a sousední keše, u kterých jsou fotky také. */
+	record Rozsireni(List<FotkaVKatalogu> vsechny, ZuzeniFotek zuzeni, Map<String, String> takeU) {}
+
+	/** Mimo vlákno Swingu najde {@link Rozsireni} k fotkám nálezu a předá ho na vlákně Swingu. */
+	void hledejRozsireni(final Kes kes, final List<FotkaVKatalogu> nalezene, final Consumer<Rozsireni> naEdt) {
 		final KatalogFotek k = katalog;
 		final Supplier<PoradiNalezu> pr = poradiProVypocet();
+		final NastaveniFotekKNalezu n = nastaveni;
+		final ZoneId z = pasmo;
 		naPozadi.execute(() -> {
-			final Map<String, String> vysledek = takeU(kes, fotkyKese, pr.get(), k);
+			final Rozsireni vysledek = rozsireni(kes, nalezene, pr.get(), k, n, z);
 			SwingUtilities.invokeLater(() -> naEdt.accept(vysledek));
 		});
+	}
+
+	static Rozsireni rozsireni(final Kes kes, final List<FotkaVKatalogu> nalezene, final PoradiNalezu poradi, final KatalogFotek katalog, final NastaveniFotekKNalezu nastaveni,
+			final ZoneId pasmo) {
+		final ZuzeniFotek zuzeni = kes.getMainWpt() == null ? ZuzeniFotek.ZADNE : ZuzeniFotek.pro(kes, poradi, pasmo, nastaveni);
+		List<FotkaVKatalogu> vsechny = nalezene;
+		if (!zuzeni.volby().isEmpty()) {
+			final PravidloNalezu cele = PravidloNalezu.pro(kes, pasmo, nastaveni);
+			vsechny = katalog.kNalezu(kes.getMainWpt().getWgs(), cele.okno(), cele.metru(), cele.oknoBezPolohy());
+		}
+		return new Rozsireni(vsechny, zuzeni, takeU(kes, vsechny, poradi, katalog));
 	}
 
 	/** Cesta fotky → sousední keše (předchozí a další nález), u kterých je fotka také. */

@@ -69,6 +69,12 @@
   eventy se nezkracují a jiné nálezy nezkracují. S nastavením jen dne nálezu
   se intervaly časy nálezů nezkracují. Okénko u fotky, která patří
   i sousednímu nálezu, ukazuje řádek „Také u“ s jeho keší.
+- Okénko fotek z nálezu jde jednorázově zúžit přepínačem Zúžit (Do sousedních,
+  ±30 min, ±1 h, Celé ±N h; klávesy Alt+1 až Alt+4), u nálezu jen s datem po
+  dnech. Volba platí do zavření okénka, nastavení ani odznak na mapě nemění.
+  „Celé“ ukáže i fotky, které odznak počítá sousedním nálezům. U nálezu
+  s časem je nad fotkou časová osa s nálezem, sousedními nálezy a fotkami;
+  klik na ni vybere fotku.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší

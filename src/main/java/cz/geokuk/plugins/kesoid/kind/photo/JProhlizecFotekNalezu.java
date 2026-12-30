@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.*;
 
@@ -30,6 +31,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private final JLabel takeU = new JLabel(" ", SwingConstants.CENTER);
 	/** Sousední keše podle cesty fotky, u kterých je fotka také. */
 	private transient Map<String, String> takeUKesi = Map.of();
+	private transient Consumer<FotkaVKatalogu> priVyberu = f -> {};
 	private final JButton predchozi = new JButton("←");
 	private final JButton dalsi = new JButton("→");
 	private final JButton otevrit = new JButton("Otevřít");
@@ -137,6 +139,51 @@ final class JProhlizecFotekNalezu extends JPanel {
 		vyber(fotky.isEmpty() ? 0 : Math.floorMod(index, fotky.size()));
 	}
 
+	/** Jiný výběr fotek téže keše; zůstane vybraná stejná fotka, a když ve výběru není, ta časově nejbližší. */
+	void zmenVyber(final List<FotkaVKatalogu> nove) {
+		final FotkaVKatalogu byla = vybranaFotka();
+		final Map<String, String> takeU = takeUKesi;
+		ukaz(nove, nejblizsi(nove, byla), vuciNalezu);
+		setTakeU(takeU);
+	}
+
+	private static int nejblizsi(final List<FotkaVKatalogu> fotky, final FotkaVKatalogu fotka) {
+		if (fotka == null) {
+			return 0;
+		}
+		int nejblizsi = 0;
+		long nejmene = Long.MAX_VALUE;
+		for (int i = 0; i < fotky.size(); i++) {
+			final FotkaVKatalogu f = fotky.get(i);
+			if (f.cesta().equals(fotka.cesta())) {
+				return i;
+			}
+			if (f.porizeno() != null && fotka.porizeno() != null) {
+				final long d = Math.abs(java.time.Duration.between(f.porizeno(), fotka.porizeno()).toSeconds());
+				if (d < nejmene) {
+					nejmene = d;
+					nejblizsi = i;
+				}
+			}
+		}
+		return nejblizsi;
+	}
+
+	/** Vybere fotku podle cesty, když je ve výběru. */
+	void vyberFotku(final FotkaVKatalogu fotka) {
+		for (int i = 0; i < fotky.size(); i++) {
+			if (fotky.get(i).cesta().equals(fotka.cesta())) {
+				vyber(i);
+				return;
+			}
+		}
+	}
+
+	/** Kdo se dozví o vybrané fotce (null bez fotek). */
+	void setPriVyberu(final Consumer<FotkaVKatalogu> priVyberu) {
+		this.priVyberu = priVyberu;
+	}
+
 	/** U kterých sousedních keší je fotka podle cesty také, například „GC123 Název“. */
 	void setTakeU(final Map<String, String> kese) {
 		takeUKesi = Map.copyOf(kese);
@@ -173,6 +220,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private void vyber(final int index) {
 		vybrana = index;
 		zobrazTakeU();
+		priVyberu.accept(vybranaFotka());
 		final boolean jsou = !fotky.isEmpty();
 		predchozi.setEnabled(fotky.size() > 1);
 		dalsi.setEnabled(fotky.size() > 1);
