@@ -29,6 +29,7 @@ import cz.geokuk.util.file.Filex;
 public class OdznakFotekTest {
 
 	private static final ZoneId PRAHA = ZoneId.of("Europe/Prague");
+	private static final java.awt.Dimension MAPA = new java.awt.Dimension(1280, 800);
 
 	/** Fotky u keší z {@link PravidloNalezuTest#kes}: dvě s polohou 1. 6. v 18 a 23 h, jedna bez polohy 1. 6. v 10 h. */
 	private static VytahFotek vytah() {
@@ -111,8 +112,29 @@ public class OdznakFotekTest {
 			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
 			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
 		});
-		verify(katalog, times(1)).setSlozky(List.of(kese.getEffectiveFile(), fotky.getEffectiveFile()));
+		verify(katalog, times(1)).setSlozky(List.of(kese.getEffectiveFile(), fotky.getEffectiveFile()), List.of());
 		assertThat(cekajici).hasSize(2);
+	}
+
+	/** Fotky zdroje, který se teprve poprvé čte, se nepočítají, dokud ho načtení nedočte. */
+	@Test
+	public void nedoctenyZdrojSeNepocita() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
+		final Filex kese = new Filex(new File("/kese"), false, true);
+		final Filex fotky = new Filex(new File("/fotky"), false, true);
+		umisteni.setKesDir(kese);
+		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", fotky)));
+		final List<File> slozky = List.of(kese.getEffectiveFile(), fotky.getEffectiveFile());
+		final KesBag cteSe = bag(kes);
+		cteSe.setNedocteneZdrojeFotek(List.of(fotky.getEffectiveFile()));
+		naEdt(() -> {
+			odznak.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+			odznak.onEvent(new KeskyNactenyEvent(cteSe));
+		});
+		verify(katalog).setSlozky(slozky, List.of(fotky.getEffectiveFile()));
+		naEdt(() -> odznak.onEvent(new KeskyNactenyEvent(bag(kes))));
+		verify(katalog, times(2)).setSlozky(slozky, List.of());
 	}
 
 	/** Výsledek výpočtu, který mezitím předběhla změna nastavení, se nepoužije. */
@@ -182,15 +204,28 @@ public class OdznakFotekTest {
 		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
 		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(FotkyUNalezuTest.seznam(8));
 		final int[] obnoveno = new int[1];
-		naEdt(() -> assertThat(odznak.bublina(kes, () -> obnoveno[0]++)).isNull());
+		naEdt(() -> assertThat(odznak.bublina(kes, MAPA, () -> obnoveno[0]++)).isNull());
 		naEdt(() -> {});
 		assertThat(obnoveno[0]).isEqualTo(1);
 		naEdt(() -> {
-			final IkonaPruhuFotek ikona = (IkonaPruhuFotek) odznak.bublina(kes, () -> {});
-			assertThat(ikona.ukazanych()).isEqualTo(6);
-			assertThat(ikona.dalsich()).isEqualTo(2);
+			final IkonaPruhuFotek ikona = (IkonaPruhuFotek) odznak.bublina(kes, MAPA, () -> {});
+			assertThat(ikona.ukazanych()).isEqualTo(8);
+			assertThat(ikona.dalsich()).isEqualTo(0);
 		});
 		verify(katalog, times(1)).kNalezu(any(), any(), anyDouble(), any());
+	}
+
+	/** Ctrl+kolečko nahoru náhledy zvětší, dolů zmenší, v mezích 64–200. */
+	@Test
+	public void koleckoMeniVelikostNahledu() {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.VYCHOZI_STRANA);
+		assertThat(odznak.kolecko(kes, -2)).isTrue();
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.VYCHOZI_STRANA + 2 * IkonaPruhuFotek.KROK_STRANY);
+		odznak.kolecko(kes, 100);
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.NEJMENSI_STRANA);
+		odznak.kolecko(kes, -100);
+		assertThat(odznak.strana()).isEqualTo(IkonaPruhuFotek.NEJVETSI_STRANA);
 	}
 
 	@Test

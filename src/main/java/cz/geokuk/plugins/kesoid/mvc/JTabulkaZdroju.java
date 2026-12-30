@@ -657,7 +657,7 @@ public class JTabulkaZdroju extends JPanel {
 		return sPodrobnostmi(radek.polozka != null ? List.of(radek.polozka) : stav.getPolozky(radek.typ));
 	}
 
-	/** Načítané položky, které skončily chybou nebo mají část fotek jen v cloudu. */
+	/** Načítané položky, které skončily chybou nebo mají část fotek jen v cloudu; chyby první, aby se neztratily za dlouhým seznamem fotek v cloudu. */
 	static List<StavPolozky> sPodrobnostmi(final List<StavPolozky> polozky) {
 		final List<StavPolozky> vysledek = new ArrayList<>();
 		for (final StavPolozky p : polozky) {
@@ -665,6 +665,7 @@ public class JTabulkaZdroju extends JPanel {
 				vysledek.add(p);
 			}
 		}
+		vysledek.sort(Comparator.comparing((final StavPolozky p) -> p.getStav() != StavZdroje.CHYBA));
 		return vysledek;
 	}
 
@@ -731,15 +732,7 @@ public class JTabulkaZdroju extends JPanel {
 	}
 
 	private int postupTypu(final TypZdroje typ) {
-		int soucet = 0;
-		int pocet = 0;
-		for (final StavPolozky p : stav.getPolozky(typ)) {
-			if (p.isNacitat()) {
-				soucet += p.getStav() == StavZdroje.NACITA_SE ? p.getPostup() : p.getStav() == StavZdroje.CEKA_NA_RADU ? 0 : 100;
-				pocet++;
-			}
-		}
-		return pocet == 0 ? 0 : soucet / pocet;
+		return stav.getPostupTypu(typ);
 	}
 
 	private long velikostTypu(final TypZdroje typ) {

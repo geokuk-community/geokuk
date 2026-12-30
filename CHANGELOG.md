@@ -7,10 +7,13 @@
   záložce Fotky v Soubor > Umístění souborů. Každý zdroj fotek jde zvlášť
   zapnout a má vlastní přípony, masky jmen souborů, které načíst nebo
   vynechat (třeba `PXL_*` z mobilu), vynechané podsložky a vzhled fotek na
-  mapě (barvu a vzor). Jedna složka může
+  mapě (barvu a vzor). Zúžené přípony a masky ukazuje tabulka zdrojů ve
+  sloupci Jména souborů. Jedna složka může
   být ve víc zdrojích; fotku, kterou přijme víc zdrojů, má první zapnutý
-  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka. Fotky ve
-  složce GPX se načítají dál.
+  v pořadí. V přehledu zdrojů je každý zdroj fotek jedna položka, i když
+  nemá žádnou fotku. Masky odděluje mezera; na masku s mezerou ve jménu
+  souboru (`WhatsApp Image*`), která nevyhoví žádné fotce, okno před
+  uložením upozorní. Fotky ve složce GPX se načítají dál.
 - Najetí na Fotky ve stavovém řádku ukáže nad zdroji fotek podpanel: zdroje
   se zaškrtávátkem, vzhledem a počtem fotek a tlačítka Vše, Nic a Nastavit
   zdroje…, které otevře záložku Fotky v Umístění souborů.
@@ -36,24 +39,34 @@
   v den konání), s časem nálezu ve stejném intervalu.
   Když zdroj keší zná čas nálezu (GeoGet, GSAK a OpenSAK s časem, GPX
   z GeoGetu), jsou to fotky ±2 hodiny kolem něj; interval, nebo jen den
-  nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Bez času
-  je to u tradiční a dalších keší den nálezu ±1 den, u eventu den konání,
+  nálezu, se volí v Soubor > Umístění souborů na záložce Fotky. Karta keše
+  ukazuje u nálezu i tento čas. Když je keš ve víc zdrojích se stejným dnem
+  nálezu, platí čas nálezu ze zdroje, který ho zná. Bez času je to u tradiční
+  a dalších keší den nálezu ±1 den, u eventu den konání,
   u mega- a giga-eventu ±2 dny; když zdroj keší typ keše neuvádí, platí
   den nálezu ±1 den. Poslední den takového intervalu se počítá až do 3:00
   ráno následujícího dne.
 - Nalezená keš s fotkami z nálezu má na mapě vpravo dole u ikony odznak
   s počtem fotek, při tečkách prstýnek. Najetí na odznak ukáže náhledy,
   klik otevře okénko s fotkami (šipky listují, Otevřít, Otevřít složku).
+  Okénko si pamatuje velikost a polohu a fotka se přizpůsobí jeho velikosti.
   Detail keše má řádek Fotky z nálezu, který otevře stejné okénko. Odznak
   se vypíná v menu Kešoidy > Odznak fotek z nálezu.
   Fotky z nálezu se berou jen ze složek nastavených zdrojů fotek a ze složky
-  GPX, RAW a JPG téhož snímku se počítají jednou a fotka smazaná za běhu
-  z nich zmizí po zjištění změny. Fotka s polohou 0, 0 se k nálezu počítá
-  jako fotka bez polohy a JPG s polohou 0, 0 nezakryje na mapě ani u nálezu
-  RAW téhož snímku se skutečnou polohou. Ve Windows se fotky nepočítají
-  dvakrát, když se cesta zdroje fotek liší jen velikostí písmen.
+  GPX. Fotky nového zdroje, který se ještě nikdy celý nenačetl, se k nálezu
+  počítají až po jeho načtení. RAW a JPG téhož snímku se počítají jednou
+  a fotka smazaná za běhu z nich zmizí po zjištění změny. Fotka s polohou
+  0, 0 se k nálezu počítá jako fotka bez polohy a JPG s polohou 0, 0
+  nezakryje na mapě ani u nálezu RAW téhož snímku se skutečnou polohou.
+  Ve Windows se fotky nepočítají dvakrát, když se cesta zdroje fotek liší
+  jen velikostí písmen.
+- Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
+  s fotkou rovnou označenou.
 - Zdroj fotek s neplatnou cestou složky v nastavení se přeskočí, keše
   i ostatní fotky se načtou.
+- Bublina odznaku fotek na mapě má větší náhledy. Co se nevejde do řádku,
+  jde na další řádek, nejvýš do poloviny výšky mapy. Velikost náhledů mění
+  Ctrl+kolečko nad odznakem a pamatuje si ji.
 - Úklid indexu fotek ponechá fotky vypnutých zdrojů, i na odpojeném disku,
   a fotky ze složek, které už nejsou mezi zdroji, smaže bez čtení disku.
 - Kešoidy > Filtr fotek zobrazí jen fotky pořízené v zadaném období nebo
@@ -92,17 +105,22 @@
   pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
   Fotky zdroje Fotky, které jsou jen v cloudu, se nestahují: fotky na disku
   se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu; klik
-  na stav otevře jejich úplný seznam s cestami, který jde zkopírovat. Načtou
-  se při dalším čtení zdroje, až budou na disku.
+  na stav otevře jejich úplný seznam s cestami, který jde zkopírovat. Zdroje
+  s chybou jsou v tomto okně první. Fotky v cloudu se načtou při dalším
+  čtení zdroje, až budou na disku.
   Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
   objeví po stažení souboru.
 - Fotky zdroje fotek, které nejde přečíst (třeba při výpadku disku uprostřed
   čtení), zapíše program do logu a do informací pro hlášení chyby jedním
-  souhrnem za zdroj s počtem a příklady.
+  souhrnem za zdroj s počtem a příklady. Zdroj na kořeni disku (`H:\`) je
+  v logu uvedený celou cestou.
 - Bublina volby Nové databáze načíst až po vybrání i u GeoGetu a OpenSAKu
   říká, že po změně datové složky jsou blokované všechny databáze.
 - Umístění souborů: Uložit ohlásí všechny vadné složky najednou. Chybějící
   složky založí, až když jsou ostatní v pořádku.
+- Umístění souborů se otevře tak velké, aby se žádná záložka nemusela
+  posouvat, nejvýš na celou pracovní plochu monitoru. Posouvá se, jen když se
+  obsah nevejde ani na ni. Větší, než potřebuje obsah, okno roztáhnout nejde.
 - Plánovač challenge: nastavení nemá volbu Nálezy. Počítají se vždy nálezy
   ze zapnutých zdrojů.
 - Plánovač challenge: jako kandidáti na chybějící sektor nebo políčko D/T se
@@ -146,9 +164,16 @@
 - Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
   každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
   změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
+- Při čtení zdroje fotek je ve stavovém řádku jeden pruh průběhu na zdroj,
+  čtení jednotlivé fotky vlastní pruh nezakládá.
 - Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
   po nich.
+- Postup načítání u řádku typu v přehledu zdrojů a v bublině ve stavovém
+  řádku se počítá podle velikosti zdrojů na disku. Velký rozečtený zdroj
+  vedle malého čekajícího tak neukazuje poloviční procento.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
+- Políčko Přípony zdroje fotek ukazuje přípony vždy ve stejném pořadí,
+  JPG první.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
   uloženou jinou verzí), zůstane při další změně nastavení uložená.
 - Plánovač challenge: střed zadaný kódem listingu je na souřadnicích
@@ -201,6 +226,9 @@
 - Chyba v obsahu popupu ve stavovém řádku (zdroje, mapy, výlety) se nahlásí
   jednou a popup se zavře, nezůstane viset otevřený. Popupy se dál otevírají,
   ne až po restartu.
+- Když nová verze ve Windows skončí s chybou před otevřením okna, vrátí se
+  předchozí verze i tehdy, když jar nové verze ještě chvíli drží jiný program,
+  třeba antivir.
 
 ## 6.5.1
 

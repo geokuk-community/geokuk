@@ -16,13 +16,16 @@ import org.junit.*;
 
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.EKesVztah;
+import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.Wpt;
+import cz.geokuk.plugins.kesoid.genetika.Genom;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.importek.ZdrojFotek;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
 import cz.geokuk.util.file.Filex;
@@ -89,8 +92,35 @@ public class FotkyUNalezuTest {
 		});
 		naEdt(() -> {});
 
-		verify(katalog, times(1)).setSlozky(argThat(s -> s.contains(zdroj.getEffectiveFile())));
+		verify(katalog, times(1)).setSlozky(argThat(s -> s.contains(zdroj.getEffectiveFile())), eq(List.of()));
 		verify(katalog, times(2)).kNalezu(any(), any(), anyDouble(), any());
+	}
+
+	/** Fotky zdroje, který se teprve poprvé čte, se v okénku neukazují; po jeho dočtení se keš hledá znovu se všemi zdroji. */
+	@Test
+	public void nedoctenyZdrojSeNehleda() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(2));
+		final File slozka = new File("/fotky").getAbsoluteFile();
+		final KesoidUmisteniSouboru umisteni = new KesoidUmisteniSouboru();
+		umisteni.setKesDir(new Filex(new File("/kese"), false, true));
+		umisteni.setZdrojeFotek(List.of(ZdrojFotek.novy("f1", "", new Filex(slozka, false, true))));
+		final KesBag cteSe = new KesBag(new Genom());
+		cteSe.setNedocteneZdrojeFotek(List.of(slozka));
+		final KesBag docteno = new KesBag(new Genom());
+
+		naEdt(() -> {
+			fotky.onEvent(new KesoidUmisteniSouboruChangedEvent(umisteni));
+			fotky.napln(kes.getMainWpt());
+			fotky.onEvent(new KeskyNactenyEvent(cteSe));
+		});
+		naEdt(() -> {});
+		verify(katalog).setSlozky(argThat(s -> s.contains(slozka)), eq(List.of(slozka)));
+		naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(docteno)));
+		naEdt(() -> {});
+
+		verify(katalog, times(2)).setSlozky(argThat(s -> s.contains(slozka)), eq(List.of()));
+		verify(katalog, times(3)).kNalezu(any(), any(), anyDouble(), any());
 	}
 
 	@Test

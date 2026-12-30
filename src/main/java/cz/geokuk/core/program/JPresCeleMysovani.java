@@ -184,6 +184,10 @@ public final class JPresCeleMysovani extends JSingleSlide0 implements MouseInput
 
 	@Override
 	public void mouseWheelMoved(final MouseWheelEvent e) {
+		chain().mouseWheelMoved(e, ctx());
+		if (e.isConsumed()) {
+			return;
+		}
 		final Mouable upravenaMys = getUpravenaMys();
 		if (upravenaMys == null) {
 			return; // to by nemělo nastat, protože pokud jsme nad slidem, tak musím mít myš, ale co kdyby

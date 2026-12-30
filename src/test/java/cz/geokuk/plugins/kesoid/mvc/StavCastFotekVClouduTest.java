@@ -93,6 +93,18 @@ public class StavCastFotekVClouduTest {
 		Assert.assertEquals("okno typu ukáže chybu i fotky v cloudu", 2, JTabulkaZdroju.sPodrobnostmi(data.snimek().getPolozky(TypZdroje.FOTKY)).size());
 	}
 
+	/** Chyba je v okně typu nahoře, i když je zdroj s fotkami v cloudu v přehledu před ní. */
+	@Test
+	public void chybaJeVOknuPrvni() {
+		castVCloudu();
+		data.registr.chybaPoNacteni(data.registr.getGenerace(), mobil, 5, 5, "Nepřečtené fotky (1): b.cr3");
+
+		final List<StavPolozky> polozky = data.snimek().getPolozky(TypZdroje.FOTKY);
+		Assert.assertEquals("v přehledu je zdroj s cloudem první", dovolena, polozky.get(0).getSoubor());
+		Assert.assertEquals(List.of(polozka(mobil), polozka(dovolena)), JTabulkaZdroju.sPodrobnostmi(polozky));
+		Assert.assertTrue(JTabulkaZdroju.textPodrobnosti(JTabulkaZdroju.sPodrobnostmi(polozky)).startsWith("Mobil\n"));
+	}
+
 	/** Chyba spolu s fotkami v cloudu: okno vypíše důvod i celé cesty. */
 	@Test
 	public void oknoChybySFotkamiVCloudu() {

@@ -84,6 +84,35 @@ public final class StavZdroju {
 	}
 
 	/**
+	 * Postup načítání typu v procentech: postup načítaných položek vážený velikostí na disku, aby malá čekající položka nestáhla velkou rozečtenou na polovinu. Bez
+	 * známé velikosti prostý průměr.
+	 */
+	public int getPostupTypu(final TypZdroje typ) {
+		int soucet = 0;
+		int pocet = 0;
+		double vazeny = 0;
+		long velikost = 0;
+		for (final StavPolozky p : getPolozky(typ)) {
+			if (p.isNacitat()) {
+				final int postup = p.getStav() == StavZdroje.NACITA_SE ? p.getPostup() : p.getStav() == StavZdroje.CEKA_NA_RADU ? 0 : 100;
+				soucet += postup;
+				pocet++;
+				final long v = Math.max(0, p.getVelikostNaDisku());
+				vazeny += (double) v * postup;
+				velikost += v;
+			}
+		}
+		if (pocet == 0) {
+			return 0;
+		}
+		if (velikost == 0) {
+			return soucet / pocet;
+		}
+		// Zaokrouhlené 100 % by ukazovalo hotovo, i když se malá položka ještě čte.
+		return (int) Math.min(Math.round(vazeny / velikost), soucet == 100 * pocet ? 100 : 99);
+	}
+
+	/**
 	 * Stav přepínače typu podle zapnutých položek: načítání (i čekání na řadu), pak chyba, pak čekání na zápis, pak stahování z cloudu, jinak načteno; bez zapnuté položky vypnuto.
 	 * Načítání má přednost, aby trvale vadný soubor nezakryl, že se ostatní soubory typu právě načítají.
 	 */

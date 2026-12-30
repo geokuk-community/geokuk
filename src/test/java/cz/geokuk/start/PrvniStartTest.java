@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.jar.*;
@@ -192,6 +193,57 @@ public class PrvniStartTest {
 		spust();
 		assertEquals(Collections.singletonList("nova hlidana=true zaloha=null"), Files.readAllLines(zaznam().toPath()));
 		assertTrue(je(Start.JAR + ".bak"));
+		assertFalse(je(Start.JAR + ".vadny"));
+	}
+
+	/** Ve Windows drží jar skončené verze chvíli jiný proces (antivir): návrat na uvolnění počká. */
+	@Test
+	public void navratPockaNaUvolneniJaru() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		final byte[] predchozi = Files.readAllBytes(verze(Start.JAR + ".bak", "predchozi", true, 0).toPath());
+		final int[] pokusu = new int[1];
+		assertTrue(Start.vratPredchozi(tmp.getRoot(), 10_000, (z, na, volby) -> {
+			if (pokusu[0]++ < 3) {
+				throw new FileSystemException(z.toString(), na.toString(), "The process cannot access the file because it is being used by another process");
+			}
+			Files.move(z, na, volby);
+		}));
+		assertArrayEquals(predchozi, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR + ".vadny").toPath()));
+		assertFalse(je(Start.JAR + ".bak"));
+	}
+
+	/** Trvale držený jar: po limitu se nic nezmění, nová verze i záloha zůstanou. */
+	@Test
+	public void trvaleDrzenyJarPoLimituNicNezmeni() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		final byte[] predchozi = Files.readAllBytes(verze(Start.JAR + ".bak", "predchozi", true, 0).toPath());
+		final long t = System.nanoTime();
+		assertFalse(Start.vratPredchozi(tmp.getRoot(), 500, (z, na, volby) -> {
+			throw new FileSystemException(z.toString(), na.toString(), "used by another process");
+		}));
+		final long ms = (System.nanoTime() - t) / 1_000_000;
+		assertTrue("čekalo se do limitu: " + ms + " ms", ms >= 450 && ms < 3000);
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertArrayEquals(predchozi, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR + ".bak").toPath()));
+		assertFalse(je(Start.JAR + ".vadny"));
+	}
+
+	/** Druhý přesun (záloha na místo jaru) trvale selže: nová verze se vrátí na své místo a záloha zůstane. */
+	@Test
+	public void selhaniDruhehoPresunuVratiNovou() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		final byte[] predchozi = Files.readAllBytes(verze(Start.JAR + ".bak", "predchozi", true, 0).toPath());
+		final int[] pokusu = new int[1];
+		assertFalse(Start.vratPredchozi(tmp.getRoot(), 300, (z, na, volby) -> {
+			if (pokusu[0]++ > 0) {
+				throw new FileSystemException(z.toString(), na.toString(), "used by another process");
+			}
+			Files.move(z, na, volby);
+		}));
+		assertTrue("druhý přesun se zkoušel opakovaně", pokusu[0] > 2);
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertArrayEquals(predchozi, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR + ".bak").toPath()));
 		assertFalse(je(Start.JAR + ".vadny"));
 	}
 

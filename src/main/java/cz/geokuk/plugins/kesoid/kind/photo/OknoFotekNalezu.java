@@ -1,23 +1,52 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
-import java.awt.Window;
+import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
 
 import javax.swing.*;
 
+import cz.geokuk.framework.JMyDialog0;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
-/** Nemodální okénko fotek z nálezu jedné keše; z mapy i z detailu keše se otevírá totéž. Esc ho zavře. */
+/**
+ * Nemodální okénko fotek z nálezu jedné keše; z mapy i z detailu keše se otevírá totéž. Esc ho zavře. Pamatuje si velikost a polohu, fotka se přizpůsobí
+ * velikosti okna.
+ */
 final class OknoFotekNalezu extends JDialog {
 
 	private static final long serialVersionUID = 1L;
+	/** Velikost při prvním otevření, nejvýš 90 % pracovní plochy. */
+	static final Dimension VYCHOZI_VELIKOST = new Dimension(900, 700);
+
+	/** Kam se ukládá umístění okénka. */
+	interface Ulozeni {
+		Ulozeni ZADNE = new Ulozeni() {
+			@Override
+			public Rectangle nacti() {
+				return null;
+			}
+
+			@Override
+			public void uloz(final Rectangle umisteni) {}
+		};
+
+		/** Null, když umístění uložené není. */
+		Rectangle nacti();
+
+		void uloz(Rectangle umisteni);
+	}
 
 	private final JProhlizecFotekNalezu prohlizec;
+	private final transient Ulozeni ulozeni;
+	private boolean umisteno;
 
-	OknoFotekNalezu(final Window vlastnik, final NahledyFotek nahledy) {
+	OknoFotekNalezu(final Window vlastnik, final NahledyFotek nahledy, final Ulozeni ulozeni) {
 		super(vlastnik, ModalityType.MODELESS);
+		this.ulozeni = ulozeni;
 		setDefaultCloseOperation(HIDE_ON_CLOSE);
 		prohlizec = new JProhlizecFotekNalezu(nahledy);
 		setContentPane(prohlizec);
@@ -30,17 +59,50 @@ final class OknoFotekNalezu extends JDialog {
 				setVisible(false);
 			}
 		});
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentMoved(final ComponentEvent e) {
+				uloz();
+			}
+
+			@Override
+			public void componentResized(final ComponentEvent e) {
+				uloz();
+			}
+		});
 	}
 
 	void ukaz(final String nazevKese, final List<FotkaVKatalogu> fotky, final int index) {
 		setTitle(titulek(nazevKese, fotky.size()));
-		prohlizec.ukaz(fotky, index);
 		if (!isVisible()) {
-			pack();
-			setLocationRelativeTo(getOwner());
+			prohlizec.zapomenVelke();
+		}
+		prohlizec.ukaz(fotky, index);
+		if (!umisteno) {
+			umisti();
+			umisteno = true;
 		}
 		setVisible(true);
 		toFront();
+	}
+
+	/** Uložené umístění, celé na monitoru; jinak výchozí velikost uprostřed hlavního okna. */
+	private void umisti() {
+		final Rectangle ulozene = ulozeni.nacti();
+		final Rectangle naPlose = ulozene == null ? null : JMyDialog0.naPlochu(ulozene, JMyDialog0.pracovniPlochy());
+		if (naPlose != null) {
+			setBounds(naPlose);
+			return;
+		}
+		final GraphicsConfiguration gc = getOwner() != null ? getOwner().getGraphicsConfiguration() : getGraphicsConfiguration();
+		setSize(JMyDialog0.omezNaPlochu(VYCHOZI_VELIKOST, JMyDialog0.pracovniPlocha(gc)));
+		setLocationRelativeTo(getOwner());
+	}
+
+	private void uloz() {
+		if (isVisible()) {
+			ulozeni.uloz(getBounds());
+		}
 	}
 
 	static String titulek(final String nazevKese, final int pocet) {

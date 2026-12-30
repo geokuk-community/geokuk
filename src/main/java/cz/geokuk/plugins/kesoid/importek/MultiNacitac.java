@@ -77,6 +77,8 @@ public class MultiNacitac {
 	private volatile List<Root> koreny = List.of();
 	/** Příští načítání vynechá složky zdrojů fotek, aby se keše po startu nenačítaly až po průchodu všech fotek. */
 	private final AtomicBoolean bezFotek = new AtomicBoolean();
+	/** Příští načítání vynechá zdroje fotek bez záznamu po přečtení, ostatní zdroje načte jako obvykle. */
+	private final AtomicBoolean bezNovychFotek = new AtomicBoolean();
 	/** Načetly se keše bez fotek, hned se má načítat znovu i s nimi. */
 	private volatile boolean cekajiFotky;
 	/** Běžící načítání vynechalo složky zdrojů fotek. */
@@ -85,10 +87,14 @@ public class MultiNacitac {
 	private Set<File> nedostupneBezFotek = Set.of();
 	/** Zdroje fotek v pořadí, i vypnuté. */
 	private volatile List<ZdrojFotek> zdrojeFotek = List.of();
+	/** Kořeny už jednou nastavené; další nastavení je změna za běhu. */
+	private boolean korenyNastaveny;
 	/** Fotky zdrojů fotek z posledního skenu; zdroj bez fotek v něm není. */
 	private volatile List<SlozkaFotek> slozkyFotek = List.of();
 	/** Fotky skenu {@link #posledniSken}; sken bez složek fotek je zahodí, načítání bez skenu je vrátí. */
 	private List<SlozkaFotek> slozkySkenu = List.of();
+	/** Zapnuté zdroje fotek posledního skenu; u nich {@link #slozkySkenu} říká, které mají fotky. */
+	private Set<File> zdrojeSkenu = Set.of();
 	/** Naposledy vrácený výsledek obsahoval i složky zdrojů fotek. */
 	private volatile boolean fotkyZobrazene;
 	private final Set<File> ohlasenePrazdne = Collections.synchronizedSet(new HashSet<>());
@@ -267,6 +273,7 @@ public class MultiNacitac {
 		slozky.forEach(s -> list.add(s.zdroj));
 		slozkyFotek = slozky;
 		slozkySkenu = slozky;
+		zdrojeSkenu = identityZdrojuFotek();
 		posledniSken = List.copyOf(list);
 		verzeSkenu = verze;
 		nacitacFotek().setKlicZeSkenu(f -> {
@@ -426,6 +433,16 @@ public class MultiNacitac {
 			slozkyFotek = slozkySkenu;
 		} else {
 			list = sken();
+		}
+		if (!jenKese && bezNovychFotek.getAndSet(false) && list != null) {
+			final Set<File> nove = noveZdrojeFotek();
+			if (!nove.isEmpty()) {
+				list = new ArrayList<>(list);
+				list.removeIf(f -> nove.contains(f.getFile()));
+				cekajiFotky = true;
+				// Další načítání vezme celý tento sken i s novými zdroji.
+				bezSkenu.set(true);
+			}
 		}
 		boolean oknoUplynulo = false;
 		if (!zamcene.isEmpty()) {
@@ -621,7 +638,9 @@ public class MultiNacitac {
 		}
 		ulozCache(poSouboru, cteni, klice, casyPoCteni, otiskyTed, prevzate, kontext);
 		// Zdroj v dočasně nedostupné složce (síť, USB) si čas dat nechá.
-		final Set<String> casy = casyDat.ponechej(f -> poSouboru.containsKey(f) || nedostupne.stream().anyMatch(d -> f.toPath().startsWith(d.toPath())));
+		// Běh bez fotek zdroje fotek nečetl, jejich záznamy platí dál.
+		final Set<File> zdrojeFotekBezCteni = jenKese ? identityZdrojuFotek() : Set.of();
+		final Set<String> casy = casyDat.ponechej(f -> poSouboru.containsKey(f) || zdrojeFotekBezCteni.contains(f) || nedostupne.stream().anyMatch(d -> f.toPath().startsWith(d.toPath())));
 		if (!casy.equals(ulozeneCasy)) {
 			kesoidModel.setCasyDatZdroju(casy);
 			ulozeneCasy = casy;
@@ -641,7 +660,49 @@ public class MultiNacitac {
 		zobrazeneInformace = bag.getInformaceOZdrojich();
 		zobrazenyKontext = kontext;
 		fotkyZobrazene = !jenKese;
+		bag.setNedocteneZdrojeFotek(nedocteneZdrojeFotek());
 		return bag;
+	}
+
+	/** Zapnuté zdroje fotek, které se mají načíst a nemají záznam po přečtení. */
+	private Set<File> noveZdrojeFotek() {
+		final Set<File> vysledek = new HashSet<>();
+		for (final File identita : identityZdrojuFotek()) {
+			if (kesoidModel.maSeNacist(identita) && casyDat.get(identita) == null) {
+				vysledek.add(identita);
+			}
+		}
+		return vysledek;
+	}
+
+	private Set<File> identityZdrojuFotek() {
+		final Set<File> vysledek = new HashSet<>();
+		for (final ZdrojFotek z : zdrojeFotek) {
+			if (z.jeZapnuty()) {
+				vysledek.add(ZdrojFotek.identita(z, zdrojeFotek));
+			}
+		}
+		return vysledek;
+	}
+
+	/**
+	 * Složky zapnutých zdrojů fotek, které se ještě nikdy celé nepřečetly (nemají záznam po přečtení), a mají fotky; zdroj, který poslední sken neznal, i bez
+	 * zjištěných fotek.
+	 */
+	private List<File> nedocteneZdrojeFotek() {
+		final Set<File> sFotkami = new HashSet<>();
+		slozkySkenu.forEach(s -> sFotkami.add(s.zdroj.getFile()));
+		final List<File> vysledek = new ArrayList<>();
+		for (final ZdrojFotek z : zdrojeFotek) {
+			if (!z.jeZapnuty()) {
+				continue;
+			}
+			final File identita = ZdrojFotek.identita(z, zdrojeFotek);
+			if (kesoidModel.maSeNacist(identita) && casyDat.get(identita) == null && (!zdrojeSkenu.contains(identita) || sFotkami.contains(identita))) {
+				vysledek.add(z.koren());
+			}
+		}
+		return vysledek;
 	}
 
 	/** Jeden průchod zdroji; při opakování běhu se zahodí celý. */
@@ -745,7 +806,7 @@ public class MultiNacitac {
 						chybyCteni.remove(soubor);
 					} else {
 						chybyCteni.put(soubor, String.join("; ", chyby));
-						cteni.vadne.add(soubor.getName());
+						cteni.vadne.add(jmenoVLogu(soubor));
 					}
 					hotovoNeboChyba(generace, soubor, pocty[0], pocty[1]);
 				}
@@ -777,7 +838,7 @@ public class MultiNacitac {
 				// znovu se zkusí, až se soubory změní; jinak by se chyba opakovala každých pár vteřin
 				// Okno se neotevírá: chybu s důvodem ukáže přehled zdrojů a ikona zdroje ve stavovém řádku.
 				FExceptionDumper.dump(e, EExceptionSeverity.CATCHE, "Problém při čtení souboru " + file);
-				cteni.vadne.add(soubor.getName());
+				cteni.vadne.add(jmenoVLogu(soubor));
 				final String popis = Nacitac0.popisChyby(e);
 				if (cist && !(future != null && future.isCancelled())) {
 					chybyCteni.put(soubor, popis);
@@ -1132,6 +1193,10 @@ public class MultiNacitac {
 		if (posledniSeznam == null || !kontext.equals(posledniKontext)) {
 			return Collections.emptyMap();
 		}
+		// Jiné pořadí zdrojů fotek rozdělí fotky jinak i u zdroje bez fotek; zadal to uživatel, proto se nečeká.
+		if (!zdrojeFotekVSeznamu(list).equals(zdrojeFotekVSeznamu(posledniSeznam))) {
+			return Collections.emptyMap();
+		}
 		final Map<File, String> zmenene = new HashMap<>();
 		final Set<File> chybejici = new HashSet<>();
 		posledniSeznam.forEach(f -> chybejici.add(f.getFile()));
@@ -1164,6 +1229,10 @@ public class MultiNacitac {
 			zmenene.put(f, "");
 		}
 		return zmenene;
+	}
+
+	private List<Root.Def> zdrojeFotekVSeznamu(final List<KeFile> list) {
+		return list.stream().filter(f -> typ(f) == TypZdroje.FOTKY).map(f -> f.root.def).toList();
 	}
 
 	/** Zobrazené databáze změněné od posledního načtení, když se nic jiného nezměnilo (ostatní zdroje, zapnutí, kontext); jinak null. */
@@ -1398,7 +1467,7 @@ public class MultiNacitac {
 				zprava.append(popisPrazdneSlozky(e.getKey(), (String) e.getValue()[0], pripona)).append('\n');
 			}
 		}
-		if (!slozkyZdrojuFotek.isEmpty() && slozkyFotek.isEmpty() && !jenKese) {
+		if (!slozkyZdrojuFotek.isEmpty() && slozkyFotek.stream().allMatch(s -> s.fotky.isEmpty()) && !jenKese) {
 			final File slozka = slozkyZdrojuFotek.get(0);
 			problemy.put(TypZdroje.FOTKY, jeCitelnaSlozka(slozka) ? "Ve složkách zdrojů nejsou žádné fotky, které by zdroje přijaly." : duvodPrazdneSlozky(slozka, ""));
 		}
@@ -1477,6 +1546,11 @@ public class MultiNacitac {
 		}
 		Collections.sort(vysledek, Comparator.comparing(f -> f.getFile().getPath()));
 		return vysledek;
+	}
+
+	/** Jméno souboru zdroje pro log; zdroj fotek na kořeni disku ({@code H:\}) jméno nemá, proto celá cesta. */
+	static String jmenoVLogu(final File soubor) {
+		return soubor.getName().isEmpty() ? soubor.getPath() : soubor.getName();
 	}
 
 	private static List<String> jmena(final Set<File> soubory) {
@@ -1583,7 +1657,14 @@ public class MultiNacitac {
 		}
 		oblastUklidu = OblastUklidu.z(skenovane, platne.stream().filter(z -> !z.jeZapnuty()).map(ZdrojFotek::koren).toList());
 		final boolean zmena = prenacti || !roots.equals(koreny) || !platne.equals(zdrojeFotek);
+		final Set<File> drivejsi = identityZdrojuFotek();
+		final boolean zaBehu = korenyNastaveny;
+		korenyNastaveny = true;
 		zdrojeFotek = List.copyOf(platne);
+		// Zdroj přidaný za běhu bez záznamu se čte dlouho; keše a ostatní zdroje se nejdřív načtou bez něj (noveZdrojeFotek).
+		if (zaBehu && !drivejsi.containsAll(identityZdrojuFotek())) {
+			bezNovychFotek.set(true);
+		}
 		koreny = List.copyOf(roots);
 		ds.seRootDirs(prenacti, roots.toArray(new Root[roots.size()]));
 		if (zmena) {
@@ -1738,7 +1819,8 @@ public class MultiNacitac {
 					continue;
 				}
 				try {
-					if (nacitac.nactiBezVyjimky(fotka, builder, future, kesoidModel.getProgressModel()) != null) {
+					// Bez modelu průběhu: fotka nezakládá vlastní pruh vedle pruhu zdroje.
+					if (nacitac.nactiBezVyjimky(fotka, builder, future, null) != null) {
 						neprectene.add(fotka.getName());
 					}
 				} catch (final DatabazeJinehoProgramu.Zamcena e) {

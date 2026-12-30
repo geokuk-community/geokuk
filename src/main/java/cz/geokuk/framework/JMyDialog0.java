@@ -2,6 +2,8 @@ package cz.geokuk.framework;
 
 import java.awt.*;
 import java.awt.event.*;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.*;
 
@@ -111,6 +113,43 @@ public abstract class JMyDialog0 extends JDialog {
 		return new Rectangle(obrazovka.x + okraje.left, obrazovka.y + okraje.top, obrazovka.width - okraje.left - okraje.right, obrazovka.height - okraje.top - okraje.bottom);
 	}
 
+	/** Pracovní plochy všech monitorů. */
+	public static List<Rectangle> pracovniPlochy() {
+		final List<Rectangle> plochy = new ArrayList<>();
+		for (final GraphicsDevice gd : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) {
+			plochy.add(pracovniPlocha(gd.getDefaultConfiguration()));
+		}
+		return plochy;
+	}
+
+	/**
+	 * Uložené umístění okna posunuté a zmenšené tak, aby bylo celé na ploše, které se nejvíc dotýká (okno z většího nebo odpojeného monitoru), nebo null, když
+	 * okno není vidět vůbec nebo je nesmyslně malé.
+	 */
+	public static Rectangle naPlochu(final Rectangle okno, final List<Rectangle> plochy) {
+		if (okno.width < 200 || okno.height < 200) {
+			return null;
+		}
+		Rectangle nejlepsi = null;
+		long nejvic = 0;
+		for (final Rectangle plocha : plochy) {
+			final Rectangle prunik = plocha.intersection(okno);
+			final long obsah = prunik.isEmpty() ? 0 : (long) prunik.width * prunik.height;
+			if (obsah > nejvic) {
+				nejvic = obsah;
+				nejlepsi = plocha;
+			}
+		}
+		if (nejlepsi == null) {
+			return null;
+		}
+		final int w = Math.min(okno.width, nejlepsi.width);
+		final int h = Math.min(okno.height, nejlepsi.height);
+		final int x = Math.max(nejlepsi.x, Math.min(okno.x, nejlepsi.x + nejlepsi.width - w));
+		final int y = Math.max(nejlepsi.y, Math.min(okno.y, nejlepsi.y + nejlepsi.height - h));
+		return new Rectangle(x, y, w, h);
+	}
+
 	/** Největší velikost okna, aby nepřesáhlo pracovní plochu: zadaná velikost, nejvýš 90 % plochy v každém směru. */
 	public static Dimension omezNaPlochu(final Dimension zadana, final Rectangle plocha) {
 		return new Dimension(Math.min(zadana.width, plocha.width * 9 / 10), Math.min(zadana.height, plocha.height * 9 / 10));
@@ -121,6 +160,44 @@ public abstract class JMyDialog0 extends JDialog {
 		final Rectangle plocha = pracovniPlocha(frame.getGraphicsConfiguration());
 		setMinimumSize(new Dimension(Math.min(nejmensi.width, plocha.width), Math.min(nejmensi.height, plocha.height)));
 		setSize(omezNaPlochu(vychozi, plocha));
+		umistiNaPlochu(plocha);
+	}
+
+	/**
+	 * Největší velikost okna podle obsahu: celý obsah bez posuvníku, nejvýš celá pracovní plocha, nejméně zadané minimum (i to nejvýš plocha).
+	 *
+	 * @param obsah
+	 *            velikost okna, ve které se celý obsah vejde
+	 */
+	public static Dimension velikostPodleObsahu(final Dimension obsah, final Dimension nejmensi, final Rectangle plocha) {
+		return new Dimension(Math.min(Math.max(obsah.width, nejmensi.width), plocha.width), Math.min(Math.max(obsah.height, nejmensi.height), plocha.height));
+	}
+
+	/**
+	 * Otevře už sestavené okno v největší velikosti, kterou potřebuje jeho obsah, omezené pracovní plochou monitoru s hlavním oknem; větší se roztáhnout nedá,
+	 * menší než minimum také ne. Posuvník obsahu zůstane, jen když se obsah nevejde ani na celou plochu.
+	 */
+	protected final void nastavVelikostPodleObsahu(final Dimension nejmensi) {
+		final Rectangle plocha = pracovniPlocha(frame.getGraphicsConfiguration());
+		final Dimension nejvetsi = velikostPodleObsahu(getPreferredSize(), nejmensi, plocha);
+		setMinimumSize(new Dimension(Math.min(nejmensi.width, nejvetsi.width), Math.min(nejmensi.height, nejvetsi.height)));
+		setMaximumSize(nejvetsi);
+		setSize(nejvetsi);
+		umistiNaPlochu(plocha);
+		// Okno systém nad nejvyšší velikost nehlídá, roztažené se vrátí.
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(final ComponentEvent e) {
+				final Dimension max = getMaximumSize();
+				if (getWidth() > max.width || getHeight() > max.height) {
+					setSize(Math.min(getWidth(), max.width), Math.min(getHeight(), max.height));
+				}
+			}
+		});
+	}
+
+	/** Vystředí okno na vlastníka a udrží ho celé v pracovní ploše. */
+	private void umistiNaPlochu(final Rectangle plocha) {
 		setLocationRelativeTo(frame);
 		final Point p = getLocation();
 		setLocation(Math.max(plocha.x, Math.min(p.x, plocha.x + plocha.width - getWidth())), Math.max(plocha.y, Math.min(p.y, plocha.y + plocha.height - getHeight())));

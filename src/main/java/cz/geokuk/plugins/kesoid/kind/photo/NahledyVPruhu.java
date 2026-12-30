@@ -50,6 +50,13 @@ final class NahledyVPruhu {
 		}
 	}
 
+	/** Otevře složku fotky a fotku v ní označí; spouští program systému, proto mimo vlákno Swingu. */
+	static void ukazVeSlozce(final File soubor) {
+		if (soubor != null) {
+			CompletableFuture.runAsync(() -> OtevreniSlozky.ukazVeSlozce(soubor));
+		}
+	}
+
 	/** Náhled zmenšený do čtverce se stranou {@code strana}; null = náhled ještě není. */
 	static Icon zmensena(final Icon nahled, final int strana) {
 		if (!(nahled instanceof final ImageIcon ii)) {

@@ -13,9 +13,12 @@ import java.util.stream.Collectors;
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
+import cz.geokuk.framework.ProgressModel;
+import cz.geokuk.framework.Progressor;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.mvc.KesoidModel;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboru;
 import cz.geokuk.util.exception.*;
 import cz.geokuk.util.file.Filex;
@@ -65,6 +68,13 @@ public class SlozkaFotekTest {
 
 	private KesBag nacti() throws Exception {
 		return nacitac.nacti(new CompletableFuture<Void>(), genom);
+	}
+
+	/** Po přidání zdroje bez záznamu za běhu: první bag je bez jeho fotek a hned po něm se načte i nový zdroj. */
+	private KesBag nactiSNovymZdrojem(final String... bezNoveho) throws Exception {
+		assertThat((Iterable<String>) jmena(nacti())).containsExactlyElementsIn(Arrays.asList(bezNoveho));
+		assertThat(nacitac.isCekajiFotky()).isTrue();
+		return nacti();
 	}
 
 	private static List<String> jmena(final KesBag bag) {
@@ -336,7 +346,7 @@ public class SlozkaFotekTest {
 
 		for (final File stejnaANadrazena : new File[] { kese, tmp.getRoot() }) {
 			nastav(stejnaANadrazena, "nef");
-			assertThat((Iterable<String>) jmena(nacti())).containsExactly("B1", "uvnitr.nef", "venku.nef");
+			assertThat((Iterable<String>) jmena(nactiSNovymZdrojem("B1"))).containsExactly("B1", "uvnitr.nef", "venku.nef");
 			assertThat((Iterable<StavPolozky>) polozky(TypZdroje.GPX)).hasSize(1);
 			assertThat(polozky(TypZdroje.FOTKY).get(0).getWpBrano()).isEqualTo(2);
 		}
@@ -493,6 +503,42 @@ public class SlozkaFotekTest {
 		assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (3): b.jpg, c.jpg, d.jpg");
 	}
 
+	/** Chyba GPX se hlásí sama i vedle souhrnu chyb fotek, a to i při další kontrole ve stejném vlákně po přečtení zdroje fotek. */
+	@Test
+	public void chybaGpxNejdeDoSouhrnuFotek() throws Exception {
+		fotka(fotky, "a.nef");
+		zapis(fotky, "b.jpg", new byte[] { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe1, 0x40, 0, 'E' });
+		zapis(kese, "body.gpx", GPX.getBytes("UTF-8"));
+		final byte[] vadne = "<gpx><wpt lat=".getBytes("UTF-8");
+		zapis(kese, "vadne1.gpx", vadne);
+		final List<String> hlaseni = new ArrayList<>();
+		FExceptionDumper.setExceptionDumper(new ExceptionDumper() {
+			@Override
+			public synchronized AExcId dump(final Throwable t, final EExceptionSeverity s, final String okolnost, final ExceptionDumperRepositorySpi r) {
+				hlaseni.add(okolnost);
+				return null;
+			}
+		});
+		try {
+			nastav(fotky);
+			nacti();
+			assertThat(hlaseni.stream().filter(h -> h.contains("vadne1.gpx")).count()).isEqualTo(1);
+			assertThat(hlaseni.stream().filter(h -> h.contains("Nepřečtené fotky (1): b.jpg")).count()).isEqualTo(1);
+			assertThat(hlaseni.stream().filter(h -> h.contains("Nepřečtené fotky")).noneMatch(h -> h.contains(".gpx"))).isTrue();
+
+			hlaseni.clear();
+			zapis(kese, "vadne2.gpx", vadne);
+			nacitac.nactiHned();
+			assertThat(zkontroluj()).isNotNull();
+			assertThat(hlaseni.stream().filter(h -> h.contains("vadne2.gpx")).count()).isEqualTo(1);
+		} finally {
+			FExceptionDumper.setExceptionDumper(null);
+		}
+		final Map<String, StavZdroje> stavy = new TreeMap<>();
+		polozky(TypZdroje.GPX).forEach(p -> stavy.put(p.getSoubor().getName(), p.getStav()));
+		assertThat(stavy).isEqualTo(Map.of("body.gpx", StavZdroje.NACTENO, "vadne1.gpx", StavZdroje.CHYBA, "vadne2.gpx", StavZdroje.CHYBA));
+	}
+
 	/** Záznamy v paměti potřebuje jen skupina s databází, která se po změně databáze přehrává; složka fotek databáze není. */
 	@Test
 	public void skupinaSeSlozkouFotekSeVPametiNedrzi() throws Exception {
@@ -594,6 +640,21 @@ public class SlozkaFotekTest {
 		assertThat(nacti()).isNull();
 	}
 
+	/** Zdroj, jehož maska nevyhoví žádné fotce, je v přehledu zdrojů s nulou fotek; zdroj nad chybějící složkou v něm není. */
+	@Test
+	public void zdrojBezFotekJeVPrehledu() throws Exception {
+		fotka(fotky, "IMG_1.nef");
+		nastav(zdroj("f1", "Foťák", fotky, "", "WhatsApp*"), zdroj("f2", "WhatsApp", fotky, "WhatsApp Image*", ""), zdroj("f3", "Chybí", new File(fotky, "neni"), "", ""));
+
+		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef");
+		final List<StavPolozky> polozky = polozky(TypZdroje.FOTKY);
+		assertThat(polozky.stream().map(StavPolozky::getNazev).toList()).containsExactly("Foťák (" + fotky + ")", "WhatsApp (" + fotky + ")");
+		assertThat(polozky.stream().map(StavPolozky::getWpBrano).toList()).containsExactly(1, 0);
+		assertThat(polozky.stream().map(StavPolozky::getStav).toList()).containsExactly(StavZdroje.NACTENO, StavZdroje.NACTENO);
+		assertThat(nacitac.getRegistr().getSnimek().getProblemSlozky(TypZdroje.FOTKY)).isNull();
+		assertThat(nacti()).isNull();
+	}
+
 	/** Fotku, kterou přijme víc zdrojů, má jen první zapnutý zdroj v pořadí; vypnutý zdroj ji přenechá dalšímu. */
 	@Test
 	public void prekryvZdrojuMaPrvniZapnuty() throws Exception {
@@ -603,7 +664,7 @@ public class SlozkaFotekTest {
 		final ZdrojFotek mobil = zdroj("f2", "Mobil", fotky, "PXL_*", "");
 		nastav(vse, mobil);
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
-		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef", "PXL_2.nef")));
+		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("IMG_1.nef", "PXL_2.nef"), "f2", List.of()));
 
 		nastav(mobil, vse);
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("IMG_1.nef", "PXL_2.nef");
@@ -611,7 +672,8 @@ public class SlozkaFotekTest {
 
 		final ZdrojFotek vypnuty = new ZdrojFotek("f1", "Vše", new Filex(fotky, false, false), PriponyFotek.VYCHOZI, "", "", List.of(), true, null);
 		nastav(vypnuty, mobil);
-		assertThat((Iterable<String>) jmena(nacti())).containsExactly("PXL_2.nef");
+		// Jediný zapnutý zdroj nad složkou má jinou identitu, a tak je bez záznamu.
+		assertThat((Iterable<String>) jmena(nactiSNovymZdrojem())).containsExactly("PXL_2.nef");
 		assertThat(poZdrojich()).isEqualTo(Map.of("f2", List.of("PXL_2.nef")));
 		// Jediný zapnutý zdroj nad složkou má v přehledu složku samu.
 		assertThat(polozky(TypZdroje.FOTKY).get(0).getSoubor()).isEqualTo(fotky);
@@ -633,7 +695,7 @@ public class SlozkaFotekTest {
 		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "d.nef");
 
 		nastav(zdroj("f1", "", fotky, "", "", new File(fotky, "skeny")), zdroj("f2", "Skeny", new File(fotky, "skeny"), "", ""));
-		assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "b.nef", "c.nef", "d.nef");
+		assertThat((Iterable<String>) jmena(nactiSNovymZdrojem("a.nef", "d.nef"))).containsExactly("a.nef", "b.nef", "c.nef", "d.nef");
 		assertThat(poZdrojich()).isEqualTo(Map.of("f1", List.of("a.nef", "d.nef"), "f2", List.of("b.nef", "c.nef")));
 	}
 
@@ -740,6 +802,35 @@ public class SlozkaFotekTest {
 		nacitac.getRegistr().setPosluchac(() -> polozky(TypZdroje.FOTKY).stream().filter(p -> p.getStav() == StavZdroje.NACITA_SE).forEach(p -> postup.add(p.getPostup())));
 		nacti();
 		assertThat((Iterable<Integer>) postup).containsExactly(0, 25, 50, 75, 99);
+	}
+
+	/** Fotka ve zdroji fotek nezakládá vlastní průběh; ve stavovém řádku je jeden pruh na zdroj, ne druhý se stejným popisem. */
+	@Test
+	public void jedenPrubehNaZdrojFotek() throws Exception {
+		fotka(fotky, "a.nef");
+		fotka(fotky, "b.nef");
+		final List<String> prubehy = new ArrayList<>();
+		final ProgressModel pocitany = new ProgressModel() {
+			@Override
+			public Progressor start(final int max, final String text) {
+				synchronized (prubehy) {
+					prubehy.add(text);
+				}
+				return super.start(max, text);
+			}
+		};
+		pocitany.inject(udalost -> {});
+		final KesoidModel model = ZapojeniIndexuFotekTest.model();
+		model.inject(pocitany);
+		final MultiNacitac vlastni = new MultiNacitac(model);
+		vlastni.setRootDirs(true, kese, null, null, null, null, List.of(zdroj("f1", "Dovolená", fotky, "", "")), Collections.<File>emptySet());
+
+		assertThat(vlastni.nacti(new CompletableFuture<Void>(), genom).getWpts()).hasSize(2);
+		final List<String> fotek;
+		synchronized (prubehy) {
+			fotek = prubehy.stream().filter(t -> t.contains("Dovolená")).toList();
+		}
+		assertThat(fotek).hasSize(1);
 	}
 
 	@Test

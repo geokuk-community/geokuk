@@ -135,11 +135,48 @@ public class JPrehledSouboruTest {
 		Assert.assertEquals("Fotky", zalozky.getTitleAt(zalozky.getSelectedIndex()));
 	}
 
+	/** Velikost okna podle obsahu: obsah se vejde celý, plocha ji omezí, minimum ji nezmenší pod sebe (kromě malé plochy). */
 	@Test
-	public void dialogJeVetsiNezMinimum() {
-		Assert.assertTrue(JUmisteniSouboruDialog.VYCHOZI_VELIKOST.width > JUmisteniSouboruDialog.NEJMENSI_VELIKOST.width);
-		Assert.assertTrue(JUmisteniSouboruDialog.VYCHOZI_VELIKOST.height > JUmisteniSouboruDialog.NEJMENSI_VELIKOST.height);
-		Assert.assertTrue(JUmisteniSouboruDialog.VYCHOZI_VELIKOST.width >= 900);
+	public void velikostPodleObsahuAPlochy() {
+		final java.awt.Dimension min = JUmisteniSouboruDialog.NEJMENSI_VELIKOST;
+		final java.awt.Rectangle fullHd = new java.awt.Rectangle(0, 0, 1920, 1040);
+		Assert.assertEquals(new java.awt.Dimension(980, 860), cz.geokuk.framework.JMyDialog0.velikostPodleObsahu(new java.awt.Dimension(980, 860), min, fullHd));
+		Assert.assertEquals("malý obsah dostane minimum", min, cz.geokuk.framework.JMyDialog0.velikostPodleObsahu(new java.awt.Dimension(300, 200), min, fullHd));
+		// 1366×768 při 150 % je 910×512 bodů, bez hlavního panelu Windows 910×480; druhý monitor vpravo má plochu posunutou.
+		Assert.assertEquals(new java.awt.Dimension(910, 480), cz.geokuk.framework.JMyDialog0.velikostPodleObsahu(new java.awt.Dimension(980, 860), min, new java.awt.Rectangle(1920, 0, 910, 480)));
+		Assert.assertEquals("minimum je nejvýš plocha", new java.awt.Dimension(600, 400), cz.geokuk.framework.JMyDialog0.velikostPodleObsahu(new java.awt.Dimension(300, 200), min, new java.awt.Rectangle(0, 0, 600, 400)));
+	}
+
+	/** Na dost velké ploše se žádná záložka neposouvá, ani Fotky s volbou Fotky k nálezu dole; na malé ploše posuvník zůstane. */
+	@Test
+	public void naDostatecnePloseZadnaZalozkaNemaPosuvnik() {
+		final JPrehledSouboru panel = novyPanel();
+		final javax.swing.JPanel okno = new javax.swing.JPanel(new java.awt.BorderLayout());
+		okno.add(panel, java.awt.BorderLayout.CENTER);
+		okno.add(new javax.swing.JButton("Zavřít"), java.awt.BorderLayout.SOUTH);
+		final java.awt.Dimension obsah = okno.getPreferredSize();
+		final java.awt.Dimension velka = cz.geokuk.framework.JMyDialog0.velikostPodleObsahu(obsah, JUmisteniSouboruDialog.NEJMENSI_VELIKOST, new java.awt.Rectangle(0, 0, 1920, 1040));
+		Assert.assertEquals(List.of(), posouvaneZalozky(panel, okno, velka));
+		Assert.assertTrue(posouvaneZalozky(panel, okno, new java.awt.Dimension(910, 480)).contains("Fotky"));
+	}
+
+	/** Záložky, které ve velikosti okna potřebují svislý nebo vodorovný posuvník. */
+	private static List<String> posouvaneZalozky(final JPrehledSouboru panel, final java.awt.Container okno, final java.awt.Dimension velikost) {
+		final javax.swing.JTabbedPane zalozky = (javax.swing.JTabbedPane) najdi(panel, javax.swing.JTabbedPane.class).get(0);
+		final List<String> posouvane = new ArrayList<>();
+		for (int i = 0; i < zalozky.getTabCount(); i++) {
+			zalozky.setSelectedIndex(i);
+			okno.setSize(velikost);
+			rozloz(okno);
+			final javax.swing.JScrollPane posuvnik = (javax.swing.JScrollPane) zalozky.getComponentAt(i);
+			rozloz(posuvnik);
+			final java.awt.Dimension pohled = posuvnik.getViewport().getExtentSize();
+			final java.awt.Dimension potrebna = posuvnik.getViewport().getView().getPreferredSize();
+			if (posuvnik.getVerticalScrollBar().isVisible() || posuvnik.getHorizontalScrollBar().isVisible() || pohled.height < potrebna.height || pohled.width < potrebna.width) {
+				posouvane.add(zalozky.getTitleAt(i));
+			}
+		}
+		return posouvane;
 	}
 
 	private static List<java.awt.Component> najdi(final java.awt.Container kde, final Class<?> typ) {

@@ -31,4 +31,23 @@ public class OtevreniSlozkyTest {
 		Assert.assertEquals(Arrays.asList("open", f.getAbsolutePath()), OtevreniSlozky.prikaz(Zpusob.OPEN, f));
 		Assert.assertEquals(Arrays.asList("xdg-open", f.getAbsolutePath()), OtevreniSlozky.prikaz(Zpusob.XDG_OPEN, f));
 	}
+
+	/** Průzkumník dostane cestu v uvozovkách jako samostatný argument: mezery, diakritika ani čárka v názvu ji nerozdělí. */
+	@Test
+	public void oznaceniVPruzkumnikuSCestouVUvozovkach() {
+		final File f = new File("E:\\Fotky\\Krkonoše, léto 2025\\IMG 0001,a.jpg");
+		Assert.assertEquals(Arrays.asList("explorer.exe", "/select,", "\"" + f.getAbsolutePath() + "\""), OtevreniSlozky.prikazOznaceni("Windows 11", f));
+	}
+
+	@Test
+	public void oznaceniVeFinderu() {
+		final File f = new File("/Users/tomas/Obrázky/Krkonoše, léto/IMG 0001.heic");
+		Assert.assertEquals(Arrays.asList("open", "-R", f.getAbsolutePath()), OtevreniSlozky.prikazOznaceni("Mac OS X", f));
+	}
+
+	/** Linux příkaz pro označení nemá, použije se Desktop, nebo se otevře jen složka. */
+	@Test
+	public void naLinuxuBezPrikazu() {
+		Assert.assertNull(OtevreniSlozky.prikazOznaceni("Linux", new File("/home/tomas/a.jpg")));
+	}
 }

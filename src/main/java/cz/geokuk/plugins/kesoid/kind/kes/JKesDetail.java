@@ -3,6 +3,8 @@ package cz.geokuk.plugins.kesoid.kind.kes;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.UncheckedIOException;
+import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
@@ -275,7 +277,7 @@ public class JKesDetail extends JKesoidDetail0 {
 		size.setIcon(velikost(kes.getSize()));
 		difficulty.setIcon(hvezdicky(kes.getDifficulty().toNumberString()));
 		terrain.setIcon(hvezdicky(kes.getTerrain().toNumberString()));
-		jFoundTime.setText(JKesoidDetail0.formatujDatum(kes.getFountTime()));
+		jFoundTime.setText(nalezeno(kes.getFountTime()));
 
 		bestOf.setText(kes.getBestOf() == Kes.NENI_HODNOCENI ? "?" : kes.getBestOf() + "x");
 		hodnoceni.setText(kes.getHodnoceni() == Kes.NENI_HODNOCENI ? "?" : kes.getHodnoceni() + "%");
@@ -283,5 +285,12 @@ public class JKesDetail extends JKesoidDetail0 {
 		znamka.setText(kes.getZnamka() == Kes.NENI_HODNOCENI ? "?" : kes.getZnamka() + "%");
 		jFavorit.setKolik(kes.getFavorit());
 		jFavorit.setVisible(kes.getFavorit() > 0);
+	}
+
+	/** Datum nálezu, s časem, když ho zdroj keší zná; podle stejného času se hledají fotky z nálezu. */
+	static String nalezeno(final String hodnota) {
+		final String den = JKesoidDetail0.formatujDatum(hodnota);
+		final LocalDateTime cas = DatumyKese.casNalezu(hodnota);
+		return cas == null ? den : den + " " + cas.getHour() + ":" + String.format(Locale.ROOT, "%02d", cas.getMinute());
 	}
 }

@@ -1,5 +1,6 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.awt.Rectangle;
 import java.awt.Window;
 import java.io.File;
 import java.time.ZoneId;
@@ -14,6 +15,7 @@ import javax.swing.SwingUtilities;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.core.program.MainFrameHolder;
 import cz.geokuk.framework.AfterInjectInit;
+import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.PanelDetailuKese;
@@ -21,6 +23,7 @@ import cz.geokuk.plugins.kesoid.detail.PanelDetailuModel;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
 
 /**
@@ -47,10 +50,13 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	private PanelDetailuModel model;
 	private MainFrameHolder hlavniOkno;
+	private FotkyKNalezuModel fotkyKNalezu;
 	private JFotkyUNalezu panel;
 	private OknoFotekNalezu okno;
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
 	private List<File> slozky;
+	/** Složky zdrojů fotek, které se teprve poprvé čtou; jejich fotky se neukazují. */
+	private List<File> nedoctene = List.of();
 	/** Keš, ke které patří {@link #fotky}, nebo ke které se hledají. */
 	private Kesoid zobrazena;
 	private Wpt posledni;
@@ -69,6 +75,10 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	public void inject(final MainFrameHolder hlavniOkno) {
 		this.hlavniOkno = hlavniOkno;
+	}
+
+	public void inject(final FotkyKNalezuModel fotkyKNalezu) {
+		this.fotkyKNalezu = fotkyKNalezu;
 	}
 
 	@Override
@@ -93,7 +103,23 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 			return;
 		}
 		slozky = nove;
-		katalog.setSlozky(nove);
+		nastavKatalog();
+	}
+
+	public void onEvent(final KeskyNactenyEvent event) {
+		final KesBag bag = event.getVsechny();
+		if (bag == null || bag.getNedocteneZdrojeFotek().equals(nedoctene)) {
+			return;
+		}
+		nedoctene = bag.getNedocteneZdrojeFotek();
+		nastavKatalog();
+	}
+
+	private void nastavKatalog() {
+		if (slozky == null) {
+			return;
+		}
+		katalog.setSlozky(slozky, nedoctene);
 		zobrazena = null;
 		if (posledni != null && panel != null) {
 			napln(posledni);
@@ -173,7 +199,18 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private void ukazOkno(final Kesoid kesoid, final List<FotkaVKatalogu> nalezene, final int index) {
 		if (okno == null) {
 			final Window vlastnik = hlavniOkno == null ? null : hlavniOkno.getMainFrame();
-			okno = new OknoFotekNalezu(vlastnik, nahledy);
+			final FotkyKNalezuModel m = fotkyKNalezu;
+			okno = new OknoFotekNalezu(vlastnik, nahledy, m == null ? OknoFotekNalezu.Ulozeni.ZADNE : new OknoFotekNalezu.Ulozeni() {
+				@Override
+				public Rectangle nacti() {
+					return m.getUmisteniProhlizece();
+				}
+
+				@Override
+				public void uloz(final Rectangle umisteni) {
+					m.setUmisteniProhlizece(umisteni);
+				}
+			});
 		}
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index);
 	}

@@ -169,9 +169,25 @@ public record ZdrojFotek(String id, String nazev, Filex slozka, Set<String> prip
 		return false;
 	}
 
+	/**
+	 * Masky, které nevyhoví žádné fotce zdroje: jméno bez {@code *} a {@code ?} s příponou, kterou zdroj nenačítá. Vzniknou hlavně z masky s mezerou, „WhatsApp
+	 * Image*“ jsou masky „WhatsApp“ a „Image*“.
+	 */
+	public List<String> maskyBezFotek(final String masky) {
+		final List<String> vysledek = new ArrayList<>();
+		for (final String maska : masky.split(ODDELOVAC_MASEK)) {
+			if (!maska.isEmpty() && maska.indexOf('*') < 0 && maska.indexOf('?') < 0 && !pripony.contains(NacitacImageMetadata.pripona(maska))) {
+				vysledek.add(maska);
+			}
+		}
+		return vysledek;
+	}
+
+	private static final String ODDELOVAC_MASEK = "[\\s,;]+";
+
 	/** Jméno vyhoví aspoň jedné masce; maska zná {@code *} a {@code ?}, velikost písmen nerozhoduje. */
 	static boolean vyhovuje(final String masky, final String jmeno) {
-		for (final String maska : masky.split("[\\s,;]+")) {
+		for (final String maska : masky.split(ODDELOVAC_MASEK)) {
 			if (!maska.isEmpty() && vzor(maska).matcher(jmeno).matches()) {
 				return true;
 			}

@@ -2,7 +2,10 @@ package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
 
@@ -10,13 +13,14 @@ import javax.swing.*;
 
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
-/** Obsah okénka fotek z nálezu: velký náhled vybrané fotky, šipky, proužek malých náhledů, Otevřít a Otevřít složku. */
+/** Obsah okénka fotek z nálezu: vybraná fotka ve velikosti okna, šipky, proužek malých náhledů, Otevřít a Otevřít složku. */
 final class JProhlizecFotekNalezu extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
 	private final transient NahledyFotek nahledy;
-	private final JLabel velky = new JLabel("", SwingConstants.CENTER);
+	private final transient VelkeFotky velke;
+	private final PlatnoFotky velky = new PlatnoFotky();
 	private final JLabel popis = new JLabel(" ", SwingConstants.CENTER);
 	private final JButton predchozi = new JButton("←");
 	private final JButton dalsi = new JButton("→");
@@ -27,21 +31,28 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private int vybrana;
 
 	JProhlizecFotekNalezu(final NahledyFotek nahledy) {
+		this(nahledy, new VelkeFotky());
+	}
+
+	JProhlizecFotekNalezu(final NahledyFotek nahledy, final VelkeFotky velke) {
 		this.nahledy = nahledy;
+		this.velke = velke;
 		setLayout(new BorderLayout(4, 4));
 		setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-		velky.setPreferredSize(new Dimension(NahledyFotek.STRANA + 8, NahledyFotek.STRANA + 8));
+		velky.addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(final ComponentEvent e) {
+				nactiVelkou();
+			}
+		});
 		predchozi.setToolTipText("Předchozí fotka (šipka vlevo)");
 		dalsi.setToolTipText("Další fotka (šipka vpravo)");
 		otevrit.setToolTipText("Otevře fotku v programu systému (Enter)");
-		otevritSlozku.setToolTipText("Otevře složku fotky ve správci souborů");
+		otevritSlozku.setToolTipText("Otevře složku fotky ve správci souborů a fotku v ní označí");
 		predchozi.addActionListener(e -> posun(-1));
 		dalsi.addActionListener(e -> posun(1));
 		otevrit.addActionListener(e -> NahledyVPruhu.otevri(soubor()));
-		otevritSlozku.addActionListener(e -> {
-			final File f = soubor();
-			NahledyVPruhu.otevri(f == null ? null : f.getParentFile());
-		});
+		otevritSlozku.addActionListener(e -> NahledyVPruhu.ukazVeSlozce(soubor()));
 		final JPanel stred = new JPanel(new BorderLayout());
 		stred.add(predchozi, BorderLayout.WEST);
 		stred.add(velky, BorderLayout.CENTER);
@@ -110,7 +121,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 		otevrit.setEnabled(jsou);
 		otevritSlozku.setEnabled(jsou);
 		if (!jsou) {
-			velky.setIcon(null);
+			velky.setObrazek(null, true);
 			popis.setText(" ");
 			return;
 		}
@@ -118,16 +129,51 @@ final class JProhlizecFotekNalezu extends JPanel {
 		popis.setText((index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka));
 		final Runnable[] poNacteni = new Runnable[1];
 		poNacteni[0] = () -> {
-			if (vybrana < fotky.size() && fotky.get(vybrana) == fotka) {
-				velky.setIcon(nahledy.najdi(fotka.cesta(), fotka.orientace(), poNacteni[0]));
+			if (vybranaFotka() == fotka && !velky.maVelkou()) {
+				final Icon nahled = nahledy.najdi(fotka.cesta(), fotka.orientace(), poNacteni[0]);
+				velky.setObrazek(nahled instanceof final ImageIcon ii ? ii.getImage() : null, true);
 			}
 		};
-		velky.setIcon(null);
+		velky.setObrazek(null, true);
 		poNacteni[0].run();
+		nactiVelkou();
 		final Component c = prouzek.getComponentCount() > index ? prouzek.getComponent(index) : null;
 		if (c instanceof final JComponent jc) {
 			jc.scrollRectToVisible(new Rectangle(0, 0, jc.getWidth(), jc.getHeight()));
 		}
+	}
+
+	private FotkaVKatalogu vybranaFotka() {
+		return vybrana < fotky.size() ? fotky.get(vybrana) : null;
+	}
+
+	/** Vybraná fotka ve velikosti plátna; do jejího načtení zůstává náhled. */
+	private void nactiVelkou() {
+		final FotkaVKatalogu fotka = vybranaFotka();
+		if (fotka == null || velky.getWidth() <= 0 || velky.getHeight() <= 0) {
+			return;
+		}
+		final int strana = VelkeFotky.strana(velky.getWidth(), velky.getHeight(), velky.meritkoObrazovky());
+		final Runnable[] poNacteni = new Runnable[1];
+		poNacteni[0] = () -> {
+			if (vybranaFotka() == fotka) {
+				final BufferedImage obrazek = velke.najdi(fotka.cesta(), fotka.orientace(), strana, poNacteni[0]);
+				if (obrazek != null) {
+					velky.setObrazek(obrazek, false);
+				}
+			}
+		};
+		poNacteni[0].run();
+	}
+
+	/** S novým otevřením okénka se velké fotky čtou znovu. */
+	void zapomenVelke() {
+		velke.zapomen();
+	}
+
+	/** Pro testy. */
+	PlatnoFotky platno() {
+		return velky;
 	}
 
 	private File soubor() {
