@@ -31,7 +31,9 @@ final class IkonaPruhuFotek implements Icon {
 	private static final Dimension VYCHOZI_MAPA = new Dimension(800, 600);
 	private static final DateTimeFormatter CAS = DateTimeFormatter.ofPattern("H:mm");
 	private static final Font PISMO = new Font(Font.SANS_SERIF, Font.PLAIN, 10);
-	private static final int SIRKA_RADY = (int) Math.ceil(PISMO.getStringBounds(RADA, new FontRenderContext(null, true, true)).getWidth()) + 2;
+	/** Šířka rady; vyhlazení a zlomkové míry dávají podle systému různou šířku, bere se větší. */
+	private static final int SIRKA_RADY = Math.max(sirka(RADA, new FontRenderContext(null, true, true)), Math.max(sirka(RADA, new FontRenderContext(null, true, false)),
+			sirka(RADA, new FontRenderContext(null, false, false)))) + 2;
 
 	/** Kolik náhledů je v řádku a kolik řádků. */
 	record Rozlozeni(int vRadku, int radku, int ukazanych) {}
@@ -50,7 +52,11 @@ final class IkonaPruhuFotek implements Icon {
 		rozlozeni = rozloz(fotky.size(), this.strana, mapa);
 	}
 
-	static int omezStranu(final int strana) {
+	private static int sirka(final String text, final FontRenderContext frc) {
+		return (int) Math.ceil(PISMO.getStringBounds(text, frc).getWidth());
+	}
+
+		static int omezStranu(final int strana) {
 		return Math.max(NEJMENSI_STRANA, Math.min(NEJVETSI_STRANA, strana));
 	}
 

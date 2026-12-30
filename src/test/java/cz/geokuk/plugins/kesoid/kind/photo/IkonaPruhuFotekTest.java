@@ -73,6 +73,9 @@ public class IkonaPruhuFotekTest {
 		final java.awt.Graphics2D g = img.createGraphics();
 		g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 10));
 		assertThat(ikona.getIconWidth()).isAtLeast(g.getFontMetrics().stringWidth(IkonaPruhuFotek.RADA));
+		// Bublina kreslí radu s vyhlazením.
+		g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		assertThat(ikona.getIconWidth()).isAtLeast(g.getFontMetrics().stringWidth(IkonaPruhuFotek.RADA));
 		g.dispose();
 	}
 
