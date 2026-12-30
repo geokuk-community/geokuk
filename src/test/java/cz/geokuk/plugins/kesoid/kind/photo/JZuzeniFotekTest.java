@@ -6,6 +6,7 @@ import static cz.geokuk.plugins.kesoid.kind.photo.FotkyUNalezuTest.naEdt;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -64,6 +65,25 @@ public class JZuzeniFotekTest {
 		});
 	}
 
+	private static void klikni(final JOsaNalezu osa, final int x) {
+		osa.dispatchEvent(new MouseEvent(osa, MouseEvent.MOUSE_CLICKED, 0, 0, x, 20, 1, false, MouseEvent.BUTTON1));
+	}
+
+	/** Skrytá lišta (okénko čeká na zúžení nové keše) na Alt+číslo nereaguje. */
+	@Test
+	public void skrytaListaNereagujeNaKlavesy() throws Exception {
+		final List<List<FotkaVKatalogu>> zmeny = new ArrayList<>();
+		naEdt(() -> {
+			final JZuzeniFotek lista = new JZuzeniFotek(zmeny::add, f -> {});
+			lista.nastav(fotky(50, 60), zuzeni("2026-06-01T13:10"));
+			lista.skryj();
+			final Object akce = lista.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke(KeyEvent.VK_2, InputEvent.ALT_DOWN_MASK));
+			lista.getActionMap().get(akce).actionPerformed(new ActionEvent(lista, 0, ""));
+			assertThat(lista.isVisible()).isFalse();
+			assertThat(zmeny).hasSize(1);
+		});
+	}
+
 	@Test
 	public void osaJenSCasemAViceFotkami() throws Exception {
 		naEdt(() -> {
@@ -89,11 +109,12 @@ public class JZuzeniFotekTest {
 			lista.nastav(vsechny, zuzeni("2026-06-01T13:10"));
 			final JOsaNalezu osa = lista.osa();
 			osa.setSize(424, 46);
-			assertThat(osa.fotkaU(osa.x(vsechny.get(2).porizeno()) + 3)).isEqualTo(vsechny.get(2));
+			klikni(osa, osa.x(vsechny.get(2).porizeno()) + 3);
 			// Fotka v 11:30 je mimo výchozí zúžení, klik u ní vybere nejbližší v něm.
-			assertThat(osa.fotkaU(osa.x(vsechny.get(0).porizeno()))).isEqualTo(vsechny.get(1));
+			klikni(osa, osa.x(vsechny.get(0).porizeno()));
 			lista.zvol(3);
-			assertThat(osa.fotkaU(osa.x(vsechny.get(0).porizeno()))).isEqualTo(vsechny.get(0));
+			klikni(osa, osa.x(vsechny.get(0).porizeno()));
+			assertThat(vybrane).containsExactly(vsechny.get(2), vsechny.get(1), vsechny.get(0)).inOrder();
 			final java.awt.image.BufferedImage obr = new java.awt.image.BufferedImage(424, 46, java.awt.image.BufferedImage.TYPE_INT_ARGB);
 			final java.awt.Graphics2D g = obr.createGraphics();
 			osa.paint(g);

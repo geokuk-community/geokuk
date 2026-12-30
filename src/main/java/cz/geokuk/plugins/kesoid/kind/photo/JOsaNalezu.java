@@ -63,6 +63,11 @@ final class JOsaNalezu extends JComponent {
 		repaint();
 	}
 
+	/** Pro testy. */
+	FotkaVKatalogu vybrana() {
+		return vybrana;
+	}
+
 	/** Nejbližší fotka ve zvoleném zúžení k bodu na ose; null mimo ni nebo bez fotek. */
 	FotkaVKatalogu fotkaU(final int x) {
 		if (osa == null) {

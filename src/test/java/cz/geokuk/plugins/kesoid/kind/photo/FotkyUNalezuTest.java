@@ -79,6 +79,10 @@ public class FotkyUNalezuTest {
 		assertThat(r.vsechny()).isEqualTo(seznam(6));
 		assertThat(r.zuzeni().volby()).hasSize(4);
 
+		// Fotka mimo nalezené, kterou má i sousední nález, má v „Celé“ řádek „Také u“.
+		when(katalog.kNalezu(any(Wgs.class), eq(poradi.pravidlo(a).okno()), anyDouble(), any())).thenReturn(List.of(seznam(6).get(5)));
+		assertThat(FotkyUNalezu.rozsireni(b, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA).takeU()).containsKey(seznam(6).get(5).cesta());
+
 		final Kes event = PravidloNalezuTest.kes("Event Cache", EKesVztah.FOUND, "2026-06-01T10:30", "2026-06-01");
 		final FotkyUNalezu.Rozsireni e = FotkyUNalezu.rozsireni(event, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
 		assertThat(e.vsechny()).isEqualTo(seznam(2));
@@ -198,6 +202,15 @@ public class FotkyUNalezuTest {
 				assertThat(skutecne.okno().popisFotky()).startsWith("1 / 3: f0.jpg");
 				lista.zvol(3);
 				assertThat(skutecne.okno().popisFotky()).startsWith("2 / 4: f0.jpg");
+				assertThat(lista.osa().vybrana()).isEqualTo(vsechny.get(1));
+				final JOsaNalezu osa = lista.osa();
+				osa.dispatchEvent(new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, osa.x(vsechny.get(0).porizeno()), 20, 1, false,
+						java.awt.event.MouseEvent.BUTTON1));
+				assertThat(skutecne.okno().popisFotky()).startsWith("1 / 4: rano.jpg");
+				assertThat(osa.vybrana()).isEqualTo(vsechny.get(0));
+				// Okénko otevřené pro jinou keš má lištu skrytou, dokud nepřijde její zúžení.
+				skutecne.okno().ukaz("GC2 Jiná", seznam(2), 0);
+				assertThat(lista.isVisible()).isFalse();
 			});
 		} finally {
 			naEdt(() -> {
