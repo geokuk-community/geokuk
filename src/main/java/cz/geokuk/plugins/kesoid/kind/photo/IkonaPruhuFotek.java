@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.awt.*;
+import java.awt.font.FontRenderContext;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -30,6 +31,7 @@ final class IkonaPruhuFotek implements Icon {
 	private static final Dimension VYCHOZI_MAPA = new Dimension(800, 600);
 	private static final DateTimeFormatter CAS = DateTimeFormatter.ofPattern("H:mm");
 	private static final Font PISMO = new Font(Font.SANS_SERIF, Font.PLAIN, 10);
+	private static final int SIRKA_RADY = (int) Math.ceil(PISMO.getStringBounds(RADA, new FontRenderContext(null, true, true)).getWidth()) + 2;
 
 	/** Kolik náhledů je v řádku a kolik řádků. */
 	record Rozlozeni(int vRadku, int radku, int ukazanych) {}
@@ -52,13 +54,17 @@ final class IkonaPruhuFotek implements Icon {
 		return Math.max(NEJMENSI_STRANA, Math.min(NEJVETSI_STRANA, strana));
 	}
 
-	/** Rozložení {@code pocet} náhledů se stranou {@code strana} na mapu velikosti {@code mapa}; prázdná mapa se počítá jako 800×600. */
+	/**
+	 * Rozložení {@code pocet} náhledů se stranou {@code strana} na mapu velikosti {@code mapa}; prázdná mapa se počítá jako 800×600. Náhledů je nejvýš tolik,
+	 * kolik jich drží v paměti {@link NahledyFotek}, jinak by se vytlačené četly dokola.
+	 */
 	static Rozlozeni rozloz(final int pocet, final int strana, final Dimension mapa) {
 		final Dimension m = mapa == null || mapa.width <= 0 || mapa.height <= 0 ? VYCHOZI_MAPA : mapa;
 		final int vRadku = Math.max(1, Math.min(Math.max(pocet, 1), (m.width - DALSI) / (strana + MEZERA)));
 		final int nejvicRadku = Math.max(1, (m.height / 2 - TEXT_BUBLINY - RADEK_RADY + MEZERA) / (strana + POPISEK + MEZERA));
 		final int radku = Math.max(1, Math.min(nejvicRadku, (pocet + vRadku - 1) / vRadku));
-		return new Rozlozeni(vRadku, radku, Math.min(pocet, vRadku * radku));
+		final int ukazanych = Math.min(Math.min(pocet, vRadku * radku), NahledyFotek.V_PAMETI);
+		return new Rozlozeni(vRadku, Math.max(1, (ukazanych + vRadku - 1) / vRadku), ukazanych);
 	}
 
 	Rozlozeni rozlozeni() {
@@ -86,7 +92,7 @@ final class IkonaPruhuFotek implements Icon {
 
 	@Override
 	public int getIconWidth() {
-		return Math.min(fotky.size(), rozlozeni.vRadku()) * (strana + MEZERA) + (dalsich() > 0 ? DALSI : 0);
+		return Math.max(SIRKA_RADY, Math.min(ukazanych(), rozlozeni.vRadku()) * (strana + MEZERA) + (dalsich() > 0 ? DALSI : 0));
 	}
 
 	@Override
