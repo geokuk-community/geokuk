@@ -88,6 +88,18 @@ public class FotkyUNalezuTest {
 		}
 	}
 
+	@Test
+	public void klikNaRadekOtevreOkno() throws Exception {
+		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
+		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(3));
+
+		naEdt(() -> fotky.napln(kes.getMainWpt()));
+		naEdt(() -> {});
+		naEdt(() -> fotky.panel().odkaz().doClick());
+
+		assertThat(otevrena).containsExactly("GC1:3:0");
+	}
+
 	/** Okénko zvýrazní na mapě vybranou fotku, u fotky bez polohy keš; zavření zvýraznění zruší. */
 	@Test
 	public void oknoZvyrazniVybranouFotku() throws Exception {
@@ -128,16 +140,14 @@ public class FotkyUNalezuTest {
 		}
 	}
 
-	@Test
-	public void klikNaRadekOtevreOkno() throws Exception {
-		final Kes kes = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);
-		when(katalog.kNalezu(any(), any(), anyDouble(), any())).thenReturn(seznam(3));
-
-		naEdt(() -> fotky.napln(kes.getMainWpt()));
-		naEdt(() -> {});
-		naEdt(() -> fotky.panel().odkaz().doClick());
-
-		assertThat(otevrena).containsExactly("GC1:3:0");
+	private static void pockej(final java.util.function.BooleanSupplier podminka) throws InterruptedException {
+		final long konec = System.currentTimeMillis() + 20_000;
+		while (!podminka.getAsBoolean()) {
+			if (System.currentTimeMillis() > konec) {
+				throw new AssertionError("nedočkal jsem se");
+			}
+			Thread.sleep(10);
+		}
 	}
 
 	/** Fotky z nálezu se hledají jen ve složkách zdrojů; po jejich změně se otevřená keš hledá znovu. */
@@ -293,16 +303,6 @@ public class FotkyUNalezuTest {
 			s.add(new FotkaVKatalogu("/nic/f" + i + ".jpg", new Wgs(49.5, 16.25), LocalDateTime.of(2026, 6, 1, 10, i), null, 0, null));
 		}
 		return s;
-	}
-
-	private static void pockej(final java.util.function.BooleanSupplier podminka) throws InterruptedException {
-		final long konec = System.currentTimeMillis() + 20_000;
-		while (!podminka.getAsBoolean()) {
-			if (System.currentTimeMillis() > konec) {
-				throw new AssertionError("nedočkal jsem se");
-			}
-			Thread.sleep(10);
-		}
 	}
 
 	static void naEdt(final Runnable r) throws Exception {
