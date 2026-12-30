@@ -97,8 +97,9 @@
   pozadí a pak načte. Ostatní zdroje na něj nečekají, vypnuté se nestahují.
   Fotky zdroje Fotky, které jsou jen v cloudu, se nestahují: fotky na disku
   se načtou hned a Přehled zdrojů ukáže, kolik fotek je jen v cloudu; klik
-  na stav otevře jejich úplný seznam s cestami, který jde zkopírovat. Načtou
-  se při dalším čtení zdroje, až budou na disku.
+  na stav otevře jejich úplný seznam s cestami, který jde zkopírovat. Zdroje
+  s chybou jsou v tomto okně první. Fotky v cloudu se načtou při dalším
+  čtení zdroje, až budou na disku.
   Pojmenované body z `geohome.ini` GeoGetu, který je jen v cloudu, se v menu
   objeví po stažení souboru.
 - Fotky zdroje fotek, které nejde přečíst (třeba při výpadku disku uprostřed
