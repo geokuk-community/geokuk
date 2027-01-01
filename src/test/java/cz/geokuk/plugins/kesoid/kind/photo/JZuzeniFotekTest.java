@@ -121,6 +121,8 @@ public class JZuzeniFotekTest {
 			assertThat(osa.fotkaU(osa.x(LocalDateTime.of(2026, 6, 1, 17, 0)))).isEqualTo(dne.get(3));
 			lista.zvol(3);
 			assertThat(zmeny.get(zmeny.size() - 1)).isEqualTo(uKese);
+			// Osa je zase ±2 h kolem nálezu ve 13:10.
+			assertThat(osa.x(LocalDateTime.of(2026, 6, 1, 11, 10))).isEqualTo(12);
 			assertThat(osa.fotkaU(424)).isEqualTo(uKese.get(1));
 		});
 	}
