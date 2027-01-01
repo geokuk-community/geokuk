@@ -48,7 +48,7 @@ public class JCasovyFiltr extends JPanel {
 		setVisible(false);
 		final JPanel vlevo = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 1));
 		final JPanel vpravo = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 1));
-		jZapnuto.setToolTipText("Vypnout časový filtr fotek a nálezů");
+		jZapnuto.setToolTipText(CasovyFiltrAction.CO_DELA + ". Odškrtnutím časový filtr vypnete.");
 		jZapnuto.setFocusable(false);
 		jZapnuto.addActionListener(e -> model.setZapnuto(jZapnuto.isSelected()));
 		vlevo.add(jZapnuto);

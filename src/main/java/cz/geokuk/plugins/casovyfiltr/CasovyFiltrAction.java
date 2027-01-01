@@ -6,11 +6,13 @@ import cz.geokuk.framework.ToggleAction0;
 public class CasovyFiltrAction extends ToggleAction0 {
 
 	private static final long serialVersionUID = 1L;
+	/** Začátek tooltipu položky menu i zaškrtávátka Čas. */
+	static final String CO_DELA = "Fotky a nálezy podle času";
 	private transient CasovyFiltrModel model;
 
 	public CasovyFiltrAction() {
 		super("Časový filtr");
-		putValue(SHORT_DESCRIPTION, "Na mapě nechá jen fotky pořízené a keše nalezené v okně kolem zvoleného času; nenalezené keše zůstanou.");
+		putValue(SHORT_DESCRIPTION, CO_DELA + ": na mapě nechá jen fotky pořízené a keše nalezené v okně kolem zvoleného času; nenalezené keše zůstanou.");
 	}
 
 	public void inject(final CasovyFiltrModel model) {

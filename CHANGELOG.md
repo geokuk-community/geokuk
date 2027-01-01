@@ -120,7 +120,8 @@
   času, nenalezené keše a ostatní kešoidy zůstávají. Okno od 15 minut po
   5 let se volí tlačítky nebo kolečkem myši nad posuvníkem, šipky posouvají
   o šířku okna, se Shiftem o desetinu. Nález má jen den, kratší okno u něj
-  vezme celý den. Nastavení se pamatuje.
+  vezme celý den. Nastavení se pamatuje. Tooltip položky menu
+  i zaškrtávátka Čas začíná „Fotky a nálezy podle času“.
 - Přidaná nebo smazaná fotka se pozná sama, i když je GeoKuk na pozadí.
   Fotky se načtou, až se 5 sekund nemění, při kopírování víc fotek tedy
   najednou, nejpozději po minutě.
