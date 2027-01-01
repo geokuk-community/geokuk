@@ -14,7 +14,7 @@ public class FiltrIkonyAction extends DialogOpeningAction0 {
 
 	public FiltrIkonyAction() {
 		super("Filtr...");
-		putValue(SHORT_DESCRIPTION, "Nastavení Filtrování zobrazených waypointů.");
+		putValue(SHORT_DESCRIPTION, "Filtr (F2): vybere, které keše a waypointy se na mapě zobrazí.");
 		putValue(MNEMONIC_KEY, KeyEvent.VK_F);
 		putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke("F2"));
 		putValue(SMALL_ICON, ImageLoader.seekResIcon("x16/filtr.png"));

@@ -3,8 +3,7 @@
  */
 package cz.geokuk.plugins.kesoid.mapicon;
 
-import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
@@ -30,6 +29,29 @@ public class JToolbarOvladaceAlel extends JPanel {
 
 	private static final long serialVersionUID = 2858792073950044988L;
 
+	/** Svislá čára mezi skupinami přepínačů. Obyčejný JSeparator má ve FlowLayoutu výšku 0, takže není vidět. */
+	static final class Oddelovac extends JSeparator {
+		private static final long serialVersionUID = 1L;
+		private static final int SIRKA = 11;
+
+		Oddelovac() {
+			super(SwingConstants.VERTICAL);
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			return new Dimension(SIRKA, vyskaOvladace());
+		}
+
+		@Override
+		protected void paintComponent(final Graphics g) {
+			final Color popredi = UIManager.getColor("Label.foreground");
+			final Color barva = popredi != null ? popredi : Color.BLACK;
+			g.setColor(new Color(barva.getRed(), barva.getGreen(), barva.getBlue(), 90));
+			g.fillRect(getWidth() / 2, 4, 1, getHeight() - 8);
+		}
+	}
+
 	private Genom genom;
 	protected Factory factory;
 
@@ -49,6 +71,7 @@ public class JToolbarOvladaceAlel extends JPanel {
 	public JToolbarOvladaceAlel(final JToolBar tb) {
 		// super(BoxLayout.LINE_AXIS);
 		this.tb = this;
+		setOpaque(false);
 	}
 
 	/**
@@ -75,10 +98,10 @@ public class JToolbarOvladaceAlel extends JPanel {
 		ovladac(bezIkony, vsechny, genom.ALELA_cpt);
 		ovladac(bezIkony, vsechny, genom.ALELA_dpl);
 		ovladac(bezIkony, vsechny, genom.ALELA_byl);
-		add(new JSeparator(SwingConstants.VERTICAL));
+		add(new Oddelovac());
 		ovladac(bezIkony, vsechny, genom.ALELA_dsbl);
 		ovladac(bezIkony, vsechny, genom.ALELA_arch);
-		add(new JSeparator(SwingConstants.VERTICAL));
+		add(new Oddelovac());
 		ovladac(bezIkony, vsechny, genom.ALELA_gc);
 		ovladac(bezIkony, vsechny, genom.ALELA_mz);
 		ovladac(bezIkony, vsechny, genom.ALELA_wm);
@@ -86,16 +109,15 @@ public class JToolbarOvladaceAlel extends JPanel {
 		ovladac(bezIkony, vsechny, genom.ALELA_wp);
 		ovladac(bezIkony, vsechny, genom.ALELA_tz);
 		ovladac(bezIkony, vsechny, genom.ALELA_tzp);
-		add(new JSeparator(SwingConstants.VERTICAL));
+		add(new Oddelovac());
 		ovladac(bezIkony, vsechny, genom.ALELA_nevyluste);
-		add(new JSeparator(SwingConstants.VERTICAL));
+		add(new Oddelovac());
 		if (genom.GRUPA_gc != null) {
 			for (final Alela alela : genom.GRUPA_gc.getAlely()) {
 				ovladac(bezIkony, vsechny, alela);
 			}
 		}
-		// add(new JToolBar.Separator());
-		add(new JSeparator(SwingConstants.VERTICAL));
+		add(new Oddelovac());
 		if (genom.GRUPA_gcawp != null) {
 			for (final Alela alela : genom.GRUPA_gcawp.getAlely()) {
 				ovladac(bezIkony, vsechny, alela);
@@ -177,6 +199,7 @@ public class JToolbarOvladaceAlel extends JPanel {
 		// Název alely je v HTML; jako text tlačítka by se zbytečně sázel, stačí v tooltipu.
 		cb.setHideActionText(true);
 		cb.setFocusable(false);
+		cb.setOpaque(false);
 		cb.setMaxVyskaIkony(VYSKA_IKONY);
 		return cb;
 	}

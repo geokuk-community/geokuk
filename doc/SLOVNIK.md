@@ -287,7 +287,7 @@ Vlastnosti waypointů a jejich zobrazení popisuje Geokuk pomocí **genetické m
 | **Gen `vylet`, gen `cesty`** | Geny, kterými se výlet a cesty promítají do ikony: `lovime`, `ignoru`, výchozí `nevime` / `nacestejsou`, výchozí `mimocesticu`. | `Genom.GEN_vylet`, `GEN_cesty` |
 | **Grupa** | Skupina alel symbolového genu podle prefixu názvu souboru ikony (`gc!`, `gcawp!`). **Zastaralé** („Grupy nechceme, použijeme druhy“), přesto ji používá toolbar a dialogy výběru ikon. Pro nový kód použijte druh. | `Grupa`, `GrupaSym` |
 | **Zhasnutí** | **Úplné skrytí** waypointů s danou alelou, tj. přidání alely do množiny nechtěných alel filtru. Vstupy: menu „Zhasni“, ovladače alel na toolbaru, dialog Filtr (F2). | `ZhasniKeseUrciteAlelyAction`, `jmenaNechtenychAlel`, `Gen.vypsatelnyVeZhasinaci` |
-| **Ovladače alel** | Zaškrtávátka zhasnutí na toolbaru. Seznam alel je pevný. | `JToolbarOvladaceAlel` |
+| **Ovladače alel** | Zaškrtávátka zhasnutí na toolbaru. Seznam alel je pevný. Ikony jsou ze sady ikon, jen Nehledané, Disablovaná, Archivovaný a Není vyluštěno kreslí program (`StavIkona`). Zhasnutá alela má vybledlou ikonu. | `JToolbarOvladaceAlel` |
 | **Filtr** | Nechtěné alely + prahy (hodnocení, BestOf, favority, výlet, „jen do terénu“, „jen final“). Plánovač challenge k němu přidává „jen kandidáti“. | `KesoidFilter`, `FilterDefinition` |
 
 | Genetika | Obecný IT pojem |

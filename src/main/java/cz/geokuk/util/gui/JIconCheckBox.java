@@ -3,14 +3,22 @@ package cz.geokuk.util.gui;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
-import javax.swing.JCheckBox;
+import javax.swing.*;
 
 import cz.geokuk.framework.Action0;
 
+/** Přepínač jen s ikonou: zapnutý má jemný podklad v barvě výběru vzhledu, vypnutý vybledlou ikonu. */
 public class JIconCheckBox extends JCheckBox {
-	private abstract class Icon0 implements Icon {
+	/** Ikona s podkladem a rámečkem podle stavu; barvy se berou při kreslení, takže sedí i po změně vzhledu. */
+	private class StavovaIkona implements Icon {
+		private final boolean zapnuto;
+		private final boolean podMysi;
+
+		StavovaIkona(final boolean zapnuto, final boolean podMysi) {
+			this.zapnuto = zapnuto;
+			this.podMysi = podMysi;
+		}
+
 		@Override
 		public int getIconHeight() {
 			return icon.getIconHeight();
@@ -20,46 +28,48 @@ public class JIconCheckBox extends JCheckBox {
 		public int getIconWidth() {
 			return icon.getIconWidth();
 		}
-	}
-
-	private class RolloverIcon extends Icon0 {
 
 		@Override
-		public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
-			icon.paintIcon(c, g, x, y);
-			g.setColor(Color.BLACK);
-			final int iconWidth = icon.getIconWidth();
-			final int iconHeight = icon.getIconHeight();
-			g.drawRect(x - 4, y - 4, iconWidth - 1 + 8, iconHeight - 1 + 8);
-			g.setColor(Color.RED);
+		public void paintIcon(final Component c, final Graphics g0, final int x, final int y) {
+			final Graphics2D g = (Graphics2D) g0.create();
+			try {
+				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				final int sirka = getIconWidth() + 2 * PRESAH;
+				final int vyska = getIconHeight() + 2 * PRESAH;
+				if (zapnuto) {
+					g.setColor(smichej(getBackground(), barvaVyberu(), 0.45));
+					g.fillRoundRect(x - PRESAH, y - PRESAH, sirka, vyska, ZAOBLENI, ZAOBLENI);
+				}
+				if (zapnuto || podMysi) {
+					g.setColor(smichej(getBackground(), getForeground(), podMysi ? 0.7 : 0.35));
+					g.drawRoundRect(x - PRESAH, y - PRESAH, sirka - 1, vyska - 1, ZAOBLENI, ZAOBLENI);
+				}
+				if (!zapnuto) {
+					g.setComposite(AlphaComposite.SrcOver.derive(KRYTI_VYPNUTE));
+				}
+				icon.paintIcon(c, g, x, y);
+			} finally {
+				g.dispose();
+			}
 		}
-
 	}
 
-	private class RollOverSelectedIcon extends Icon0 {
-		@Override
-		public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
-			new SelectedIcon().paintIcon(c, g, x, y);
-			new RolloverIcon().paintIcon(c, g, x, y);
-		}
-
-	}
-
-	private class SelectedIcon extends Icon0 {
-		@Override
-		public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
-			g.setColor(Color.GREEN);
-			g.fillRect(x - 2, y - 2, icon.getIconWidth() + 4, icon.getIconHeight() + 4);
-			icon.paintIcon(c, g, x, y);
-		}
-
-	}
+	/** O kolik bodů podklad a rámeček přesahují ikonu. */
+	private static final int PRESAH = 3;
+	private static final int ZAOBLENI = 6;
+	/** Vypnutá ikona je vybledlá; stav je tak vidět i u neprůhledných obrázků ze sady ikon, které podklad zakryjí. */
+	private static final float KRYTI_VYPNUTE = 0.35f;
 
 	private static final long serialVersionUID = 1L;
 
 	private Icon icon;
 
 	private int maxVyskaIkony;
+
+	{
+		// Pevný okraj, ať se podklad a rámeček vejdou v každém vzhledu (Nimbus by okolo ikony nenechal nic).
+		setBorder(BorderFactory.createEmptyBorder(PRESAH + 1, PRESAH + 1, PRESAH + 1, PRESAH + 1));
+	}
 
 	public JIconCheckBox() {}
 
@@ -80,11 +90,32 @@ public class JIconCheckBox extends JCheckBox {
 	@Override
 	public void setIcon(final Icon defaultIcon) {
 		final Icon ikona = zmensi(defaultIcon, maxVyskaIkony);
-		super.setIcon(ikona);
 		icon = ikona;
-		setRolloverIcon(new RolloverIcon());
-		setSelectedIcon(new SelectedIcon());
-		setRolloverSelectedIcon(new RollOverSelectedIcon());
+		if (ikona == null) {
+			super.setIcon(null);
+			setRolloverIcon(null);
+			setSelectedIcon(null);
+			setRolloverSelectedIcon(null);
+			return;
+		}
+		super.setIcon(new StavovaIkona(false, false));
+		setRolloverIcon(new StavovaIkona(false, true));
+		setSelectedIcon(new StavovaIkona(true, false));
+		setRolloverSelectedIcon(new StavovaIkona(true, true));
+	}
+
+	private static Color barvaVyberu() {
+		final Color barva = UIManager.getColor("List.selectionBackground");
+		return barva != null ? barva : new Color(0xB8, 0xCF, 0xE5);
+	}
+
+	/** Barva mezi {@code a} a {@code b}; podíl 0 je {@code a}, 1 je {@code b}. */
+	static Color smichej(final Color a, final Color b, final double podil) {
+		return new Color(slozka(a.getRed(), b.getRed(), podil), slozka(a.getGreen(), b.getGreen(), podil), slozka(a.getBlue(), b.getBlue(), podil));
+	}
+
+	private static int slozka(final int a, final int b, final double podil) {
+		return (int) Math.round(a + (b - a) * podil);
 	}
 
 	static Icon zmensi(final Icon ikona, final int maxVyska) {
