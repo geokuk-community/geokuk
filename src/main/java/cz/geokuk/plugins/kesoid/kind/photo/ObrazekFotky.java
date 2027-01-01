@@ -29,6 +29,16 @@ final class ObrazekFotky {
 
 	private record CastSouboru(long zacatek, long delka) {}
 
+	/** Formáty, ze kterých náhled udělat nejde. */
+	private static final Set<String> BEZ_NAHLEDU = Set.of("heic", "heif", "avif");
+
+	/** Text na plátno místo obrázku u fotky, ze které náhled udělat nejde; null u ostatních. */
+	static String zpravaBezNahledu(final String cesta) {
+		final int tecka = cesta.lastIndexOf('.');
+		final String pripona = tecka < 0 ? "" : cesta.substring(tecka + 1).toLowerCase(Locale.ROOT);
+		return BEZ_NAHLEDU.contains(pripona) ? "Náhled fotky " + pripona.toUpperCase(Locale.ROOT) + " není k dispozici. Fotku zobrazí tlačítko Otevřít." : null;
+	}
+
 	/**
 	 * Přečtený obrázek a delší strana fotky v souboru, ze které se četl (u RAW vloženého JPG).
 	 *

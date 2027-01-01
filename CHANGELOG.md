@@ -203,6 +203,9 @@
   řádku se počítá podle velikosti zdrojů na disku. Velký rozečtený zdroj
   vedle malého čekajícího tak neukazuje poloviční procento.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
+- Okénko fotek z nálezu u fotky HEIC, HEIF nebo AVIF, ze které náhled udělat
+  nejde, místo prázdné plochy napíše, že náhled není k dispozici a fotku
+  zobrazí tlačítko Otevřít.
 - Políčko Přípony zdroje fotek ukazuje přípony vždy ve stejném pořadí,
   JPG první.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

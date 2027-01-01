@@ -5,6 +5,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -32,6 +34,8 @@ final class PlatnoFotky extends JComponent {
 	private double posunX;
 	private double posunY;
 	private transient Point tazeniOd;
+	/** Text uprostřed plátna, dokud není obrázek; null = prázdné plátno. */
+	private String zprava;
 
 	PlatnoFotky() {
 		setPreferredSize(new Dimension(NahledyFotek.STRANA + 8, NahledyFotek.STRANA + 8));
@@ -108,6 +112,15 @@ final class PlatnoFotky extends JComponent {
 
 	Image getObrazek() {
 		return obrazek;
+	}
+
+	void setZprava(final String zprava) {
+		this.zprava = zprava;
+		repaint();
+	}
+
+	String getZprava() {
+		return zprava;
 	}
 
 	/** Ukazuje fotku ve velikosti plátna, ne zástupný náhled. */
@@ -241,6 +254,7 @@ final class PlatnoFotky extends JComponent {
 	protected void paintComponent(final Graphics g) {
 		final Image o = obrazek;
 		if (o == null) {
+			kresliZpravu(g);
 			return;
 		}
 		final int w = o.getWidth(null);
@@ -258,6 +272,42 @@ final class PlatnoFotky extends JComponent {
 			g2.rotate(otoceni * Math.PI / 2);
 			g2.scale(s, s);
 			g2.drawImage(o, -w / 2, -h / 2, null);
+		} finally {
+			g2.dispose();
+		}
+	}
+
+	/** Zpráva uprostřed plátna, zalomená podle šířky. */
+	private void kresliZpravu(final Graphics g) {
+		final String z = zprava;
+		if (z == null) {
+			return;
+		}
+		final Graphics2D g2 = (Graphics2D) g.create();
+		try {
+			g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+			g2.setColor(getForeground());
+			g2.setFont(getFont());
+			final FontMetrics fm = g2.getFontMetrics();
+			final Insets okraje = getInsets();
+			final int sirka = Math.max(1, getWidth() - okraje.left - okraje.right - 16);
+			final List<String> radky = new ArrayList<>();
+			String radek = "";
+			for (final String slovo : z.split(" ")) {
+				final String delsi = radek.isEmpty() ? slovo : radek + " " + slovo;
+				if (!radek.isEmpty() && fm.stringWidth(delsi) > sirka) {
+					radky.add(radek);
+					radek = slovo;
+				} else {
+					radek = delsi;
+				}
+			}
+			radky.add(radek);
+			int y = okraje.top + (getHeight() - okraje.top - okraje.bottom - radky.size() * fm.getHeight()) / 2 + fm.getAscent();
+			for (final String r : radky) {
+				g2.drawString(r, okraje.left + (getWidth() - okraje.left - okraje.right - fm.stringWidth(r)) / 2, y);
+				y += fm.getHeight();
+			}
 		} finally {
 			g2.dispose();
 		}
