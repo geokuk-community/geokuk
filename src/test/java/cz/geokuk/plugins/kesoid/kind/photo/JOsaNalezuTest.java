@@ -196,6 +196,35 @@ public class JOsaNalezuTest {
 		});
 	}
 
+	/** Klik a najetí na položku legendy (varianta B) otevře a popíše její nález. */
+	@Test
+	public void klikNaLegendu() throws Exception {
+		naEdt(() -> {
+			final List<ZuzeniFotek.Znacka> nalezy = new ArrayList<>();
+			final JOsaNalezu osa = osa(15, 8, 8);
+			osa.setPriKlikuNaNalez((zn, kde) -> nalezy.add(zn));
+			osa.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+			osa.setSize(424, 10);
+			osa.setSize(424, osa.getPreferredSize().height);
+			final FontMetrics fm = osa.getFontMetrics(osa.getFont().deriveFont(10f));
+			final JOsaNalezu.Rozvrzeni r = osa.rozvrzeni(fm, 424);
+			assertThat(r.legenda()).isTrue();
+			final JOsaNalezu.Popisek po = r.vLegende().get(r.vLegende().size() - 1);
+			JOsaNalezu.Zasah zasah = null;
+			for (int y = osa.getHeight() - 1; y >= 0 && zasah == null; y--) {
+				zasah = osa.nalezU(new java.awt.Point(po.x() + 2, y));
+			}
+			assertThat(zasah).isNotNull();
+			assertThat(zasah.znacka()).isEqualTo(po.znacka());
+			assertThat(zasah.kde().width).isEqualTo(fm.stringWidth(po.text()));
+			final int x = zasah.kde().x + 2;
+			final int y = zasah.kde().y + zasah.kde().height / 2;
+			klikni(osa, x, y);
+			assertThat(nalezy).containsExactly(po.znacka());
+			assertThat(osa.getToolTipText(udalost(osa, x, y))).isEqualTo(po.znacka().popis() + ", nález " + String.format("%d:%02d", po.znacka().cas().getHour(), po.znacka().cas().getMinute()));
+		});
+	}
+
 	private static java.awt.event.MouseEvent udalost(final JOsaNalezu osa, final int x, final int y) {
 		return new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1);
 	}
