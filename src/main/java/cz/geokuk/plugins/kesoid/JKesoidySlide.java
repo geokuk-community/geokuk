@@ -348,6 +348,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		final Kesoid sOdznakem = SwingUtilities.isLeftMouseButton(e) ? odznakVBode(e.getPoint()) : null;
 		if (sOdznakem != null) {
 			odznak.otevri(sOdznakem);
+			// Bublina by pod otevřeným okénkem visela, dokud se myš nevrátí na mapu.
+			zrusPodMysi();
 			e.consume();
 			return;
 		}
@@ -537,6 +539,11 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		if (posledniBodMysi != null && isVisible()) {
 			vyberPodMysi(posledniBodMysi);
 		}
+	}
+
+	/** Je vidět bublina nebo popisek pod myší (testy). */
+	boolean jeBublinaVidet() {
+		return jakoTooltip.isVisible();
 	}
 
 	/** Strana čtverečku trvalého zvýraznění v pixelech (testy). */

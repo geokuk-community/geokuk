@@ -201,6 +201,8 @@
   fotky z nálezu, odznak, časový filtr a challenge s ním počítají.
 - Při čtení zdroje fotek je ve stavovém řádku jeden pruh průběhu na zdroj,
   čtení jednotlivé fotky vlastní pruh nezakládá.
+- Bublina odznaku fotek se po kliknutí, které otevře okénko fotek, zavře
+  a nezakrývá mapu pod okénkem.
 - Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
   po nich.
 - Postup načítání u řádku typu v přehledu zdrojů a v bublině ve stavovém
