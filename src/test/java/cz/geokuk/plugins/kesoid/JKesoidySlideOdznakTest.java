@@ -126,6 +126,9 @@ public class JKesoidySlideOdznakTest {
 		// Bublina pod otevřeným okénkem nezůstane, ani zvýraznění od najetí.
 		assertThat(slide.jeBublinaVidet()).isFalse();
 		assertThat(slide.zvyrazneni()[0]).isNull();
+		// Nové najetí na odznak bublinu zase ukáže.
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, naOdznaku()), null);
+		assertThat(slide.jeBublinaVidet()).isTrue();
 		assertThat(poziceModel.getPoziceq().isNoPosition()).isTrue();
 	}
 
