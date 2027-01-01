@@ -122,12 +122,12 @@ public class MultiNacitacLoaderManager {
 		return multiNacitac.jeZamcena(databaze);
 	}
 
-	/** Změna souboru známé databáze nebo složky s fotkami spustí kontrolu změn hned, nečeká se na průchod disku. */
 	/** Pro testy. */
 	HlidaniDatabazi hlidani() {
 		return hlidani;
 	}
 
+	/** Změna souboru známé databáze nebo složky s fotkami spustí kontrolu změn hned, nečeká se na průchod disku. */
 	void zkontrolujDatabaze(final Genom genom) {
 		if (zjistovani != null && !zjistovani.isDone() || klsw != null && !klsw.isDone()) {
 			return;
