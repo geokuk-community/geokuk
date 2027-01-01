@@ -79,7 +79,10 @@ public class FotkyUNalezuTest {
 		when(katalog.kNalezu(any(Wgs.class), eq(cele.okno()), anyDouble(), eq(cele.oknoBezPolohy()))).thenReturn(seznam(6));
 		final FotkyUNalezu.Rozsireni r = FotkyUNalezu.rozsireni(b, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
 		assertThat(r.vsechny()).isEqualTo(seznam(6));
-		assertThat(r.zuzeni().volby()).hasSize(4);
+		assertThat(r.zuzeni().volby()).hasSize(5);
+		// Celý den: všechny fotky dne bez ohledu na vzdálenost od keše.
+		when(katalog.vCase(new CasoveOkno(LocalDateTime.of(2026, 6, 1, 0, 0), LocalDateTime.of(2026, 6, 2, 0, 0)))).thenReturn(seznam(9));
+		assertThat(FotkyUNalezu.rozsireni(b, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA).fotkyDne()).isEqualTo(seznam(9));
 
 		// Fotka mimo nalezené, kterou má i sousední nález, má v „Celé“ řádek „Také u“.
 		when(katalog.kNalezu(any(Wgs.class), eq(poradi.pravidlo(a).okno()), anyDouble(), any())).thenReturn(List.of(seznam(6).get(5)));
@@ -88,6 +91,7 @@ public class FotkyUNalezuTest {
 		final Kes event = PravidloNalezuTest.kes("Event Cache", EKesVztah.FOUND, "2026-06-01T10:30", "2026-06-01");
 		final FotkyUNalezu.Rozsireni e = FotkyUNalezu.rozsireni(event, seznam(2), poradi, katalog, NastaveniFotekKNalezu.VYCHOZI, PRAHA);
 		assertThat(e.vsechny()).isEqualTo(seznam(2));
+		assertThat(e.fotkyDne()).isEmpty();
 		assertThat(e.zuzeni()).isEqualTo(ZuzeniFotek.ZADNE);
 	}
 

@@ -268,14 +268,14 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 			final int toto = ++otevreni;
 			hledejRozsireni(kes, nalezene, r -> {
 				if (toto == otevreni && o.isVisible()) {
-					o.setRozsireni(r.vsechny(), r.zuzeni(), r.takeU());
+					o.setRozsireni(r.vsechny(), r.fotkyDne(), r.zuzeni(), r.takeU());
 				}
 			});
 		}
 	}
 
-	/** Fotky celého intervalu nálezu (pro zúžení v okénku), zúžení a sousední keše, u kterých jsou fotky také. */
-	record Rozsireni(List<FotkaVKatalogu> vsechny, ZuzeniFotek zuzeni, Map<String, String> takeU) {}
+	/** Fotky celého intervalu nálezu (pro zúžení v okénku), všechny fotky dne nálezu, zúžení a sousední keše, u kterých jsou fotky také. */
+	record Rozsireni(List<FotkaVKatalogu> vsechny, List<FotkaVKatalogu> fotkyDne, ZuzeniFotek zuzeni, Map<String, String> takeU) {}
 
 	/** Mimo vlákno Swingu najde {@link Rozsireni} k fotkám nálezu a předá ho na vlákně Swingu. */
 	void hledejRozsireni(final Kes kes, final List<FotkaVKatalogu> nalezene, final Consumer<Rozsireni> naEdt) {
@@ -297,7 +297,8 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 			final PravidloNalezu cele = PravidloNalezu.pro(kes, pasmo, nastaveni);
 			vsechny = katalog.kNalezu(kes.getMainWpt().getWgs(), cele.okno(), cele.metru(), cele.oknoBezPolohy());
 		}
-		return new Rozsireni(vsechny, zuzeni, takeU(kes, vsechny, poradi, katalog));
+		final List<FotkaVKatalogu> dne = zuzeni.osaDne() == null ? List.of() : katalog.vCase(zuzeni.osaDne().rozsah());
+		return new Rozsireni(vsechny, dne, zuzeni, takeU(kes, vsechny, poradi, katalog));
 	}
 
 	/** Cesta fotky → sousední keše (předchozí a další nález), u kterých je fotka také. */

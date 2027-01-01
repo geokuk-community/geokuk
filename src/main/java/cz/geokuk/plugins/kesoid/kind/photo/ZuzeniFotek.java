@@ -15,17 +15,19 @@ import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
 /**
- * Jednorázové zúžení fotek v okénku: volby od výchozího intervalu ořezaného sousedními nálezy po celý interval z nastavení a časová osa nálezu. Eventy zúžení
+ * Jednorázové zúžení fotek v okénku: volby od výchozího intervalu ořezaného sousedními nálezy po celý interval z nastavení a celý den a časová osa nálezu. Eventy zúžení
  * nemají.
  *
  * @param volby
- *            první je výchozí („Do sousedních“), poslední celý interval; prázdné bez zúžení
+ *            první je výchozí („Do sousedních“), u nálezu s časem předposlední celý interval a poslední celý den; prázdné bez zúžení
  * @param osa
  *            časová osa, null u nálezu bez času
+ * @param osaDne
+ *            časová osa volby „Celý den“ se všemi nálezy dne, null bez ní
  */
-record ZuzeniFotek(List<Volba> volby, Osa osa) {
+record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 
-	static final ZuzeniFotek ZADNE = new ZuzeniFotek(List.of(), null);
+	static final ZuzeniFotek ZADNE = new ZuzeniFotek(List.of(), null, null);
 
 	private static final int[] UZSI_MINUT = { 30, 60 };
 
@@ -33,8 +35,17 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 		volby = List.copyOf(volby);
 	}
 
-	/** Volba zúžení: interval pro fotky s polohou a pro fotky bez polohy. */
-	record Volba(String nazev, CasoveOkno okno, CasoveOkno oknoBezPolohy) {
+	/**
+	 * Volba zúžení: interval pro fotky s polohou a pro fotky bez polohy.
+	 *
+	 * @param celyDen
+	 *            vybírá ze všech fotek dne, nejen z fotek u keše
+	 */
+	record Volba(String nazev, CasoveOkno okno, CasoveOkno oknoBezPolohy, boolean celyDen) {
+
+		Volba(final String nazev, final CasoveOkno okno, final CasoveOkno oknoBezPolohy) {
+			this(nazev, okno, oknoBezPolohy, false);
+		}
 
 		boolean obsahuje(final FotkaVKatalogu fotka) {
 			final CasoveOkno o = fotka.poloha() == null ? oknoBezPolohy : okno;
@@ -68,6 +79,24 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 		Osa {
 			sousede = List.copyOf(sousede);
 		}
+
+		/** Rozsah zúžený na celé hodiny od prvního do posledního nálezu nebo fotky v něm. */
+		Osa zuzenaNa(final List<FotkaVKatalogu> fotky) {
+			LocalDateTime prvni = nalez.cas();
+			LocalDateTime posledni = nalez.cas();
+			final List<LocalDateTime> casy = new ArrayList<>();
+			sousede.forEach(z -> casy.add(z.cas()));
+			fotky.forEach(f -> casy.add(f.porizeno()));
+			for (final LocalDateTime t : casy) {
+				if (t != null && !t.isBefore(rozsah.od()) && t.isBefore(rozsah.doCasu())) {
+					prvni = t.isBefore(prvni) ? t : prvni;
+					posledni = t.isAfter(posledni) ? t : posledni;
+				}
+			}
+			final LocalDateTime od = prvni.truncatedTo(ChronoUnit.HOURS);
+			final LocalDateTime doCasu = posledni.truncatedTo(ChronoUnit.HOURS).plusHours(1).plusSeconds(1);
+			return new Osa(new CasoveOkno(od.isBefore(rozsah.od()) ? rozsah.od() : od, doCasu.isAfter(rozsah.doCasu()) ? rozsah.doCasu() : doCasu), nalez, sousede);
+		}
 	}
 
 	/** Zúžení pro nalezenou keš; {@link #ZADNE} pro event a keš, ke které se fotky nehledají. */
@@ -85,7 +114,7 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 			volby.add(new Volba("Den nálezu", den, den));
 			final long dni = ChronoUnit.DAYS.between(cele.okno().od().toLocalDate(), stred.den());
 			volby.add(new Volba("Celé ±" + dni + (dni == 1 ? " den" : dni < 5 ? " dny" : " dní"), cele.okno(), cele.oknoBezPolohy()));
-			return new ZuzeniFotek(volby, null);
+			return new ZuzeniFotek(volby, null, null);
 		}
 		for (final int minut : UZSI_MINUT) {
 			if (minut < nastaveni.hodin() * 60) {
@@ -94,14 +123,22 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 			}
 		}
 		volby.add(new Volba("Celé ±" + nastaveni.hodin() + " h", cele.okno(), cele.oknoBezPolohy()));
+		final CasoveOkno den = new CasoveOkno(stred.cas().toLocalDate().atStartOfDay(), stred.cas().toLocalDate().plusDays(1).atStartOfDay());
+		volby.add(new Volba("Celý den", den, den, true));
+		final Znacka nalez = znacka(stred.cas(), kes);
+		return new ZuzeniFotek(volby, new Osa(cele.okno(), nalez, ostatni(poradi, cele.okno(), stred.cas())), new Osa(den, nalez, ostatni(poradi, den, stred.cas())));
+	}
+
+	/** Značky nálezů v okně kromě času {@code nalezu}; nálezy ve stejném čase mají jednu. */
+	private static List<Znacka> ostatni(final PoradiNalezu poradi, final CasoveOkno okno, final LocalDateTime nalezu) {
 		final Map<LocalDateTime, Znacka> podleCasu = new TreeMap<>();
-		for (final Kes soused : poradi.nalezyV(cele.okno())) {
+		for (final Kes soused : poradi.nalezyV(okno)) {
 			final LocalDateTime cas = DatumyKese.casNalezu(soused.getFountTime());
-			if (cas != null && !cas.equals(stred.cas())) {
+			if (cas != null && !cas.equals(nalezu)) {
 				podleCasu.merge(cas, znacka(cas, soused), (a, b) -> new Znacka(cas, a.kod() + ", " + b.kod(), a.popis() + ", " + b.popis()));
 			}
 		}
-		return new ZuzeniFotek(volby, new Osa(cele.okno(), znacka(stred.cas(), kes), List.copyOf(podleCasu.values())));
+		return List.copyOf(podleCasu.values());
 	}
 
 	private static Znacka znacka(final LocalDateTime cas, final Kes kes) {

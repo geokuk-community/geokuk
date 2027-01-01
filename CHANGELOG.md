@@ -73,8 +73,10 @@
   a štítky „také u“ se sousední keší, „bez polohy“ a „RAW“, pod nimi datum
   a čas pořízení a čas vůči nálezu.
 - Okénko fotek z nálezu jde jednorázově zúžit přepínačem Zúžit (Do sousedních,
-  ±30 min, ±1 h, Celé ±N h; klávesy Alt+1 až Alt+4), u nálezu jen s datem po
-  dnech. Volba platí do zavření okénka, nastavení ani odznak na mapě nemění.
+  ±30 min, ±1 h, Celé ±N h, Celý den; klávesy Alt+1 až Alt+5), u nálezu jen
+  s datem po dnech. Celý den ukáže všechny fotky dne nálezu, i daleko od keše,
+  a osu od první do poslední fotky nebo nálezu dne. Volba platí do zavření
+  okénka, nastavení ani odznak na mapě nemění.
   „Celé“ ukáže i fotky, které odznak počítá sousedním nálezům. U nálezu
   s časem je nad fotkou časová osa s nálezem, sousedními nálezy a fotkami;
   klik na ni vybere fotku.

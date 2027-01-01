@@ -50,7 +50,7 @@ public class JZuzeniFotekTest {
 			lista.nastav(vsechny, zuzeni("2026-06-01T13:10"));
 			assertThat(lista.isVisible()).isTrue();
 			assertThat(lista.osa().isVisible()).isTrue();
-			assertThat(lista.nazvyVoleb()).containsExactly("Do sousedních", "±30 min", "±1 h", "Celé ±2 h").inOrder();
+			assertThat(lista.nazvyVoleb()).containsExactly("Do sousedních", "±30 min", "±1 h", "Celé ±2 h", "Celý den").inOrder();
 			assertThat(lista.zvolena()).isEqualTo(0);
 			assertThat(zmeny.get(0)).containsExactly(vsechny.get(1), vsechny.get(2), vsechny.get(3)).inOrder();
 			assertThat(lista.pocet()).isEqualTo("3 z 4 fotek");
@@ -96,6 +96,34 @@ public class JZuzeniFotekTest {
 			assertThat(lista.osa().isVisible()).isFalse();
 			lista.nastav(fotky(50, 60), ZuzeniFotek.ZADNE);
 			assertThat(lista.isVisible()).isFalse();
+		});
+	}
+
+	/** Celý den (Alt+5) ukáže všechny fotky dne a osu dne, ostatní volby zase jen fotky u keše. */
+	@Test
+	public void celyDenAlt5() throws Exception {
+		final List<List<FotkaVKatalogu>> zmeny = new ArrayList<>();
+		naEdt(() -> {
+			final JZuzeniFotek lista = new JZuzeniFotek(zmeny::add, f -> {});
+			final List<FotkaVKatalogu> uKese = fotky(50, 80);
+			final List<FotkaVKatalogu> dne = fotky(-240, 50, 80, 300);
+			lista.nastav(uKese, dne, zuzeni("2026-06-01T13:10"));
+			assertThat(lista.nazvyVoleb().get(4)).isEqualTo("Celý den");
+			final Object akce = lista.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke(KeyEvent.VK_5, InputEvent.ALT_DOWN_MASK));
+			lista.getActionMap().get(akce).actionPerformed(new ActionEvent(lista, ActionEvent.ACTION_PERFORMED, ""));
+			assertThat(lista.zvolena()).isEqualTo(4);
+			assertThat(zmeny.get(zmeny.size() - 1)).isEqualTo(dne);
+			assertThat(lista.pocet()).isEqualTo("4 fotky");
+			final JOsaNalezu osa = lista.osa();
+			osa.setSize(424, 46);
+			// Osa dne od 8:00 (fotka v 8:00) do 17:00 (fotka v 17:00).
+			assertThat(osa.x(LocalDateTime.of(2026, 6, 1, 8, 0))).isEqualTo(12);
+			assertThat(osa.fotkaU(osa.x(LocalDateTime.of(2026, 6, 1, 17, 0)))).isEqualTo(dne.get(3));
+			lista.zvol(3);
+			assertThat(zmeny.get(zmeny.size() - 1)).isEqualTo(uKese);
+			// Osa je zase ±2 h kolem nálezu ve 13:10.
+			assertThat(osa.x(LocalDateTime.of(2026, 6, 1, 11, 10))).isEqualTo(12);
+			assertThat(osa.fotkaU(424)).isEqualTo(uKese.get(1));
 		});
 	}
 

@@ -111,11 +111,12 @@ final class OknoFotekNalezu extends JDialog {
 	}
 
 	/**
-	 * Fotky celého intervalu se zúžením a sousední keše, u kterých jsou fotky také (podle cesty fotky); přijde po {@link #ukaz} a ukáže výchozí zúžení.
+	 * Fotky celého intervalu se zúžením, všechny fotky dne nálezu a sousední keše, u kterých jsou fotky také (podle cesty fotky); přijde po {@link #ukaz} a ukáže
+	 * výchozí zúžení.
 	 */
-	void setRozsireni(final List<FotkaVKatalogu> vsechny, final ZuzeniFotek z, final Map<String, String> takeU) {
+	void setRozsireni(final List<FotkaVKatalogu> vsechny, final List<FotkaVKatalogu> fotkyDne, final ZuzeniFotek z, final Map<String, String> takeU) {
 		prohlizec.setTakeU(takeU);
-		zuzeni.nastav(vsechny, z);
+		zuzeni.nastav(vsechny, fotkyDne, z);
 	}
 
 	/** Pro testy. */
