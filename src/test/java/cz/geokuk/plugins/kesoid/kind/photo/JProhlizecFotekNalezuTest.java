@@ -32,6 +32,20 @@ public class JProhlizecFotekNalezuTest {
 		});
 	}
 
+	/** Fotka HEIC, ze které náhled udělat nejde, má na plátně vysvětlení místo prázdné plochy; ostatní fotky ho nemají. */
+	@Test
+	public void heicBezNahleduMaVysvetleni() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
+			final List<FotkaVKatalogu> fotky = new java.util.ArrayList<>(seznam(1));
+			fotky.add(new FotkaVKatalogu("/nic/IMG_1.HEIC", fotky.get(0).poloha(), fotky.get(0).porizeno().plusMinutes(1), null, 0, null));
+			p.ukaz(fotky, 1);
+			assertThat(p.platno().getZprava()).isEqualTo("Náhled fotky HEIC není k dispozici. Fotku zobrazí tlačítko Otevřít.");
+			p.posun(1);
+			assertThat(p.platno().getZprava()).isNull();
+		});
+	}
+
 	/** Šipky listují i po kliknutí do proužku: náhled fokus nepřebere a posuvník proužku šipky nezpracuje. */
 	@Test
 	public void radekTakeU() throws Exception {

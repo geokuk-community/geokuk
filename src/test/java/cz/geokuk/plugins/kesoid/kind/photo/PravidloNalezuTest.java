@@ -55,6 +55,13 @@ public class PravidloNalezuTest {
 		assertThat(pro(kes("Geocache Found", EKesVztah.FOUND, "20260601", "2010-01-01"))).isEqualTo(dny(NALEZ, 1, 500));
 	}
 
+	/** Vlastní keš se zapsaným nálezem (adoptovaná po nálezu) má fotky z nálezu; vlastní bez nálezu ne. */
+	@Test
+	public void vlastniSNalezem() {
+		assertThat(pro(kes("Traditional Cache", EKesVztah.OWN, "2026-06-01T19:00:00Z", "2010-01-01"))).isEqualTo(dny(NALEZ, 1, 500));
+		assertThat(pro(kes("Traditional Cache", EKesVztah.OWN, null, "2010-01-01"))).isNull();
+	}
+
 	@Test
 	public void mysteryAMultiDal() {
 		assertThat(pro(kes("Unknown Cache", EKesVztah.FOUND, "2026-06-01", null)).metru()).isEqualTo(3000.0);

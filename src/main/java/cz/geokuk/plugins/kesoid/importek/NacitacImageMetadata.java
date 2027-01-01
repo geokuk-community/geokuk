@@ -62,6 +62,13 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			final IndexFotek.Klic klic = IndexFotek.Klic.z(file);
 			try (InputStream fis = otevri(file); InputStream istm = wrapByProgressor(fis, file.toString(), progressModel)) {
 				udaje = precti(istm, klic.velikost(), file.toString());
+			} catch (final NeznamyFormat e) {
+				// Nečitelné fotky pamatuje a hlásí jen zdroj fotek; obrázek ve složce GPX se do indexu zapíše bez údajů a znovu se nečte.
+				if (sbirajiSeChyby()) {
+					throw e;
+				}
+				log.info("Fotka {} má neznámý formát: {}", file, e.getMessage());
+				udaje = UdajeFotky.ZADNE;
 			}
 			if (index != null) {
 				index.uloz(klic, udaje);
@@ -108,7 +115,11 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 		if (future != null && future.isCancelled()) {
 			return;
 		}
-		predej(precti(istm, NEZNAMA, name), name, builder);
+		try {
+			predej(precti(istm, NEZNAMA, name), name, builder);
+		} catch (final NeznamyFormat e) {
+			log.info("Fotka {} má neznámý formát: {}", name, e.getMessage());
+		}
 	}
 
 	@Override
@@ -147,8 +158,7 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			metadata = typ == FileType.Crx ? MetadataCr3.precti(bis) : ImageMetadataReader.readMetadata(bis, delka, typ);
 		} catch (final ImageProcessingException e) {
 			hlidany.vyhodChybu();
-			log.error("The input stream for file " + name + "couldn't be loaded!", e);
-			return UdajeFotky.ZADNE;
+			throw new NeznamyFormat(e.getMessage());
 		}
 		hlidany.vyhodChybu();
 		final GpsDirectory gps = metadata.getFirstDirectoryOfType(GpsDirectory.class);
@@ -230,6 +240,30 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 
 	static String pripona(final String jmeno) {
 		return Files.getFileExtension(jmeno.toLowerCase(Locale.ROOT));
+	}
+
+	/** Soubor s příponou fotky v neznámém formátu (poškozený nebo jiný typ souboru); do indexu se nezapíše a počítá se mezi nepřečtené fotky. */
+	static final class NeznamyFormat extends IOException {
+		private static final long serialVersionUID = 1L;
+
+		NeznamyFormat(final String podrobnosti) {
+			super("Neznámý formát souboru" + (podrobnosti == null ? "" : " (" + podrobnosti + ")"));
+		}
+
+		/** Zásobník nic neřekne, chyba je v souboru. */
+		@Override
+		public synchronized Throwable fillInStackTrace() {
+			return this;
+		}
+
+		static boolean je(final Throwable chyba) {
+			for (Throwable t = chyba; t != null; t = t.getCause()) {
+				if (t instanceof NeznamyFormat) {
+					return true;
+				}
+			}
+			return false;
+		}
 	}
 
 	/** Knihovna u HEIC a AVIF chybu čtení spolkne a vrátí metadata bez údajů; fotka by se tak do indexu zapsala jako prázdná. */

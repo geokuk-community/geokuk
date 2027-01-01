@@ -322,11 +322,13 @@ final class JProhlizecFotekNalezu extends JPanel {
 		otevritSlozku.setEnabled(jsou);
 		if (!jsou) {
 			velky.setObrazek(null, true);
+			velky.setZprava(null);
 			popis.setText(" ");
 			firePropertyChange(VYBRANA, null, null);
 			return;
 		}
 		final FotkaVKatalogu fotka = fotky.get(index);
+		velky.setZprava(ObrazekFotky.zpravaBezNahledu(fotka.cesta()));
 		popisFotky = (index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka) + vuciNalezu(fotka);
 		velky.zrusZobrazeni();
 		aktualizujPopis();

@@ -100,4 +100,22 @@ public class JCasovyFiltrTest {
 		assertFalse(radek.isVisible());
 		assertFalse(radek.jStred.isEnabled());
 	}
+
+	/** Odškrtnutí „Čas“ filtr vypne; po zapnutí z menu je řádek zase zaškrtnutý. */
+	@Test
+	public void casZaskrtnutyPoZapnutiZMenu() throws Exception {
+		vytvor();
+		when(model.getOkno()).thenReturn(OknoCasu.DEN);
+		when(model.getStred()).thenReturn(OD);
+		when(model.isZapnuto()).thenReturn(true);
+		zmena();
+		SwingUtilities.invokeAndWait(() -> radek.jZapnuto.doClick());
+		verify(model).setZapnuto(false);
+		when(model.isZapnuto()).thenReturn(false);
+		zmena();
+		when(model.isZapnuto()).thenReturn(true);
+		zmena();
+		assertTrue(radek.isVisible());
+		assertTrue(radek.jZapnuto.isSelected());
+	}
 }

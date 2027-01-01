@@ -74,9 +74,14 @@ public class JKesoidySlideOdznakTest {
 	};
 
 	private static Kes nalezena() {
+		return kes(EKesVztah.FOUND, null);
+	}
+
+	private static Kes kes(final EKesVztah vztah, final String nalez) {
 		final Kes k = new Kes();
 		k.setIdentifier("GC1");
-		k.setVztahx(EKesVztah.FOUND);
+		k.setVztahx(vztah);
+		k.setFoundTime(nalez);
 		k.setSize(cz.geokuk.plugins.kesoid.kind.kes.EKesSize.REGULAR);
 		k.setDifficulty(cz.geokuk.plugins.kesoid.kind.kes.EKesDiffTerRating.ONE);
 		k.setTerrain(cz.geokuk.plugins.kesoid.kind.kes.EKesDiffTerRating.ONE);
@@ -88,8 +93,12 @@ public class JKesoidySlideOdznakTest {
 	}
 
 	private JKesoidySlide slide(final int zoom) {
+		return slide(zoom, nalezena());
+	}
+
+	private JKesoidySlide slide(final int zoom, final Kes kes) {
 		final KesBag bag = new KesBag(new Genom());
-		bag.add(nalezena().getMainWpt());
+		bag.add(kes.getMainWpt());
 		bag.done();
 		final JKesoidySlide slide = new JKesoidySlide(false) {
 			private static final long serialVersionUID = 1L;
@@ -114,14 +123,28 @@ public class JKesoidySlideOdznakTest {
 		return new Point(r.x + r.width - 2, r.y + r.height - 2);
 	}
 
+	/** Odznak má i vlastní keš se zapsaným nálezem (adoptovaná po nálezu); vlastní bez nálezu ne. */
+	@Test
+	public void odznakVlastniKeseSNalezem() {
+		assertThat(slide(15, kes(EKesVztah.OWN, "2015-03-01")).odznakVBode(naOdznaku())).isNotNull();
+		assertThat(slide(15, kes(EKesVztah.OWN, null)).odznakVBode(naOdznaku())).isNull();
+	}
+
 	@Test
 	public void najetiAKlikNaOdznak() {
 		final JKesoidySlide slide = slide(15);
 		assertThat(slide.odznakVBode(naOdznaku())).isNotNull();
 		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, naOdznaku()), null);
 		assertThat(slide.getWptPodMysi().getKesoid().getIdentifier()).isEqualTo("GC1");
+		assertThat(slide.jeBublinaVidet()).isTrue();
 		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED, naOdznaku()), null);
 		assertThat(zaznam).containsExactly("bublina GC1", "otevri GC1").inOrder();
+		// Bublina pod otevřeným okénkem nezůstane, ani zvýraznění od najetí.
+		assertThat(slide.jeBublinaVidet()).isFalse();
+		assertThat(slide.zvyrazneni()[0]).isNull();
+		// Nové najetí na odznak bublinu zase ukáže.
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, naOdznaku()), null);
+		assertThat(slide.jeBublinaVidet()).isTrue();
 		assertThat(poziceModel.getPoziceq().isNoPosition()).isTrue();
 	}
 

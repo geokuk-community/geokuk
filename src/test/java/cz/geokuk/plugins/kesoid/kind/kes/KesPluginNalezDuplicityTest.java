@@ -32,6 +32,36 @@ public class KesPluginNalezDuplicityTest {
 		assertThat(kes.getFountTime()).isEqualTo("2009-09-13T12:21");
 	}
 
+	/** Vlastní keš (adoptovaná po nálezu) je nalezená, když zdroj nález zná; bez data nálezu ne. */
+	@Test
+	public void vlastniSNalezemJeNalezena() {
+		final Kes vlastni = new Kes();
+		vlastni.setVztahx(EKesVztah.OWN);
+		assertThat(vlastni.isNalezeny()).isFalse();
+		vlastni.setFoundTime("2015-03-01T10:00");
+		assertThat(vlastni.isNalezeny()).isTrue();
+		assertThat(vlastni.getVztah()).isEqualTo(EKesVztah.OWN);
+		final Kes nehledana = new Kes();
+		nehledana.setVztahx(EKesVztah.NORMAL);
+		nehledana.setFoundTime("2015-03-01T10:00");
+		assertThat(nehledana.isNalezeny()).isFalse();
+		assertThat(nalezena(null).isNalezeny()).isTrue();
+	}
+
+	/** Vlastní keš bez nálezu dostane datum z kopie, která nález má, a zůstane vlastní; svůj nález si nechá. */
+	@Test
+	public void vlastniPrevezmeNalezZKopie() {
+		final Kes kes = new Kes();
+		kes.setVztahx(EKesVztah.OWN);
+		new KesPlugin().prijmiNalezDuplicity(kes, new Nalez(""));
+		assertThat(kes.isNalezeny()).isFalse();
+		new KesPlugin().prijmiNalezDuplicity(kes, new Nalez("2015-03-01T10:00"));
+		assertThat(kes.getVztah()).isEqualTo(EKesVztah.OWN);
+		assertThat(kes.getFountTime()).isEqualTo("2015-03-01T10:00");
+		new KesPlugin().prijmiNalezDuplicity(kes, new Nalez("20150201"));
+		assertThat(kes.getFountTime()).isEqualTo("2015-03-01T10:00");
+	}
+
 	@Test
 	public void starsiDenVyhrajeIBezCasu() {
 		final Kes kes = nalezena("2009-09-13T12:21");
