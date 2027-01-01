@@ -1,0 +1,178 @@
+package cz.geokuk.plugins.kesoid.kind.photo;
+
+import static com.google.common.truth.Truth.assertThat;
+import static cz.geokuk.plugins.kesoid.kind.photo.FotkyUNalezuTest.naEdt;
+
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.Test;
+
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
+
+/** Popisky nálezů na ose: kódy a časy, dokud se vejdou (i zkrácené), jinak čísla s legendou; rozhoduje šířka osy. */
+public class JOsaNalezuTest {
+
+	private static final ZoneId PRAHA = ZoneId.of("Europe/Prague");
+
+	private static Kes kes(final String id, final String nazev, final LocalDateTime nalez) {
+		final Kes k = ZuzeniFotekTest.tradicni(id, nalez.toString());
+		k.getMainWpt().setNazev(nazev);
+		return k;
+	}
+
+	/** Osa nálezu v indexu {@code nalez} ze série nálezů po {@code minut} minutách od 12:00. */
+	private static JOsaNalezu osa(final int nalezu, final int minut, final int nalez) {
+		final List<Kes> kese = new ArrayList<>();
+		for (int i = 0; i < nalezu; i++) {
+			kese.add(kes("GC" + (100 + i), "Keš číslo " + i, LocalDateTime.of(2026, 6, 1, 12, 0).plusMinutes((long) i * minut)));
+		}
+		final ZuzeniFotek z = ZuzeniFotek.pro(kese.get(nalez), new PoradiNalezu(kese, NastaveniFotekKNalezu.VYCHOZI, PRAHA), PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		final JOsaNalezu osa = new JOsaNalezu(f -> {});
+		osa.nastav(z.osa(), List.of());
+		return osa;
+	}
+
+	/** Písmo s pevnou šířkou 6 px na znak, aby rozvržení nezáviselo na písmech systému. */
+	private static FontMetrics pismo() {
+		return new FontMetrics(new Font(Font.MONOSPACED, Font.PLAIN, 11)) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public int stringWidth(final String str) {
+				return 6 * str.length();
+			}
+
+			@Override
+			public int getAscent() {
+				return 10;
+			}
+
+			@Override
+			public int getDescent() {
+				return 3;
+			}
+
+			@Override
+			public int getHeight() {
+				return 14;
+			}
+		};
+	}
+
+	@Test
+	public void maloNalezuMaKodACas() throws Exception {
+		naEdt(() -> {
+			// Nálezy ve 12:00, 13:30 a 15:00, osa 11:30–15:30 kolem prostředního.
+			final JOsaNalezu.Rozvrzeni r = osa(3, 90, 1).rozvrzeni(pismo(), 600);
+			assertThat(r.legenda()).isFalse();
+			assertThat(r.radku()).isEqualTo(1);
+			assertThat(r.nadOsou().stream().map(JOsaNalezu.Popisek::text).toList()).containsExactly("nález GC101 13:30", "GC100 12:00", "GC102 15:00").inOrder();
+		});
+	}
+
+	@Test
+	public void hustaSerieMaCislaALegendu() throws Exception {
+		naEdt(() -> {
+			// 15 nálezů po 8 minutách, osa ±2 h kolem 13:04 je všechny obsahuje.
+			final JOsaNalezu osa = osa(15, 8, 8);
+			final JOsaNalezu.Rozvrzeni r = osa.rozvrzeni(pismo(), 424);
+			assertThat(r.legenda()).isTrue();
+			assertThat(r.nadOsou().stream().map(JOsaNalezu.Popisek::text).toList()).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15")
+					.inOrder();
+			assertThat(r.vLegende().get(8).text()).isEqualTo("9 13:04 GC108 Keš číslo 8");
+			assertThat(r.radkuLegendy()).isGreaterThan(1);
+			for (final JOsaNalezu.Popisek p : r.vLegende()) {
+				assertThat(p.x() + pismo().stringWidth(p.text())).isAtMost(424);
+			}
+		});
+	}
+
+	/** Stejné nálezy na široké ose s kódy, na úzké s legendou. */
+	@Test
+	public void rozhodujeSirka() throws Exception {
+		naEdt(() -> {
+			final JOsaNalezu osa = osa(15, 8, 8);
+			final JOsaNalezu.Rozvrzeni siroka = osa.rozvrzeni(pismo(), 3000);
+			assertThat(siroka.legenda()).isFalse();
+			assertThat(siroka.nadOsou()).hasSize(15);
+			assertThat(osa.rozvrzeni(pismo(), 424).legenda()).isTrue();
+		});
+	}
+
+	/** Blízké nálezy se rozloží do dvou řádků a zkrátí; nález má přednost a zůstane celý. */
+	@Test
+	public void blizkeNalezyZkrati() throws Exception {
+		naEdt(() -> {
+			// Pět nálezů po 30 minutách od 12:00, nález ve 13:30.
+			final JOsaNalezu.Rozvrzeni r = osa(5, 30, 3).rozvrzeni(pismo(), 424);
+			assertThat(r.legenda()).isFalse();
+			assertThat(r.radku()).isEqualTo(2);
+			final List<String> texty = r.nadOsou().stream().map(JOsaNalezu.Popisek::text).toList();
+			assertThat(texty.get(0)).isEqualTo("nález GC103 13:30");
+			assertThat(texty).contains("GC102");
+			assertThat(texty).hasSize(5);
+			for (final JOsaNalezu.Popisek a : r.nadOsou()) {
+				for (final JOsaNalezu.Popisek b : r.nadOsou()) {
+					if (a != b && a.radek() == b.radek()) {
+						final boolean prekryv = a.x() < b.x() + pismo().stringWidth(b.text()) && b.x() < a.x() + pismo().stringWidth(a.text());
+						assertThat(prekryv).isFalse();
+					}
+				}
+			}
+		});
+	}
+
+	/** Na úzké ose se nevejde ani jedna strana, popisek se zkrátí a nepřeteče okraje. */
+	@Test
+	public void popisekNepreteceOkraj() throws Exception {
+		naEdt(() -> {
+			final JOsaNalezu.Rozvrzeni r = osa(1, 0, 0).rozvrzeni(pismo(), 100);
+			assertThat(r.legenda()).isFalse();
+			assertThat(r.nadOsou()).hasSize(1);
+			final JOsaNalezu.Popisek p = r.nadOsou().get(0);
+			assertThat(p.text()).isEqualTo("GC100");
+			assertThat(p.x()).isAtLeast(0);
+			assertThat(p.x() + pismo().stringWidth(p.text())).isAtMost(100);
+		});
+	}
+
+	/** Značky před začátkem a na konci rozsahu (konec do rozsahu nepatří) na ose nejsou. */
+	@Test
+	public void znackaMimoRozsahNeniNaOse() throws Exception {
+		naEdt(() -> {
+			final LocalDateTime nalez = LocalDateTime.of(2026, 6, 1, 13, 30);
+			final ZuzeniFotek.Osa o = new ZuzeniFotek.Osa(new CasoveOkno(nalez.minusHours(2), nalez.plusHours(2)), new ZuzeniFotek.Znacka(nalez, "GC1", "GC1"),
+					List.of(new ZuzeniFotek.Znacka(nalez.minusHours(2).minusMinutes(1), "GC0", "GC0"), new ZuzeniFotek.Znacka(nalez.plusHours(2), "GC2", "GC2")));
+			final JOsaNalezu osa = new JOsaNalezu(f -> {});
+			osa.nastav(o, List.of());
+			assertThat(osa.rozvrzeni(pismo(), 600).nadOsou().stream().map(JOsaNalezu.Popisek::text).toList()).containsExactly("nález GC1 13:30");
+		});
+	}
+
+	/** S legendou je osa vyšší a nakreslí se bez chyby. */
+	@Test
+	public void legendaZvysiOsu() throws Exception {
+		naEdt(() -> {
+			final JOsaNalezu malo = osa(3, 90, 1);
+			final JOsaNalezu hodne = osa(15, 8, 8);
+			for (final JOsaNalezu o : List.of(malo, hodne)) {
+				o.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+				o.setSize(424, 10);
+				o.setSize(424, o.getPreferredSize().height);
+				final BufferedImage obr = new BufferedImage(424, o.getHeight(), BufferedImage.TYPE_INT_ARGB);
+				final Graphics2D g = obr.createGraphics();
+				o.paint(g);
+				g.dispose();
+			}
+			assertThat(hodne.getPreferredSize().height).isGreaterThan(malo.getPreferredSize().height);
+		});
+	}
+}

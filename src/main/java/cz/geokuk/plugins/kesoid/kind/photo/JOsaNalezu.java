@@ -1,20 +1,28 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
 import javax.swing.JComponent;
+import javax.swing.UIManager;
 
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
-/** Časová osa nálezu: celý interval, pruh zvoleného zúžení, čárky fotek, nález a sousední nálezy. Klik vybere nejbližší fotku v pruhu. */
+/**
+ * Časová osa nálezu: celý interval, pruh zvoleného zúžení, čárky fotek, nález a sousední nálezy. Klik vybere nejbližší fotku v pruhu. Nálezy mají nad osou kód
+ * a čas ve dvou řádcích, zkrácené až na kód; když se ani tak nevejdou, mají nad osou čísla a pod osou legendu s časem, kódem a názvem.
+ */
 final class JOsaNalezu extends JComponent {
 
 	private static final long serialVersionUID = 1L;
@@ -27,6 +35,29 @@ final class JOsaNalezu extends JComponent {
 	private static final Color VYBRANA = new Color(230, 126, 34);
 	private static final Color NALEZ = new Color(192, 57, 43);
 	private static final Color SOUSED = new Color(127, 140, 141);
+	/** Nejmenší mezera mezi popisky v řádku. */
+	private static final int MEZERA = 4;
+	private static final int MEZERA_LEGENDY = 12;
+	/** Kolik pixelů čárka značky přesahuje osu nahoru i dolů. */
+	private static final int PRESAH = 12;
+
+	/** Popisek značky: text, levý okraj a řádek (nad osou 0 = nejblíž ose, v legendě 0 = první). */
+	record Popisek(ZuzeniFotek.Znacka znacka, String text, int x, int radek) {}
+
+	/**
+	 * Rozvržení popisků nálezů na ose.
+	 *
+	 * @param legenda
+	 *            nad osou jsou čísla a pod osou legenda
+	 * @param radku
+	 *            řádků popisků nad osou
+	 */
+	record Rozvrzeni(boolean legenda, int radku, List<Popisek> nadOsou, List<Popisek> vLegende) {
+
+		int radkuLegendy() {
+			return vLegende.stream().mapToInt(Popisek::radek).max().orElse(-1) + 1;
+		}
+	}
 
 	private transient ZuzeniFotek.Osa osa;
 	private transient List<FotkaVKatalogu> fotky = List.of();
@@ -34,7 +65,14 @@ final class JOsaNalezu extends JComponent {
 	private transient FotkaVKatalogu vybrana;
 
 	JOsaNalezu(final Consumer<FotkaVKatalogu> priKliku) {
-		setPreferredSize(new Dimension(300, 46));
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(final ComponentEvent e) {
+				if (getPreferredSize().height != getHeight()) {
+					revalidate();
+				}
+			}
+		});
 		setToolTipText("Fotky v čase kolem nálezu; klik vybere fotku");
 		addMouseListener(new MouseAdapter() {
 			@Override
@@ -50,6 +88,7 @@ final class JOsaNalezu extends JComponent {
 	void nastav(final ZuzeniFotek.Osa osa, final List<FotkaVKatalogu> fotky) {
 		this.osa = osa;
 		this.fotky = List.copyOf(fotky);
+		revalidate();
 		repaint();
 	}
 
@@ -89,10 +128,110 @@ final class JOsaNalezu extends JComponent {
 
 	/** Vodorovná poloha času na ose. */
 	int x(final LocalDateTime cas) {
+		return x(cas, getWidth());
+	}
+
+	private int x(final LocalDateTime cas, final int sirka) {
 		final CasoveOkno r = osa.rozsah();
 		final double celkem = Duration.between(r.od(), r.doCasu()).toSeconds();
 		final double cast = Duration.between(r.od(), cas).toSeconds() / Math.max(1, celkem);
-		return OKRAJ + (int) Math.round(Math.max(0, Math.min(1, cast)) * (getWidth() - 2 * OKRAJ));
+		return OKRAJ + (int) Math.round(Math.max(0, Math.min(1, cast)) * (sirka - 2 * OKRAJ));
+	}
+
+	private Font pismo() {
+		final Font f = getFont() != null ? getFont() : UIManager.getFont("Label.font");
+		return f.deriveFont(Math.max(9f, f.getSize2D() - 2));
+	}
+
+	@Override
+	public Dimension getPreferredSize() {
+		if (isPreferredSizeSet() || osa == null) {
+			return isPreferredSizeSet() ? super.getPreferredSize() : new Dimension(300, 46);
+		}
+		final FontMetrics fm = getFontMetrics(pismo());
+		final int sirka = getWidth() > 0 ? getWidth() : 300;
+		return new Dimension(300, vyska(rozvrzeni(fm, sirka), fm));
+	}
+
+	private static int osaY(final Rozvrzeni r, final FontMetrics fm) {
+		return 2 + r.radku() * fm.getHeight() + PRESAH;
+	}
+
+	private static int legendaY(final Rozvrzeni r, final FontMetrics fm) {
+		return osaY(r, fm) + PRESAH + fm.getHeight() + 2;
+	}
+
+	private static int vyska(final Rozvrzeni r, final FontMetrics fm) {
+		return legendaY(r, fm) + r.radkuLegendy() * fm.getHeight() + 2;
+	}
+
+	/** Nález a sousední nálezy v rozsahu osy podle času. */
+	private List<ZuzeniFotek.Znacka> naOse() {
+		final List<ZuzeniFotek.Znacka> vysledek = new ArrayList<>();
+		vysledek.add(osa.nalez());
+		vysledek.addAll(osa.sousede());
+		return vysledek.stream().filter(z -> !z.cas().isBefore(osa.rozsah().od()) && z.cas().isBefore(osa.rozsah().doCasu())).sorted(Comparator.comparing(ZuzeniFotek.Znacka::cas))
+				.toList();
+	}
+
+	/** Popisky nálezů pro osu dané šířky: kód a čas ve dvou řádcích, zkrácené až na kód (přednost má nález); když se nevejdou, čísla a legenda. */
+	Rozvrzeni rozvrzeni(final FontMetrics fm, final int sirka) {
+		final List<ZuzeniFotek.Znacka> znacky = naOse();
+		final List<ZuzeniFotek.Znacka> poradi = new ArrayList<>(znacky);
+		poradi.sort(Comparator.comparing((final ZuzeniFotek.Znacka z) -> z != osa.nalez()).thenComparing(ZuzeniFotek.Znacka::cas));
+		final List<List<int[]>> obsazeno = List.of(new ArrayList<>(), new ArrayList<>());
+		final List<Popisek> popisky = new ArrayList<>();
+		for (final ZuzeniFotek.Znacka z : poradi) {
+			final Popisek p = umisti(z, fm, sirka, obsazeno);
+			if (p == null) {
+				return sLegendou(znacky, fm, sirka);
+			}
+			popisky.add(p);
+		}
+		return new Rozvrzeni(false, popisky.stream().anyMatch(p -> p.radek() == 1) ? 2 : 1, popisky, List.of());
+	}
+
+	private Popisek umisti(final ZuzeniFotek.Znacka z, final FontMetrics fm, final int sirka, final List<List<int[]>> obsazeno) {
+		final int x = x(z.cas(), sirka);
+		final String cas = HODINY.format(z.cas());
+		final List<String> texty = z == osa.nalez() ? List.of("nález " + z.kod() + " " + cas, "nález " + z.kod(), z.kod()) : List.of(z.kod() + " " + cas, z.kod());
+		for (final String text : texty) {
+			final int w = fm.stringWidth(text);
+			final int vlevo = x + 3 + w <= sirka ? x + 3 : x - 3 - w;
+			if (vlevo < 0) {
+				continue;
+			}
+			for (int radek = 0; radek < obsazeno.size(); radek++) {
+				final List<int[]> r = obsazeno.get(radek);
+				if (r.stream().allMatch(o -> vlevo + w + MEZERA <= o[0] || vlevo >= o[1] + MEZERA)) {
+					r.add(new int[] { vlevo, vlevo + w });
+					return new Popisek(z, text, vlevo, radek);
+				}
+			}
+		}
+		return null;
+	}
+
+	private Rozvrzeni sLegendou(final List<ZuzeniFotek.Znacka> znacky, final FontMetrics fm, final int sirka) {
+		final List<Popisek> cisla = new ArrayList<>();
+		final List<Popisek> legenda = new ArrayList<>();
+		int vlevo = 0;
+		int radek = 0;
+		for (int i = 0; i < znacky.size(); i++) {
+			final ZuzeniFotek.Znacka z = znacky.get(i);
+			final String cislo = String.valueOf(i + 1);
+			final int w = fm.stringWidth(cislo);
+			cisla.add(new Popisek(z, cislo, Math.max(0, Math.min(sirka - w, x(z.cas(), sirka) - w / 2)), 0));
+			final String text = cislo + " " + HODINY.format(z.cas()) + " " + z.popis();
+			final int wl = fm.stringWidth(text);
+			if (vlevo > 0 && vlevo + wl > sirka) {
+				radek++;
+				vlevo = 0;
+			}
+			legenda.add(new Popisek(z, text, vlevo, radek));
+			vlevo += wl + MEZERA_LEGENDY;
+		}
+		return new Rozvrzeni(true, 1, cisla, legenda);
 	}
 
 	@Override
@@ -103,9 +242,10 @@ final class JOsaNalezu extends JComponent {
 		final Graphics2D g = (Graphics2D) g0.create();
 		try {
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			final int y = 20;
-			g.setFont(getFont().deriveFont(Math.max(9f, getFont().getSize2D() - 2)));
+			g.setFont(pismo());
 			final FontMetrics fm = g.getFontMetrics();
+			final Rozvrzeni rozvrzeni = rozvrzeni(fm, getWidth());
+			final int y = osaY(rozvrzeni, fm);
 			g.setColor(Color.LIGHT_GRAY);
 			g.fillRect(OKRAJ, y, getWidth() - 2 * OKRAJ, 2);
 			if (volba != null && volba.okno() != null) {
@@ -120,6 +260,14 @@ final class JOsaNalezu extends JComponent {
 				znacka(g, s, SOUSED, y, true);
 			}
 			znacka(g, osa.nalez(), NALEZ, y, false);
+			for (final Popisek p : rozvrzeni.nadOsou()) {
+				g.setColor(p.znacka() == osa.nalez() ? NALEZ : SOUSED);
+				g.drawString(p.text(), p.x(), y - PRESAH - fm.getDescent() - p.radek() * fm.getHeight());
+			}
+			for (final Popisek p : rozvrzeni.vLegende()) {
+				g.setColor(p.znacka() == osa.nalez() ? NALEZ : getForeground());
+				g.drawString(p.text(), p.x(), legendaY(rozvrzeni, fm) + p.radek() * fm.getHeight() + fm.getAscent());
+			}
 			for (final FotkaVKatalogu f : fotky) {
 				if (f.porizeno() != null && f != vybrana) {
 					g.setColor(volba == null || volba.obsahuje(f) ? FOTKA : MIMO);
@@ -135,7 +283,7 @@ final class JOsaNalezu extends JComponent {
 			for (final LocalDateTime t : List.of(r.od(), osa.nalez().cas(), r.doCasu().minusSeconds(1))) {
 				final String text = HODINY.format(t);
 				final int sirka = fm.stringWidth(text);
-				g.drawString(text, Math.max(0, Math.min(getWidth() - sirka, x(t) - sirka / 2)), y + 12 + fm.getAscent());
+				g.drawString(text, Math.max(0, Math.min(getWidth() - sirka, x(t) - sirka / 2)), y + PRESAH + fm.getAscent());
 			}
 		} finally {
 			g.dispose();
@@ -150,9 +298,8 @@ final class JOsaNalezu extends JComponent {
 		g.setColor(barva);
 		final Stroke puvodni = g.getStroke();
 		g.setStroke(carkovane ? new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] { 3f, 2f }, 0f) : new BasicStroke(2f));
-		g.drawLine(x, y - 12, x, y + 12);
+		g.drawLine(x, y - PRESAH, x, y + PRESAH);
 		g.setStroke(puvodni);
-		g.drawString(z.popis() + " " + HODINY.format(z.cas()), x + 3, y - 12);
 	}
 
 	private static LocalDateTime max(final LocalDateTime a, final LocalDateTime b) {

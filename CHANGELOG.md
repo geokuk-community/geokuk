@@ -75,6 +75,10 @@
   „Celé“ ukáže i fotky, které odznak počítá sousedním nálezům. U nálezu
   s časem je nad fotkou časová osa s nálezem, sousedními nálezy a fotkami;
   klik na ni vybere fotku.
+- Časová osa okénka fotek z nálezu ukazuje všechny nálezy v intervalu
+  s kódem keše a časem ve dvou řádcích, zkrácenými až na kód, aby se
+  nepřekrývaly. Když se nevejdou ani tak, mají nálezy na ose čísla a pod osou
+  je legenda s časem, kódem a názvem keše.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší

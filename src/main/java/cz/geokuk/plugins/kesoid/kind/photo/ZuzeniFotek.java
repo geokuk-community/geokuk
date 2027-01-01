@@ -47,12 +47,21 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 		}
 	}
 
-	/** Značka na ose: nález nebo sousední nález. */
-	record Znacka(LocalDateTime cas, String popis) {}
+	/**
+	 * Značka na ose: nález nebo sousední nález.
+	 *
+	 * @param kod
+	 *            kódy keší nalezených v tomto čase, například „GC1A, GC2A“
+	 * @param popis
+	 *            kódy s názvy, například „GC1A Vyhlídka, GC2A Mlýn“
+	 */
+	record Znacka(LocalDateTime cas, String kod, String popis) {}
 
 	/**
 	 * @param rozsah
 	 *            celý interval kolem času nálezu
+	 * @param sousede
+	 *            ostatní nálezy v rozsahu podle času; nálezy ve stejném čase mají jednu značku
 	 */
 	record Osa(CasoveOkno rozsah, Znacka nalez, List<Znacka> sousede) {
 
@@ -85,14 +94,18 @@ record ZuzeniFotek(List<Volba> volby, Osa osa) {
 			}
 		}
 		volby.add(new Volba("Celé ±" + nastaveni.hodin() + " h", cele.okno(), cele.oknoBezPolohy()));
-		final Map<LocalDateTime, String> podleCasu = new TreeMap<>();
-		for (final Kes soused : poradi.sousede(kes)) {
+		final Map<LocalDateTime, Znacka> podleCasu = new TreeMap<>();
+		for (final Kes soused : poradi.nalezyV(cele.okno())) {
 			final LocalDateTime cas = DatumyKese.casNalezu(soused.getFountTime());
 			if (cas != null && !cas.equals(stred.cas())) {
-				podleCasu.merge(cas, soused.getIdentifier(), (a, b) -> a + ", " + b);
+				podleCasu.merge(cas, znacka(cas, soused), (a, b) -> new Znacka(cas, a.kod() + ", " + b.kod(), a.popis() + ", " + b.popis()));
 			}
 		}
-		final List<Znacka> sousede = podleCasu.entrySet().stream().map(e -> new Znacka(e.getKey(), e.getValue())).toList();
-		return new ZuzeniFotek(volby, new Osa(cele.okno(), new Znacka(stred.cas(), "nález"), sousede));
+		return new ZuzeniFotek(volby, new Osa(cele.okno(), znacka(stred.cas(), kes), List.copyOf(podleCasu.values())));
+	}
+
+	private static Znacka znacka(final LocalDateTime cas, final Kes kes) {
+		final String nazev = kes.getMainWpt() == null ? null : kes.getNazev();
+		return new Znacka(cas, kes.getIdentifier(), nazev == null || nazev.isBlank() ? kes.getIdentifier() : kes.getIdentifier() + " " + nazev);
 	}
 }

@@ -32,6 +32,16 @@ public class PoradiNalezuTest {
 		return !cas.isBefore(okno.od()) && cas.isBefore(okno.doCasu());
 	}
 
+	/** Nálezy v okně podle času: začátek okna do něj patří, konec ne. */
+	@Test
+	public void nalezyVOkne() {
+		final Kes a = tradicni("2026-06-01T10:00");
+		final Kes b = tradicni("2026-06-01T11:00");
+		final Kes c = tradicni("2026-06-01T12:00");
+		final PoradiNalezu p = new PoradiNalezu(List.of(c, a, b), PODLE_CASU, PRAHA);
+		assertThat(p.nalezyV(new CasoveOkno(t(10, 0), t(12, 0)))).containsExactly(a, b).inOrder();
+	}
+
 	@Test
 	public void oknoKonciUSousednichNalezu() {
 		final Kes a = tradicni("2026-06-01T10:00");

@@ -97,6 +97,17 @@ final class PoradiNalezu {
 		return vysledek;
 	}
 
+	/** Nálezy s časem v okně, podle času. */
+	List<Kes> nalezyV(final CasoveOkno okno) {
+		final List<Kes> vysledek = new ArrayList<>();
+		for (final LocalDateTime cas : casy) {
+			if (!cas.isBefore(okno.od()) && cas.isBefore(okno.doCasu())) {
+				vysledek.addAll(nalezyVCase.get(cas));
+			}
+		}
+		return vysledek;
+	}
+
 	private static CasoveOkno orizni(final CasoveOkno okno, final LocalDateTime od, final LocalDateTime doCasu) {
 		final LocalDateTime zacatek = od != null && od.isAfter(okno.od()) ? od : okno.od();
 		LocalDateTime konec = doCasu != null && doCasu.isBefore(okno.doCasu()) ? doCasu : okno.doCasu();
