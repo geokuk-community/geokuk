@@ -82,8 +82,30 @@ public class JMapyPopup extends JPanel {
 	static final String URL_OSM = "https://www.openstreetmap.org/copyright";
 	static final String RUSI_SE = "Ruší se…";
 
-	/** Šířka sloupce vrstvy (trasy, vrstevnice, stínování), ve všech oddílech stejná, aby byly buňky pod sebou. */
+	/** Šířka sloupce vrstvy (trasy, vrstevnice, stínování) při písmu 12 bodů, ve všech oddílech stejná, aby byly buňky pod sebou. */
 	static final int SIRKA_BUNKY = 56;
+
+	/** Rozměry a malé písmo popupu jsou navržené pro písmo vzhledu 12 bodů, s větším písmem rostou. */
+	static float meritkoPisma() {
+		final Font f = UIManager.getFont("Label.font");
+		return f == null ? 1f : Math.max(1f, f.getSize2D() / 12f);
+	}
+
+	static int podlePisma(final int px) {
+		return Math.round(px * meritkoPisma());
+	}
+
+	static float malePismo() {
+		return 11f * meritkoPisma();
+	}
+
+	static int sirkaBunky() {
+		return podlePisma(SIRKA_BUNKY);
+	}
+
+	static int sirkaPopisu() {
+		return podlePisma(SIRKA_POPISU);
+	}
 
 	static final String STAHNOUT_VSE = "Stáhnout vše";
 	static final String VYBRAT_CASTI = "Vybrat části…";
@@ -123,7 +145,7 @@ public class JMapyPopup extends JPanel {
 	/** Stahovač nic dalšího nepřijme: plno souběžných vrstev, nebo běží dávka z průvodce. */
 	private boolean zaneprazdneno;
 
-	/** Delší popis (třeba text chyby) se zkrátí, celý je v tooltipu. */
+	/** Delší popis (třeba text chyby) se zkrátí, celý je v tooltipu; šířka při písmu 12 bodů. */
 	static final int SIRKA_POPISU = 176;
 
 	/** Nejvyšší výška seznamu dalších map, pak se posouvá. */
@@ -223,11 +245,11 @@ public class JMapyPopup extends JPanel {
 		// Tab zůstane v popupu, jinak by fokus utekl do hlavního okna a popup by se zavřel.
 		setFocusCycleRoot(true);
 		setFocusTraversalPolicy(new LayoutFocusTraversalPolicy());
-		obrys.setFont(obrys.getFont().deriveFont(Font.PLAIN, 11f));
+		obrys.setFont(obrys.getFont().deriveFont(Font.PLAIN, malePismo()));
 		KlavesnicePopupu.povol(obrys);
-		stinovani.setFont(stinovani.getFont().deriveFont(Font.PLAIN, 11f));
+		stinovani.setFont(stinovani.getFont().deriveFont(Font.PLAIN, malePismo()));
 		KlavesnicePopupu.povol(stinovani);
-		prekryvTras.setFont(prekryvTras.getFont().deriveFont(Font.PLAIN, 11f));
+		prekryvTras.setFont(prekryvTras.getFont().deriveFont(Font.PLAIN, malePismo()));
 		KlavesnicePopupu.povol(prekryvTras);
 		prekryvTras.addActionListener(e -> {
 			if (ovladani != null) {
@@ -273,7 +295,7 @@ public class JMapyPopup extends JPanel {
 				}
 			}
 		});
-		hledat.setFont(hledat.getFont().deriveFont(Font.PLAIN, 11f));
+		hledat.setFont(hledat.getFont().deriveFont(Font.PLAIN, malePismo()));
 		hledat.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
 			public void insertUpdate(final DocumentEvent e) {
@@ -1745,7 +1767,7 @@ public class JMapyPopup extends JPanel {
 			c.gridx = x++;
 			final JLabel l = hlavickaSloupce(nazev, 4);
 			l.setToolTipText(nazevVrstvy(VRSTVY[x - 4]));
-			l.setPreferredSize(new Dimension(SIRKA_BUNKY, l.getPreferredSize().height));
+			l.setPreferredSize(new Dimension(sirkaBunky(), l.getPreferredSize().height));
 			p.add(l, c);
 		}
 		p.setBorder(new CompoundBorder(new EmptyBorder(0, 0, 0, sirkaPosuvniku()), BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0, 0, 0, 60))));
@@ -1754,7 +1776,7 @@ public class JMapyPopup extends JPanel {
 
 	private static JLabel hlavickaSloupce(final String text, final int zleva) {
 		final JLabel l = maly(text);
-		l.setFont(l.getFont().deriveFont(Font.BOLD, 11f));
+		l.setFont(l.getFont().deriveFont(Font.BOLD, malePismo()));
 		l.setBorder(new EmptyBorder(6, zleva, 2, 0));
 		return l;
 	}
@@ -1826,7 +1848,7 @@ public class JMapyPopup extends JPanel {
 		if (CELA_VE_SLOZCE.equals(popisText)) {
 			popis.setForeground(IkonyMap.ZELENA);
 		}
-		popis.setPreferredSize(new Dimension(SIRKA_POPISU, popis.getPreferredSize().height));
+		popis.setPreferredSize(new Dimension(sirkaPopisu(), popis.getPreferredSize().height));
 		final GridBagConstraints cp = bunka(2, y, 1);
 		cp.weightx = 1;
 		cp.insets = new Insets(1, 8, 1, 8);
@@ -2167,7 +2189,7 @@ public class JMapyPopup extends JPanel {
 
 		final JLabel popis = maly("");
 		popis.setText(zkrat(popisRadku(r), popis.getFontMetrics(popis.getFont())));
-		popis.setPreferredSize(new Dimension(SIRKA_POPISU, popis.getPreferredSize().height));
+		popis.setPreferredSize(new Dimension(sirkaPopisu(), popis.getPreferredSize().height));
 		popis.addMouseListener(nadRadkem);
 		final GridBagConstraints cp = bunka(2, y, 1);
 		cp.weightx = 1;
@@ -2280,7 +2302,7 @@ public class JMapyPopup extends JPanel {
 	private static JPanel prazdnaBunka() {
 		final JPanel p = new JPanel();
 		p.setOpaque(false);
-		p.setPreferredSize(new Dimension(SIRKA_BUNKY, odkaz(STAHNOUT, e -> {}).getPreferredSize().height));
+		p.setPreferredSize(new Dimension(sirkaBunky(), odkaz(STAHNOUT, e -> {}).getPreferredSize().height));
 		return p;
 	}
 
@@ -2288,7 +2310,7 @@ public class JMapyPopup extends JPanel {
 	private static JPanel bunkaVrstvy(final MouseAdapter nadRadkem) {
 		final JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
 		p.setOpaque(false);
-		p.setPreferredSize(new Dimension(SIRKA_BUNKY, odkaz(STAHNOUT, e -> {}).getPreferredSize().height));
+		p.setPreferredSize(new Dimension(sirkaBunky(), odkaz(STAHNOUT, e -> {}).getPreferredSize().height));
 		p.addMouseListener(nadRadkem);
 		return p;
 	}
@@ -2596,11 +2618,11 @@ public class JMapyPopup extends JPanel {
 	}
 
 	static String zkrat(final String text, final FontMetrics fm) {
-		if (text == null || fm.stringWidth(text) <= SIRKA_POPISU) {
+		if (text == null || fm.stringWidth(text) <= sirkaPopisu()) {
 			return text;
 		}
 		int n = text.length();
-		while (n > 1 && fm.stringWidth(text.substring(0, n) + "…") > SIRKA_POPISU) {
+		while (n > 1 && fm.stringWidth(text.substring(0, n) + "…") > sirkaPopisu()) {
 			n--;
 		}
 		return text.substring(0, n).trim() + "…";
@@ -2630,7 +2652,7 @@ public class JMapyPopup extends JPanel {
 
 	private static JLabel nadpisOddilu(final String text) {
 		final JLabel l = new JLabel(text);
-		l.setFont(l.getFont().deriveFont(Font.BOLD, 11f));
+		l.setFont(l.getFont().deriveFont(Font.BOLD, malePismo()));
 		l.setForeground(SEDY_TEXT);
 		l.setBorder(new EmptyBorder(8, 0, 2, 0));
 		return l;
@@ -2638,7 +2660,7 @@ public class JMapyPopup extends JPanel {
 
 	private static JLabel maly(final String text) {
 		final JLabel l = new JLabel(text);
-		l.setFont(l.getFont().deriveFont(Font.PLAIN, 11f));
+		l.setFont(l.getFont().deriveFont(Font.PLAIN, malePismo()));
 		l.setForeground(SEDY_TEXT);
 		return l;
 	}
@@ -2650,7 +2672,7 @@ public class JMapyPopup extends JPanel {
 		b.setContentAreaFilled(false);
 		KlavesnicePopupu.povol(b);
 		KlavesnicePopupu.setOznaceni(b, "odkaz:" + text);
-		b.setFont(b.getFont().deriveFont(Font.PLAIN, 11f));
+		b.setFont(b.getFont().deriveFont(Font.PLAIN, malePismo()));
 		b.setForeground(ODKAZ);
 		b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		if (akce != null) {

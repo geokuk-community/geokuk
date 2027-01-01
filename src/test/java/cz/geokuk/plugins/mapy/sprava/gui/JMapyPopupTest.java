@@ -1440,7 +1440,7 @@ public class JMapyPopupTest {
 			p.obnov(Collections.singletonList(katalog("at", RadekMapy.Stav.CHYBA).chyba(chyba).build()));
 			final JLabel popis = popisky(p).stream().filter(l -> l.getText() != null && l.getText().startsWith("Stahování")).findFirst().get();
 			Assert.assertTrue(popis.getText().endsWith("…"));
-			Assert.assertTrue(popis.getPreferredSize().width <= JMapyPopup.SIRKA_POPISU + 10);
+			Assert.assertTrue(popis.getPreferredSize().width <= JMapyPopup.sirkaPopisu() + 10);
 			Assert.assertTrue(popis.getToolTipText().contains(chyba.trim()));
 		});
 	}

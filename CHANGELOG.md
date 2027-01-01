@@ -202,6 +202,9 @@
   je po aktualizaci potřeba připnout znovu.
 
 ### Opravy
+- Popup Mapy má při větším písmu vzhledu (vysoké rozlišení bez zvětšení
+  podle systému) texty stejně velké jako zbytek programu a sloupce vrstev
+  a popisů se rozšíří s písmem.
 - Zaškrtávátko „Čas“ v řádku časového filtru je po zapnutí filtru z menu
   zase zaškrtnuté.
 - Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
