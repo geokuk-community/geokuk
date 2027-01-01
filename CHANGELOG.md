@@ -260,6 +260,8 @@
 - Když nová verze ve Windows skončí s chybou před otevřením okna, vrátí se
   předchozí verze i tehdy, když jar nové verze ještě chvíli drží jiný program,
   třeba antivir.
+- Když se poškozenou cache dlaždic nepodaří odložit (ve Windows ji drží
+  otevřenou jiné vlákno), čtení dlaždic neskončí chybou.
 
 ## 6.5.1
 

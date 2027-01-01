@@ -61,6 +61,37 @@ public class KachleDBManagerTest {
 		Assert.assertNotNull(manager.load(KACHLE));
 	}
 
+	/** Poškozenou cache se nepodaří odložit (ve Windows ji drží otevřenou jiné spojení); čtení, které už mělo spojení, ho nesmí použít zavřené. */
+	@Test(timeout = 30000)
+	public void cteniNepouzijeSpojeniZavrenePriNeuspesnemOdlozeni() throws Exception {
+		Assert.assertTrue(manager.save(Collections.singleton(new ItemToSave(KACHLE, png()))));
+		final ExecutorService ctenar = Executors.newSingleThreadExecutor();
+		try {
+			Assert.assertNotNull(ctenar.submit(() -> manager.load(KACHLE)).get());
+			// Odložená cache nejde uchovat ani přejmenovat.
+			Assert.assertTrue(new File(slozka, "tiles.sqlite.vadna").mkdir());
+			final File predchozi = new File(slozka, "tiles.sqlite.vadna.1");
+			Assert.assertTrue(predchozi.mkdir());
+			Files.write(new File(predchozi, "x").toPath(), new byte[1]);
+			final Future<Image> cteni;
+			manager.zamek.writeLock().lock();
+			try {
+				cteni = ctenar.submit(() -> manager.load(KACHLE));
+				while (!manager.zamek.hasQueuedThreads()) {
+					Thread.sleep(5);
+				}
+				manager.odlozZaBehu(soubor, manager.odlozeni);
+			} finally {
+				manager.zamek.writeLock().unlock();
+			}
+			cteni.get();
+			Assert.assertTrue("cache zůstala na místě", soubor.isFile());
+			Assert.assertNotNull("další čtení otevře nové spojení", ctenar.submit(() -> manager.load(KACHLE)).get());
+		} finally {
+			ctenar.shutdownNow();
+		}
+	}
+
 	@Test
 	public void spravceSJinymSouboremPiseJenDoNej() throws Exception {
 		final KachleDBManager jiny = new KachleDBManager(manager.folderHolder, "tiles-jina.sqlite");
