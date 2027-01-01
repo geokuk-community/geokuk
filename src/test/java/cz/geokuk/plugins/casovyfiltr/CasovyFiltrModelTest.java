@@ -66,6 +66,19 @@ public class CasovyFiltrModelTest {
 		assertNotEquals(LocalDateTime.of(2025, 7, 15, 0, 0), m.getStred());
 	}
 
+	/** Rozsah posuvníku zahrne i nález vlastní keše (adoptované po nálezu); vlastní keš bez nálezu ne. */
+	@Test
+	public void rozsahSNalezemVlastniKese() {
+		final cz.geokuk.plugins.kesoid.kind.kes.Kes adoptovana = new cz.geokuk.plugins.kesoid.kind.kes.Kes();
+		adoptovana.setVztahx(cz.geokuk.plugins.kesoid.EKesVztah.OWN);
+		adoptovana.setFoundTime("2015-03-01");
+		final cz.geokuk.plugins.kesoid.kind.kes.Kes zalozena = new cz.geokuk.plugins.kesoid.kind.kes.Kes();
+		zalozena.setVztahx(cz.geokuk.plugins.kesoid.EKesVztah.OWN);
+		assertEquals(new CasovyFiltrModel.Rozsah(LocalDateTime.of(2015, 3, 1, 0, 0), LocalDateTime.of(2015, 3, 1, 23, 59)),
+				CasovyFiltrModel.rozsah(java.util.List.of(adoptovana, zalozena)));
+		assertNull(CasovyFiltrModel.rozsah(java.util.List.of(zalozena)));
+	}
+
 	@Test
 	public void zmenaPredaFiltrMape() {
 		final CasovyFiltrModel m = model();

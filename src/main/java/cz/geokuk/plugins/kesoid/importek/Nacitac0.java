@@ -51,6 +51,11 @@ public abstract class Nacitac0 {
 		}
 	}
 
+	/** Chyby souborů čtených ve vlákně sbírá volající do souhrnu (zdroj fotek). */
+	static boolean sbirajiSeChyby() {
+		return SOUHRN_CHYB.get() != null;
+	}
+
 	private static void ohlasChybuSouboru(final Throwable chyba, final String okolnost) {
 		final List<Throwable> souhrn = SOUHRN_CHYB.get();
 		if (souhrn != null) {

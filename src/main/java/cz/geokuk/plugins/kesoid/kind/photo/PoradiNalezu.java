@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
 
-import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
@@ -35,7 +34,7 @@ final class PoradiNalezu {
 		this.nastaveni = nastaveni;
 		final List<Nalez> sCasem = new ArrayList<>();
 		for (final Kesoid k : kesoidy) {
-			if (!(k instanceof final Kes kes) || kes.getVztah() != EKesVztah.FOUND) {
+			if (!(k instanceof final Kes kes) || !kes.isNalezeny()) {
 				continue;
 			}
 			final LocalDateTime cas = nastaveni.podleCasu() ? DatumyKese.casNalezu(kes.getFountTime()) : null;

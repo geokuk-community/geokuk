@@ -34,7 +34,7 @@ public class JCasovyFiltr extends JPanel {
 			LocalDateTime.of(2000, 12, 30, 23, 50), LocalDateTime.of(2000, 12, 31, 23, 50), LocalDateTime.of(2000, 12, 28, 12, 0));
 
 	private transient CasovyFiltrModel model;
-	private final JCheckBox jZapnuto = new JCheckBox("Čas", true);
+	final JCheckBox jZapnuto = new JCheckBox("Čas", true);
 	final JButton jZpet = new JButton("◀");
 	final JButton jVpred = new JButton("▶");
 	final JSlider jStred = new JSlider(0, 0, 0);
@@ -50,7 +50,7 @@ public class JCasovyFiltr extends JPanel {
 		final JPanel vpravo = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 1));
 		jZapnuto.setToolTipText("Vypnout časový filtr fotek a nálezů");
 		jZapnuto.setFocusable(false);
-		jZapnuto.addActionListener(e -> model.setZapnuto(false));
+		jZapnuto.addActionListener(e -> model.setZapnuto(jZapnuto.isSelected()));
 		vlevo.add(jZapnuto);
 		pripravSipku(jZpet, "Posunout o šířku okna zpět (Shift = o desetinu)", -1);
 		pripravSipku(jVpred, "Posunout o šířku okna dopředu (Shift = o desetinu)", 1);
@@ -119,6 +119,7 @@ public class JCasovyFiltr extends JPanel {
 	public void onEvent(final CasovyFiltrZmenenEvent event) {
 		final CasovyFiltrModel m = event.getModel();
 		setVisible(m.isZapnuto());
+		jZapnuto.setSelected(m.isZapnuto());
 		plnim = true;
 		try {
 			final Rozsah r = m.getRozsah();

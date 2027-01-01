@@ -39,6 +39,43 @@ public class PlatnoFotkyTest {
 		return new Point2D.Double((bod.getX() - 400 - posunX) / z, (bod.getY() - 300 - posunY) / z);
 	}
 
+	/** Plátno bez obrázku nakreslí zprávu, s obrázkem ji nekreslí. */
+	@Test
+	public void zpravaJenBezObrazku() {
+		final PlatnoFotky p = new PlatnoFotky();
+		p.setSize(300, 200);
+		p.setForeground(Color.BLACK);
+		p.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+		assertThat(cernychBodu(p)).isEqualTo(0);
+		p.setZprava("Náhled fotky HEIC není k dispozici. Fotku zobrazí tlačítko Otevřít.");
+		assertThat(cernychBodu(p)).isGreaterThan(0);
+		final BufferedImage bila = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g = bila.createGraphics();
+		g.setColor(Color.WHITE);
+		g.fillRect(0, 0, 10, 10);
+		g.dispose();
+		p.setObrazek(bila, true);
+		assertThat(cernychBodu(p)).isEqualTo(0);
+	}
+
+	private static int cernychBodu(final PlatnoFotky p) {
+		final BufferedImage img = new BufferedImage(p.getWidth(), p.getHeight(), BufferedImage.TYPE_INT_RGB);
+		final Graphics2D g = img.createGraphics();
+		g.setColor(Color.WHITE);
+		g.fillRect(0, 0, img.getWidth(), img.getHeight());
+		p.paint(g);
+		g.dispose();
+		int n = 0;
+		for (int x = 0; x < img.getWidth(); x++) {
+			for (int y = 0; y < img.getHeight(); y++) {
+				if ((img.getRGB(x, y) & 0xffffff) == 0) {
+					n++;
+				}
+			}
+		}
+		return n;
+	}
+
 	@Test
 	public void prizpusobeniPocitaSFotkouVSouboru() {
 		final PlatnoFotky p = platno();
