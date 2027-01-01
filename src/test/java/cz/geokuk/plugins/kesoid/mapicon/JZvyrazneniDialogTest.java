@@ -4,6 +4,7 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import javax.swing.*;
@@ -84,26 +85,42 @@ public class JZvyrazneniDialogTest {
 	/** Stiskne tlačítko a postupně odpoví na dotazy, které kvůli němu vyskočí. */
 	private void stiskni(final String text, final List<Consumer<JOptionPane>> odpovedi) {
 		if (!odpovedi.isEmpty()) {
-			odpovez(new ArrayDeque<>(odpovedi));
+			odpovez(dialog, new ArrayDeque<>(odpovedi), System.nanoTime(), new boolean[1]);
 		}
 		tlacitko(text).doClick();
 	}
 
-	private static void odpovez(final Deque<Consumer<JOptionPane>> odpovedi) {
+	/** Odpoví jen na dotaz v okně, které vlastní testovaný dialog; zobrazený dotaz jiného testu v téže JVM nechá být. */
+	private static void odpovez(final Window vlastnik, final Deque<Consumer<JOptionPane>> odpovedi, final long od, final boolean[] vypsano) {
 		SwingUtilities.invokeLater(() -> {
 			for (final Window okno : Window.getWindows()) {
-				final List<JOptionPane> dotazy = okno.isShowing() ? najdi(okno, JOptionPane.class) : Collections.emptyList();
+				final List<JOptionPane> dotazy = okno.isShowing() && okno.getOwner() == vlastnik ? najdi(okno, JOptionPane.class) : Collections.emptyList();
 				if (!dotazy.isEmpty() && dotazy.get(0).getValue() == JOptionPane.UNINITIALIZED_VALUE) {
 					final Consumer<JOptionPane> odpoved = odpovedi.remove();
 					if (!odpovedi.isEmpty()) {
-						odpovez(odpovedi);
+						odpovez(vlastnik, odpovedi, System.nanoTime(), new boolean[1]);
 					}
 					odpoved.accept(dotazy.get(0));
 					return;
 				}
 			}
-			odpovez(odpovedi);
+			if (!vypsano[0] && System.nanoTime() - od > TimeUnit.SECONDS.toNanos(10)) {
+				vypsano[0] = true;
+				System.err.println("Do 10 s se nenašel dotaz dialogu zvýraznění k odpovědi, zobrazená okna: " + zobrazenaOkna());
+			}
+			odpovez(vlastnik, odpovedi, od, vypsano);
 		});
+	}
+
+	private static List<String> zobrazenaOkna() {
+		final List<String> okna = new ArrayList<>();
+		for (final Window okno : Window.getWindows()) {
+			if (okno.isShowing()) {
+				final String titulek = okno instanceof Dialog ? ((Dialog) okno).getTitle() : okno instanceof Frame ? ((Frame) okno).getTitle() : "";
+				okna.add(okno.getClass().getSimpleName() + " „" + titulek + "“" + (okno.getOwner() == null ? "" : " vlastník " + okno.getOwner().getClass().getSimpleName()));
+			}
+		}
+		return okna;
 	}
 
 	private static Consumer<JOptionPane> nazev(final String nazev) {
