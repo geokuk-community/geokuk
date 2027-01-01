@@ -39,6 +39,16 @@ public class JCasovyFiltrTest {
 				otoceni);
 	}
 
+	/** Položka menu Časový filtr i zaškrtávátko Čas říkají v tooltipu, že jde o fotky a nálezy podle času. */
+	@Test
+	public void tooltipyRikajiFotkyANalezyPodleCasu() throws Exception {
+		vytvor();
+		final String[] polozka = new String[1];
+		SwingUtilities.invokeAndWait(() -> polozka[0] = new javax.swing.JCheckBoxMenuItem(new CasovyFiltrAction()).getToolTipText());
+		assertTrue(polozka[0], polozka[0].startsWith("Fotky a nálezy podle času"));
+		assertTrue(radek.jZapnuto.getToolTipText(), radek.jZapnuto.getToolTipText().startsWith("Fotky a nálezy podle času"));
+	}
+
 	/** Popis rozsahu se do pevné šířky vejde celý, pro každé okno a každou hodinu a den roku. */
 	@Test
 	public void popisRozsahuSeVejdeCely() throws Exception {
