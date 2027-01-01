@@ -69,6 +69,9 @@
   eventy se nezkracují a jiné nálezy nezkracují. S nastavením jen dne nálezu
   se intervaly časy nálezů nezkracují. Okénko u fotky, která patří
   i sousednímu nálezu, ukazuje řádek „Také u“ s jeho keší.
+- Popis fotky v okénku fotek z nálezu má pořadí, jméno souboru tučně
+  a štítky „také u“ se sousední keší, „bez polohy“ a „RAW“, pod nimi datum
+  a čas pořízení a čas vůči nálezu.
 - Okénko fotek z nálezu jde jednorázově zúžit přepínačem Zúžit (Do sousedních,
   ±30 min, ±1 h, Celé ±N h; klávesy Alt+1 až Alt+4), u nálezu jen s datem po
   dnech. Volba platí do zavření okénka, nastavení ani odznak na mapě nemění.

@@ -54,11 +54,11 @@ public class JProhlizecFotekNalezuTest {
 			final List<FotkaVKatalogu> fotky = seznam(3);
 			p.ukaz(fotky, 0);
 			p.setTakeU(java.util.Map.of(fotky.get(1).cesta(), "GC1A Ráno"));
-			assertThat(p.getTakeU()).isEqualTo(" ");
+			assertThat(p.stitky()).isEmpty();
 			p.posun(1);
-			assertThat(p.getTakeU()).isEqualTo("Také u GC1A Ráno");
+			assertThat(p.stitky()).containsExactly("také u GC1A Ráno");
 			p.ukaz(fotky, 1);
-			assertThat(p.getTakeU()).isEqualTo(" ");
+			assertThat(p.stitky()).isEmpty();
 		});
 	}
 
@@ -74,12 +74,32 @@ public class JProhlizecFotekNalezuTest {
 			p.setTakeU(java.util.Map.of(fotky.get(2).cesta(), "GC1A Ráno"));
 			p.zmenVyber(fotky.subList(1, 4));
 			assertThat(p.popis()).isEqualTo("2 / 3: f2.jpg, 1. 6. 2026 10:02 · −28 min od nálezu");
-			assertThat(p.getTakeU()).isEqualTo("Také u GC1A Ráno");
+			assertThat(p.stitky()).containsExactly("také u GC1A Ráno");
 			p.zmenVyber(List.of(fotky.get(0), fotky.get(4)));
 			assertThat(p.vybrana()).isEqualTo(0);
 			p.vyberFotku(fotky.get(4));
 			assertThat(p.vybrana()).isEqualTo(1);
 			assertThat(vybrane.get(vybrane.size() - 1)).isEqualTo(fotky.get(4));
+		});
+	}
+
+	/** Fotka bez polohy a RAW mají štítky, soubor i čas jsou v popisu zvlášť. */
+	@Test
+	public void stitkyBezPolohyARaw() throws Exception {
+		naEdt(() -> {
+			final JProhlizecFotekNalezu p = new JProhlizecFotekNalezu(new NahledyFotek());
+			final java.time.LocalDateTime cas = java.time.LocalDateTime.of(2026, 6, 1, 10, 5);
+			final List<FotkaVKatalogu> fotky = List.of(new FotkaVKatalogu("/nic/IMG_1.CR3", null, cas, null, 0, null), new FotkaVKatalogu("/nic/IMG_2.jpg", null, null, null, 0, null));
+			p.ukaz(fotky, 0, new CasVuciNalezu(cas.plusMinutes(25), null));
+			p.setTakeU(java.util.Map.of(fotky.get(0).cesta(), "GC1A Ráno"));
+			assertThat(p.stitky()).containsExactly("také u GC1A Ráno", "bez polohy", "RAW").inOrder();
+			assertThat(p.popis()).isEqualTo("1 / 2: IMG_1.CR3, 1. 6. 2026 10:05 · −25 min od nálezu");
+			p.posun(1);
+			assertThat(p.stitky()).containsExactly("bez polohy");
+			assertThat(p.popis()).isEqualTo("2 / 2: IMG_2.jpg");
+			p.ukaz(List.of(), 0);
+			assertThat(p.stitky()).isEmpty();
+			assertThat(p.popis()).isEqualTo(" ");
 		});
 	}
 

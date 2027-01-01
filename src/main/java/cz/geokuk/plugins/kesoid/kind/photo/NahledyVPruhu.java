@@ -45,6 +45,11 @@ final class NahledyVPruhu {
 		return sb.toString();
 	}
 
+	/** Datum a čas pořízení, například „1. 6. 2026 10:01“; prázdné bez času. */
+	static String casPorizeni(final FotkaVKatalogu fotka) {
+		return fotka.porizeno() == null ? "" : CAS.format(fotka.porizeno());
+	}
+
 	/** Například „6 fotek, 2 bez polohy“; bez polohy se uvádí, jen když takové fotky jsou. */
 	static String rozpis(final java.util.List<FotkaVKatalogu> fotky) {
 		final long bezPolohy = fotky.stream().filter(f -> f.poloha() == null).count();
