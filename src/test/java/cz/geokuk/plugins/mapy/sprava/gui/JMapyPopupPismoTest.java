@@ -35,10 +35,14 @@ public class JMapyPopupPismoTest {
 	public void maleTextyRostouSPismemVzhledu() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
 			final JMapyPopup p = new JMapyPopup();
-			p.obnov(List.of(RadekMapy.katalogova("at", "Rakousko", RadekMapy.Stav.NEMAME).velikost(600_000_000L).zdroj("download.mapsforge.org").licence("ODbL 1.0").build()));
+			final List<RadekMapy> radky = new ArrayList<>();
+			for (int i = 0; i < JMapyPopup.HLEDANI_OD; i++) {
+				radky.add(RadekMapy.katalogova("m" + i, "Mapa " + i, RadekMapy.Stav.NEMAME).velikost(600_000_000L).zdroj("download.mapsforge.org").licence("ODbL 1.0").build());
+			}
+			p.obnov(radky);
 			final List<JComponent> texty = new ArrayList<>();
 			sesbirej(p, texty);
-			Assert.assertFalse(texty.isEmpty());
+			Assert.assertTrue("pole Hledat", texty.stream().anyMatch(JTextField.class::isInstance));
 			for (final JComponent t : texty) {
 				Assert.assertTrue(t + " má písmo " + t.getFont().getSize2D(), t.getFont().getSize2D() >= 16.5f);
 			}
@@ -58,7 +62,7 @@ public class JMapyPopupPismoTest {
 
 	private static void sesbirej(final Container c, final List<JComponent> texty) {
 		for (final Component k : c.getComponents()) {
-			if ((k instanceof JLabel l && l.getText() != null && !l.getText().isBlank()) || (k instanceof AbstractButton b && b.getText() != null && !b.getText().isBlank())) {
+			if ((k instanceof JLabel l && l.getText() != null && !l.getText().isBlank()) || (k instanceof AbstractButton b && b.getText() != null && !b.getText().isBlank()) || k instanceof JTextField) {
 				texty.add((JComponent) k);
 			}
 			if (k instanceof Container cc) {
