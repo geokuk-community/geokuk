@@ -679,6 +679,8 @@ class KachleDBManager implements KachleManager {
 					zavri(conn.getValue());
 				}
 			}
+			// Čtení, které si spojení vzalo před zavřením, ho nesmí použít, ani když se cache odložit nepodaří.
+			odlozeni++;
 			odlozVadnouCache(f);
 		} finally {
 			zamek.writeLock().unlock();
