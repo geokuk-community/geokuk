@@ -14,6 +14,8 @@ import javax.swing.SwingUtilities;
 
 import org.junit.*;
 
+import cz.geokuk.core.coord.PoziceModel;
+import cz.geokuk.core.coord.VyrezModel;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.KesBag;
@@ -50,6 +52,28 @@ public class FotkyUNalezuTest {
 		fotky.pasmo = PRAHA;
 		fotky.naPozadi = Runnable::run;
 		fotky.otevreniOkna = (kes, seznam, index) -> otevrena.add(kes.getIdentifier() + ":" + seznam.size() + ":" + index);
+	}
+
+	/** Karta keše z osy: Fotky této keše otevře okénko s jejími fotkami, Ukázat na mapě vystředí mapu na keš, počet fotek z hledání. */
+	@Test
+	public void akceKartyKese() throws Exception {
+		final Kes a = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T10:00", null);
+		final PoziceModel pozice = mock(PoziceModel.class);
+		final VyrezModel vyrez = mock(VyrezModel.class);
+		fotky.inject(pozice);
+		fotky.inject(vyrez);
+		when(katalog.kNalezu(any(Wgs.class), any(), anyDouble(), any())).thenReturn(seznam(3));
+		final JKartaKese.Akce akce = fotky.akceKarty();
+		akce.naMape(a);
+		verify(pozice).setPoziceNaObjekt(a.getMainWpt());
+		verify(vyrez).vystredovatNaPozici();
+		final int[] pocet = { -1 };
+		akce.pocetFotek(a, n -> pocet[0] = n);
+		naEdt(() -> {});
+		assertThat(pocet[0]).isEqualTo(3);
+		akce.fotky(a);
+		naEdt(() -> {});
+		assertThat(otevrena).containsExactly("GC1:3:0");
 	}
 
 	/** Detail i okénko hledají ve stejném okně jako odznak: končí u předchozího a dalšího nálezu z posledního načtení. */

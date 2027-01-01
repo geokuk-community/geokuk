@@ -8,11 +8,14 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 
+import cz.geokuk.core.coord.PoziceModel;
+import cz.geokuk.core.coord.VyrezModel;
 import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.core.program.MainFrameHolder;
 import cz.geokuk.framework.AfterInjectInit;
@@ -27,6 +30,7 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 import cz.geokuk.plugins.kesoid.mvc.KeskyNactenyEvent;
 import cz.geokuk.plugins.kesoid.mvc.KesoidUmisteniSouboruChangedEvent;
+import cz.geokuk.util.process.BrowserOpener;
 
 /**
  * Fotky pořízené kolem nálezu keše: řádek v detailu keše a okénko fotek, které otevře detail i odznak fotek na mapě. Fotky se hledají v indexu fotek mimo vlákno
@@ -56,6 +60,8 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 	private Kesoid vOkne;
 	private MainFrameHolder hlavniOkno;
 	private FotkyKNalezuModel fotkyKNalezu;
+	private PoziceModel poziceModel;
+	private VyrezModel vyrezModel;
 	private JFotkyUNalezu panel;
 	private OknoFotekNalezu okno;
 	private NastaveniFotekKNalezu nastaveni = NastaveniFotekKNalezu.VYCHOZI;
@@ -94,6 +100,14 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 
 	public void inject(final FotkyKNalezuModel fotkyKNalezu) {
 		this.fotkyKNalezu = fotkyKNalezu;
+	}
+
+	public void inject(final PoziceModel poziceModel) {
+		this.poziceModel = poziceModel;
+	}
+
+	public void inject(final VyrezModel vyrezModel) {
+		this.vyrezModel = vyrezModel;
 	}
 
 	@Override
@@ -254,6 +268,7 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 					m.setUmisteniProhlizece(umisteni);
 				}
 			});
+			okno.setAkceKarty(akceKarty());
 			okno.priVyberu(fotka -> {
 				if (odznakModel != null) {
 					odznakModel.zvyrazni(fotka == null || vOkne == null ? null : OdznakFotek.zvyrazneni(vOkne, List.of(fotka)));
@@ -272,6 +287,34 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 				}
 			});
 		}
+	}
+
+	/** Karta keše z osy okénka: fotky jiné keše v tomtéž okénku, vystředění mapy a listing. */
+	JKartaKese.Akce akceKarty() {
+		return new JKartaKese.Akce() {
+			@Override
+			public void fotky(final Kes kes) {
+				otevriOkno(kes);
+			}
+
+			@Override
+			public void naMape(final Kes kes) {
+				if (poziceModel != null && vyrezModel != null && kes.getMainWpt() != null) {
+					poziceModel.setPoziceNaObjekt(kes.getMainWpt());
+					vyrezModel.vystredovatNaPozici();
+				}
+			}
+
+			@Override
+			public void listing(final Kes kes) {
+				BrowserOpener.displayURL(kes.getUrlShow());
+			}
+
+			@Override
+			public void pocetFotek(final Kes kes, final IntConsumer naEdt) {
+				hledej(kes, nalezene -> naEdt.accept(nalezene.size()));
+			}
+		};
 	}
 
 	/** Fotky celého intervalu nálezu (pro zúžení v okénku), všechny fotky dne nálezu, zúžení a sousední keše, u kterých jsou fotky také. */

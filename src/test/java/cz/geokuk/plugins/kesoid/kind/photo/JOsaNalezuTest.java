@@ -14,6 +14,8 @@ import java.util.List;
 
 import org.junit.Test;
 
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
+
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
@@ -155,6 +157,53 @@ public class JOsaNalezuTest {
 			osa.nastav(o, List.of());
 			assertThat(osa.rozvrzeni(pismo(), 600).nadOsou().stream().map(JOsaNalezu.Popisek::text).toList()).containsExactly("nález GC1 13:30");
 		});
+	}
+
+	/** Klik na čárku nebo popisek nálezu předá nález, ne fotku; najetí ukáže název a čas. */
+	@Test
+	public void klikNaNalez() throws Exception {
+		naEdt(() -> {
+			final List<FotkaVKatalogu> vybrane = new ArrayList<>();
+			final List<ZuzeniFotek.Znacka> nalezy = new ArrayList<>();
+			final List<Kes> kese = new ArrayList<>();
+			for (int i = 0; i < 3; i++) {
+				kese.add(kes("GC" + (100 + i), "Keš číslo " + i, LocalDateTime.of(2026, 6, 1, 12, 0).plusMinutes(i * 90L)));
+			}
+			final ZuzeniFotek z = ZuzeniFotek.pro(kese.get(1), new PoradiNalezu(kese, NastaveniFotekKNalezu.VYCHOZI, PRAHA), PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+			final FotkaVKatalogu fotka = new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 13, 0), null, 0, null);
+			final JOsaNalezu osa = new JOsaNalezu(vybrane::add);
+			osa.setPriKlikuNaNalez((zn, kde) -> nalezy.add(zn));
+			osa.nastav(z.osa(), List.of(fotka));
+			osa.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+			osa.setSize(600, 10);
+			osa.setSize(600, osa.getPreferredSize().height);
+			final JOsaNalezu.Rozvrzeni r = osa.rozvrzeni(osa.getFontMetrics(osa.getFont().deriveFont(10f)), 600);
+			final int y = osa.getHeight() / 2;
+			final int xNalezu = osa.x(LocalDateTime.of(2026, 6, 1, 13, 30));
+			final JOsaNalezu.Zasah naCarce = osa.nalezU(new java.awt.Point(xNalezu, 2 + r.radku() * osa.getFontMetrics(osa.getFont().deriveFont(10f)).getHeight() + 12));
+			assertThat(naCarce).isNotNull();
+			assertThat(naCarce.znacka().kese()).containsExactly(kese.get(1));
+			klikni(osa, naCarce.kde().x + 3, naCarce.kde().y + 3);
+			assertThat(nalezy).containsExactly(naCarce.znacka());
+			assertThat(vybrane).isEmpty();
+			assertThat(osa.getToolTipText(udalost(osa, naCarce.kde().x + 3, naCarce.kde().y + 3))).isEqualTo("GC101 Keš číslo 1, nález 13:30");
+			// Mimo nálezy vybere fotku.
+			final int xFotky = osa.x(fotka.porizeno());
+			assertThat(osa.nalezU(new java.awt.Point(xFotky, y))).isNull();
+			klikni(osa, xFotky, y);
+			assertThat(vybrane).containsExactly(fotka);
+			assertThat(osa.getToolTipText(udalost(osa, xFotky, y))).isEqualTo("Fotky v čase kolem nálezu; klik vybere fotku");
+		});
+	}
+
+	private static java.awt.event.MouseEvent udalost(final JOsaNalezu osa, final int x, final int y) {
+		return new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1);
+	}
+
+	private static void klikni(final JOsaNalezu osa, final int x, final int y) {
+		for (final java.awt.event.MouseListener l : osa.getMouseListeners()) {
+			l.mouseClicked(udalost(osa, x, y));
+		}
 	}
 
 	/** S legendou je osa vyšší a nakreslí se bez chyby. */

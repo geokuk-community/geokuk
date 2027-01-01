@@ -65,8 +65,19 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 	 *            kódy keší nalezených v tomto čase, například „GC1A, GC2A“
 	 * @param popis
 	 *            kódy s názvy, například „GC1A Vyhlídka, GC2A Mlýn“
+	 * @param kese
+	 *            keše nalezené v tomto čase, pro kartu keše
 	 */
-	record Znacka(LocalDateTime cas, String kod, String popis) {}
+	record Znacka(LocalDateTime cas, String kod, String popis, List<Kes> kese) {
+
+		Znacka {
+			kese = List.copyOf(kese);
+		}
+
+		Znacka(final LocalDateTime cas, final String kod, final String popis) {
+			this(cas, kod, popis, List.of());
+		}
+	}
 
 	/**
 	 * @param rozsah
@@ -135,7 +146,7 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 		for (final Kes soused : poradi.nalezyV(okno)) {
 			final LocalDateTime cas = DatumyKese.casNalezu(soused.getFountTime());
 			if (cas != null && !cas.equals(nalezu)) {
-				podleCasu.merge(cas, znacka(cas, soused), (a, b) -> new Znacka(cas, a.kod() + ", " + b.kod(), a.popis() + ", " + b.popis()));
+				podleCasu.merge(cas, znacka(cas, soused), (a, b) -> new Znacka(cas, a.kod() + ", " + b.kod(), a.popis() + ", " + b.popis(), spolu(a.kese(), b.kese())));
 			}
 		}
 		return List.copyOf(podleCasu.values());
@@ -143,6 +154,12 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 
 	private static Znacka znacka(final LocalDateTime cas, final Kes kes) {
 		final String nazev = kes.getMainWpt() == null ? null : kes.getNazev();
-		return new Znacka(cas, kes.getIdentifier(), nazev == null || nazev.isBlank() ? kes.getIdentifier() : kes.getIdentifier() + " " + nazev);
+		return new Znacka(cas, kes.getIdentifier(), nazev == null || nazev.isBlank() ? kes.getIdentifier() : kes.getIdentifier() + " " + nazev, List.of(kes));
+	}
+
+	private static List<Kes> spolu(final List<Kes> a, final List<Kes> b) {
+		final List<Kes> vysledek = new ArrayList<>(a);
+		vysledek.addAll(b);
+		return vysledek;
 	}
 }
