@@ -41,6 +41,23 @@ public class KesVstupImportTest {
 		Assert.assertFalse(v.get(0).locationless());
 	}
 
+	/** Keš adoptovaná po nálezu: zůstane vlastní a zdroj u ní má nález, počítá se jako nalezená. */
+	@Test
+	public void vlastniSNalezemJeNalezena() throws Exception {
+		final String adoptovana = ImportKesiTestPristup.kesNa("GC1", "Geocache Found", "Traditional Cache", "Ja", 42, true, false, 50.1, 14.4).replace("</wpt>",
+				"<gpxg:GeogetExtension xmlns:gpxg=\"https://www.geoget.cz/GpxExtensions/v2\"><gpxg:Found>2015-03-01</gpxg:Found></gpxg:GeogetExtension></wpt>");
+		final String zalozena = ImportKesiTestPristup.kesNa("GC2", "Geocache", "Traditional Cache", "Ja", 42, true, false, 50.2, 14.4);
+		final List<KesVstup> v = nacti(adoptovana, zalozena);
+		Assert.assertEquals(2, v.size());
+		final KesVstup a = v.get(0).id().equals("GC1") ? v.get(0) : v.get(1);
+		final KesVstup z = a == v.get(0) ? v.get(1) : v.get(0);
+		Assert.assertTrue(a.vlastni());
+		Assert.assertTrue(a.nalezena());
+		Assert.assertEquals(LocalDate.of(2015, 3, 1), a.datumNalezu());
+		Assert.assertTrue(z.vlastni());
+		Assert.assertFalse(z.nalezena());
+	}
+
 	@Test
 	public void nalezenaLabALocationlessSeVKalendariNepocita() throws Exception {
 		final List<KesVstup> v = nacti(nalezena("GC1", "Lab Cache", "2024-03-14"), nalezena("GC2", "Locationless (Reverse) Cache", "2024-03-15"),

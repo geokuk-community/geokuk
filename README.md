@@ -249,6 +249,16 @@ fotky pořízené a keše nalezené v okně kolem zvoleného času (± 15 minut 
 5 let, volí se tlačítky nebo kolečkem myši nad posuvníkem). Šipky posouvají
 o šířku okna, se Shiftem o desetinu. Nenalezené keše filtr nechává být.
 
+Nalezená keš, ke které patří fotky pořízené kolem nálezu (poblíž keše, nebo
+bez polohy v den nálezu), má na mapě u ikony odznak s počtem fotek z nálezu.
+Najetí na odznak ukáže náhledy, klik otevře okénko fotek z nálezu; stejné
+okénko otevře řádek Fotky z nálezu v detailu keše. V okénku jde fotky
+listovat, dočasně otočit a zvětšit, zobrazit v mřížce náhledů a přepínačem
+Zúžit jednorázově zúžit výběr. Kolik hodin kolem času nálezu se bere, nebo jen
+den nálezu, se volí v Soubor > Umístění souborů na záložce Fotky, odznak se
+vypíná v Kešoidy > Odznak fotek z nálezu. Údaje přečtené z fotek si GeoKuk
+pamatuje v `data\cache\fotky.sqlite`, nezměněné fotky proto znovu nečte.
+
 Zipy čte GeoKuk jen ve složce `data\gpx`: z fotek v nich načte `jpg`,
 `tif` a `raw`, bez náhledu.
 

@@ -93,6 +93,12 @@ public class Kes extends Kesoid {
 		return iFountTime;
 	}
 
+	/** Nalezená, nebo vlastní se zapsaným nálezem (třeba adoptovaná po nálezu). */
+	@Override
+	public boolean isNalezeny() {
+		return getVztah() == EKesVztah.FOUND || getVztah() == EKesVztah.OWN && iFountTime != null && !iFountTime.isEmpty();
+	}
+
 	/**
 	 * @return the hint
 	 */
