@@ -185,19 +185,32 @@ public class OfflineKachleZiskavacTest {
 		final List<Kanceler> zrusit = new ArrayList<>();
 		final KaLoc stred = KaLoc.ofJZ(new cz.geokuk.core.coordinates.Wgs(50.0, 14.405).toMou(), 18);
 		final OfflineRenderer r = ziskavac.getOfflineMapy().pouzij();
-		for (int i = 0; i < 100; i++) {
-			final KaLoc loc = KaLoc.ofJZ(new cz.geokuk.core.coordinates.Mou(stred.getMouJZ().xx + (i % 10 - 5) * (1 << 14), stred.getMouJZ().yy + (i / 10 - 5) * (1 << 14)), 18);
-			Assert.assertTrue("dlaždice v mapě se ukládají", r.pokryva(loc));
-			zrusit.add(ziskavac.ziskejObsah(new KaOneReq(new Ka(loc, EKaType.OFFLINE_MF), stav -> {}, Priority.KACHLE), DiagnosticsData.create(null, null, null)));
-		}
-		r.skonci();
-		for (final Kanceler k : zrusit) {
-			k.cancel();
+		// Vykreslování počká, až se všechny požadavky zruší; jinak by záleželo na rychlosti počítače.
+		final CountDownLatch zruseno = new CountDownLatch(1);
+		ziskavac.predVykreslenim = () -> {
+			try {
+				zruseno.await();
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		};
+		try {
+			for (int i = 0; i < 100; i++) {
+				final KaLoc loc = KaLoc.ofJZ(new cz.geokuk.core.coordinates.Mou(stred.getMouJZ().xx + (i % 10 - 5) * (1 << 14), stred.getMouJZ().yy + (i / 10 - 5) * (1 << 14)), 18);
+				Assert.assertTrue("dlaždice v mapě se ukládají", r.pokryva(loc));
+				zrusit.add(ziskavac.ziskejObsah(new KaOneReq(new Ka(loc, EKaType.OFFLINE_MF), stav -> {}, Priority.KACHLE), DiagnosticsData.create(null, null, null)));
+			}
+			r.skonci();
+			for (final Kanceler k : zrusit) {
+				k.cancel();
+			}
+		} finally {
+			zruseno.countDown();
 		}
 		Assert.assertNull(ziskej().getThr());
 		Thread.sleep(6000); // ukládání na disk se spouští po 5 s
-		final int ulozeno = ulozene.size();
-		Assert.assertTrue("vykresleno a uloženo " + ulozeno + " ze 100 zrušených", ulozeno < 30);
+		final long ulozeno = ulozene.stream().filter(u -> u.key.getLoc().getMoumer() == 18).count();
+		Assert.assertEquals("vykresleno a uloženo ze 100 zrušených", 0, ulozeno);
 	}
 
 	@Test(timeout = 30000)
