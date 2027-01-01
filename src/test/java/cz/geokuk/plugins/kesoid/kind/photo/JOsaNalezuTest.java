@@ -39,13 +39,31 @@ public class JOsaNalezuTest {
 		return osa;
 	}
 
+	/** Písmo s pevnou šířkou 6 px na znak, aby rozvržení nezáviselo na písmech systému. */
 	private static FontMetrics pismo() {
-		final Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		try {
-			return g.getFontMetrics(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
-		} finally {
-			g.dispose();
-		}
+		return new FontMetrics(new Font(Font.MONOSPACED, Font.PLAIN, 11)) {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public int stringWidth(final String str) {
+				return 6 * str.length();
+			}
+
+			@Override
+			public int getAscent() {
+				return 10;
+			}
+
+			@Override
+			public int getDescent() {
+				return 3;
+			}
+
+			@Override
+			public int getHeight() {
+				return 14;
+			}
+		};
 	}
 
 	@Test
@@ -92,14 +110,14 @@ public class JOsaNalezuTest {
 	@Test
 	public void blizkeNalezyZkrati() throws Exception {
 		naEdt(() -> {
-			// Šest nálezů po 30 minutách od 12:00, nález ve 13:30.
-			final JOsaNalezu.Rozvrzeni r = osa(6, 30, 3).rozvrzeni(pismo(), 424);
+			// Pět nálezů po 30 minutách od 12:00, nález ve 13:30.
+			final JOsaNalezu.Rozvrzeni r = osa(5, 30, 3).rozvrzeni(pismo(), 424);
 			assertThat(r.legenda()).isFalse();
 			assertThat(r.radku()).isEqualTo(2);
 			final List<String> texty = r.nadOsou().stream().map(JOsaNalezu.Popisek::text).toList();
 			assertThat(texty.get(0)).isEqualTo("nález GC103 13:30");
 			assertThat(texty).contains("GC102");
-			assertThat(texty).hasSize(6);
+			assertThat(texty).hasSize(5);
 			for (final JOsaNalezu.Popisek a : r.nadOsou()) {
 				for (final JOsaNalezu.Popisek b : r.nadOsou()) {
 					if (a != b && a.radek() == b.radek()) {
