@@ -52,12 +52,16 @@ public class OknoFotekNalezuTest {
 		naEdt(() -> assertThat(okno.getSize()).isEqualTo(ulozene.getSize()));
 		final Rectangle nove = new Rectangle(ulozene.x + 10, ulozene.y + 10, ulozene.width - 100, ulozene.height - 50);
 		naEdt(() -> okno.setBounds(nove));
+		// Polohu bez správce oken prostředí dodat nemusí, velikost ano; uložit se má skutečné umístění okna.
+		final Rectangle[] skutecne = new Rectangle[1];
 		final long konec = System.currentTimeMillis() + 10_000;
-		while (!ulozena.contains(nove) && System.currentTimeMillis() < konec) {
+		do {
 			Thread.sleep(20);
-			naEdt(() -> {});
-		}
-		assertThat(ulozena).contains(nove);
+			naEdt(() -> skutecne[0] = okno.getBounds());
+		} while (!(skutecne[0].getSize().equals(nove.getSize()) && !ulozena.isEmpty() && ulozena.get(ulozena.size() - 1).equals(skutecne[0])) && System.currentTimeMillis() < konec);
+		assertThat(skutecne[0].getSize()).isEqualTo(nove.getSize());
+		assertThat(ulozena).isNotEmpty();
+		assertThat(ulozena.get(ulozena.size() - 1)).isEqualTo(skutecne[0]);
 		// Okénko zavřené a znovu otevřené zůstane, kde bylo.
 		naEdt(() -> {
 			okno.setVisible(false);

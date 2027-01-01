@@ -154,9 +154,12 @@ public class HlidaniDatabaziTest {
 		manager = new MultiNacitacLoaderManager(model(u));
 		SwingUtilities.invokeAndWait(() -> manager.startLoad(true, genom));
 		pockej("načteno", 20, () -> manager.getRegistr().getSnimek().getPolozky().stream().anyMatch(p -> p.getStav() == StavZdroje.NACTENO), () -> {});
-		// První kontrola si zapamatuje čas složky, průchod disku přijde nejdřív za 10 s.
-		final long konecKontrol = System.nanoTime() + 1_000_000_000L;
-		pockej("první kontrola", 5, () -> System.nanoTime() > konecKontrol, () -> manager.zkontrolujDatabaze(genom));
+		// První dokončená kontrola si zapamatuje otisk složky, průchod disku přijde nejdřív za 10 s.
+		final java.util.concurrent.atomic.AtomicBoolean zna = new java.util.concurrent.atomic.AtomicBoolean();
+		pockej("první kontrola", 20, zna::get, () -> {
+			manager.zkontrolujDatabaze(genom);
+			zna.set(manager.hlidani().zna(slozka));
+		});
 		Files.write(new File(slozka, "b.nef").toPath(), VzorkyFotek.tiff(10));
 		pockej("odpočet", 6, () -> manager.getRegistr().getSnimek().getZmena(slozka) != null, () -> manager.zkontrolujDatabaze(genom));
 		pockej("nová fotka", 20, () -> manager.getRegistr().getSnimek().getPolozky().stream().filter(p -> p.getStav() == StavZdroje.NACTENO).count() == 2, () -> {});

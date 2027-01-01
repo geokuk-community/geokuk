@@ -247,6 +247,37 @@ public class PlatnoFotkyTest {
 		});
 	}
 
+	/** Zúžení přijde během čtení velké fotky se stejnými fotkami v nových instancích; po dočtení se velká fotka ukáže. */
+	@Test
+	public void velkaFotkaPoZuzeniBehemCteni() throws Exception {
+		final java.util.concurrent.CountDownLatch pust = new java.util.concurrent.CountDownLatch(1);
+		final java.util.concurrent.CountDownLatch cte = new java.util.concurrent.CountDownLatch(1);
+		final VelkeFotky velke = new VelkeFotky() {
+			@Override
+			ObrazekFotky.Nacteny nacti(final File soubor, final int orientace, final int strana) throws java.io.IOException {
+				cte.countDown();
+				try {
+					pust.await();
+				} catch (final InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+				return new ObrazekFotky.Nacteny(new BufferedImage(strana, strana * 3 / 4, BufferedImage.TYPE_INT_RGB), 4000);
+			}
+		};
+		final JProhlizecFotekNalezu[] p = new JProhlizecFotekNalezu[1];
+		naEdt(() -> {
+			p[0] = new JProhlizecFotekNalezu(new NahledyFotek(), velke);
+			p[0].platno().setSize(900, 600);
+			p[0].ukaz(seznam(3), 0);
+		});
+		cte.await();
+		naEdt(() -> p[0].zmenVyber(seznam(3)));
+		pust.countDown();
+		pockej(() -> !velke.cteSe());
+		naEdt(() -> {});
+		assertThat(naEdtVrat(() -> p[0].platno().maVelkou())).isTrue();
+	}
+
 	private static void stiskni(final JComponent c, final KeyStroke klavesa) {
 		final Object jmeno = c.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(klavesa);
 		assertThat(jmeno).isNotNull();

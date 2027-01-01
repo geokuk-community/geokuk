@@ -80,6 +80,11 @@ final class HlidaniDatabazi {
 		return vysledek;
 	}
 
+	/** Pro testy: má zapamatovaný otisk databáze nebo složky. */
+	boolean zna(final File f) {
+		return posledni.containsKey(f);
+	}
+
 	/** Převezme nové otisky a řekne, jestli se některá databáze od minula (poprvé od posledního načtení) změnila. */
 	boolean zmenilaSe(final Map<File, Otisk> nove) {
 		boolean zmena = false;
