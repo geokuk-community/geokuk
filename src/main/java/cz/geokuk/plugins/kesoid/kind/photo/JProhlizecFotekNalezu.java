@@ -8,16 +8,18 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 import javax.swing.*;
 
+import cz.geokuk.plugins.kesoid.importek.DvojiceRawJpg;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
- * Obsah okénka fotek z nálezu: vybraná fotka ve velikosti okna, šipky, proužek malých náhledů, Otevřít a Otevřít složku. Fotku jde dočasně otočit a zvětšit
+ * Obsah okénka fotek z nálezu: vybraná fotka ve velikosti okna, šipky, popis se štítky, proužek malých náhledů, Otevřít a Otevřít složku. Fotku jde dočasně otočit a zvětšit
  * (kolečko, tažení, dvojklik, klávesy R, +, -, 0, 1). Mnoho fotek se ukáže v mřížce náhledů; G přepíná mezi mřížkou a fotkou, Enter a dvojklik otevře fotku.
  */
 final class JProhlizecFotekNalezu extends JPanel {
@@ -31,8 +33,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private final transient NahledyFotek nahledy;
 	private final transient VelkeFotky velke;
 	private final PlatnoFotky velky = new PlatnoFotky();
-	private final JLabel popis = new JLabel(" ", SwingConstants.CENTER);
-	private final JLabel takeU = new JLabel(" ", SwingConstants.CENTER);
+	private final JPopisFotky popis = new JPopisFotky();
 	/** Sousední keše podle cesty fotky, u kterých je fotka také. */
 	private transient Map<String, String> takeUKesi = Map.of();
 	private transient Consumer<FotkaVKatalogu> priVyberu = f -> {};
@@ -51,7 +52,8 @@ final class JProhlizecFotekNalezu extends JPanel {
 	private transient CasVuciNalezu vuciNalezu;
 	private transient List<FotkaVKatalogu> fotky = List.of();
 	private int vybrana;
-	private String popisFotky = " ";
+	/** Datum, čas a čas vůči nálezu vybrané fotky. */
+	private String casFotky = "";
 	/** Vlastnost s vybranou fotkou ({@link FotkaVKatalogu}), null bez fotek. */
 	static final String VYBRANA = "vybrana";
 
@@ -92,10 +94,7 @@ final class JProhlizecFotekNalezu extends JPanel {
 		stredKarty.add(mrizka, MRIZKA);
 		stred.add(stredKarty, BorderLayout.CENTER);
 		stred.add(dalsi, BorderLayout.EAST);
-		final JPanel popisy = new JPanel(new GridLayout(2, 1));
-		popisy.add(popis);
-		popisy.add(takeU);
-		stred.add(popisy, BorderLayout.SOUTH);
+		stred.add(popis, BorderLayout.SOUTH);
 		final JPanel tlacitka = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
 		tlacitka.add(otevrit);
 		tlacitka.add(otevritSlozku);
@@ -281,23 +280,31 @@ final class JProhlizecFotekNalezu extends JPanel {
 	/** U kterých sousedních keší je fotka podle cesty také, například „GC123 Název“. */
 	void setTakeU(final Map<String, String> kese) {
 		takeUKesi = Map.copyOf(kese);
-		zobrazTakeU();
+		aktualizujPopis();
 	}
 
-	private void zobrazTakeU() {
-		final FotkaVKatalogu fotka = vybranaFotka();
-		final String kese = fotka == null ? null : takeUKesi.get(fotka.cesta());
-		takeU.setText(kese == null ? " " : "Také u " + kese);
+	/** Také u sousedního nálezu, bez polohy, RAW. */
+	private List<JPopisFotky.Stitek> stitky(final FotkaVKatalogu fotka) {
+		final List<JPopisFotky.Stitek> stitky = new ArrayList<>();
+		final String kese = takeUKesi.get(fotka.cesta());
+		if (kese != null) {
+			stitky.add(new JPopisFotky.Stitek("také u " + kese, "Fotka patří i k nálezu " + kese, true));
+		}
+		if (fotka.poloha() == null) {
+			stitky.add(new JPopisFotky.Stitek("bez polohy", "Fotka nemá polohu, k nálezu patří podle času pořízení", false));
+		}
+		final String jmeno = new File(fotka.cesta()).getName();
+		if (DvojiceRawJpg.jeRaw(jmeno)) {
+			stitky.add(new JPopisFotky.Stitek("RAW", jmeno, false));
+		}
+		return stitky;
 	}
 
-	String getTakeU() {
-		return takeU.getText();
-	}
-
-	/** Například „ · −25 min od nálezu“; prázdné bez času pořízení nebo nálezu. */
-	private String vuciNalezu(final FotkaVKatalogu fotka) {
+	/** Například „1. 6. 2026 10:01 · −25 min od nálezu“; bez času pořízení prázdné. */
+	private String cas(final FotkaVKatalogu fotka) {
 		final String vuci = vuciNalezu == null ? "" : vuciNalezu.popis(fotka.porizeno());
-		return vuci.isEmpty() ? "" : " · " + vuci;
+		final String porizeno = NahledyVPruhu.casPorizeni(fotka);
+		return vuci.isEmpty() ? porizeno : porizeno + " · " + vuci;
 	}
 
 	JComponent nahledVProuzku(final int i) {
@@ -313,7 +320,6 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	private void vyber(final int index) {
 		vybrana = index;
-		zobrazTakeU();
 		priVyberu.accept(vybranaFotka());
 		final boolean jsou = !fotky.isEmpty();
 		predchozi.setEnabled(fotky.size() > 1);
@@ -323,13 +329,13 @@ final class JProhlizecFotekNalezu extends JPanel {
 		if (!jsou) {
 			velky.setObrazek(null, true);
 			velky.setZprava(null);
-			popis.setText(" ");
+			aktualizujPopis();
 			firePropertyChange(VYBRANA, null, null);
 			return;
 		}
 		final FotkaVKatalogu fotka = fotky.get(index);
 		velky.setZprava(ObrazekFotky.zpravaBezNahledu(fotka.cesta()));
-		popisFotky = (index + 1) + " / " + fotky.size() + ": " + NahledyVPruhu.popis(fotka) + vuciNalezu(fotka);
+		casFotky = cas(fotka);
 		velky.zrusZobrazeni();
 		aktualizujPopis();
 		firePropertyChange(VYBRANA, null, fotka);
@@ -377,11 +383,14 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	/** Popis fotky, a když je otočená nebo zvětšená, i jak. */
 	private void aktualizujPopis() {
-		if (fotky.isEmpty()) {
-			popis.setText(" ");
+		final FotkaVKatalogu fotka = vybranaFotka();
+		if (fotka == null) {
+			popis.nastav("", "", "", List.of());
 			return;
 		}
-		popis.setText(popisFotky + (vMrizce ? " · dvojklik nebo Enter: fotka" : popisZobrazeni(velky.getOtoceni(), velky.jePrizpusobena() ? null : velky.getZoom())));
+		final String dodatek = vMrizce ? " · dvojklik nebo Enter: fotka" : popisZobrazeni(velky.getOtoceni(), velky.jePrizpusobena() ? null : velky.getZoom());
+		final String cas = casFotky.isEmpty() && !dodatek.isEmpty() ? dodatek.substring(3) : casFotky + dodatek;
+		popis.nastav((vybrana + 1) + " / " + fotky.size(), new File(fotka.cesta()).getName(), cas, stitky(fotka));
 	}
 
 	/** Například „ · 150 % · otočeno o 90° vpravo“; prázdné, když je fotka celá a neotočená. */
@@ -417,7 +426,17 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	/** Pro testy. */
 	String popis() {
-		return popis.getText();
+		return popis.text();
+	}
+
+	/** Pro testy. */
+	JPopisFotky popisFotky() {
+		return popis;
+	}
+
+	/** Pro testy: štítky vybrané fotky. */
+	List<String> stitky() {
+		return popis.stitky().stream().map(JPopisFotky.Stitek::text).toList();
 	}
 
 	/** Pro testy. */
