@@ -50,7 +50,7 @@ public class ZuzeniFotekTest {
 		assertThat(z.volby().get(3).okno()).isEqualTo(PravidloNalezu.pro(b, PRAHA, NastaveniFotekKNalezu.VYCHOZI).okno());
 		assertThat(z.osa().rozsah()).isEqualTo(z.volby().get(3).okno());
 		assertThat(z.osa().nalez().cas()).isEqualTo(t(13, 10));
-		assertThat(z.osa().sousede()).containsExactly(new ZuzeniFotek.Znacka(t(11, 40), "GC1A"), new ZuzeniFotek.Znacka(t(14, 5), "GC1C")).inOrder();
+		assertThat(z.osa().sousede()).containsExactly(new ZuzeniFotek.Znacka(t(11, 40), "GC1A", "GC1A"), new ZuzeniFotek.Znacka(t(14, 5), "GC1C", "GC1C")).inOrder();
 
 		final ZuzeniFotek.Volba pulHodina = z.volby().get(1);
 		assertThat(pulHodina.obsahuje(fotka(t(12, 40), true))).isTrue();
@@ -70,7 +70,7 @@ public class ZuzeniFotekTest {
 		final Kes b2 = tradicni("GC2B", "2026-06-01T13:10");
 		final PoradiNalezu poradi = new PoradiNalezu(List.of(a1, a2, b, b2), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
 		final ZuzeniFotek z = ZuzeniFotek.pro(b, poradi, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
-		assertThat(z.osa().sousede()).containsExactly(new ZuzeniFotek.Znacka(t(11, 40), "GC1A, GC2A"));
+		assertThat(z.osa().sousede()).containsExactly(new ZuzeniFotek.Znacka(t(11, 40), "GC1A, GC2A", "GC1A, GC2A"));
 	}
 
 	@Test
