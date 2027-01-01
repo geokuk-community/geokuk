@@ -503,6 +503,85 @@ public class SlozkaFotekTest {
 		assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (3): b.jpg, c.jpg, d.jpg");
 	}
 
+	private List<String> hlasSouhrny() {
+		final List<String> hlaseni = Collections.synchronizedList(new ArrayList<>());
+		FExceptionDumper.setExceptionDumper(new ExceptionDumper() {
+			@Override
+			public synchronized AExcId dump(final Throwable t, final EExceptionSeverity s, final String okolnost, final ExceptionDumperRepositorySpi r) {
+				hlaseni.add(okolnost);
+				return null;
+			}
+		});
+		return hlaseni;
+	}
+
+	/**
+	 * Nezměněná nečitelná fotka se za běhu programu znovu nečte a nehlásí, i když se zdroj fotek čte znovu kvůli jiné fotce; po změně fotky se přečte.
+	 * Obsah fotky se mění beze změny času a velikosti, aby bylo vidět, jestli se četla.
+	 */
+	@Test
+	public void necitelnaFotkaSeZnovuCteAzPoZmene() throws Exception {
+		fotka(fotky, "a.nef");
+		final byte[] dobra = VzorkyFotek.tiff(100);
+		final byte[] vadna = new byte[dobra.length];
+		// JPG, jehož první část tvrdí, že je delší než soubor
+		System.arraycopy(new byte[] { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe1, 0x40, 0, 'E' }, 0, vadna, 0, 7);
+		final File b = zapis(fotky, "b.nef", vadna);
+		zapis(kese, "body.gpx", GPX.getBytes("UTF-8"));
+		final List<String> hlaseni = hlasSouhrny();
+		try {
+			nastav(fotky);
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef", "B1");
+			nacitac.nactiHned();
+			assertThat(zkontroluj()).isNotNull();
+			nacitac.nactiHned();
+			assertThat(zkontroluj()).isNull();
+			assertThat(hlaseni).hasSize(1);
+
+			zapis(fotky, "b.nef", dobra);
+			fotka(fotky, "c.nef");
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "c.nef", "B1");
+			assertThat((Iterable<File>) nacitac.getPosledniPrectene()).containsExactly(fotky);
+			assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (1): b.nef");
+			nacitac.nactiHned();
+			assertThat(zkontroluj()).isNull();
+			assertThat(hlaseni).hasSize(1);
+
+			assertThat(b.setLastModified(1_100_000_000_000L)).isTrue();
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "b.nef", "c.nef", "B1");
+		} finally {
+			FExceptionDumper.setExceptionDumper(null);
+		}
+	}
+
+	/** Soubor s příponou fotky v neznámém formátu je mezi nepřečtenými fotkami s důvodem, hlásí se bez zásobníku a za běhu se znovu nečte. */
+	@Test
+	public void fotkaVNeznamemFormatuJeNeprectena() throws Exception {
+		fotka(fotky, "a.nef");
+		final byte[] dobra = VzorkyFotek.tiff(100);
+		final byte[] text = new byte[dobra.length];
+		Arrays.fill(text, (byte) 'x');
+		zapis(fotky, "b.jpg", text);
+		final List<String> hlaseni = hlasSouhrny();
+		try {
+			nastav(fotky);
+			assertThat((Iterable<String>) jmena(nacti())).containsExactly("a.nef");
+			assertThat(polozky(TypZdroje.FOTKY).get(0).getStav()).isEqualTo(StavZdroje.CHYBA);
+			assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (1): b.jpg (neznámý formát)");
+
+			zapis(fotky, "b.jpg", dobra);
+			fotka(fotky, "c.nef");
+			nacitac.nactiHned();
+			assertThat((Iterable<String>) jmena(zkontroluj())).containsExactly("a.nef", "c.nef");
+			assertThat(polozky(TypZdroje.FOTKY).get(0).getChyba()).isEqualTo("Nepřečtené fotky (1): b.jpg (neznámý formát)");
+		} finally {
+			FExceptionDumper.setExceptionDumper(null);
+		}
+		assertThat(hlaseni).isEmpty();
+	}
+
 	/** Chyba GPX se hlásí sama i vedle souhrnu chyb fotek, a to i při další kontrole ve stejném vlákně po přečtení zdroje fotek. */
 	@Test
 	public void chybaGpxNejdeDoSouhrnuFotek() throws Exception {
