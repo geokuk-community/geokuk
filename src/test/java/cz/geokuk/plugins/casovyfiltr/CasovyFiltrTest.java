@@ -46,6 +46,8 @@ public class CasovyFiltrTest {
 		assertTrue("GeoGet RRRRMMDD", f.test(kes(EKesVztah.FOUND, "20250715")));
 		assertFalse(f.test(kes(EKesVztah.FOUND, "2025-07-14")));
 		assertFalse(f.test(kes(EKesVztah.FOUND, "2025-07-16")));
+		assertFalse("vlastní keš nalezená mimo okno", f.test(kes(EKesVztah.OWN, "2025-07-16")));
+		assertTrue("vlastní keš bez nálezu zůstane", f.test(kes(EKesVztah.OWN, null)));
 		final CasovyFiltr vecer = new CasovyFiltr(LocalDateTime.of(2025, 7, 15, 23, 50), OknoCasu.MIN15);
 		assertTrue(vecer.test(kes(EKesVztah.FOUND, "2025-07-15")));
 		assertTrue("okno přes půlnoc vezme oba dny", vecer.test(kes(EKesVztah.FOUND, "2025-07-16")));

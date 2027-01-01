@@ -208,7 +208,7 @@ Vzdálenost a azimut se počítají ze tří různých míst:
 | **Pořadí kreslení** | Pořadí vrstev waypointů: ostatní, vedlejší waypoint keše, první, final (final nahoře). Ve stejné vrstvě a bodě se dřív přidaný waypoint kreslí nahoře. Myš i připnutí bodu cesty po načtení vybírá waypoint, který je při kreslení ikon nahoře (`Indexator.locateNearestTopmost`, `Wpt.PORADI_KRESLENI`); tečky se kreslí jinak. | `Wpt.EZOrder` |
 | **Weikoid** | Společný předek kešoidu a waypointu (waypoint + kešoid). | `Weikoid0` |
 | **Keš** | Geocachingová keš: typ, velikost, obtížnost, terén, hodnocení, známka, favority, BestOf. | `Kes` |
-| **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). Alela „byl jsem zde“ (`byl`) je jen v genotypu turistické známky, `EKesVztah` ji nemá. Není to souvislost (vztah mezi kešoidy). | `EKesVztah`, `GEN_vztah` |
+| **Vztah** | Vztah uživatele ke kešoidu: nehledané, nalezené, vlastní, neexistující, captured, deployed (munzee). Alela „byl jsem zde“ (`byl`) je jen v genotypu turistické známky, `EKesVztah` ji nemá. Není to souvislost (vztah mezi kešoidy). Vlastní keš může být zároveň nalezená (adoptovaná po nálezu): vztah zůstane vlastní, nález pozná `isNalezeny()`. | `EKesVztah`, `GEN_vztah`, `Kesoid.isNalezeny` |
 | **Stav** | Aktivní, deaktivovaná, archivovaná. | `EKesStatus` |
 | **Hodnocení, BestOf, favority, známka** | Hodnocení z geocaching.cz a geocaching.com, přichází přes GeoGet. | `Kes`, `Gpxg` |
 | **Nick** | Přezdívka uživatele na geocaching.com, určuje vlastní keše. | `GccomNick` |

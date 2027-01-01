@@ -978,7 +978,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	/** Odznak mají jen hlavní waypointy nalezených kešoidů. */
 	private static int pocetNaOdznaku(final OdznakKesoidu o, final Wpt wpt) {
-		return wpt.isMainWpt() && wpt.getKesoid().getVztah() == EKesVztah.FOUND ? o.pocet(wpt.getKesoid()) : 0;
+		return wpt.isMainWpt() && wpt.getKesoid().isNalezeny() ? o.pocet(wpt.getKesoid()) : 0;
 	}
 
 	/** Kešoid, na jehož odznaku je bod; null, když tam odznak není nebo se odznaky nekreslí (tečky, nad limitem). */

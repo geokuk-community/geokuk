@@ -185,6 +185,11 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		return vztah;
 	}
 
+	/** Uživatel kešoid našel; vlastní kešoid to být může taky. */
+	public boolean isNalezeny() {
+		return vztah == EKesVztah.FOUND;
+	}
+
 	//////////////////////////////////////////////////////////////////
 	public Iterable<Wpt> getWpts() {
 		return () -> new Iterator<Wpt>() {
