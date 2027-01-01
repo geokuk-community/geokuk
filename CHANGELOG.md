@@ -279,6 +279,10 @@
 - Okénko fotek z nálezu ukáže ostrou fotku ve velikosti okna i tehdy, když se
   výběr fotek změní během jejího načítání; nezůstane zvětšený rozmazaný náhled.
 
+### Vývoj
+- Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
+  test to hlídá i u nových workflow.
+
 ## 6.5.1
 
 ### Změny
