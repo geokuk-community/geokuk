@@ -682,6 +682,9 @@ public class KachleZiskavac {
 
 	private volatile Runnable priZmeneOfflineMapy = () -> {};
 
+	/** Jen pro testy: běží ve vlákně vykreslování před zjištěním, jestli dlaždici ještě někdo chce. */
+	volatile Runnable predVykreslenim = () -> {};
+
 	private final OfflineMapy offlineMapy = new OfflineMapy(this::zmenaOfflineMapy);
 
 	/** Turistické a cyklotrasy přes podklad: stejné mapy, vlastní téma a klíče v cache. */
@@ -1111,6 +1114,7 @@ public class KachleZiskavac {
 			if (dvojiceExekucnichSluzeb.priority == Priority.STAHOVANI) {
 				pockejNaOnline(exekucniSluzby.get(Priority.KACHLE).renderQueue);
 			}
+			predVykreslenim.run();
 			if (!kachlice.zahajStahovani(moje)) {
 				throw new CancellationException("Dlaždici už nikdo nechce: " + ka);
 			}
