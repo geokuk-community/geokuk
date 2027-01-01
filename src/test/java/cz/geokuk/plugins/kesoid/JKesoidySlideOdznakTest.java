@@ -120,8 +120,12 @@ public class JKesoidySlideOdznakTest {
 		assertThat(slide.odznakVBode(naOdznaku())).isNotNull();
 		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED, naOdznaku()), null);
 		assertThat(slide.getWptPodMysi().getKesoid().getIdentifier()).isEqualTo("GC1");
+		assertThat(slide.jeBublinaVidet()).isTrue();
 		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED, naOdznaku()), null);
 		assertThat(zaznam).containsExactly("bublina GC1", "otevri GC1").inOrder();
+		// Bublina pod otevřeným okénkem nezůstane, ani zvýraznění od najetí.
+		assertThat(slide.jeBublinaVidet()).isFalse();
+		assertThat(slide.zvyrazneni()[0]).isNull();
 		assertThat(poziceModel.getPoziceq().isNoPosition()).isTrue();
 	}
 
