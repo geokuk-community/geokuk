@@ -67,7 +67,7 @@ public class StartVolbyTest {
 		manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
 		manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, hlavni.getName());
 		final Path koren = Paths.get(hlavni.getProtectionDomain().getCodeSource().getLocation().toURI());
-		try (JarOutputStream out = new JarOutputStream(new FileOutputStream(soubor), manifest); Stream<Path> tridy = Files.list(koren.resolve(hlavni.getPackageName().replace('.', '/')))) {
+		try (FileOutputStream proud = new FileOutputStream(soubor); JarOutputStream out = new JarOutputStream(proud, manifest); Stream<Path> tridy = Files.list(koren.resolve(hlavni.getPackageName().replace('.', '/')))) {
 			for (final Path trida : (Iterable<Path>) tridy.filter(t -> t.toString().endsWith(".class"))::iterator) {
 				out.putNextEntry(new JarEntry(koren.relativize(trida).toString().replace(File.separatorChar, '/')));
 				Files.copy(trida, out);
