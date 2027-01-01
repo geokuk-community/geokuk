@@ -263,6 +263,8 @@
 - Když se předchozí verzi po pádu nové nepodaří vrátit, protože jar nové verze
   drží jiný program déle, zkusí to spouštěč znovu při dalším spuštění. Hláška
   poradí, jak předchozí verzi vrátit ručně.
+- Okénko fotek z nálezu ukáže ostrou fotku ve velikosti okna i tehdy, když se
+  výběr fotek změní během jejího načítání; nezůstane zvětšený rozmazaný náhled.
 
 ## 6.5.1
 
