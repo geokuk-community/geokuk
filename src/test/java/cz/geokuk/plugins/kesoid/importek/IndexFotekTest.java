@@ -50,8 +50,7 @@ public class IndexFotekTest {
 		assertThat(nacti()).hasSize(1);
 		prepisBezeZmenyCasuAVelikosti();
 		assertThat(fotka.setLastModified(fotka.lastModified() + 10_000)).isTrue();
-		// Přepsaná fotka je v neznámém formátu; výjimka ukazuje, že se četla ze souboru.
-		org.junit.Assert.assertThrows(NacitacImageMetadata.NeznamyFormat.class, this::nacti);
+		assertThat(nacti()).isEmpty();
 	}
 
 	@Test
@@ -144,7 +143,7 @@ public class IndexFotekTest {
 			st.executeUpdate("PRAGMA user_version = " + (IndexFotek.VERZE + 1));
 		}
 		prepisBezeZmenyCasuAVelikosti();
-		org.junit.Assert.assertThrows(NacitacImageMetadata.NeznamyFormat.class, this::nacti);
+		assertThat(nacti()).isEmpty();
 	}
 
 	/** Index starší verze (6.6.0-beta.1 až beta.3) se zahodí a fotky se přečtou znovu; nic nespadne. */

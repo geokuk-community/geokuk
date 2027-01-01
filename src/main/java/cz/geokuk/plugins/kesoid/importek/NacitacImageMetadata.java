@@ -62,6 +62,13 @@ public class NacitacImageMetadata extends NacitacInputStream0 {
 			final IndexFotek.Klic klic = IndexFotek.Klic.z(file);
 			try (InputStream fis = otevri(file); InputStream istm = wrapByProgressor(fis, file.toString(), progressModel)) {
 				udaje = precti(istm, klic.velikost(), file.toString());
+			} catch (final NeznamyFormat e) {
+				// Nečitelné fotky pamatuje a hlásí jen zdroj fotek; obrázek ve složce GPX se do indexu zapíše bez údajů a znovu se nečte.
+				if (sbirajiSeChyby()) {
+					throw e;
+				}
+				log.info("Fotka {} má neznámý formát: {}", file, e.getMessage());
+				udaje = UdajeFotky.ZADNE;
 			}
 			if (index != null) {
 				index.uloz(klic, udaje);
