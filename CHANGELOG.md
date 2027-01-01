@@ -209,6 +209,10 @@
   řádku se počítá podle velikosti zdrojů na disku. Velký rozečtený zdroj
   vedle malého čekajícího tak neukazuje poloviční procento.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
+- Fotka, kterou nejde přečíst, se za běhu programu znovu čte, až se změní,
+  a do logu chyb se hlásí jen při změně seznamu nečitelných fotek. Soubor
+  s příponou fotky v neznámém formátu je v přehledu zdrojů mezi nepřečtenými
+  fotkami s důvodem „neznámý formát“ a v logu má jen jeden řádek.
 - Políčko Přípony zdroje fotek ukazuje přípony vždy ve stejném pořadí,
   JPG první.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba
