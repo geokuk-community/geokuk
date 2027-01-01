@@ -17,6 +17,7 @@ public class KesoidFilter {
 	private final VyletModel vyletModel;
 
 	private Set<Alela> nechteneAlely;
+	private Set<Alela> nechteneBezVztahu;
 
 	/** Další podmínka, která se přidává ke všem ostatním (plánovač challenge: jen kandidáti); null = žádná. */
 	private Predicate<Kesoid> doplnkovy;
@@ -37,7 +38,7 @@ public class KesoidFilter {
 			final Genotyp genotyp = aWpt.getGenotyp();
 			final Genom genom = genotyp.getGenom();
 			if (jmenaNechtenychAlel != null) {
-				final Set<Alela> nechteneAlely = nechteneAlely(genom);
+				final Set<Alela> nechteneAlely = aWpt.getKesoid().maVztah() ? nechteneAlely(genom) : nechteneBezVztahu(genom);
 				final boolean chceme = uzFiltrovane.computeIfAbsent(genotyp, g -> {
 					// zbytečně se nepočítá znovu a znovu pro každý stejný genotyp
 					return ! g.hasAny(nechteneAlely);
@@ -90,6 +91,15 @@ public class KesoidFilter {
 
 	private static boolean podPrahem(final int hodnota, final int prah) {
 		return prah > 0 && hodnota < prah;
+	}
+
+	private synchronized Set<Alela> nechteneBezVztahu(final Genom genom) {
+		if (this.nechteneBezVztahu == null) {
+			final Set<Alela> bez = new java.util.HashSet<>(nechteneAlely(genom));
+			bez.removeIf(a -> a.getGen() == genom.GEN_vztah);
+			this.nechteneBezVztahu = bez;
+		}
+		return this.nechteneBezVztahu;
 	}
 
 	private synchronized Set<Alela> nechteneAlely(final Genom genom) {

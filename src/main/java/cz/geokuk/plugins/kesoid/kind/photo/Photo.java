@@ -97,6 +97,11 @@ public class Photo extends Kesoid {
 	}
 
 	@Override
+	public boolean maVztah() {
+		return false;
+	}
+
+	@Override
 	public Genotyp buildGenotyp(final Genotyp genotyp) {
 		final GenotypBuilderPhoto genotypBuilder = new GenotypBuilderPhoto(genotyp.getGenom());
 		return genotypBuilder.build(this, genotyp);

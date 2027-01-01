@@ -263,6 +263,8 @@
 - Když se předchozí verzi po pádu nové nepodaří vrátit, protože jar nové verze
   drží jiný program déle, zkusí to spouštěč znovu při dalším spuštění. Hláška
   poradí, jak předchozí verzi vrátit ručně.
+- Vypnutí vztahu Nehledané na liště neskryje fotky ani obecné waypointy, které
+  vztah nemají; jde tak ukázat jen fotky a nálezy.
 
 ## 6.5.1
 

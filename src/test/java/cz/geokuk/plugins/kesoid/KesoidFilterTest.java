@@ -184,6 +184,26 @@ public class KesoidFilterTest {
 		Assert.assertEquals("neznámá alela neskryje nic", 7, zobrazene(new KesoidFilter(definice(false, false), neznama, null)).size());
 	}
 
+	/** Vypnuté Nehledané skryje nehledané keše, fotku a obecný waypoint bez vztahu ne. */
+	@Test
+	public void nehledaneNeskryjeKesoidyBezVztahu() {
+		final Genom genom = wpts.get(0).getGenotyp().getGenom();
+		final Wpt fotka = new Wpt();
+		fotka.setName("IMG_1");
+		new cz.geokuk.plugins.kesoid.kind.photo.Photo().addWpt(fotka);
+		final Wpt obecny = new Wpt();
+		obecny.setName("WP1");
+		new cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint().addWpt(obecny);
+		fotka.computeGenotypIfNotExistsForAllRing(genom);
+		obecny.computeGenotypIfNotExistsForAllRing(genom);
+		wpts.add(fotka);
+		wpts.add(obecny);
+		final QualAlelaNames nehledane = new QualAlelaNames(Collections.singleton(genom.ALELA_hnf.qualName()));
+		final Set<String> zobrazene = zobrazene(new KesoidFilter(definice(false, false), nehledane, null));
+		Assert.assertTrue(zobrazene.containsAll(mnozina("GC1111", "IMG_1", "WP1")));
+		Assert.assertFalse(zobrazene.contains("GC3333"));
+	}
+
 	@Test
 	public void prahVyletu() {
 		final VyletModel vylet = Mockito.mock(VyletModel.class);

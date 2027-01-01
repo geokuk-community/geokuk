@@ -185,6 +185,11 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		return vztah;
 	}
 
+	/** Kešoid bez vztahu (fotka, obecný waypoint) má jen výchozí alelu vztahu; filtr podle vztahu ho neskrývá. */
+	public boolean maVztah() {
+		return true;
+	}
+
 	//////////////////////////////////////////////////////////////////
 	public Iterable<Wpt> getWpts() {
 		return () -> new Iterator<Wpt>() {
