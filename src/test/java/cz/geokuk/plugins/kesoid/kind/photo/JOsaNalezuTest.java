@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.junit.Test;
 
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
 /** Popisky nálezů na ose: kódy a časy, dokud se vejdou (i zkrácené), jinak čísla s legendou; rozhoduje šířka osy. */
@@ -126,6 +127,33 @@ public class JOsaNalezuTest {
 					}
 				}
 			}
+		});
+	}
+
+	/** Na úzké ose se nevejde ani jedna strana, popisek se zkrátí a nepřeteče okraje. */
+	@Test
+	public void popisekNepreteceOkraj() throws Exception {
+		naEdt(() -> {
+			final JOsaNalezu.Rozvrzeni r = osa(1, 0, 0).rozvrzeni(pismo(), 100);
+			assertThat(r.legenda()).isFalse();
+			assertThat(r.nadOsou()).hasSize(1);
+			final JOsaNalezu.Popisek p = r.nadOsou().get(0);
+			assertThat(p.text()).isEqualTo("GC100");
+			assertThat(p.x()).isAtLeast(0);
+			assertThat(p.x() + pismo().stringWidth(p.text())).isAtMost(100);
+		});
+	}
+
+	/** Značky před začátkem a na konci rozsahu (konec do rozsahu nepatří) na ose nejsou. */
+	@Test
+	public void znackaMimoRozsahNeniNaOse() throws Exception {
+		naEdt(() -> {
+			final LocalDateTime nalez = LocalDateTime.of(2026, 6, 1, 13, 30);
+			final ZuzeniFotek.Osa o = new ZuzeniFotek.Osa(new CasoveOkno(nalez.minusHours(2), nalez.plusHours(2)), new ZuzeniFotek.Znacka(nalez, "GC1", "GC1"),
+					List.of(new ZuzeniFotek.Znacka(nalez.minusHours(2).minusMinutes(1), "GC0", "GC0"), new ZuzeniFotek.Znacka(nalez.plusHours(2), "GC2", "GC2")));
+			final JOsaNalezu osa = new JOsaNalezu(f -> {});
+			osa.nastav(o, List.of());
+			assertThat(osa.rozvrzeni(pismo(), 600).nadOsou().stream().map(JOsaNalezu.Popisek::text).toList()).containsExactly("nález GC1 13:30");
 		});
 	}
 
