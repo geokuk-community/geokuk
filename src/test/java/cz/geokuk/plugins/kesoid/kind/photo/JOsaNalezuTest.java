@@ -210,11 +210,11 @@ public class JOsaNalezuTest {
 			final JOsaNalezu.Rozvrzeni r = osa.rozvrzeni(fm, 424);
 			assertThat(r.legenda()).isTrue();
 			final JOsaNalezu.Popisek po = r.vLegende().get(r.vLegende().size() - 1);
-			JOsaNalezu.Zasah zasah = null;
-			for (int y = osa.getHeight() - 1; y >= 0 && zasah == null; y--) {
-				zasah = osa.nalezU(new java.awt.Point(po.x() + 2, y));
+			JOsaNalezu.Zasah hledany = null;
+			for (int y = osa.getHeight() - 1; y >= 0 && hledany == null; y--) {
+				hledany = osa.nalezU(new java.awt.Point(po.x() + 2, y));
 			}
-			assertThat(zasah).isNotNull();
+			final JOsaNalezu.Zasah zasah = java.util.Objects.requireNonNull(hledany, "zásah na položce legendy");
 			assertThat(zasah.znacka()).isEqualTo(po.znacka());
 			assertThat(zasah.kde().width).isEqualTo(fm.stringWidth(po.text()));
 			final int x = zasah.kde().x + 2;
