@@ -1843,6 +1843,8 @@ public class MultiNacitac {
 		final boolean zkusitZnovu = zkusitNecitelne.remove(kefile.getFile());
 		final Map<File, NecitelnaFotka> drive = necitelneFotky.getOrDefault(kefile.getFile(), Map.of());
 		final Map<File, NecitelnaFotka> necitelne = new HashMap<>();
+		// Nečitelná fotka bez klíče ze skenu se nepamatuje, hlásí se vždy.
+		boolean bezKlice = false;
 		final List<File> vCloudu = new ArrayList<>();
 		final Set<File> jenVCloudu = fotkyJenVCloudu;
 		final String popis = popisPrubehu(slozka);
@@ -1878,6 +1880,8 @@ public class MultiNacitac {
 							final NecitelnaFotka nova = new NecitelnaFotka(klic, neznamyFormat ? NEZNAMY_FORMAT : null);
 							if (klic != null) {
 								necitelne.put(fotka, nova);
+							} else {
+								bezKlice = true;
 							}
 							neprectene.add(nova.popis(fotka));
 							if (!nova.equals(znama)) {
@@ -1906,8 +1910,8 @@ public class MultiNacitac {
 			prubeh.finish();
 		}
 		if (!(future != null && future.isCancelled())) {
-			// Nečitelné fotky se do logu hlásí, jen když se jejich seznam změnil; zdroj se s nimi čte při každém načtení.
-			if (!chybyFotek.isEmpty() && !necitelne.equals(drive)) {
+			// Nečitelné fotky se do logu hlásí, jen když se jejich seznam změnil.
+			if (!chybyFotek.isEmpty() && (bezKlice || !necitelne.equals(drive))) {
 				final String okolnost = "Zdroj fotek " + slozka.koren() + ": " + popisNeprectenych(neprectene) + ", ostatní fotky se načtou";
 				final Optional<Throwable> sZasobnikem = chybyFotek.stream().filter(t -> !NacitacImageMetadata.NeznamyFormat.je(t)).findFirst();
 				if (sZasobnikem.isPresent()) {
