@@ -589,6 +589,9 @@ public class PlanovacChallengeTest {
 		Assert.assertEquals("každý jednou", kandidatu, new java.util.HashSet<>(vybrani).size());
 		Assert.assertEquals(kandidatu, vystredeno.size());
 		Assert.assertEquals("po kole znovu", vybrani.get(0), planovac.dalsiChybejici(c).id());
+		// Výběry z vlákna testu čekají na EDT v pořadí; podmínka platí už po první události.
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+		});
 		pockej(() -> model.vybranyKandidat(c) != null && model.vybranyKandidat(c).id().equals(vybrani.get(0)), "kandidát v modelu");
 		Assert.assertEquals(model.vybranyKandidat(c).stitek(), model.stavPruhu().stitek());
 	}
