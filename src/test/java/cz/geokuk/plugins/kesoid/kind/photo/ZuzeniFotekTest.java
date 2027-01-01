@@ -44,7 +44,7 @@ public class ZuzeniFotekTest {
 		final PoradiNalezu poradi = new PoradiNalezu(List.of(a, b, c), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
 		final ZuzeniFotek z = ZuzeniFotek.pro(b, poradi, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
 
-		assertThat(z.volby().stream().map(ZuzeniFotek.Volba::nazev).toList()).containsExactly("Do sousedních", "±30 min", "±1 h", "Celé ±2 h").inOrder();
+		assertThat(z.volby().stream().map(ZuzeniFotek.Volba::nazev).toList()).containsExactly("Do sousedních", "±30 min", "±1 h", "Celé ±2 h", "Celý den").inOrder();
 		assertThat(z.volby().get(0).okno()).isEqualTo(poradi.pravidlo(b).okno());
 		assertThat(z.volby().get(1).okno()).isEqualTo(CasoveOkno.kolemCasu(t(13, 10), Duration.ofMinutes(30)));
 		assertThat(z.volby().get(3).okno()).isEqualTo(PravidloNalezu.pro(b, PRAHA, NastaveniFotekKNalezu.VYCHOZI).okno());
@@ -59,6 +59,31 @@ public class ZuzeniFotekTest {
 		assertThat(pulHodina.obsahuje(fotka(t(13, 41), true))).isFalse();
 		assertThat(z.volby().get(0).obsahuje(fotka(t(11, 30), true))).isFalse();
 		assertThat(z.volby().get(3).obsahuje(fotka(t(11, 30), true))).isTrue();
+	}
+
+	/** Celý den: kalendářní den nálezu, osa dne se všemi nálezy dne, zúžená na celé hodiny od prvního do posledního nálezu nebo fotky. */
+	@Test
+	public void celyDen() {
+		final Kes rano = tradicni("GC1A", "2026-06-01T08:40");
+		final Kes b = tradicni("GC1B", "2026-06-01T13:10");
+		final Kes vecer = tradicni("GC1C", "2026-06-01T17:05");
+		final Kes zitra = tradicni("GC1D", "2026-06-02T09:00");
+		final PoradiNalezu poradi = new PoradiNalezu(List.of(rano, b, vecer, zitra), NastaveniFotekKNalezu.VYCHOZI, PRAHA);
+		final ZuzeniFotek z = ZuzeniFotek.pro(b, poradi, PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+		final ZuzeniFotek.Volba den = z.volby().get(4);
+		assertThat(den.celyDen()).isTrue();
+		assertThat(z.volby().get(3).celyDen()).isFalse();
+		assertThat(den.okno()).isEqualTo(new CasoveOkno(t(0, 0), LocalDateTime.of(2026, 6, 2, 0, 0)));
+		assertThat(den.obsahuje(fotka(t(23, 59), false))).isTrue();
+		assertThat(den.obsahuje(fotka(LocalDateTime.of(2026, 6, 2, 0, 0), true))).isFalse();
+		// Osa ±2 h nálezy z rána a večera nemá, osa dne ano; zítřek ne.
+		assertThat(z.osa().sousede()).isEmpty();
+		assertThat(z.osaDne().sousede().stream().map(ZuzeniFotek.Znacka::kod).toList()).containsExactly("GC1A", "GC1C").inOrder();
+
+		assertThat(z.osaDne().zuzenaNa(List.of()).rozsah()).isEqualTo(new CasoveOkno(t(8, 0), t(18, 0).plusSeconds(1)));
+		final List<FotkaVKatalogu> fotky = List.of(fotka(t(7, 15), true), fotka(t(19, 30), false), fotka(LocalDateTime.of(2026, 6, 2, 1, 0), true));
+		assertThat(z.osaDne().zuzenaNa(fotky).rozsah()).isEqualTo(new CasoveOkno(t(7, 0), t(20, 0).plusSeconds(1)));
+		assertThat(z.osaDne().zuzenaNa(List.of(fotka(t(23, 30), true))).rozsah().doCasu()).isEqualTo(LocalDateTime.of(2026, 6, 2, 0, 0));
 	}
 
 	/** Nálezy ve stejném čase nemají na ose vlastní značku, nálezy jednoho sousedního času mají jednu společnou. */
@@ -78,7 +103,7 @@ public class ZuzeniFotekTest {
 		final Kes b = tradicni("GC1B", "2026-06-01T13:10");
 		final NastaveniFotekKNalezu hodina = new NastaveniFotekKNalezu(true, 1);
 		final ZuzeniFotek z = ZuzeniFotek.pro(b, new PoradiNalezu(List.of(b), hodina, PRAHA), PRAHA, hodina);
-		assertThat(z.volby().stream().map(ZuzeniFotek.Volba::nazev).toList()).containsExactly("Do sousedních", "±30 min", "Celé ±1 h").inOrder();
+		assertThat(z.volby().stream().map(ZuzeniFotek.Volba::nazev).toList()).containsExactly("Do sousedních", "±30 min", "Celé ±1 h", "Celý den").inOrder();
 		assertThat(z.osa().sousede()).isEmpty();
 	}
 

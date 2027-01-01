@@ -13,11 +13,11 @@ import javax.swing.*;
 
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
-/** Lišta okénka fotek z nálezu: přepínač jednorázového zúžení (Alt+1 až Alt+4), počet ukázaných fotek a časová osa. Nastavení nemění. */
+/** Lišta okénka fotek z nálezu: přepínač jednorázového zúžení (Alt+1 až Alt+5), počet ukázaných fotek a časová osa. Nastavení nemění. */
 final class JZuzeniFotek extends JPanel {
 
 	private static final long serialVersionUID = 1L;
-	private static final int NEJVIC_KLAVES = 4;
+	private static final int NEJVIC_KLAVES = 5;
 
 	private final JPanel prepinac = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 	private final JLabel pocet = new JLabel();
@@ -26,6 +26,9 @@ final class JZuzeniFotek extends JPanel {
 	private final List<JToggleButton> tlacitka = new ArrayList<>();
 	private transient ZuzeniFotek zuzeni = ZuzeniFotek.ZADNE;
 	private transient List<FotkaVKatalogu> vsechny = List.of();
+	/** Všechny fotky dne nálezu pro volbu „Celý den“. */
+	private transient List<FotkaVKatalogu> fotkyDne = List.of();
+	private transient ZuzeniFotek.Osa osaDne;
 	private int zvolena;
 
 	/**
@@ -63,9 +66,21 @@ final class JZuzeniFotek extends JPanel {
 		setVisible(false);
 	}
 
-	/** Nový výběr: zvolí výchozí zúžení; bez voleb (event) se lišta skryje. */
+	/** Nový výběr bez fotek dne. */
 	void nastav(final List<FotkaVKatalogu> fotky, final ZuzeniFotek z) {
+		nastav(fotky, List.of(), z);
+	}
+
+	/**
+	 * Nový výběr: zvolí výchozí zúžení; bez voleb (event) se lišta skryje.
+	 *
+	 * @param dne
+	 *            všechny fotky dne nálezu pro volbu „Celý den“
+	 */
+	void nastav(final List<FotkaVKatalogu> fotky, final List<FotkaVKatalogu> dne, final ZuzeniFotek z) {
 		vsechny = List.copyOf(fotky);
+		fotkyDne = List.copyOf(dne);
+		osaDne = z.osaDne() == null ? null : z.osaDne().zuzenaNa(fotkyDne);
 		zuzeni = z;
 		tlacitka.clear();
 		prepinac.removeAll();
@@ -103,8 +118,14 @@ final class JZuzeniFotek extends JPanel {
 		zvolena = ktera;
 		tlacitka.get(ktera).setSelected(true);
 		final ZuzeniFotek.Volba v = zuzeni.volby().get(ktera);
-		final List<FotkaVKatalogu> vybrane = v.vyber(vsechny);
-		pocet.setText(vybrane.size() == vsechny.size() ? vybrane.size() + " " + fotek(vybrane.size()) : vybrane.size() + " z " + vsechny.size() + " fotek");
+		final List<FotkaVKatalogu> zdroj = v.celyDen() ? fotkyDne : vsechny;
+		final List<FotkaVKatalogu> vybrane = v.vyber(zdroj);
+		pocet.setText(vybrane.size() == zdroj.size() ? vybrane.size() + " " + fotek(vybrane.size()) : vybrane.size() + " z " + zdroj.size() + " fotek");
+		if (v.celyDen() && osaDne != null) {
+			osa.nastav(osaDne, fotkyDne);
+		} else if (zuzeni.osa() != null) {
+			osa.nastav(zuzeni.osa(), vsechny);
+		}
 		osa.setVolba(v);
 		priZmene.accept(vybrane);
 	}
