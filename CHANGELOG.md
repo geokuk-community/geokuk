@@ -261,6 +261,10 @@
   předchozí verze i tehdy, když jar nové verze ještě chvíli drží jiný program,
   třeba antivir.
 
+### Vývoj
+- Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
+  test to hlídá i u nových workflow.
+
 ## 6.5.1
 
 ### Změny
