@@ -429,6 +429,11 @@ final class JProhlizecFotekNalezu extends JPanel {
 		return popis.text();
 	}
 
+	/** Pro testy. */
+	JPopisFotky popisFotky() {
+		return popis;
+	}
+
 	/** Pro testy: štítky vybrané fotky. */
 	List<String> stitky() {
 		return popis.stitky().stream().map(JPopisFotky.Stitek::text).toList();

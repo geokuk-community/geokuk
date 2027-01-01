@@ -72,4 +72,9 @@ final class JPopisFotky extends JPanel {
 	List<Stitek> stitky() {
 		return zobrazene;
 	}
+
+	/** Pro testy: počet štítků v panelu. */
+	int stitkuVPanelu() {
+		return stitky.getComponentCount();
+	}
 }

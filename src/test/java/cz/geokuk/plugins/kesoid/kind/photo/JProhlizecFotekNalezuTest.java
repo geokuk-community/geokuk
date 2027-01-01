@@ -94,9 +94,15 @@ public class JProhlizecFotekNalezuTest {
 			p.setTakeU(java.util.Map.of(fotky.get(0).cesta(), "GC1A Ráno"));
 			assertThat(p.stitky()).containsExactly("také u GC1A Ráno", "bez polohy", "RAW").inOrder();
 			assertThat(p.popis()).isEqualTo("1 / 2: IMG_1.CR3, 1. 6. 2026 10:05 · −25 min od nálezu");
+			assertThat(p.popisFotky().stitkuVPanelu()).isEqualTo(3);
 			p.posun(1);
 			assertThat(p.stitky()).containsExactly("bez polohy");
+			assertThat(p.popisFotky().stitkuVPanelu()).isEqualTo(1);
 			assertThat(p.popis()).isEqualTo("2 / 2: IMG_2.jpg");
+			p.platno().otoc(1);
+			assertThat(p.popis()).isEqualTo("2 / 2: IMG_2.jpg, otočeno o 90° vpravo");
+			p.posun(1);
+			assertThat(p.popisFotky().stitkuVPanelu()).isEqualTo(3);
 			p.ukaz(List.of(), 0);
 			assertThat(p.stitky()).isEmpty();
 			assertThat(p.popis()).isEqualTo(" ");
