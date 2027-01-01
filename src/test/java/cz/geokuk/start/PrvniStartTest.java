@@ -255,4 +255,92 @@ public class PrvniStartTest {
 		assertTrue(je(Start.JAR));
 		assertFalse(je(Start.JAR + ".vadny"));
 	}
+
+	private File znackaNavratu() {
+		return new File(tmp.getRoot(), "data/" + Start.NEDOKONCENY_NAVRAT);
+	}
+
+	private static final Start.Presun DRZENY = (z, na, volby) -> {
+		throw new FileSystemException(z.toString(), na.toString(), "used by another process");
+	};
+
+	/** Návrat po pádu se nepovedl (jar držený): zapamatuje se a při dalším startu se dokončí. */
+	@Test(timeout = 120_000)
+	public void navratPoSelhaniZkusiDalsiStart() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		final byte[] predchozi = Files.readAllBytes(verze(Start.JAR + ".bak", "predchozi", true, 0).toPath());
+		Start.zapamatujNavrat(tmp.getRoot());
+		assertEquals(Start.Navrat.SELHAL, Start.dokonciNavrat(tmp.getRoot(), false, 200, DRZENY));
+		assertTrue("značka zůstane pro další start", znackaNavratu().isFile());
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+
+		assertEquals(Start.Navrat.VRACENO, Start.dokonciNavrat(tmp.getRoot(), false, 200, java.nio.file.Files::move));
+		assertArrayEquals(predchozi, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR + ".vadny").toPath()));
+		assertFalse(je(Start.JAR + ".bak"));
+		assertFalse(znackaNavratu().isFile());
+		assertEquals(Start.Navrat.ZADNY, Start.dokonciNavrat(tmp.getRoot(), false, 200, java.nio.file.Files::move));
+	}
+
+	/** Skutečný proces nové verze padne a návrat nejde (místo pro vadnou verzi je obsazené): spouštěč to ohlásí a zapamatuje pro další start. */
+	@Test(timeout = 120_000)
+	public void selhanyNavratSeZapamatuje() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		verze(Start.JAR + ".bak", "predchozi", true, 0);
+		final File obsazeno = new File(tmp.getRoot(), Start.JAR + ".vadny");
+		assertTrue(new File(obsazeno, "soubor").mkdirs());
+		final List<String> hlaseni = new ArrayList<>();
+		final java.util.function.Consumer<String> puvodni = Start.hlaseni;
+		Start.hlaseni = hlaseni::add;
+		try {
+			spust();
+		} finally {
+			Start.hlaseni = puvodni;
+		}
+		assertEquals(1, hlaseni.size());
+		assertTrue(hlaseni.get(0), hlaseni.get(0).contains(Start.JAR + ".bak přejmenujte na " + Start.JAR));
+		assertTrue("návrat se zkusí při dalším startu", znackaNavratu().isFile());
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+		assertTrue(je(Start.JAR + ".bak"));
+	}
+
+	/** Další start po nepovedeném návratu: jar je pořád držený a spouštěč to ohlásí, pak jde návrat a spustí se předchozí verze. */
+	@Test(timeout = 120_000)
+	public void dalsiStartSpustiVracenouVerzi() throws Exception {
+		verze(Start.JAR, "nova", false, 1);
+		verze(Start.JAR + ".bak", "predchozi", true, 0);
+		Start.zapamatujNavrat(tmp.getRoot());
+		final List<String> hlaseni = new ArrayList<>();
+		final java.util.function.Consumer<String> puvodni = Start.hlaseni;
+		Start.hlaseni = hlaseni::add;
+		try {
+			assertTrue(Start.spustPoNavratu(tmp.getRoot(), false, new ArrayList<>(), 200, DRZENY));
+			assertEquals(1, hlaseni.size());
+			assertFalse(zaznam().exists());
+			assertTrue(Start.spustPoNavratu(tmp.getRoot(), false, new ArrayList<>(), 200, java.nio.file.Files::move));
+			pockejNaRadky(1);
+			assertEquals(Collections.singletonList("predchozi hlidana=false zaloha=padla"), Files.readAllLines(zaznam().toPath()));
+			assertFalse(Start.spustPoNavratu(tmp.getRoot(), false, new ArrayList<>(), 200, java.nio.file.Files::move));
+			assertEquals(1, hlaseni.size());
+		} finally {
+			Start.hlaseni = puvodni;
+		}
+	}
+
+	/** Novější stažená verze nebo chybějící záloha značku zruší, nic se nevrací. */
+	@Test
+	public void znackaBezZalohyNeboSNovouVerziSeZrusi() throws Exception {
+		final byte[] vadna = Files.readAllBytes(verze(Start.JAR, "nova", false, 1).toPath());
+		verze(Start.JAR + ".bak", "predchozi", true, 0);
+		Start.zapamatujNavrat(tmp.getRoot());
+		assertEquals(Start.Navrat.ZADNY, Start.dokonciNavrat(tmp.getRoot(), true, 200, DRZENY));
+		assertFalse(znackaNavratu().isFile());
+		assertTrue(je(Start.JAR + ".bak"));
+
+		Files.delete(new File(tmp.getRoot(), Start.JAR + ".bak").toPath());
+		Start.zapamatujNavrat(tmp.getRoot());
+		assertEquals(Start.Navrat.ZADNY, Start.dokonciNavrat(tmp.getRoot(), false, 200, DRZENY));
+		assertFalse(znackaNavratu().isFile());
+		assertArrayEquals(vadna, Files.readAllBytes(new File(tmp.getRoot(), Start.JAR).toPath()));
+	}
 }

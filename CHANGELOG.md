@@ -260,6 +260,9 @@
 - Když nová verze ve Windows skončí s chybou před otevřením okna, vrátí se
   předchozí verze i tehdy, když jar nové verze ještě chvíli drží jiný program,
   třeba antivir.
+- Když se předchozí verzi po pádu nové nepodaří vrátit, protože jar nové verze
+  drží jiný program déle, zkusí to spouštěč znovu při dalším spuštění. Hláška
+  poradí, jak předchozí verzi vrátit ručně.
 
 ## 6.5.1
 

@@ -73,6 +73,17 @@ public final class Start {
 	static final String PRVNI_START = "geokuk.prvniStart";
 	/** Déle spouštěč na okno nové verze nečeká. */
 	static final long CEKANI_NA_OKNO_MS = 5 * 60_000;
+	/** Značka ve složce data: návrat předchozí verze po pádu nové se nepovedl a zkusí se při dalším startu znovu. */
+	static final String NEDOKONCENY_NAVRAT = "navrat-predchozi.tmp";
+
+	/** Výsledek opakovaného návratu předchozí verze. */
+	enum Navrat {
+		/** Nebylo co vracet. */
+		ZADNY,
+		VRACENO,
+		SELHAL
+	}
+
 	/** Systémová vlastnost, podle které GeoKuk pozná, že ho pustil spouštěč. */
 	public static final String SPOUSTEC = "geokuk.spoustec";
 
@@ -89,6 +100,9 @@ public final class Start {
 				return;
 			}
 			final boolean novaVerze = new File(adresar, JAR + ".new").isFile();
+			if (spustPoNavratu(adresar, novaVerze, parametry, CEKANI_NA_VYMENU_MS, Files::move)) {
+				return;
+			}
 			final File jar;
 			try {
 				jar = vyberJar(adresar, Start::vymenJar);
@@ -159,11 +173,63 @@ public final class Start {
 			if (vratPredchozi(adresar, CEKANI_NA_VYMENU_MS)) {
 				spust(adresar, jar, new ArrayList<>(Arrays.asList("-D" + ZALOHA + "=" + ZALOHA_PADLA)), parametry);
 			} else {
-				chyba("Nová verze GeoKuku se při startu ukončila s chybou\na předchozí verzi se nepodařilo vrátit.");
+				zapamatujNavrat(adresar);
+				chyba(navratSelhal(adresar));
 			}
 		} finally {
 			Files.deleteIfExists(znacka.toPath());
 		}
+	}
+
+	/** Po neúspěšném návratu: při dalším startu se návrat zkusí znovu. */
+	static void zapamatujNavrat(final File adresar) {
+		try {
+			Files.createDirectories(new File(koren(adresar), "data").toPath());
+			Files.write(new File(new File(koren(adresar), "data"), NEDOKONCENY_NAVRAT).toPath(), new byte[0]);
+		} catch (final IOException | RuntimeException e) {
+			zapisDoLogu(adresar, "Značku návratu nejde zapsat: " + e);
+		}
+	}
+
+	/**
+	 * Dokončí návrat předchozí verze, který se po pádu nové verze nepovedl. Stažená novější verze ({@code novaVerze}) nebo chybějící záloha značku zruší, vadná verze by
+	 * jinak zůstala bez okna a bez hlášky.
+	 */
+	static Navrat dokonciNavrat(final File adresar, final boolean novaVerze, final long cekaniMs, final Presun presun) throws IOException {
+		final Path znacka = new File(new File(koren(adresar), "data"), NEDOKONCENY_NAVRAT).toPath();
+		if (!Files.isRegularFile(znacka)) {
+			return Navrat.ZADNY;
+		}
+		if (novaVerze || !jeSpustitelny(new File(adresar, JAR + ".bak"))) {
+			Files.deleteIfExists(znacka);
+			return Navrat.ZADNY;
+		}
+		if (!vratPredchozi(adresar, cekaniMs, presun)) {
+			return Navrat.SELHAL;
+		}
+		Files.deleteIfExists(znacka);
+		zapisDoLogu(adresar, "Předchozí verze vrácena při dalším startu");
+		return Navrat.VRACENO;
+	}
+
+	/** Dokončí nedokončený návrat a spustí předchozí verzi, nebo ohlásí, že ani teď nejde. Vrátí false, když nebylo co vracet. */
+	static boolean spustPoNavratu(final File adresar, final boolean novaVerze, final List<String> parametry, final long cekaniMs, final Presun presun) throws IOException {
+		switch (dokonciNavrat(adresar, novaVerze, cekaniMs, presun)) {
+		case VRACENO:
+			spust(adresar, new File(adresar, JAR), new ArrayList<>(Arrays.asList("-D" + ZALOHA + "=" + ZALOHA_PADLA)), parametry);
+			return true;
+		case SELHAL:
+			chyba(navratSelhal(adresar));
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	static String navratSelhal(final File adresar) {
+		return "Nová verze GeoKuku se při startu ukončila s chybou\na předchozí verzi se nepodařilo vrátit, soubor " + JAR + " je asi otevřený v jiném programu.\n\n"
+				+ "Spusťte GeoKuk znovu, návrat se zkusí ještě jednou.\nKdyž to nepomůže, ukončete GeoKuk a ve složce\n" + adresar + "\nsmažte " + JAR
+				+ " a soubor " + JAR + ".bak přejmenujte na " + JAR + ".";
 	}
 
 	static boolean padlaPredOknem(final Process nova, final File znacka, final long maxMs) throws InterruptedException {
@@ -676,7 +742,14 @@ public final class Start {
 		return 2L * MIN_PAMET_MB;
 	}
 
+	/** Jak spouštěč ohlásí chybu; test ji zachytí bez okna. */
+	static java.util.function.Consumer<String> hlaseni = Start::ukazChybu;
+
 	private static void chyba(final String text) {
+		hlaseni.accept(text);
+	}
+
+	private static void ukazChybu(final String text) {
 		try {
 			JOptionPane.showMessageDialog(null, text, "GeoKuk", JOptionPane.ERROR_MESSAGE);
 		} catch (final Throwable t) {
