@@ -364,7 +364,8 @@ final class JProhlizecFotekNalezu extends JPanel {
 		final int strana = Math.max(VelkeFotky.strana(velky.getWidth(), velky.getHeight(), velky.meritkoObrazovky()), VelkeFotky.zaokrouhli(velky.potrebnaDelsi()));
 		final Runnable[] poNacteni = new Runnable[1];
 		poNacteni[0] = () -> {
-			if (vybranaFotka() == fotka) {
+			// Jiný výběr téže keše přináší tytéž fotky v nových instancích.
+			if (fotka.equals(vybranaFotka())) {
 				final BufferedImage obrazek = velke.najdi(fotka.cesta(), fotka.orientace(), strana, poNacteni[0]);
 				if (obrazek != null && obrazek != velky.getObrazek()) {
 					velky.setObrazek(obrazek, false, velke.puvodniDelsi(fotka.cesta()));
