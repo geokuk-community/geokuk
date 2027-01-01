@@ -134,7 +134,7 @@ public final class KesVstup implements VstupKes, VstupDT, VstupKalendar {
 
 	@Override
 	public boolean nalezena() {
-		return kesoid.getVztah() == EKesVztah.FOUND;
+		return kesoid.isNalezeny();
 	}
 
 	@Override

@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Locale;
 
-import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
@@ -19,7 +18,7 @@ record PravidloNalezu(CasoveOkno okno, double metru, CasoveOkno oknoBezPolohy) {
 
 	/** Pravidlo pro nalezenou keš, null když keš nalezená není nebo datum chybí. */
 	static PravidloNalezu pro(final Kes kes, final ZoneId pasmo, final NastaveniFotekKNalezu nastaveni) {
-		if (kes.getVztah() != EKesVztah.FOUND) {
+		if (!kes.isNalezeny()) {
 			return null;
 		}
 		final LocalDateTime cas = nastaveni.podleCasu() ? DatumyKese.casNalezu(kes.getFountTime()) : null;
@@ -37,7 +36,7 @@ record PravidloNalezu(CasoveOkno okno, double metru, CasoveOkno oknoBezPolohy) {
 
 	/** Čas nálezu, nebo bez něj den, kolem kterého se fotky hledají; null u nenalezené keše bez data. */
 	static CasVuciNalezu stred(final Kes kes, final ZoneId pasmo, final NastaveniFotekKNalezu nastaveni) {
-		if (kes.getVztah() != EKesVztah.FOUND) {
+		if (!kes.isNalezeny()) {
 			return null;
 		}
 		final LocalDateTime cas = nastaveni.podleCasu() ? DatumyKese.casNalezu(kes.getFountTime()) : null;

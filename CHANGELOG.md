@@ -192,6 +192,8 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Vlastní keš, kterou uživatel předtím našel (třeba adoptovaná), má nález:
+  fotky z nálezu, odznak, časový filtr a challenge s ním počítají.
 - Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
   každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
   změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.

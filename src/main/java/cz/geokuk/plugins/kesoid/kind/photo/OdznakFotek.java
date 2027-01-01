@@ -156,7 +156,7 @@ public class OdznakFotek implements OdznakKesoidu, AfterInjectInit {
 		}
 		final PoradiNalezu poradi = new PoradiNalezu(kesoidy, nastaveni, pasmo);
 		for (final Kesoid kesoid : kesoidy) {
-			if (kesoid instanceof final Kes kes && kes.getVztah() == EKesVztah.FOUND && kes.getMainWpt() != null) {
+			if (kesoid instanceof final Kes kes && kes.isNalezeny() && kes.getMainWpt() != null) {
 				final PravidloNalezu p = poradi.pravidlo(kes);
 				if (p != null) {
 					final int n = vytah.pocetKNalezu(kes.getMainWpt().getWgs(), p.okno(), p.metru(), p.oknoBezPolohy());
