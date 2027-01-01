@@ -88,6 +88,11 @@ spuštění. Javu aktualizuje nový zip. Rozbalte ho
 tam, kam ten první (třeba do `C:\`), přes stávající složku `GeoKuk`;
 data a nastavení zůstanou.
 
+Zástupce připnutý na hlavním panelu ve verzi starší než 6.3.0 se po
+aktualizaci s oknem GeoKuku nespojí a okno má na panelu druhou ikonu.
+Odepněte ho a připněte znovu zástupce `GeoKuk.lnk` ze složky programu
+nebo z nabídky Start.
+
 ### macOS
 
 Stáhněte `GeoKuk-macos.dmg`, otevřete ho a přetáhněte `GeoKuk.app`.

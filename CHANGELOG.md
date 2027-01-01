@@ -190,6 +190,8 @@
 - Mapy se nezdržují, když do stejné cache dlaždic zrovna zapisuje jiný
   program: čtení dlaždice čeká nejdéle čtvrt sekundy, pak se dlaždice stáhne.
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
+- README: zástupce připnutý na hlavním panelu ve verzi starší než 6.3.0
+  je po aktualizaci potřeba připnout znovu.
 
 ### Opravy
 - Zaškrtávátko „Čas“ v řádku časového filtru je po zapnutí filtru z menu
