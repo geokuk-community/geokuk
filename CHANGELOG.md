@@ -209,6 +209,9 @@
   řádku se počítá podle velikosti zdrojů na disku. Velký rozečtený zdroj
   vedle malého čekajícího tak neukazuje poloviční procento.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
+- Okénko fotek z nálezu u fotky HEIC, HEIF nebo AVIF, ze které náhled udělat
+  nejde, místo prázdné plochy napíše, že náhled není k dispozici a fotku
+  zobrazí tlačítko Otevřít.
 - Fotka, kterou nejde přečíst, se za běhu programu znovu čte, až se změní,
   a do logu chyb se hlásí jen při změně seznamu nečitelných fotek. Soubor
   s příponou fotky v neznámém formátu je v přehledu zdrojů mezi nepřečtenými
