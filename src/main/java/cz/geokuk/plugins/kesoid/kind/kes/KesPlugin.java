@@ -28,7 +28,7 @@ public class KesPlugin implements KesoidPlugin {
 		return new KesGpxWptProcak(ctx, builder);
 	}
 
-	/** Nenalezená keš se stane nalezenou s datem prohrané kopie, u nalezené zůstane starší datum, vlastní se nemění. */
+	/** Nenalezená keš se stane nalezenou s datem prohrané kopie, u nalezené zůstane starší datum, vlastní dostane datum nálezu, jen když ho nemá. */
 	@Override
 	public void prijmiNalezDuplicity(final Kesoid kesoid, final Nalez nalez) {
 		if (!(kesoid instanceof final Kes kes)) {
@@ -39,6 +39,8 @@ public class KesPlugin implements KesoidPlugin {
 			kes.setFoundTime(nalez.zapis().isEmpty() ? null : nalez.zapis());
 		} else if (kes.getVztah() == EKesVztah.FOUND) {
 			kes.setFoundTime(Nalez.starsiDatum(kes.getFountTime(), nalez.zapis()));
+		} else if (kes.getVztah() == EKesVztah.OWN && !kes.isNalezeny() && !nalez.zapis().isEmpty()) {
+			kes.setFoundTime(nalez.zapis());
 		}
 	}
 

@@ -71,6 +71,16 @@ public class OdznakFotekTest {
 		assertThat(OdznakFotek.spocitej(List.of(prvni, druhy), vytah(), osm, PRAHA)).isEqualTo(Map.of(prvni, 2, druhy, 2));
 	}
 
+	/** Vlastní keš se zapsaným nálezem (adoptovaná po nálezu) má odznak i ořízne sousední nález; vlastní bez nálezu ne. */
+	@Test
+	public void spocitejVlastniSNalezem() {
+		final Kes prvni = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01T17:00", null);
+		final Kes adoptovana = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.OWN, "2026-06-01T18:20", null);
+		final Kes zalozena = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.OWN, null, null);
+		final NastaveniFotekKNalezu osm = new NastaveniFotekKNalezu(true, 8);
+		assertThat(OdznakFotek.spocitej(List.of(prvni, adoptovana, zalozena), vytah(), osm, PRAHA)).isEqualTo(Map.of(prvni, 2, adoptovana, 2));
+	}
+
 	@Test
 	public void spocitejPodleNastaveni() {
 		final Kes bezCasu = PravidloNalezuTest.kes("Traditional Cache", EKesVztah.FOUND, "2026-06-01", null);

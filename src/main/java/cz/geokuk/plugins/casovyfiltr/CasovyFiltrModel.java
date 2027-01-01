@@ -10,7 +10,6 @@ import java.util.Collection;
 import cz.geokuk.core.program.FPref;
 import cz.geokuk.framework.Model0;
 import cz.geokuk.framework.MyPreferences;
-import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.KesBag;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
@@ -89,7 +88,7 @@ public class CasovyFiltrModel extends Model0 {
 			if (k instanceof final Photo fotka && fotka.getPorizeno() != null && !fotka.getPorizeno().toLocalDate().isBefore(NEJDRIVE_FOTKA)) {
 				t = fotka.getPorizeno();
 				konec = t;
-			} else if (k instanceof final Kes kes && kes.getVztah() == EKesVztah.FOUND) {
+			} else if (k instanceof final Kes kes && kes.isNalezeny()) {
 				final LocalDate den = CasovyFiltr.denNalezu(kes);
 				if (den != null) {
 					t = den.atStartOfDay();

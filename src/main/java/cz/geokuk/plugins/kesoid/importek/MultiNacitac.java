@@ -164,6 +164,10 @@ public class MultiNacitac {
 	private final Map<File, String> docitaneFotky = new ConcurrentHashMap<>();
 	/** Zdroje fotek, které se při příštím načtení čtou znovu, i když se nezměnily. */
 	private volatile Set<File> kDocteni = Set.of();
+	/** Nečitelné fotky zdrojů fotek z posledního čtení; nezměněná fotka se za běhu programu znovu nečte. */
+	private final Map<File, Map<File, NecitelnaFotka>> necitelneFotky = new ConcurrentHashMap<>();
+	/** Zdroje fotek, které při příštím čtení zkusí přečíst i nezměněné nečitelné fotky (krátký výpadek disku). */
+	private final Set<File> zkusitNecitelne = ConcurrentHashMap.newKeySet();
 	/** Fotky jen v cloudu u zdrojů fotek, které je při posledním čtení přeskočily. */
 	private final Map<File, List<File>> fotkyVClouduZdroju = new ConcurrentHashMap<>();
 
@@ -1092,6 +1096,7 @@ public class MultiNacitac {
 			final Set<SkupinyZdroju.Skupina> prevzate, final Object kontext) {
 		znameZdroje.keySet().retainAll(poSouboru.keySet());
 		chybyCteni.keySet().retainAll(poSouboru.keySet());
+		necitelneFotky.keySet().retainAll(poSouboru.keySet());
 		fotkyVClouduZdroju.keySet().retainAll(poSouboru.keySet());
 		for (final File f : cteni.precteno) {
 			final KliceZdroje k = klice.getOrDefault(f, KliceZdroje.PRAZDNE);
@@ -1417,6 +1422,7 @@ public class MultiNacitac {
 		for (final Map.Entry<File, String> e : chybyCteni.entrySet()) {
 			if (slozkaFotek(e.getKey()) != null && !e.getValue().equals(docitaneFotky.put(e.getKey(), e.getValue()))) {
 				docist.add(e.getKey());
+				zkusitNecitelne.add(e.getKey());
 			}
 		}
 		kDocteni = docist;
@@ -1803,6 +1809,21 @@ public class MultiNacitac {
 	/** Kolik jmen fotek, které nejde přečíst, se vypíše do stavu zdroje. */
 	private static final int VYPSAT_FOTEK = 5;
 
+	/** Důvod u fotky v neznámém formátu v popisu nepřečtených fotek. */
+	static final String NEZNAMY_FORMAT = "neznámý formát";
+
+	/**
+	 * Fotka, kterou se nepodařilo přečíst, ve stavu ze skenu.
+	 *
+	 * @param duvod
+	 *            krátký důvod do popisu nepřečtených fotek, null bez něj
+	 */
+	record NecitelnaFotka(IndexFotek.Klic klic, String duvod) {
+		String popis(final File fotka) {
+			return duvod == null ? fotka.getName() : fotka.getName() + " (" + duvod + ")";
+		}
+	}
+
 	private List<String> zpracujSlozkuFotek(final KeFile kefile, final KesoidImportBuilder builder, final Future<?> future) {
 		final boolean nacitat = kesoidModel.maSeNacist(kefile);
 		builder.setCurrentlyLoading(kefile, nacitat);
@@ -1819,6 +1840,11 @@ public class MultiNacitac {
 			registr.postupFotek(generaceCteni, kefile.getFile(), precteno, slozka.fotky.size());
 		}
 		final List<String> neprectene = new ArrayList<>();
+		final boolean zkusitZnovu = zkusitNecitelne.remove(kefile.getFile());
+		final Map<File, NecitelnaFotka> drive = necitelneFotky.getOrDefault(kefile.getFile(), Map.of());
+		final Map<File, NecitelnaFotka> necitelne = new HashMap<>();
+		// Nečitelná fotka bez klíče ze skenu se nepamatuje, hlásí se vždy.
+		boolean bezKlice = false;
 		final List<File> vCloudu = new ArrayList<>();
 		final Set<File> jenVCloudu = fotkyJenVCloudu;
 		final String popis = popisPrubehu(slozka);
@@ -1839,15 +1865,34 @@ public class MultiNacitac {
 					prubeh.incProgress();
 					continue;
 				}
-				try {
-					// Bez modelu průběhu: fotka nezakládá vlastní pruh vedle pruhu zdroje.
-					if (nacitac.nactiBezVyjimky(fotka, builder, future, null) != null) {
+				final IndexFotek.Klic klic = slozka.klic(fotka);
+				final NecitelnaFotka znama = drive.get(fotka);
+				if (!zkusitZnovu && znama != null && znama.klic().equals(klic)) {
+					necitelne.put(fotka, znama);
+					neprectene.add(znama.popis(fotka));
+				} else {
+					try {
+						final int chybDrive = chybyFotek.size();
+						// Bez modelu průběhu: fotka nezakládá vlastní pruh vedle pruhu zdroje.
+						final String chyba = nacitac.nactiBezVyjimky(fotka, builder, future, null);
+						if (chyba != null) {
+							final boolean neznamyFormat = chybyFotek.size() > chybDrive && NacitacImageMetadata.NeznamyFormat.je(chybyFotek.get(chybyFotek.size() - 1));
+							final NecitelnaFotka nova = new NecitelnaFotka(klic, neznamyFormat ? NEZNAMY_FORMAT : null);
+							if (klic != null) {
+								necitelne.put(fotka, nova);
+							} else {
+								bezKlice = true;
+							}
+							neprectene.add(nova.popis(fotka));
+							if (!nova.equals(znama)) {
+								log.info("Fotku {} nejde přečíst: {}", fotka, chyba);
+							}
+						}
+					} catch (final DatabazeJinehoProgramu.Zamcena e) {
+						// Dopsaná fotka změní otisk složky a složka se načte znovu; ostatní fotky na ni nečekají.
+						log.info(e.getMessage());
 						neprectene.add(fotka.getName());
 					}
-				} catch (final DatabazeJinehoProgramu.Zamcena e) {
-					// Dopsaná fotka změní otisk složky a složka se načte znovu; ostatní fotky na ni nečekají.
-					log.info(e.getMessage());
-					neprectene.add(fotka.getName());
 				}
 				if (vIndexu != null && !vIndexu.contains(fotka)) {
 					precteno++;
@@ -1864,9 +1909,22 @@ public class MultiNacitac {
 			Nacitac0.setPopisPrubehu(null);
 			prubeh.finish();
 		}
-		if (!chybyFotek.isEmpty()) {
-			FExceptionDumper.dump(chybyFotek.get(0), EExceptionSeverity.CATCHE,
-					"Zdroj fotek " + slozka.koren() + ": " + popisNeprectenych(neprectene) + ", ostatní fotky se načtou");
+		if (!(future != null && future.isCancelled())) {
+			// Nečitelné fotky se do logu hlásí, jen když se jejich seznam změnil.
+			if (!chybyFotek.isEmpty() && (bezKlice || !necitelne.equals(drive))) {
+				final String okolnost = "Zdroj fotek " + slozka.koren() + ": " + popisNeprectenych(neprectene) + ", ostatní fotky se načtou";
+				final Optional<Throwable> sZasobnikem = chybyFotek.stream().filter(t -> !NacitacImageMetadata.NeznamyFormat.je(t)).findFirst();
+				if (sZasobnikem.isPresent()) {
+					FExceptionDumper.dump(sZasobnikem.get(), EExceptionSeverity.CATCHE, okolnost);
+				} else {
+					log.warn(okolnost);
+				}
+			}
+			if (necitelne.isEmpty()) {
+				necitelneFotky.remove(kefile.getFile());
+			} else {
+				necitelneFotky.put(kefile.getFile(), necitelne);
+			}
 		}
 		if (vCloudu.isEmpty()) {
 			fotkyVClouduZdroju.remove(kefile.getFile());

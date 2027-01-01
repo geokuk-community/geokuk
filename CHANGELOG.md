@@ -192,17 +192,30 @@
 - Hlášení o vadné ikoně ve složce ikon napíše, který soubor to je.
 
 ### Opravy
+- Zaškrtávátko „Čas“ v řádku časového filtru je po zapnutí filtru z menu
+  zase zaškrtnuté.
 - Zapnutí nebo vypnutí zdroje neprochází znovu složky na disku a nekontroluje
   každou fotku ve složce zdroje Fotky; nové soubory najde pravidelná kontrola
   změn. Načítání zrušené přepnutím zdroje skončí hned po průchodu složek.
+- Vlastní keš, kterou uživatel předtím našel (třeba adoptovaná), má nález:
+  fotky z nálezu, odznak, časový filtr a challenge s ním počítají.
 - Při čtení zdroje fotek je ve stavovém řádku jeden pruh průběhu na zdroj,
   čtení jednotlivé fotky vlastní pruh nezakládá.
+- Bublina odznaku fotek se po kliknutí, které otevře okénko fotek, zavře
+  a nezakrývá mapu pod okénkem.
 - Po spuštění se keše načtou bez čekání na zdroj Fotky, fotky se načtou hned
   po nich.
 - Postup načítání u řádku typu v přehledu zdrojů a v bublině ve stavovém
   řádku se počítá podle velikosti zdrojů na disku. Velký rozečtený zdroj
   vedle malého čekajícího tak neukazuje poloviční procento.
 - Fotky bez polohy se nezapisují do logu, log tak nepřepíší.
+- Okénko fotek z nálezu u fotky HEIC, HEIF nebo AVIF, ze které náhled udělat
+  nejde, místo prázdné plochy napíše, že náhled není k dispozici a fotku
+  zobrazí tlačítko Otevřít.
+- Fotka, kterou nejde přečíst, se za běhu programu znovu čte, až se změní,
+  a do logu chyb se hlásí jen při změně seznamu nečitelných fotek. Soubor
+  s příponou fotky v neznámém formátu je v přehledu zdrojů mezi nepřečtenými
+  fotkami s důvodem „neznámý formát“ a v logu má jen jeden řádek.
 - Políčko Přípony zdroje fotek ukazuje přípony vždy ve stejném pořadí,
   JPG první.
 - Plánovač challenge: vlastní challenge, kterou program neumí načíst (třeba

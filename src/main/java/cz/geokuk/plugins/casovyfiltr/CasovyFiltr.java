@@ -5,7 +5,6 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-import cz.geokuk.plugins.kesoid.EKesVztah;
 import cz.geokuk.plugins.kesoid.Kesoid;
 import cz.geokuk.plugins.kesoid.kind.kes.DatumyKese;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
@@ -34,7 +33,7 @@ public record CasovyFiltr(LocalDateTime stred, OknoCasu okno) implements Predica
 			final LocalDateTime t = fotka.getPorizeno();
 			return t != null && !t.isBefore(stred.minus(okno.okoli())) && !t.isAfter(stred.plus(okno.okoli()));
 		}
-		if (kesoid instanceof final Kes kes && kes.getVztah() == EKesVztah.FOUND) {
+		if (kesoid instanceof final Kes kes && kes.isNalezeny()) {
 			final LocalDate den = denNalezu(kes);
 			if (den == null) {
 				return false;
