@@ -17,6 +17,11 @@ public class SimpleWaypoint extends Kesoid {
 	 * @see cz.geokuk.kes.Kesoid#buildGenotyp(cz.geokuk.mapicon.Genom, cz.geokuk.mapicon.Genotyp)
 	 */
 	@Override
+	public boolean maVztah() {
+		return false;
+	}
+
+	@Override
 	public Genotyp buildGenotyp(final Genotyp g) {
 		final GenotypBuilderSimpleWaypoint genotypBuilder = new GenotypBuilderSimpleWaypoint(g.getGenom());
 		return genotypBuilder.build(this, g);

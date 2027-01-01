@@ -185,6 +185,11 @@ public abstract class Kesoid extends Weikoid0 implements Cloneable {
 		return vztah;
 	}
 
+	/** Kešoid bez vztahu (fotka, obecný waypoint) má jen výchozí alelu vztahu; filtr podle vztahu ho neskrývá. */
+	public boolean maVztah() {
+		return true;
+	}
+
 	/** Uživatel kešoid našel; vlastní kešoid to být může taky. */
 	public boolean isNalezeny() {
 		return vztah == EKesVztah.FOUND;
