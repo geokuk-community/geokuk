@@ -350,13 +350,12 @@ public class DiagnostikaTest {
 				Assert.assertTrue(d.getMinimumSize().width <= DiagnostikaAction.NEJMENSI.width);
 				final JScrollPane posuvnik = najdi(d, JScrollPane.class, p -> true);
 				final JButton zavrit = najdi(d, JButton.class, b -> "Zavřít".equals(b.getText()));
-				d.setSize(700, 500);
-				d.validate();
+				// Rozvržení obsahu bez nativního okna: macOS mění velikost okna asynchronně a pozdní zpráva o dřívější velikosti by novou přepsala.
+				rozvrhni(d.getRootPane(), 700, 500);
 				final int sirka = posuvnik.getWidth();
 				final int vyska = posuvnik.getHeight();
 				Assert.assertTrue(sirka > 600 && vyska > 350);
-				d.setSize(1000, 800);
-				d.validate();
+				rozvrhni(d.getRootPane(), 1000, 800);
 				Assert.assertTrue("text se roztahuje do šířky", posuvnik.getWidth() >= sirka + 250);
 				Assert.assertTrue("text se roztahuje do výšky", posuvnik.getHeight() >= vyska + 250);
 				final java.awt.Container tlacitka = zavrit.getParent();
@@ -374,6 +373,20 @@ public class DiagnostikaTest {
 		Assert.assertEquals(new java.awt.Dimension(900, 650), DiagnostikaAction.vychoziVelikost(new java.awt.Rectangle(0, 0, 1920, 1080)));
 		Assert.assertEquals(new java.awt.Dimension(720, 540), DiagnostikaAction.vychoziVelikost(new java.awt.Rectangle(0, 0, 800, 600)));
 		Assert.assertEquals(new java.awt.Dimension(900, 450), DiagnostikaAction.vychoziVelikost(new java.awt.Rectangle(0, 0, 1280, 500)));
+	}
+
+	private static void rozvrhni(final java.awt.Container c, final int sirka, final int vyska) {
+		c.setSize(sirka, vyska);
+		rozvrhni(c);
+	}
+
+	private static void rozvrhni(final java.awt.Container c) {
+		c.doLayout();
+		for (final java.awt.Component k : c.getComponents()) {
+			if (k instanceof java.awt.Container) {
+				rozvrhni((java.awt.Container) k);
+			}
+		}
 	}
 
 	private static <T extends java.awt.Component> T najdi(final java.awt.Container kde, final Class<T> typ, final java.util.function.Predicate<T> podminka) {
