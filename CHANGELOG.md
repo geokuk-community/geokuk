@@ -301,6 +301,8 @@
 ### Vývoj
 - Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
   test to hlídá i u nových workflow.
+- Bublina fotek a výsledek matice challenge drží neměnnou kopii seznamů,
+  zápis zdroje keší vyřizuje chybějící slovo zvlášť (nálezy Code Quality).
 
 ## 6.5.1
 
