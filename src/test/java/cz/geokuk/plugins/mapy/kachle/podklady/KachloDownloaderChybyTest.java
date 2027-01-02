@@ -82,7 +82,7 @@ public class KachloDownloaderChybyTest {
 		try (InputStream in = new DataHoldingInputStream(poBajtu, 200, 1000)) {
 			final byte[] buf = new byte[1];
 			for (int i = 0; i < 1000; i++) {
-				in.read(buf, 0, 1);
+				Assert.assertEquals(1, in.read(buf, 0, 1));
 			}
 		}
 	}

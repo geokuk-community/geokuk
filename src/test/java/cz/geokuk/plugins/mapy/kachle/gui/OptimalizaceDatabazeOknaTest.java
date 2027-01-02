@@ -156,8 +156,8 @@ public class OptimalizaceDatabazeOknaTest {
 	public void chybaUkazeZpravuAPuvodniCacheZustane() throws Exception {
 		vyrobCache();
 		final byte[] pred = java.nio.file.Files.readAllBytes(soubor.toPath());
-		new File(soubor.getPath() + ".new").mkdir(); // .new nejde založit
-		new File(soubor.getPath() + ".new", "x").createNewFile();
+		Assert.assertTrue(new File(soubor.getPath() + ".new").mkdir()); // .new nejde založit
+		Assert.assertTrue(new File(soubor.getPath() + ".new", "x").createNewFile());
 		final PanelOptimalizace panel = new PanelOptimalizace(optimalizace, () -> {});
 		SwingUtilities.invokeAndWait(panel::spust);
 		pockej(panel, Faze.CHYBA);

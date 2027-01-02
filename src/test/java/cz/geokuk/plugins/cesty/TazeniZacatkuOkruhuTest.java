@@ -74,7 +74,8 @@ public class TazeniZacatkuOkruhuTest {
 		final Updator updator = new Updator();
 		final Cesta cesta = Cesta.create();
 		updator.xadd(doc, cesta);
-		for (int i = 0; i < xy.length; i += 2) {
+		Assert.assertEquals("souřadnice x, y po dvojicích", 0, xy.length % 2);
+		for (int i = 0; i + 1 < xy.length; i += 2) {
 			updator.pridejNaKonec(cesta, misto(xy[i], xy[i + 1]));
 		}
 		return cesta;
@@ -116,7 +117,8 @@ public class TazeniZacatkuOkruhuTest {
 	/** Body cesty v pixelech, zaokrouhlené převodem tam a zpátky. */
 	private void overBody(final Cesta cesta, final int... xy) {
 		final List<Mou> cekane = new ArrayList<>();
-		for (int i = 0; i < xy.length; i += 2) {
+		Assert.assertEquals("souřadnice x, y po dvojicích", 0, xy.length % 2);
+		for (int i = 0; i + 1 < xy.length; i += 2) {
 			cekane.add(misto(xy[i], xy[i + 1]));
 		}
 		final List<Mou> skutecne = new ArrayList<>();

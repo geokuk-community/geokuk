@@ -305,6 +305,8 @@
 ### Vývoj
 - Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
   test to hlídá i u nových workflow.
+- Testy ověřují návratové hodnoty volání souborů a čtení a pomocné metody
+  cest kontrolují sudý počet souřadnic.
 
 ## 6.5.1
 
