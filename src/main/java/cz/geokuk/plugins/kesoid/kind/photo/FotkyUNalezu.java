@@ -54,6 +54,27 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		void otevri(Kesoid kes, List<FotkaVKatalogu> fotky, int index);
 	}
 
+	/** Otevření okénka kolem fotky z mapy; nahraditelné v testech. */
+	OtevreniKolemFotky otevreniKolemFotky = this::ukazKolemFotky;
+
+	interface OtevreniKolemFotky {
+		void otevri(Photo fotka, KolemFotky kolem);
+	}
+
+	/**
+	 * Fotky kolem fotky z mapy.
+	 *
+	 * @param fotka
+	 *            fotka z mapy, jak je v indexu
+	 * @param vychozi
+	 *            fotky výchozího zúžení
+	 * @param vsechny
+	 *            fotky intervalu z nastavení
+	 * @param fotkyDne
+	 *            fotky dne fotky pro volbu „Celý den“
+	 */
+	record KolemFotky(FotkaVKatalogu fotka, List<FotkaVKatalogu> vychozi, List<FotkaVKatalogu> vsechny, List<FotkaVKatalogu> fotkyDne, ZuzeniFotek zuzeni) {}
+
 	private PanelDetailuModel model;
 	private OdznakKesoiduModel odznakModel;
 	/** Keš, jejíž fotky ukazuje okénko. */
@@ -253,7 +274,66 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 		});
 	}
 
-	private void ukazOkno(final Kesoid kesoid, final List<FotkaVKatalogu> nalezene, final int index) {
+	/** Najde fotky kolem fotky z mapy mimo vlákno Swingu a otevře je v okénku. */
+	public void otevriFotku(final Photo fotka) {
+		final KatalogFotek k = katalog;
+		final Supplier<PoradiNalezu> pr = poradiProVypocet();
+		final NastaveniFotekKNalezu n = nastaveni;
+		final FotkaVKatalogu sama = fotkaZMapy(fotka);
+		naPozadi.execute(() -> {
+			final KolemFotky kolem = kolemFotky(sama, pr.get(), k, n);
+			SwingUtilities.invokeLater(() -> otevreniKolemFotky.otevri(fotka, kolem));
+		});
+	}
+
+	static FotkaVKatalogu fotkaZMapy(final Photo fotka) {
+		final Wgs poloha = fotka.getMainWpt() == null ? null : fotka.getMainWpt().getWgs();
+		return new FotkaVKatalogu(fotka.getIdentifier(), poloha, fotka.getPorizeno(), null, fotka.getOrientace(), null);
+	}
+
+	/** Fotky kolem fotky podle času pořízení, bez ohledu na místo; fotka bez času jen sama. */
+	static KolemFotky kolemFotky(final FotkaVKatalogu fotka, final PoradiNalezu poradi, final KatalogFotek katalog, final NastaveniFotekKNalezu nastaveni) {
+		final ZuzeniFotek zuzeni = ZuzeniFotek.kolemFotky(fotka.porizeno(), poradi, nastaveni);
+		if (zuzeni.volby().isEmpty()) {
+			return new KolemFotky(fotka, List.of(fotka), List.of(fotka), List.of(), zuzeni);
+		}
+		final List<FotkaVKatalogu> vsechny = sFotkou(katalog.vCase(zuzeni.osa().rozsah()), fotka);
+		final List<FotkaVKatalogu> dne = sFotkou(katalog.vCase(zuzeni.osaDne().rozsah()), fotka);
+		final FotkaVKatalogu vIndexu = vsechny.stream().filter(f -> f.cesta().equals(fotka.cesta())).findFirst().orElse(fotka);
+		return new KolemFotky(vIndexu, zuzeni.volby().get(0).vyber(vsechny), vsechny, dne, zuzeni);
+	}
+
+	/** Fotky podle času, s fotkou z mapy i tehdy, když v indexu ještě není. */
+	private static List<FotkaVKatalogu> sFotkou(final List<FotkaVKatalogu> fotky, final FotkaVKatalogu fotka) {
+		if (fotky.stream().anyMatch(f -> f.cesta().equals(fotka.cesta()))) {
+			return fotky;
+		}
+		final List<FotkaVKatalogu> vysledek = new ArrayList<>(fotky);
+		vysledek.add(fotka);
+		vysledek.sort(Comparator.comparing(FotkaVKatalogu::porizeno, Comparator.nullsLast(Comparator.naturalOrder())));
+		return vysledek;
+	}
+
+	private void ukazKolemFotky(final Photo photo, final KolemFotky kolem) {
+		zalozOkno();
+		vOkne = null;
+		otevreni++;
+		int index = 0;
+		for (int i = 0; i < kolem.vychozi().size(); i++) {
+			if (kolem.vychozi().get(i).cesta().equals(kolem.fotka().cesta())) {
+				index = i;
+			}
+		}
+		final String jmeno = photo.getMainWpt() == null ? photo.getIdentifier() : photo.getMainWpt().getName();
+		final String cas = photo.casPorizeni();
+		final CasVuciNalezu vuci = kolem.fotka().porizeno() == null ? null : new CasVuciNalezu(kolem.fotka().porizeno(), null, OknoFotekNalezu.FOTKY_Z_MAPY);
+		okno.ukazKolemFotky(cas == null ? jmeno : cas + ": " + jmeno, kolem.vychozi(), index, vuci);
+		if (!kolem.zuzeni().volby().isEmpty()) {
+			okno.setRozsireni(kolem.vsechny(), kolem.fotkyDne(), kolem.zuzeni(), Map.of());
+		}
+	}
+
+	private void zalozOkno() {
 		if (okno == null) {
 			final Window vlastnik = hlavniOkno == null ? null : hlavniOkno.getMainFrame();
 			final FotkyKNalezuModel m = fotkyKNalezu;
@@ -275,6 +355,10 @@ public class FotkyUNalezu implements PanelDetailuKese, AfterInjectInit {
 				}
 			});
 		}
+	}
+
+	private void ukazOkno(final Kesoid kesoid, final List<FotkaVKatalogu> nalezene, final int index) {
+		zalozOkno();
 		vOkne = kesoid;
 		final CasVuciNalezu vuci = kesoid instanceof final Kes kes ? PravidloNalezu.stred(kes, pasmo, nastaveni) : null;
 		okno.ukaz(kesoid.getIdentifier() + " " + kesoid.getNazev(), nalezene, index, vuci);

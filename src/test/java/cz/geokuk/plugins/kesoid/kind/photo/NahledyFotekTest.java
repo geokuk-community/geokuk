@@ -138,7 +138,7 @@ public class NahledyFotekTest {
 		final Photo fotka = fotka("a.png");
 		final JPhotoDetail[] detail = new JPhotoDetail[1];
 		SwingUtilities.invokeAndWait(() -> {
-			detail[0] = new JPhotoDetail(nahledy);
+			detail[0] = new JPhotoDetail(nahledy, f -> {});
 			detail[0].napln(fotka.getFirstWpt());
 			assertThat(detail[0].popisek().getText()).isEqualTo("1. 6. 2026 10:20");
 		});
@@ -151,7 +151,7 @@ public class NahledyFotekTest {
 		fotka.pridejRaw("a.nef");
 		fotka.pridejRaw("a.dng");
 		SwingUtilities.invokeAndWait(() -> {
-			final JPhotoDetail detail = new JPhotoDetail(nahledy);
+			final JPhotoDetail detail = new JPhotoDetail(nahledy, f -> {});
 			detail.napln(fotka.getFirstWpt());
 			assertThat(detail.popisek().getText()).isEqualTo("1. 6. 2026 10:20 · RAW: a.nef, a.dng");
 			fotka.setPorizeno(null);

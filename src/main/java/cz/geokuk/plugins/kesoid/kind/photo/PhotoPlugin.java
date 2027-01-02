@@ -34,7 +34,13 @@ public class PhotoPlugin implements KesoidPlugin {
 
 	@Override
 	public JKesoidDetail0 createDetail() {
-		return new JPhotoDetail(nahledy);
+		return new JPhotoDetail(nahledy, fotkyUNalezu::otevriFotku);
+	}
+
+	/** Fotka z mapy se otevře v okénku fotek kolem ní. */
+	@Override
+	public Runnable otevreni(final Wpt wpt) {
+		return wpt.getKesoid() instanceof final Photo fotka ? () -> fotkyUNalezu.otevriFotku(fotka) : null;
 	}
 
 	@Override
