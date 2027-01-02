@@ -76,6 +76,18 @@ public class FotkaZMapyTest {
 		assertThat(ZuzeniFotek.kolemFotky(null, poradi(), NastaveniFotekKNalezu.VYCHOZI)).isEqualTo(ZuzeniFotek.ZADNE);
 	}
 
+	/** Do sousedních nálezů začíná nálezem v čase fotky nebo před ní a končí prvním nálezem po ní; osa Celého dne má nálezy celého dne. */
+	@Test
+	public void sousedniNalezyACelyDen() {
+		final List<Kes> kese = List.of(ZuzeniFotekTest.tradicni("GC1A", "2026-06-01T11:40"), ZuzeniFotekTest.tradicni("GC1B", "2026-06-01T12:30"),
+				ZuzeniFotekTest.tradicni("GC1C", "2026-06-01T13:10"), ZuzeniFotekTest.tradicni("GC1D", "2026-06-01T14:00"), ZuzeniFotekTest.tradicni("GC1E", "2026-06-01T17:00"),
+				ZuzeniFotekTest.tradicni("GC1F", "2026-06-01T07:00"));
+		final ZuzeniFotek z = ZuzeniFotek.kolemFotky(FOTKA, new PoradiNalezu(List.copyOf(kese), NastaveniFotekKNalezu.VYCHOZI, PRAHA), NastaveniFotekKNalezu.VYCHOZI);
+		assertThat(z.volby().get(0).okno()).isEqualTo(new CasoveOkno(FOTKA, LocalDateTime.of(2026, 6, 1, 13, 10)));
+		assertThat(z.osa().sousede().stream().map(ZuzeniFotek.Znacka::kod).toList()).containsExactly("GC1A", "GC1B", "GC1C", "GC1D").inOrder();
+		assertThat(z.osaDne().sousede().stream().map(ZuzeniFotek.Znacka::kod).toList()).containsExactly("GC1F", "GC1A", "GC1B", "GC1C", "GC1D", "GC1E").inOrder();
+	}
+
 	/** Fotky kolem fotky z indexu podle času; fotka z mapy v nich je i tehdy, když v indexu ještě není. */
 	@Test
 	public void fotkyKolemFotky() {
@@ -170,6 +182,56 @@ public class FotkaZMapyTest {
 			// Oranžová čárka fotky z mapy.
 			assertThat(obr.getRGB(osa.x(FOTKA), JOsaNalezuTest.osaY(osa) - 10)).isEqualTo(new java.awt.Color(230, 126, 34).getRGB());
 		});
+	}
+
+	/** Fotka z mapy otevřená po nálezu: odznak už nezvýrazňuje fotky keše a pozdě došlé rozšíření nálezu okénko nepřepíše. */
+	@Test
+	public void fotkaPoNalezu() throws Exception {
+		Assume.assumeFalse("bez displeje", GraphicsEnvironment.isHeadless());
+		final KatalogFotek katalog = mock(KatalogFotek.class);
+		when(katalog.kNalezu(any(), any(), org.mockito.ArgumentMatchers.anyDouble(), any())).thenReturn(FotkyUNalezuTest.seznam(3));
+		when(katalog.vCase(any())).thenReturn(List.of(vIndexu("IMG_0001.jpg", FOTKA), vIndexu("pozdeji.jpg", LocalDateTime.of(2026, 6, 1, 13, 0))));
+		final FotkyUNalezu fotky = new FotkyUNalezu(new NahledyFotek());
+		fotky.katalog = katalog;
+		fotky.pasmo = PRAHA;
+		final List<Runnable> naPozadi = new ArrayList<>();
+		fotky.naPozadi = naPozadi::add;
+		final cz.geokuk.plugins.kesoid.OdznakKesoiduModel odznak = mock(cz.geokuk.plugins.kesoid.OdznakKesoiduModel.class);
+		fotky.inject(odznak);
+		final KesBag bag = mock(KesBag.class);
+		final List<Kes> kese = kese();
+		when(bag.getKesoidy()).thenReturn(List.copyOf(kese));
+		when(bag.getNedocteneZdrojeFotek()).thenReturn(List.of());
+		try {
+			naEdt(() -> fotky.onEvent(new KeskyNactenyEvent(bag)));
+			naEdt(() -> fotky.otevriOkno(kese.get(1)));
+			naPozadi.remove(0).run();
+			naEdt(() -> {});
+			// Okénko nálezu je otevřené, jeho rozšíření ještě nedošlo.
+			assertThat(naPozadi).hasSize(1);
+			final Runnable rozsireniNalezu = naPozadi.remove(0);
+			naEdt(() -> fotky.otevriFotku(photo("2026:06:01 12:30:00")));
+			assertThat(naPozadi).hasSize(1);
+			naPozadi.remove(0).run();
+			naEdt(() -> {});
+			// Výběr jiné fotky v okénku fotky z mapy odznak nezvýrazní.
+			org.mockito.Mockito.clearInvocations(odznak);
+			naEdt(() -> fotky.okno().prohlizec().vyberFotku(fotky.okno().zuzeni().osa().fotkaU(fotky.okno().zuzeni().osa().x(LocalDateTime.of(2026, 6, 1, 13, 0)))));
+			org.mockito.Mockito.verify(odznak).zvyrazni(null);
+			org.mockito.Mockito.verify(odznak, org.mockito.Mockito.never()).zvyrazni(org.mockito.ArgumentMatchers.notNull());
+			rozsireniNalezu.run();
+			naEdt(() -> {});
+			naEdt(() -> {
+				assertThat(fotky.okno().zuzeni().fotkaZMapy()).isEqualTo(FOTKA);
+				assertThat(fotky.okno().getTitle()).startsWith("Fotky kolem ");
+			});
+		} finally {
+			naEdt(() -> {
+				if (fotky.okno() != null) {
+					fotky.okno().dispose();
+				}
+			});
+		}
 	}
 
 	/** Okénko kolem fotky z mapy: mřížka vždy, titulek s časem a jménem, zúžení kolem fotky, karta nálezu s časem vůči fotce a Fotkami této keše. */

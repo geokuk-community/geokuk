@@ -213,6 +213,8 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 	private Factory factory;
 
 	private PoziceModel poziceModel;
+	/** Komponenta s fokusem; nahraditelné v testech. */
+	transient java.util.function.Supplier<Component> fokus = () -> KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
 
 	private KesoidModel kesoidModel;
 
@@ -401,7 +403,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	/** Otevření vybraného waypointu Enterem; null bez výběru, bez vlastního otevření nebo při psaní do textového pole. */
 	Runnable otevreniVybraneho() {
-		if (poziceModel == null || KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() instanceof javax.swing.text.JTextComponent) {
+		if (poziceModel == null || fokus.get() instanceof javax.swing.text.JTextComponent) {
 			return null;
 		}
 		final Wpt wpt = poziceModel.getPoziceq().getWpt();

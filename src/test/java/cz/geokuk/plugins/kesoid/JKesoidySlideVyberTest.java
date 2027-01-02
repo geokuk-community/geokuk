@@ -105,6 +105,13 @@ public class JKesoidySlideVyberTest {
 		assertTrue(enter.isEnabled());
 		enter.actionPerformed(null);
 		assertEquals(2, otevreno[0]);
+		// Při psaní do textového pole Enter fotku neotevře.
+		slide.fokus = javax.swing.JTextField::new;
+		assertFalse(enter.isEnabled());
+		enter.actionPerformed(null);
+		assertEquals(2, otevreno[0]);
+		slide.fokus = javax.swing.JButton::new;
+		assertTrue(enter.isEnabled());
 		// Waypoint bez vlastního otevření.
 		final Wpt jiny = wpt("TZ301");
 		final JKesoidySlide jinySlide = slide(bag(List.of(jiny)));

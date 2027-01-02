@@ -1,11 +1,10 @@
 package cz.geokuk.plugins.kesoid.kind.photo;
 
+import java.awt.BorderLayout;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import java.awt.BorderLayout;
-import java.util.function.Consumer;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
