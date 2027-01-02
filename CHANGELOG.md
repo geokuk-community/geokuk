@@ -301,6 +301,8 @@
 ### Vývoj
 - Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
   test to hlídá i u nových workflow.
+- Skript pozadí dmg vysvětluje, proč pokračuje i s písmem bez pojmenovaných
+  řezů (nález Code Quality).
 
 ## 6.5.1
 
