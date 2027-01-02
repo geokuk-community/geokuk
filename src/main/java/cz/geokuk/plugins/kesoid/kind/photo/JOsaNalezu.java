@@ -22,7 +22,8 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
  * Časová osa nálezu: celý interval, pruh zvoleného zúžení, čárky fotek, nález a sousední nálezy. Klik vybere nejbližší fotku v pruhu, klik na nález otevře kartu keše. Nálezy mají nad osou kód
- * a čas ve dvou řádcích, zkrácené až na kód; když se ani tak nevejdou, mají nad osou čísla a pod osou legendu s časem, kódem a názvem.
+ * a čas ve dvou řádcích, zkrácené až na kód; když se ani tak nevejdou, mají nad osou čísla a pod osou legendu s časem, kódem a názvem. Konce pruhu jdou táhnout po 5 minutách, u nálezu
+ * a u fotky se přichytí; dvojklik na osu vrátí výchozí zúžení.
  */
 final class JOsaNalezu extends JComponent {
 
@@ -41,6 +42,14 @@ final class JOsaNalezu extends JComponent {
 	private static final int MEZERA_LEGENDY = 12;
 	/** Kolik pixelů čárka značky přesahuje osu nahoru i dolů. */
 	private static final int PRESAH = 12;
+	private static final Duration KROK = Duration.ofMinutes(5);
+	/** Jak daleko od konce pruhu jde konec chytit a jak blízko nálezu nebo fotky se přichytí. */
+	private static final int CHYT = 5;
+
+	/** Konec pruhu zúžení. */
+	enum Konec {
+		OD, DO
+	}
 
 	/** Popisek značky: text, levý okraj a řádek (nad osou 0 = nejblíž ose, v legendě 0 = první). */
 	record Popisek(ZuzeniFotek.Znacka znacka, String text, int x, int radek) {}
@@ -65,6 +74,13 @@ final class JOsaNalezu extends JComponent {
 	private transient ZuzeniFotek.Volba volba;
 	private transient FotkaVKatalogu vybrana;
 	private transient BiConsumer<ZuzeniFotek.Znacka, Rectangle> priKlikuNaNalez = (z, r) -> {};
+	private transient Consumer<CasoveOkno> priTazeni = o -> {};
+	private transient Runnable priDvojkliku = () -> {};
+	private transient Konec tazenyKonec;
+	/** Pruh během tažení konce. */
+	private transient CasoveOkno tazeny;
+	private boolean stiskNaKonci;
+	private int stiskX;
 
 	/** Nález pod myší: značka a kde je (čárka nebo popisek). */
 	record Zasah(ZuzeniFotek.Znacka znacka, Rectangle kde) {}
@@ -79,12 +95,21 @@ final class JOsaNalezu extends JComponent {
 			}
 		});
 		setToolTipText("Fotky v čase kolem nálezu; klik vybere fotku");
-		addMouseListener(new MouseAdapter() {
+		final MouseAdapter mys = new MouseAdapter() {
 			@Override
 			public void mouseClicked(final MouseEvent e) {
+				if (stiskNaKonci) {
+					return;
+				}
 				final Zasah z = nalezU(e.getPoint());
 				if (z != null) {
-					priKlikuNaNalez.accept(z.znacka(), z.kde());
+					if (e.getClickCount() == 1) {
+						priKlikuNaNalez.accept(z.znacka(), z.kde());
+					}
+					return;
+				}
+				if (e.getClickCount() == 2) {
+					priDvojkliku.run();
 					return;
 				}
 				final FotkaVKatalogu f = fotkaU(e.getX());
@@ -92,7 +117,129 @@ final class JOsaNalezu extends JComponent {
 					priKliku.accept(f);
 				}
 			}
-		});
+
+			@Override
+			public void mousePressed(final MouseEvent e) {
+				tazenyKonec = konecU(e.getPoint());
+				stiskNaKonci = tazenyKonec != null;
+				stiskX = e.getX();
+				tazeny = stiskNaKonci ? pruh() : null;
+			}
+
+			@Override
+			public void mouseDragged(final MouseEvent e) {
+				if (tazenyKonec != null && e.getX() != stiskX) {
+					// Po prvním pohybu už sleduje každou polohu, i tu výchozí.
+					stiskX = Integer.MIN_VALUE;
+					tazeny = tazeny(tazenyKonec, e.getX(), tazeny);
+					repaint();
+				}
+			}
+
+			@Override
+			public void mouseReleased(final MouseEvent e) {
+				if (tazenyKonec == null) {
+					return;
+				}
+				final CasoveOkno o = tazeny;
+				tazenyKonec = null;
+				tazeny = null;
+				repaint();
+				if (o != null && !o.equals(pruh())) {
+					priTazeni.accept(o);
+				}
+			}
+
+			@Override
+			public void mouseMoved(final MouseEvent e) {
+				setCursor(konecU(e.getPoint()) == null ? Cursor.getDefaultCursor() : Cursor.getPredefinedCursor(Cursor.E_RESIZE_CURSOR));
+			}
+		};
+		addMouseListener(mys);
+		addMouseMotionListener(mys);
+	}
+
+	/** Kdo dostane nový interval po tažení konce pruhu. */
+	void setPriTazeni(final Consumer<CasoveOkno> priTazeni) {
+		this.priTazeni = priTazeni;
+	}
+
+	/** Co udělá dvojklik na osu mimo nález. */
+	void setPriDvojkliku(final Runnable priDvojkliku) {
+		this.priDvojkliku = priDvojkliku;
+	}
+
+	/** Zobrazený pruh: tažený, jinak zvolené zúžení ořezané na rozsah osy; null bez něj. */
+	CasoveOkno pruh() {
+		if (tazeny != null) {
+			return tazeny;
+		}
+		if (osa == null || volba == null || volba.okno() == null) {
+			return null;
+		}
+		return new CasoveOkno(max(volba.okno().od(), osa.rozsah().od()), min(volba.okno().doCasu(), osa.rozsah().doCasu()));
+	}
+
+	/** Konec pruhu, který jde v bodě chytit; null jinde. */
+	Konec konecU(final Point p) {
+		final CasoveOkno o = pruh();
+		if (o == null || getWidth() <= 0) {
+			return null;
+		}
+		final FontMetrics fm = getFontMetrics(pismo());
+		final int y = osaY(rozvrzeni(fm, getWidth()), fm);
+		if (p.y < y - PRESAH || p.y > y + PRESAH) {
+			return null;
+		}
+		final int dOd = Math.abs(p.x - x(o.od()));
+		final int dDo = Math.abs(p.x - x(o.doCasu()));
+		if (Math.min(dOd, dDo) > CHYT) {
+			return null;
+		}
+		return dOd < dDo || dOd == dDo && p.x < x(o.od()) ? Konec.OD : Konec.DO;
+	}
+
+	/** Pruh po přesunu konce na bod osy: přichycený k nálezu nebo fotce, jinak po 5 minutách, nejméně 5 minut široký a v rozsahu osy. */
+	CasoveOkno tazeny(final Konec konec, final int x, final CasoveOkno puvodni) {
+		final LocalDateTime t = prichyceny(konec, x);
+		final CasoveOkno r = osa.rozsah();
+		if (konec == Konec.OD) {
+			return new CasoveOkno(max(r.od(), min(t, puvodni.doCasu().minus(KROK))), puvodni.doCasu());
+		}
+		return new CasoveOkno(puvodni.od(), min(r.doCasu(), max(t, puvodni.od().plus(KROK))));
+	}
+
+	private LocalDateTime prichyceny(final Konec konec, final int x) {
+		LocalDateTime nejblizsi = null;
+		int nejmene = CHYT + 1;
+		final List<LocalDateTime> casy = new ArrayList<>();
+		naOse().forEach(z -> casy.add(z.cas()));
+		fotky.forEach(f -> casy.add(f.porizeno()));
+		for (final LocalDateTime t : casy) {
+			if (t != null && Math.abs(x(t) - x) < nejmene) {
+				nejmene = Math.abs(x(t) - x);
+				nejblizsi = t;
+			}
+		}
+		if (nejblizsi != null) {
+			// Konec intervalu do ho nezahrnuje, přichycený nález nebo fotka v něm má být.
+			return konec == Konec.DO ? nejblizsi.plusSeconds(1) : nejblizsi;
+		}
+		return naKrok(cas(x));
+	}
+
+	/** Čas v bodě osy. */
+	LocalDateTime cas(final int x) {
+		final CasoveOkno r = osa.rozsah();
+		final long celkem = Duration.between(r.od(), r.doCasu()).toSeconds();
+		final double cast = (x - OKRAJ) / (double) Math.max(1, getWidth() - 2 * OKRAJ);
+		return r.od().plusSeconds(Math.round(Math.max(0, Math.min(1, cast)) * celkem));
+	}
+
+	/** Čas zaokrouhlený na nejbližších 5 minut. */
+	static LocalDateTime naKrok(final LocalDateTime t) {
+		final long krok = KROK.toSeconds();
+		return t.toLocalDate().atStartOfDay().plusSeconds(Math.round((double) t.toLocalTime().toSecondOfDay() / krok) * krok);
 	}
 
 	void nastav(final ZuzeniFotek.Osa osa, final List<FotkaVKatalogu> fotky) {
@@ -110,6 +257,10 @@ final class JOsaNalezu extends JComponent {
 	/** Nad nálezem název a čas, jinak nápověda osy. */
 	@Override
 	public String getToolTipText(final MouseEvent e) {
+		final Konec k = konecU(e.getPoint());
+		if (k != null) {
+			return k == Konec.OD ? "Táhněte: začátek intervalu" : "Táhněte: konec intervalu";
+		}
 		final Zasah z = nalezU(e.getPoint());
 		return z == null ? super.getToolTipText(e) : z.znacka().popis() + ", nález " + HODINY.format(z.znacka().cas());
 	}
@@ -299,13 +450,16 @@ final class JOsaNalezu extends JComponent {
 			final int y = osaY(rozvrzeni, fm);
 			g.setColor(Color.LIGHT_GRAY);
 			g.fillRect(OKRAJ, y, getWidth() - 2 * OKRAJ, 2);
-			if (volba != null && volba.okno() != null) {
-				final int od = x(max(volba.okno().od(), osa.rozsah().od()));
-				final int doX = x(min(volba.okno().doCasu(), osa.rozsah().doCasu()));
+			final CasoveOkno pruh = pruh();
+			if (pruh != null) {
+				final int od = x(pruh.od());
+				final int doX = x(pruh.doCasu());
 				g.setColor(PRUH);
 				g.fillRoundRect(od, y - 7, Math.max(2, doX - od), 16, 4, 4);
 				g.setColor(OBRYS_PRUHU);
 				g.drawRoundRect(od, y - 7, Math.max(2, doX - od), 16, 4, 4);
+				g.fillRect(od - 1, y - 9, 3, 20);
+				g.fillRect(doX - 1, y - 9, 3, 20);
 			}
 			for (final ZuzeniFotek.Znacka s : osa.sousede()) {
 				znacka(g, s, SOUSED, y, true);
@@ -336,9 +490,23 @@ final class JOsaNalezu extends JComponent {
 				final int sirka = fm.stringWidth(text);
 				g.drawString(text, Math.max(0, Math.min(getWidth() - sirka, x(t) - sirka / 2)), y + PRESAH + fm.getAscent());
 			}
+			if (tazenyKonec != null && tazeny != null) {
+				bublina(g, fm, tazenyKonec == Konec.OD ? tazeny.od() : tazeny.doCasu(), y);
+			}
 		} finally {
 			g.dispose();
 		}
+	}
+
+	/** Čas taženého konce pod osou. */
+	private void bublina(final Graphics2D g, final FontMetrics fm, final LocalDateTime t, final int y) {
+		final String text = HODINY.format(t);
+		final int sirka = fm.stringWidth(text) + 6;
+		final int x = Math.max(0, Math.min(getWidth() - sirka, x(t) - sirka / 2));
+		g.setColor(OBRYS_PRUHU.darker());
+		g.fillRoundRect(x, y + PRESAH, sirka, fm.getHeight(), 4, 4);
+		g.setColor(Color.WHITE);
+		g.drawString(text, x + 3, y + PRESAH + fm.getAscent());
 	}
 
 	private void znacka(final Graphics2D g, final ZuzeniFotek.Znacka z, final Color barva, final int y, final boolean carkovane) {

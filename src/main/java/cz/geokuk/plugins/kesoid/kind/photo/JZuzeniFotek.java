@@ -13,19 +13,24 @@ import java.util.function.Consumer;
 
 import javax.swing.*;
 
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
-/** Lišta okénka fotek z nálezu: přepínač jednorázového zúžení (Alt+1 až Alt+5), počet ukázaných fotek a časová osa. Nastavení nemění. */
+/** Lišta okénka fotek z nálezu: přepínač jednorázového zúžení (Alt+1 až Alt+6, šestá je „Vlastní …“ z tažení konců pruhu), počet ukázaných fotek a časová osa. Nastavení nemění. */
 final class JZuzeniFotek extends JPanel {
 
 	private static final long serialVersionUID = 1L;
-	private static final int NEJVIC_KLAVES = 5;
+	private static final int NEJVIC_KLAVES = 6;
 
 	private final JPanel prepinac = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 	private final JLabel pocet = new JLabel();
 	private final JOsaNalezu osa;
 	private final transient Consumer<List<FotkaVKatalogu>> priZmene;
 	private final List<JToggleButton> tlacitka = new ArrayList<>();
+	private transient ButtonGroup skupina = new ButtonGroup();
+	/** Volby výběru a za nimi „Vlastní …“, pokud uživatel táhl konec pruhu. */
+	private final transient List<ZuzeniFotek.Volba> volby = new ArrayList<>();
+	private boolean maVlastni;
 	private transient ZuzeniFotek zuzeni = ZuzeniFotek.ZADNE;
 	private transient List<FotkaVKatalogu> vsechny = List.of();
 	/** Všechny fotky dne nálezu pro volbu „Celý den“. */
@@ -43,6 +48,13 @@ final class JZuzeniFotek extends JPanel {
 		super(new BorderLayout(0, 2));
 		this.priZmene = priZmene;
 		osa = new JOsaNalezu(priKlikuNaOsu);
+		osa.setPriTazeni(this::vlastni);
+		osa.setPriDvojkliku(() -> {
+			if (!volby.isEmpty()) {
+				zahodVlastni();
+				zvol(0);
+			}
+		});
 		setBorder(BorderFactory.createEmptyBorder(6, 6, 0, 6));
 		final JPanel radek = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
 		radek.add(new JLabel("Zúžit:"));
@@ -86,19 +98,11 @@ final class JZuzeniFotek extends JPanel {
 		zuzeni = z;
 		tlacitka.clear();
 		prepinac.removeAll();
-		final ButtonGroup skupina = new ButtonGroup();
-		for (int i = 0; i < z.volby().size(); i++) {
-			final int ktera = i;
-			final JToggleButton t = new JToggleButton(z.volby().get(i).nazev());
-			t.setFocusable(false);
-			t.setMargin(new java.awt.Insets(2, 8, 2, 8));
-			if (i < NEJVIC_KLAVES) {
-				t.setToolTipText("Alt+" + (i + 1));
-			}
-			t.addActionListener(e -> zvol(ktera));
-			skupina.add(t);
-			tlacitka.add(t);
-			prepinac.add(t);
+		skupina = new ButtonGroup();
+		volby.clear();
+		maVlastni = false;
+		for (final ZuzeniFotek.Volba v : z.volby()) {
+			pridej(v);
 		}
 		osa.nastav(z.osa(), vsechny);
 		osa.setVisible(z.osa() != null && vsechny.size() > 1);
@@ -110,6 +114,44 @@ final class JZuzeniFotek extends JPanel {
 		repaint();
 	}
 
+	private void pridej(final ZuzeniFotek.Volba v) {
+		final int ktera = volby.size();
+		volby.add(v);
+		final JToggleButton t = new JToggleButton(v.nazev());
+		t.setFocusable(false);
+		t.setMargin(new java.awt.Insets(2, 8, 2, 8));
+		if (ktera < NEJVIC_KLAVES) {
+			t.setToolTipText("Alt+" + (ktera + 1));
+		}
+		t.addActionListener(e -> zvol(ktera));
+		skupina.add(t);
+		tlacitka.add(t);
+		prepinac.add(t);
+	}
+
+	/** Interval z tažení konce pruhu jako volba „Vlastní …“ nad stejnými fotkami a osou jako zvolená volba. */
+	private void vlastni(final CasoveOkno okno) {
+		final boolean celyDen = volby.get(zvolena).celyDen();
+		zahodVlastni();
+		pridej(ZuzeniFotek.Volba.vlastni(okno, celyDen));
+		maVlastni = true;
+		prepinac.revalidate();
+		prepinac.repaint();
+		zvol(volby.size() - 1);
+	}
+
+	private void zahodVlastni() {
+		if (maVlastni) {
+			final JToggleButton t = tlacitka.remove(tlacitka.size() - 1);
+			skupina.remove(t);
+			prepinac.remove(t);
+			volby.remove(volby.size() - 1);
+			maVlastni = false;
+			prepinac.revalidate();
+			prepinac.repaint();
+		}
+	}
+
 	/** Lišta zmizí do příchodu nového výběru. */
 	void skryj() {
 		zuzeni = ZuzeniFotek.ZADNE;
@@ -119,7 +161,7 @@ final class JZuzeniFotek extends JPanel {
 	void zvol(final int ktera) {
 		zvolena = ktera;
 		tlacitka.get(ktera).setSelected(true);
-		final ZuzeniFotek.Volba v = zuzeni.volby().get(ktera);
+		final ZuzeniFotek.Volba v = volby.get(ktera);
 		final List<FotkaVKatalogu> zdroj = v.celyDen() ? fotkyDne : vsechny;
 		final List<FotkaVKatalogu> vybrane = v.vyber(zdroj);
 		pocet.setText(vybrane.size() == zdroj.size() ? vybrane.size() + " " + fotek(vybrane.size()) : vybrane.size() + " z " + zdroj.size() + " fotek");

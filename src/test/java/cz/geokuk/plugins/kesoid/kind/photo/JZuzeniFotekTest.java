@@ -18,6 +18,7 @@ import javax.swing.KeyStroke;
 import org.junit.Test;
 
 import cz.geokuk.core.coordinates.Wgs;
+import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
@@ -124,6 +125,55 @@ public class JZuzeniFotekTest {
 			// Osa je zase ±2 h kolem nálezu ve 13:10.
 			assertThat(osa.x(LocalDateTime.of(2026, 6, 1, 11, 10))).isEqualTo(12);
 			assertThat(osa.fotkaU(424)).isEqualTo(uKese.get(1));
+		});
+	}
+
+	/** Tažení konce pruhu přidá volbu „Vlastní …“ (Alt+6), další tažení ji nahradí, dvojklik a nový výběr ji zahodí. */
+	@Test
+	public void vlastniZTazeni() throws Exception {
+		final List<List<FotkaVKatalogu>> zmeny = new ArrayList<>();
+		naEdt(() -> {
+			final JZuzeniFotek lista = new JZuzeniFotek(zmeny::add, f -> {});
+			final List<FotkaVKatalogu> uKese = fotky(50, 80, 150);
+			final List<FotkaVKatalogu> dne = fotky(-240, 50, 80, 150, 300);
+			final ZuzeniFotek z = zuzeni("2026-06-01T13:10");
+			lista.nastav(uKese, dne, z);
+			final JOsaNalezu osa = lista.osa();
+			osa.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 12));
+			osa.setSize(424, 10);
+			osa.setSize(424, osa.getPreferredSize().height);
+			final int y = JOsaNalezuTest.osaY(osa);
+			lista.zvol(1);
+			JOsaNalezuTest.tahni(osa, osa.x(LocalDateTime.of(2026, 6, 1, 13, 40, 1)), osa.x(LocalDateTime.of(2026, 6, 1, 14, 16)), y);
+			assertThat(lista.nazvyVoleb()).hasSize(6);
+			assertThat(lista.nazvyVoleb().get(5)).isEqualTo("Vlastní 12:40–14:15");
+			assertThat(lista.zvolena()).isEqualTo(5);
+			assertThat(zmeny.get(zmeny.size() - 1)).containsExactly(uKese.get(0), uKese.get(1)).inOrder();
+			lista.zvol(0);
+			final Object akce = lista.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).get(KeyStroke.getKeyStroke(KeyEvent.VK_6, InputEvent.ALT_DOWN_MASK));
+			lista.getActionMap().get(akce).actionPerformed(new ActionEvent(lista, ActionEvent.ACTION_PERFORMED, ""));
+			assertThat(lista.zvolena()).isEqualTo(5);
+			// Na ose dne vybírá ze všech fotek dne a další tažení volbu nahradí.
+			lista.zvol(4);
+			final CasoveOkno pruh = java.util.Objects.requireNonNull(osa.pruh(), "pruh Celého dne");
+			JOsaNalezuTest.tahni(osa, osa.x(pruh.doCasu()), osa.x(LocalDateTime.of(2026, 6, 1, 14, 0)), y);
+			assertThat(lista.nazvyVoleb()).hasSize(6);
+			assertThat(lista.nazvyVoleb().get(5)).isEqualTo("Vlastní " + String.format("%d:%02d", pruh.od().getHour(), pruh.od().getMinute()) + "–14:00");
+			assertThat(zmeny.get(zmeny.size() - 1)).containsExactly(dne.get(0), dne.get(1), dne.get(2)).inOrder();
+			// Dvojklik na osu vrátí Do sousedních.
+			final MouseEvent dvakrat = new MouseEvent(osa, MouseEvent.MOUSE_CLICKED, 0, 0, osa.x(LocalDateTime.of(2026, 6, 1, 14, 30)) + 40, y, 2, false, MouseEvent.BUTTON1);
+			for (final java.awt.event.MouseListener l : osa.getMouseListeners()) {
+				l.mousePressed(dvakrat);
+				l.mouseReleased(dvakrat);
+				l.mouseClicked(dvakrat);
+			}
+			assertThat(lista.zvolena()).isEqualTo(0);
+			assertThat(lista.nazvyVoleb()).hasSize(5);
+			lista.zvol(1);
+			JOsaNalezuTest.tahni(osa, osa.x(LocalDateTime.of(2026, 6, 1, 13, 40, 1)), osa.x(LocalDateTime.of(2026, 6, 1, 14, 16)), y);
+			lista.nastav(uKese, dne, z);
+			assertThat(lista.nazvyVoleb()).hasSize(5);
+			assertThat(lista.zvolena()).isEqualTo(0);
 		});
 	}
 

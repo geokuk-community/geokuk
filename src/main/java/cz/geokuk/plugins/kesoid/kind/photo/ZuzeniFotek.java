@@ -3,6 +3,7 @@ package cz.geokuk.plugins.kesoid.kind.photo;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,7 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 	static final ZuzeniFotek ZADNE = new ZuzeniFotek(List.of(), null, null);
 
 	private static final int[] UZSI_MINUT = { 30, 60 };
+	private static final DateTimeFormatter HODINY = DateTimeFormatter.ofPattern("H:mm");
 
 	ZuzeniFotek {
 		volby = List.copyOf(volby);
@@ -45,6 +47,11 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 
 		Volba(final String nazev, final CasoveOkno okno, final CasoveOkno oknoBezPolohy) {
 			this(nazev, okno, oknoBezPolohy, false);
+		}
+
+		/** Volba z tažení konců pruhu na ose; platí do nového výběru. */
+		static Volba vlastni(final CasoveOkno okno, final boolean celyDen) {
+			return new Volba("Vlastní " + HODINY.format(okno.od()) + "–" + HODINY.format(okno.doCasu()), okno, okno, celyDen);
 		}
 
 		boolean obsahuje(final FotkaVKatalogu fotka) {

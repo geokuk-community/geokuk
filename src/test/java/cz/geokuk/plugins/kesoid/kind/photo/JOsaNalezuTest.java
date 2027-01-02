@@ -225,6 +225,115 @@ public class JOsaNalezuTest {
 		});
 	}
 
+	/** Čas se zaokrouhlí na nejbližších 5 minut. */
+	@Test
+	public void naKrok() {
+		assertThat(JOsaNalezu.naKrok(LocalDateTime.of(2026, 6, 1, 12, 2, 29))).isEqualTo(LocalDateTime.of(2026, 6, 1, 12, 0));
+		assertThat(JOsaNalezu.naKrok(LocalDateTime.of(2026, 6, 1, 12, 2, 31))).isEqualTo(LocalDateTime.of(2026, 6, 1, 12, 5));
+		assertThat(JOsaNalezu.naKrok(LocalDateTime.of(2026, 6, 1, 12, 57, 40))).isEqualTo(LocalDateTime.of(2026, 6, 1, 13, 0));
+	}
+
+	/** Konce pruhu jdou táhnout po 5 minutách, u nálezu a fotky se přichytí, pruh zůstane aspoň 5 minut široký a v rozsahu osy. */
+	@Test
+	public void tazeniKoncu() throws Exception {
+		naEdt(() -> {
+			final List<CasoveOkno> tazene = new ArrayList<>();
+			final List<FotkaVKatalogu> vybrane = new ArrayList<>();
+			final List<Kes> kese = new ArrayList<>();
+			for (int i = 0; i < 3; i++) {
+				kese.add(kes("GC" + (100 + i), "Keš číslo " + i, LocalDateTime.of(2026, 6, 1, 12, 0).plusMinutes(i * 90L)));
+			}
+			final ZuzeniFotek z = ZuzeniFotek.pro(kese.get(1), new PoradiNalezu(kese, NastaveniFotekKNalezu.VYCHOZI, PRAHA), PRAHA, NastaveniFotekKNalezu.VYCHOZI);
+			final FotkaVKatalogu fotka = new FotkaVKatalogu("/f/a.jpg", null, LocalDateTime.of(2026, 6, 1, 14, 45), null, 0, null);
+			final FotkaVKatalogu vPruhu = new FotkaVKatalogu("/f/b.jpg", null, LocalDateTime.of(2026, 6, 1, 13, 40), null, 0, null);
+			final JOsaNalezu osa = new JOsaNalezu(vybrane::add);
+			osa.setPriTazeni(tazene::add);
+			osa.nastav(z.osa(), List.of(fotka, vPruhu));
+			osa.setVolba(z.volby().get(1));
+			osa.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+			osa.setSize(480, 10);
+			osa.setSize(480, osa.getPreferredSize().height);
+			final int y = osaY(osa);
+			final LocalDateTime od = LocalDateTime.of(2026, 6, 1, 13, 0);
+			final LocalDateTime doCasu = LocalDateTime.of(2026, 6, 1, 14, 0, 1);
+			assertThat(osa.konecU(new java.awt.Point(osa.x(od) + 2, y))).isEqualTo(JOsaNalezu.Konec.OD);
+			assertThat(osa.konecU(new java.awt.Point(osa.x(doCasu) - 2, y))).isEqualTo(JOsaNalezu.Konec.DO);
+			assertThat(osa.konecU(new java.awt.Point(osa.x(LocalDateTime.of(2026, 6, 1, 13, 30)), y))).isNull();
+			assertThat(osa.konecU(new java.awt.Point(osa.x(od), y - 20))).isNull();
+			assertThat(osa.getToolTipText(udalost(osa, osa.x(od), y))).isEqualTo("Táhněte: začátek intervalu");
+			// Po 5 minutách.
+			tahni(osa, osa.x(doCasu), osa.x(LocalDateTime.of(2026, 6, 1, 14, 21)), y);
+			assertThat(tazene).containsExactly(new CasoveOkno(od, LocalDateTime.of(2026, 6, 1, 14, 20)));
+			// K fotce a k nálezu se konec přichytí a fotka i nález zůstanou v intervalu.
+			tahni(osa, osa.x(doCasu), osa.x(fotka.porizeno()) + 3, y);
+			assertThat(tazene.get(1)).isEqualTo(new CasoveOkno(od, LocalDateTime.of(2026, 6, 1, 14, 45, 1)));
+			tahni(osa, osa.x(od), osa.x(LocalDateTime.of(2026, 6, 1, 12, 0)) - 3, y);
+			assertThat(tazene.get(2)).isEqualTo(new CasoveOkno(LocalDateTime.of(2026, 6, 1, 12, 0), doCasu));
+			// Aspoň 5 minut a v rozsahu osy.
+			tahni(osa, osa.x(doCasu), 0, y);
+			assertThat(tazene.get(3)).isEqualTo(new CasoveOkno(od, od.plusMinutes(5)));
+			tahni(osa, osa.x(od), osa.getWidth(), y);
+			assertThat(tazene.get(4)).isEqualTo(new CasoveOkno(doCasu.minusMinutes(5), doCasu));
+			tahni(osa, osa.x(doCasu), osa.getWidth() + 50, y);
+			assertThat(tazene.get(5)).isEqualTo(new CasoveOkno(od, LocalDateTime.of(2026, 6, 1, 15, 30)));
+			// Bez posunu ani po tažení se fotka nevybere.
+			tahni(osa, osa.x(doCasu), osa.x(doCasu), y);
+			assertThat(tazene).hasSize(6);
+			assertThat(vybrane).isEmpty();
+			assertThat(osa.pruh()).isEqualTo(new CasoveOkno(od, doCasu));
+		});
+	}
+
+	/** Dvojklik mimo nález vrátí výchozí zúžení, dvojklik na nález ne. */
+	@Test
+	public void dvojklik() throws Exception {
+		naEdt(() -> {
+			final int[] dvojkliku = { 0 };
+			final JOsaNalezu osa = osa(3, 90, 1);
+			osa.setPriDvojkliku(() -> dvojkliku[0]++);
+			osa.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+			osa.setSize(480, 10);
+			osa.setSize(480, osa.getPreferredSize().height);
+			final int y = osaY(osa);
+			final java.awt.event.MouseEvent dvakrat = new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, osa.x(LocalDateTime.of(2026, 6, 1, 14, 0)), y, 2, false,
+					java.awt.event.MouseEvent.BUTTON1);
+			final java.awt.event.MouseEvent naNalez = new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, osa.x(LocalDateTime.of(2026, 6, 1, 13, 30)), y, 2, false,
+					java.awt.event.MouseEvent.BUTTON1);
+			for (final java.awt.event.MouseListener l : osa.getMouseListeners()) {
+				l.mouseClicked(dvakrat);
+				l.mouseClicked(naNalez);
+			}
+			assertThat(dvojkliku[0]).isEqualTo(1);
+		});
+	}
+
+	/** Svislá poloha osy. */
+	static int osaY(final JOsaNalezu osa) {
+		final FontMetrics fm = osa.getFontMetrics(osa.getFont().deriveFont(10f));
+		return 2 + osa.rozvrzeni(fm, osa.getWidth()).radku() * fm.getHeight() + 12;
+	}
+
+	/** Stisk v {@code x0}, tažení do {@code x1} a puštění. */
+	static void tahni(final JOsaNalezu osa, final int x0, final int x1, final int y) {
+		final java.awt.event.MouseEvent stisk = new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_PRESSED, 0, 0, x0, y, 1, false, java.awt.event.MouseEvent.BUTTON1);
+		final java.awt.event.MouseEvent tah = new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_DRAGGED, 0, 0, x1, y, 0, false, java.awt.event.MouseEvent.BUTTON1);
+		final java.awt.event.MouseEvent pusteni = new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_RELEASED, 0, 0, x1, y, 1, false, java.awt.event.MouseEvent.BUTTON1);
+		for (final java.awt.event.MouseListener l : osa.getMouseListeners()) {
+			l.mousePressed(stisk);
+		}
+		for (final java.awt.event.MouseMotionListener l : osa.getMouseMotionListeners()) {
+			l.mouseDragged(tah);
+		}
+		final java.awt.image.BufferedImage obr = new java.awt.image.BufferedImage(osa.getWidth(), osa.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		final java.awt.Graphics2D g = obr.createGraphics();
+		osa.paint(g);
+		g.dispose();
+		for (final java.awt.event.MouseListener l : osa.getMouseListeners()) {
+			l.mouseReleased(pusteni);
+			l.mouseClicked(new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, x1, y, 1, false, java.awt.event.MouseEvent.BUTTON1));
+		}
+	}
+
 	private static java.awt.event.MouseEvent udalost(final JOsaNalezu osa, final int x, final int y) {
 		return new java.awt.event.MouseEvent(osa, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1);
 	}
