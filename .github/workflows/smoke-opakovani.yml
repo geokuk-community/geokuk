@@ -28,16 +28,23 @@ jobs:
           set -euo pipefail
           joby=$(gh api "repos/$GH_REPO/actions/runs/$BEH/attempts/1/jobs?per_page=100" --jq '.jobs[] | [.id, .name, .conclusion, (.steps | length)] | @tsv')
           printf '%s\n' "$joby"
-          if printf '%s\n' "$joby" | awk -F'\t' '$3 == "failure"' | grep -q .; then
-            echo "Některý job skutečně selhal, běh se neopakuje." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
           bez_pocitace=0
           while IFS=$'\t' read -r id jmeno zaver kroku; do
-            [ "$zaver" = cancelled ] && [ "$kroku" = 0 ] || continue
-            if gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+            case "$zaver" in
+              success|skipped) continue ;;
+            esac
+            # Opakuje se jen job zrušený bez jediného kroku; selhaný, zaseknutý (timed_out, cancelled s kroky) nebo jiný běh zastaví.
+            if [ "$zaver" != cancelled ] || [ "$kroku" != 0 ]; then
+              echo "Job $jmeno skončil $zaver po $kroku krocích, běh se neopakuje." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            anotace=$(gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message')
+            if [[ "$anotace" == *"not acquired by Runner"* ]]; then
               echo "Job $jmeno nedostal počítač."
               bez_pocitace=1
+            else
+              echo "Job $jmeno zrušený bez kroků z jiného důvodu, běh se neopakuje." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
             fi
           done <<< "$joby"
           if [ "$bez_pocitace" = 0 ]; then
