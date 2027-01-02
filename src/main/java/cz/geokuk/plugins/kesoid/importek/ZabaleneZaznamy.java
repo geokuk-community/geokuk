@@ -285,7 +285,11 @@ final class ZabaleneZaznamy implements Iterable<Zaznam> {
 
 		/** Text, který se ve zdroji opakuje. */
 		private void slovo(final String s) {
-			Integer i = s == null ? Integer.valueOf(-1) : slova.get(s);
+			if (s == null) {
+				cislo(-1);
+				return;
+			}
+			Integer i = slova.get(s);
 			if (i == null) {
 				i = slovnik.size();
 				slova.put(s, i);
