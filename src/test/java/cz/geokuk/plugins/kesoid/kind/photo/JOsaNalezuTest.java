@@ -259,6 +259,10 @@ public class JOsaNalezuTest {
 			assertThat(osa.konecU(new java.awt.Point(osa.x(od) + 2, y))).isEqualTo(JOsaNalezu.Konec.OD);
 			assertThat(osa.konecU(new java.awt.Point(osa.x(doCasu) - 2, y))).isEqualTo(JOsaNalezu.Konec.DO);
 			assertThat(osa.konecU(new java.awt.Point(osa.x(LocalDateTime.of(2026, 6, 1, 13, 30)), y))).isNull();
+			// Chytí se nejvýš 5 px od konce.
+			assertThat(osa.konecU(new java.awt.Point(osa.x(od) + 5, y))).isEqualTo(JOsaNalezu.Konec.OD);
+			assertThat(osa.konecU(new java.awt.Point(osa.x(od) + 6, y))).isNull();
+			assertThat(osa.konecU(new java.awt.Point(osa.x(doCasu) - 6, y))).isNull();
 			assertThat(osa.konecU(new java.awt.Point(osa.x(od), y - 20))).isNull();
 			assertThat(osa.getToolTipText(udalost(osa, osa.x(od), y))).isEqualTo("Táhněte: začátek intervalu");
 			// Po 5 minutách.
@@ -289,8 +293,10 @@ public class JOsaNalezuTest {
 	public void dvojklik() throws Exception {
 		naEdt(() -> {
 			final int[] dvojkliku = { 0 };
+			final List<ZuzeniFotek.Znacka> karty = new ArrayList<>();
 			final JOsaNalezu osa = osa(3, 90, 1);
 			osa.setPriDvojkliku(() -> dvojkliku[0]++);
+			osa.setPriKlikuNaNalez((zn, kde) -> karty.add(zn));
 			osa.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
 			osa.setSize(480, 10);
 			osa.setSize(480, osa.getPreferredSize().height);
@@ -304,13 +310,14 @@ public class JOsaNalezuTest {
 				l.mouseClicked(naNalez);
 			}
 			assertThat(dvojkliku[0]).isEqualTo(1);
+			// Druhý klik dvojkliku kartu znovu neotevře.
+			assertThat(karty).isEmpty();
 		});
 	}
 
 	/** Svislá poloha osy. */
 	static int osaY(final JOsaNalezu osa) {
-		final FontMetrics fm = osa.getFontMetrics(osa.getFont().deriveFont(10f));
-		return 2 + osa.rozvrzeni(fm, osa.getWidth()).radku() * fm.getHeight() + 12;
+		return osa.osaY();
 	}
 
 	/** Stisk v {@code x0}, tažení do {@code x1} a puštění. */

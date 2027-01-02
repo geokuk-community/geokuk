@@ -135,15 +135,14 @@ public class JZuzeniFotekTest {
 		naEdt(() -> {
 			final JZuzeniFotek lista = new JZuzeniFotek(zmeny::add, f -> {});
 			final List<FotkaVKatalogu> uKese = fotky(50, 80, 150);
-			final List<FotkaVKatalogu> dne = fotky(-240, 50, 80, 150, 300);
+			// Fotka ve 13:00 je jen mezi fotkami dne.
+			final List<FotkaVKatalogu> dne = fotky(-240, 50, 60, 80, 150, 300);
 			final ZuzeniFotek z = zuzeni("2026-06-01T13:10");
 			lista.nastav(uKese, dne, z);
 			final JOsaNalezu osa = lista.osa();
 			osa.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.PLAIN, 12));
-			osa.setSize(424, 10);
-			osa.setSize(424, osa.getPreferredSize().height);
-			final int y = JOsaNalezuTest.osaY(osa);
 			lista.zvol(1);
+			int y = rozvrhni(osa);
 			JOsaNalezuTest.tahni(osa, osa.x(LocalDateTime.of(2026, 6, 1, 13, 40, 1)), osa.x(LocalDateTime.of(2026, 6, 1, 14, 16)), y);
 			assertThat(lista.nazvyVoleb()).hasSize(6);
 			assertThat(lista.nazvyVoleb().get(5)).isEqualTo("Vlastní 12:40–14:15");
@@ -155,11 +154,12 @@ public class JZuzeniFotekTest {
 			assertThat(lista.zvolena()).isEqualTo(5);
 			// Na ose dne vybírá ze všech fotek dne a další tažení volbu nahradí.
 			lista.zvol(4);
+			y = rozvrhni(osa);
 			final CasoveOkno pruh = java.util.Objects.requireNonNull(osa.pruh(), "pruh Celého dne");
 			JOsaNalezuTest.tahni(osa, osa.x(pruh.doCasu()), osa.x(LocalDateTime.of(2026, 6, 1, 14, 0)), y);
 			assertThat(lista.nazvyVoleb()).hasSize(6);
 			assertThat(lista.nazvyVoleb().get(5)).isEqualTo("Vlastní " + String.format("%d:%02d", pruh.od().getHour(), pruh.od().getMinute()) + "–14:00");
-			assertThat(zmeny.get(zmeny.size() - 1)).containsExactly(dne.get(0), dne.get(1), dne.get(2)).inOrder();
+			assertThat(zmeny.get(zmeny.size() - 1)).containsExactly(dne.get(0), dne.get(1), dne.get(2), dne.get(3)).inOrder();
 			// Dvojklik na osu vrátí Do sousedních.
 			final MouseEvent dvakrat = new MouseEvent(osa, MouseEvent.MOUSE_CLICKED, 0, 0, osa.x(LocalDateTime.of(2026, 6, 1, 14, 30)) + 40, y, 2, false, MouseEvent.BUTTON1);
 			for (final java.awt.event.MouseListener l : osa.getMouseListeners()) {
@@ -170,11 +170,26 @@ public class JZuzeniFotekTest {
 			assertThat(lista.zvolena()).isEqualTo(0);
 			assertThat(lista.nazvyVoleb()).hasSize(5);
 			lista.zvol(1);
+			y = rozvrhni(osa);
 			JOsaNalezuTest.tahni(osa, osa.x(LocalDateTime.of(2026, 6, 1, 13, 40, 1)), osa.x(LocalDateTime.of(2026, 6, 1, 14, 16)), y);
 			lista.nastav(uKese, dne, z);
 			assertThat(lista.nazvyVoleb()).hasSize(5);
 			assertThat(lista.zvolena()).isEqualTo(0);
+			// Tažení po novém výběru přidá vlastní volbu za všechny běžné.
+			lista.zvol(1);
+			y = rozvrhni(osa);
+			JOsaNalezuTest.tahni(osa, osa.x(LocalDateTime.of(2026, 6, 1, 13, 40, 1)), osa.x(LocalDateTime.of(2026, 6, 1, 14, 16)), y);
+			assertThat(lista.nazvyVoleb()).hasSize(6);
+			assertThat(lista.nazvyVoleb().get(4)).isEqualTo("Celý den");
+			assertThat(lista.nazvyVoleb().get(5)).isEqualTo("Vlastní 12:40–14:15");
 		});
+	}
+
+	/** Velikost osy podle jejího rozvržení po přepnutí volby; vrátí svislou polohu osy. */
+	private static int rozvrhni(final JOsaNalezu osa) {
+		osa.setSize(424, 10);
+		osa.setSize(424, osa.getPreferredSize().height);
+		return JOsaNalezuTest.osaY(osa);
 	}
 
 	/** Klik na osu vybere nejbližší fotku ve zvoleném zúžení. */

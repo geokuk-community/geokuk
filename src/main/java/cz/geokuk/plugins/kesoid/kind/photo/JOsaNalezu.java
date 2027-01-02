@@ -304,6 +304,12 @@ final class JOsaNalezu extends JComponent {
 		repaint();
 	}
 
+	/** Pro testy: svislá poloha osy při současné šířce. */
+	int osaY() {
+		final FontMetrics fm = getFontMetrics(pismo());
+		return osaY(rozvrzeni(fm, getWidth()), fm);
+	}
+
 	/** Pro testy. */
 	FotkaVKatalogu vybrana() {
 		return vybrana;
