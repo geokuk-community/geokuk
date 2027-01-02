@@ -88,6 +88,10 @@
   D/T, velikost, čas nálezu vůči nálezu okénka a počet fotek z nálezu,
   s tlačítky Fotky této keše, Ukázat na mapě a Listing. Najetí na nález ukáže
   jeho název a čas.
+- Na časové ose okénka fotek z nálezu jdou táhnout konce modrého pruhu,
+  po 5 minutách, s přichycením k nálezu a fotce. Vznikne volba „Vlastní“
+  s časy (Alt+6), platí do zavření okénka. Dvojklik na osu vrátí
+  Do sousedních.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší
