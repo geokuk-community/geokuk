@@ -227,7 +227,12 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	/** Nově otevřené fotky: s mnoha fotkami mřížka, jinak fotka. Jiný výběr fotek téže keše ({@link #ukaz}) zobrazení nemění. */
 	void otevri(final List<FotkaVKatalogu> nove, final int index, final CasVuciNalezu vuci) {
-		otevrenoVMrizce = nove.size() >= MRIZKA_OD;
+		otevri(nove, index, vuci, nove.size() >= MRIZKA_OD);
+	}
+
+	/** Nově otevřené fotky v mřížce, nebo jako fotka. */
+	void otevri(final List<FotkaVKatalogu> nove, final int index, final CasVuciNalezu vuci, final boolean mrizkou) {
+		otevrenoVMrizce = mrizkou;
 		vMrizce = otevrenoVMrizce;
 		ukaz(nove, index, vuci);
 	}
@@ -417,6 +422,11 @@ final class JProhlizecFotekNalezu extends JPanel {
 
 	private File soubor() {
 		return fotky.isEmpty() ? null : new File(fotky.get(vybrana).cesta());
+	}
+
+	/** Pro testy. */
+	boolean vMrizce() {
+		return vMrizce;
 	}
 
 	/** Pro testy. */

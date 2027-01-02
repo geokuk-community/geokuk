@@ -15,7 +15,7 @@ import cz.geokuk.framework.JMyDialog0;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
- * Nemodální okénko fotek z nálezu jedné keše; z mapy i z detailu keše se otevírá totéž. Esc ho zavře, z fotky otevřené z mřížky se vrátí do mřížky. Pamatuje si velikost a polohu, fotka se přizpůsobí
+ * Nemodální okénko fotek z nálezu jedné keše nebo fotek kolem fotky z mapy; z mapy i z detailu keše se otevírá totéž. Esc ho zavře, z fotky otevřené z mřížky se vrátí do mřížky. Pamatuje si velikost a polohu, fotka se přizpůsobí
  * velikosti okna.
  */
 final class OknoFotekNalezu extends JDialog {
@@ -23,6 +23,8 @@ final class OknoFotekNalezu extends JDialog {
 	private static final long serialVersionUID = 1L;
 	/** Velikost při prvním otevření, nejvýš 90 % pracovní plochy. */
 	static final Dimension VYCHOZI_VELIKOST = new Dimension(900, 700);
+	/** Vůči čemu je čas fotek a nálezů u fotky z mapy. */
+	static final String FOTKY_Z_MAPY = "fotky z mapy";
 
 	/** Kam se ukládá umístění okénka. */
 	interface Ulozeni {
@@ -88,12 +90,28 @@ final class OknoFotekNalezu extends JDialog {
 
 	void ukaz(final String nazevKese, final List<FotkaVKatalogu> fotky, final int index) {
 		setTitle(titulek(nazevKese, fotky));
+		final CasVuciNalezu vuci = vuciNalezu;
+		vuciNalezu = null;
+		otevri(fotky, index, vuci, fotky.size() >= JProhlizecFotekNalezu.MRIZKA_OD);
+	}
+
+	/**
+	 * Fotky kolem fotky z mapy, vždy v mřížce.
+	 *
+	 * @param popis
+	 *            čas a jméno fotky z mapy, například „1. 6. 2026 10:26: IMG_0001.jpg“
+	 */
+	void ukazKolemFotky(final String popis, final List<FotkaVKatalogu> fotky, final int index, final CasVuciNalezu vuci) {
+		setTitle("Fotky kolem " + popis + " (" + NahledyVPruhu.rozpis(fotky) + ")");
+		otevri(fotky, index, vuci, true);
+	}
+
+	private void otevri(final List<FotkaVKatalogu> fotky, final int index, final CasVuciNalezu vuci, final boolean vMrizce) {
 		if (!isVisible()) {
 			prohlizec.zapomenVelke();
 		}
 		zuzeni.skryj();
-		prohlizec.otevri(fotky, index, vuciNalezu);
-		vuciNalezu = null;
+		prohlizec.otevri(fotky, index, vuci, vMrizce);
 		if (!umisteno) {
 			umisti();
 			umisteno = true;
@@ -138,10 +156,16 @@ final class OknoFotekNalezu extends JDialog {
 		karta.show(zuzeni.osa(), kde.x, kde.y + kde.height);
 	}
 
-	/** Karty keší nálezu; u jiného nálezu s časem vůči nálezu okénka. */
+	/** Karty keší nálezu; u jiného nálezu s časem vůči nálezu okénka nebo fotce z mapy. */
 	List<JKartaKese> karty(final ZuzeniFotek.Znacka z, final Runnable zavri) {
 		final ZuzeniFotek.Znacka nalez = zuzeni.nalez();
-		final LocalDateTime vuci = nalez == null || z == nalez ? null : nalez.cas();
+		final LocalDateTime fotka = zuzeni.fotkaZMapy();
+		final CasVuciNalezu vuci;
+		if (nalez != null) {
+			vuci = z == nalez ? null : new CasVuciNalezu(nalez.cas(), null);
+		} else {
+			vuci = fotka == null ? null : new CasVuciNalezu(fotka, null, FOTKY_Z_MAPY);
+		}
 		return z.kese().stream().map(k -> new JKartaKese(k, z.cas(), vuci, akceKarty, zavri)).toList();
 	}
 

@@ -24,6 +24,7 @@ import cz.geokuk.core.coordinates.Wgs;
 import cz.geokuk.framework.Event0;
 import cz.geokuk.framework.Factory;
 import cz.geokuk.plugins.kesoid.genetika.Genom;
+import cz.geokuk.plugins.kesoid.kind.KesoidPlugin;
 import cz.geokuk.plugins.kesoid.kind.simplewaypoint.SimpleWaypoint;
 import cz.geokuk.plugins.kesoid.kind.znamka.ZnamkaPlugin;
 import cz.geokuk.plugins.kesoid.mvc.KeskyVyfiltrovanyEvent;
@@ -83,6 +84,34 @@ public class JKesoidySlideVyberTest {
 		assertSame(horni, slide.getWptPodMysi());
 		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED), null);
 		assertSame("pozice je přímo waypoint, ne souřadnice", horni, poziceModel.getPoziceq().getPoziceMouable());
+	}
+
+	/** Dvojklik na waypoint s vlastním otevřením pluginu (fotka) ho otevře, Enter otevře vybraný; bez něj dvojklik ani Enter nic neotevřou. */
+	@Test
+	public void dvojklikAEnterOtevrouVlastnimOtevrenim() {
+		final Wpt fotka = wpt("IMG_0001.jpg");
+		final int[] otevreno = { 0 };
+		final KesoidPlugin plugin = mock(KesoidPlugin.class);
+		when(plugin.otevreni(fotka)).thenReturn(() -> otevreno[0]++);
+		fotka.setKesoidPlugin(plugin);
+		final JKesoidySlide slide = slide(bag(List.of(fotka)));
+		final javax.swing.Action enter = slide.getActionMap().get(slide.getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW).get(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ENTER, 0)));
+		assertFalse("bez výběru Enter nic neotevře", enter.isEnabled());
+		slide.mouseMoved(mys(slide, MouseEvent.MOUSE_MOVED), null);
+		slide.mouseClicked(mys(slide, MouseEvent.MOUSE_CLICKED), null);
+		assertEquals("jednoklik jen vybere", 0, otevreno[0]);
+		slide.mouseClicked(new MouseEvent(slide, MouseEvent.MOUSE_CLICKED, 0, InputEvent.BUTTON1_DOWN_MASK, 400, 300, 2, false, MouseEvent.BUTTON1), null);
+		assertEquals(1, otevreno[0]);
+		assertTrue(enter.isEnabled());
+		enter.actionPerformed(null);
+		assertEquals(2, otevreno[0]);
+		// Waypoint bez vlastního otevření.
+		final Wpt jiny = wpt("TZ301");
+		final JKesoidySlide jinySlide = slide(bag(List.of(jiny)));
+		jinySlide.mouseMoved(mys(jinySlide, MouseEvent.MOUSE_MOVED), null);
+		jinySlide.mouseClicked(new MouseEvent(jinySlide, MouseEvent.MOUSE_CLICKED, 0, InputEvent.BUTTON1_DOWN_MASK, 400, 300, 2, false, MouseEvent.BUTTON1), null);
+		assertEquals(2, otevreno[0]);
+		assertFalse(jinySlide.getActionMap().get("otevritVybrany").isEnabled());
 	}
 
 	/** Po novém filtrování nesmí klik vybrat waypoint ze starého indexu. */

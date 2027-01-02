@@ -23,7 +23,7 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 /**
  * Časová osa nálezu: celý interval, pruh zvoleného zúžení, čárky fotek, nález a sousední nálezy. Klik vybere nejbližší fotku v pruhu, klik na nález otevře kartu keše. Nálezy mají nad osou kód
  * a čas ve dvou řádcích, zkrácené až na kód; když se ani tak nevejdou, mají nad osou čísla a pod osou legendu s časem, kódem a názvem. Konce pruhu jdou táhnout po 5 minutách, u nálezu
- * a u fotky se přichytí; dvojklik na osu vrátí výchozí zúžení.
+ * a u fotky se přichytí; dvojklik na osu vrátí výchozí zúžení. U fotky z mapy je místo nálezu oranžová čárka jejího času.
  */
 final class JOsaNalezu extends JComponent {
 
@@ -376,7 +376,9 @@ final class JOsaNalezu extends JComponent {
 	/** Nález a sousední nálezy v rozsahu osy podle času. */
 	private List<ZuzeniFotek.Znacka> naOse() {
 		final List<ZuzeniFotek.Znacka> vysledek = new ArrayList<>();
-		vysledek.add(osa.nalez());
+		if (osa.nalez() != null) {
+			vysledek.add(osa.nalez());
+		}
 		vysledek.addAll(osa.sousede());
 		return vysledek.stream().filter(z -> !z.cas().isBefore(osa.rozsah().od()) && z.cas().isBefore(osa.rozsah().doCasu())).sorted(Comparator.comparing(ZuzeniFotek.Znacka::cas))
 				.toList();
@@ -470,7 +472,13 @@ final class JOsaNalezu extends JComponent {
 			for (final ZuzeniFotek.Znacka s : osa.sousede()) {
 				znacka(g, s, SOUSED, y, true);
 			}
-			znacka(g, osa.nalez(), NALEZ, y, false);
+			if (osa.nalez() != null) {
+				znacka(g, osa.nalez(), NALEZ, y, false);
+			}
+			if (osa.fotka() != null) {
+				g.setColor(VYBRANA);
+				g.fillRect(x(osa.fotka()) - 1, y - PRESAH, 3, 2 * PRESAH + 1);
+			}
 			for (final Popisek p : rozvrzeni.nadOsou()) {
 				g.setColor(p.znacka() == osa.nalez() ? NALEZ : SOUSED);
 				g.drawString(p.text(), p.x(), y - PRESAH - fm.getDescent() - p.radek() * fm.getHeight());
@@ -491,7 +499,7 @@ final class JOsaNalezu extends JComponent {
 			}
 			g.setColor(getForeground());
 			final CasoveOkno r = osa.rozsah();
-			for (final LocalDateTime t : List.of(r.od(), osa.nalez().cas(), r.doCasu().minusSeconds(1))) {
+			for (final LocalDateTime t : List.of(r.od(), osa.stred(), r.doCasu().minusSeconds(1))) {
 				final String text = HODINY.format(t);
 				final int sirka = fm.stringWidth(text);
 				g.drawString(text, Math.max(0, Math.min(getWidth() - sirka, x(t) - sirka / 2)), y + PRESAH + fm.getAscent());

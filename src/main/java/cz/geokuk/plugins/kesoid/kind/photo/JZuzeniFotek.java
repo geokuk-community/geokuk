@@ -183,7 +183,12 @@ final class JZuzeniFotek extends JPanel {
 		osa.setPriKlikuNaNalez(priKliku);
 	}
 
-	/** Značka nálezu, ke kterému je okénko otevřené; null bez osy. */
+	/** Čas fotky z mapy, kolem které je okénko otevřené; null u nálezu a bez osy. */
+	java.time.LocalDateTime fotkaZMapy() {
+		return zuzeni.osa() == null ? null : zuzeni.osa().fotka();
+	}
+
+	/** Značka nálezu, ke kterému je okénko otevřené; null bez osy a u fotky z mapy. */
 	ZuzeniFotek.Znacka nalez() {
 		return zuzeni.osa() == null ? null : zuzeni.osa().nalez();
 	}

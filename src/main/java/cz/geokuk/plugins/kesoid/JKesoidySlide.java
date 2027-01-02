@@ -1,6 +1,7 @@
 package cz.geokuk.plugins.kesoid;
 
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.io.File;
@@ -234,6 +235,24 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		setLayout(null);
 		setOpaque(false);
 
+		getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "otevritVybrany");
+		getActionMap().put("otevritVybrany", new AbstractAction() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public boolean isEnabled() {
+				return otevreniVybraneho() != null;
+			}
+
+			@Override
+			public void actionPerformed(final java.awt.event.ActionEvent e) {
+				final Runnable otevreni = otevreniVybraneho();
+				if (otevreni != null) {
+					otevreni.run();
+				}
+			}
+		});
+
 		jakoTooltip.setVisible(false);
 		jakoTooltip.setHorizontalTextPosition(SwingConstants.CENTER);
 		jakoTooltip.setVerticalTextPosition(SwingConstants.BOTTOM);
@@ -361,7 +380,10 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 				poziceModel.setPoziceNaObjekt(wpt);
 			}
 			final Kesoid kesoid = wpt.getKesoid();
-			if (e.getClickCount() >= 3 && kesoid.getUrlPrint() != null) {
+			final Runnable otevreni = e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e) ? otevreni(wpt) : null;
+			if (otevreni != null) {
+				otevreni.run();
+			} else if (e.getClickCount() >= 3 && kesoid.getUrlPrint() != null) {
 				BrowserOpener.displayURL(kesoid.getUrlPrint());
 			} else if (e.getClickCount() >= 2 && kesoid.getUrlShow() != null) {
 				BrowserOpener.displayURL(kesoid.getUrlShow());
@@ -370,6 +392,20 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 		} else {
 			chain().mouseClicked(e, ctx);
 		}
+	}
+
+	private static Runnable otevreni(final Wpt wpt) {
+		final KesoidPlugin plugin = wpt.getKesoidPluginNeboNull();
+		return plugin == null ? null : plugin.otevreni(wpt);
+	}
+
+	/** Otevření vybraného waypointu Enterem; null bez výběru, bez vlastního otevření nebo při psaní do textového pole. */
+	Runnable otevreniVybraneho() {
+		if (poziceModel == null || KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() instanceof javax.swing.text.JTextComponent) {
+			return null;
+		}
+		final Wpt wpt = poziceModel.getPoziceq().getWpt();
+		return wpt == null ? null : otevreni(wpt);
 	}
 
 	/*

@@ -4,13 +4,18 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import java.awt.BorderLayout;
+import java.util.function.Consumer;
+
+import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
 import cz.geokuk.plugins.kesoid.Wpt;
 import cz.geokuk.plugins.kesoid.detail.JKesoidDetail0;
 
-/** Náhled, čas pořízení a soubory RAW vybrané fotky. */
+/** Náhled, čas pořízení a soubory RAW vybrané fotky; Otevřít ji ukáže v okénku fotek kolem ní. */
 class JPhotoDetail extends JKesoidDetail0 {
 
 	private static final long serialVersionUID = 1L;
@@ -18,13 +23,27 @@ class JPhotoDetail extends JKesoidDetail0 {
 	private final transient NahledyFotek nahledy;
 	private final transient Runnable poNacteni = this::ukazNahled;
 	private final JLabel jFotka = new JLabel();
+	private final JButton otevrit = new JButton("Otevřít");
 	private transient Photo fotka;
 
-	JPhotoDetail(final NahledyFotek nahledy) {
+	JPhotoDetail(final NahledyFotek nahledy, final Consumer<Photo> otevri) {
 		this.nahledy = nahledy;
 		jFotka.setHorizontalTextPosition(SwingConstants.CENTER);
 		jFotka.setVerticalTextPosition(SwingConstants.BOTTOM);
-		add(jFotka);
+		otevrit.setToolTipText("Fotky kolem této fotky (dvojklik na bod nebo Enter)");
+		otevrit.addActionListener(e -> {
+			if (fotka != null) {
+				otevri.accept(fotka);
+			}
+		});
+		final JPanel panel = new JPanel(new BorderLayout(0, 4));
+		panel.setOpaque(false);
+		panel.add(jFotka, BorderLayout.CENTER);
+		final JPanel dole = new JPanel();
+		dole.setOpaque(false);
+		dole.add(otevrit);
+		panel.add(dole, BorderLayout.SOUTH);
+		add(panel);
 	}
 
 	@Override
@@ -41,6 +60,11 @@ class JPhotoDetail extends JKesoidDetail0 {
 
 	private void ukazNahled() {
 		jFotka.setIcon(nahledy.najdi(fotka, poNacteni));
+	}
+
+	/** Pro testy. */
+	JButton otevrit() {
+		return otevrit;
 	}
 
 	/** Popisek s náhledem a časem (testy). */

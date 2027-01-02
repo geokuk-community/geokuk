@@ -88,20 +88,36 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 
 	/**
 	 * @param rozsah
-	 *            celý interval kolem času nálezu
+	 *            celý interval kolem času nálezu nebo fotky z mapy
+	 * @param nalez
+	 *            nález okénka, null u fotky z mapy
 	 * @param sousede
 	 *            ostatní nálezy v rozsahu podle času; nálezy ve stejném čase mají jednu značku
+	 * @param fotka
+	 *            čas fotky z mapy, null u nálezu
 	 */
-	record Osa(CasoveOkno rozsah, Znacka nalez, List<Znacka> sousede) {
+	record Osa(CasoveOkno rozsah, Znacka nalez, List<Znacka> sousede, LocalDateTime fotka) {
 
 		Osa {
 			sousede = List.copyOf(sousede);
+			if (nalez == null && fotka == null) {
+				throw new IllegalArgumentException("Osa potřebuje nález nebo fotku");
+			}
+		}
+
+		Osa(final CasoveOkno rozsah, final Znacka nalez, final List<Znacka> sousede) {
+			this(rozsah, nalez, sousede, null);
+		}
+
+		/** Čas, kolem kterého osa je: nález, jinak fotka z mapy. */
+		LocalDateTime stred() {
+			return nalez != null ? nalez.cas() : fotka;
 		}
 
 		/** Rozsah zúžený na celé hodiny od prvního do posledního nálezu nebo fotky v něm. */
 		Osa zuzenaNa(final List<FotkaVKatalogu> fotky) {
-			LocalDateTime prvni = nalez.cas();
-			LocalDateTime posledni = nalez.cas();
+			LocalDateTime prvni = stred();
+			LocalDateTime posledni = stred();
 			final List<LocalDateTime> casy = new ArrayList<>();
 			sousede.forEach(z -> casy.add(z.cas()));
 			fotky.forEach(f -> casy.add(f.porizeno()));
@@ -113,7 +129,7 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 			}
 			final LocalDateTime od = prvni.truncatedTo(ChronoUnit.HOURS);
 			final LocalDateTime doCasu = posledni.truncatedTo(ChronoUnit.HOURS).plusHours(1).plusSeconds(1);
-			return new Osa(new CasoveOkno(od.isBefore(rozsah.od()) ? rozsah.od() : od, doCasu.isAfter(rozsah.doCasu()) ? rozsah.doCasu() : doCasu), nalez, sousede);
+			return new Osa(new CasoveOkno(od.isBefore(rozsah.od()) ? rozsah.od() : od, doCasu.isAfter(rozsah.doCasu()) ? rozsah.doCasu() : doCasu), nalez, sousede, fotka);
 		}
 	}
 
@@ -147,7 +163,40 @@ record ZuzeniFotek(List<Volba> volby, Osa osa, Osa osaDne) {
 		return new ZuzeniFotek(volby, new Osa(cele.okno(), nalez, ostatni(poradi, cele.okno(), stred.cas())), new Osa(den, nalez, ostatni(poradi, den, stred.cas())));
 	}
 
-	/** Značky nálezů v okně kromě času {@code nalezu}; nálezy ve stejném čase mají jednu. */
+	/**
+	 * Zúžení kolem fotky z mapy: do sousedních nálezů, užší intervaly, interval z nastavení a celý den; na ose všechny nálezy v rozsahu. {@link #ZADNE} u fotky bez času.
+	 */
+	static ZuzeniFotek kolemFotky(final LocalDateTime cas, final PoradiNalezu poradi, final NastaveniFotekKNalezu nastaveni) {
+		if (cas == null) {
+			return ZADNE;
+		}
+		final CasoveOkno okoli = CasoveOkno.kolemCasu(cas, Duration.ofHours(nastaveni.hodin()));
+		final List<Znacka> nalezy = ostatni(poradi, okoli, null);
+		LocalDateTime od = okoli.od();
+		LocalDateTime doCasu = okoli.doCasu();
+		for (final Znacka z : nalezy) {
+			if (!z.cas().isAfter(cas)) {
+				od = z.cas();
+			} else if (doCasu.equals(okoli.doCasu())) {
+				doCasu = z.cas();
+			}
+		}
+		final List<Volba> volby = new ArrayList<>();
+		final CasoveOkno sousedni = new CasoveOkno(od, doCasu);
+		volby.add(new Volba("Do sousedních nálezů", sousedni, sousedni));
+		for (final int minut : UZSI_MINUT) {
+			if (minut < nastaveni.hodin() * 60) {
+				final CasoveOkno o = CasoveOkno.kolemCasu(cas, Duration.ofMinutes(minut));
+				volby.add(new Volba(minut < 60 ? "±" + minut + " min" : "±" + minut / 60 + " h", o, o));
+			}
+		}
+		volby.add(new Volba("±" + nastaveni.hodin() + " h", okoli, okoli));
+		final CasoveOkno den = new CasoveOkno(cas.toLocalDate().atStartOfDay(), cas.toLocalDate().plusDays(1).atStartOfDay());
+		volby.add(new Volba("Celý den", den, den, true));
+		return new ZuzeniFotek(volby, new Osa(okoli, null, nalezy, cas), new Osa(den, null, ostatni(poradi, den, null), cas));
+	}
+
+	/** Značky nálezů v okně kromě času {@code nalezu} (null = všech); nálezy ve stejném čase mají jednu. */
 	private static List<Znacka> ostatni(final PoradiNalezu poradi, final CasoveOkno okno, final LocalDateTime nalezu) {
 		final Map<LocalDateTime, Znacka> podleCasu = new TreeMap<>();
 		for (final Kes soused : poradi.nalezyV(okno)) {

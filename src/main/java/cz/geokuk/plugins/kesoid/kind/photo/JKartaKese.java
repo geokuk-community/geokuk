@@ -55,11 +55,11 @@ final class JKartaKese extends JPanel {
 	 * @param casNalezu
 	 *            čas nálezu keše
 	 * @param vuci
-	 *            čas nálezu, ke kterému je okénko otevřené; null u nálezu okénka
+	 *            čas nálezu nebo fotky z mapy, ke kterému je okénko otevřené; null u nálezu okénka
 	 * @param poAkci
 	 *            po kliknutí na tlačítko, třeba zavření karty
 	 */
-	JKartaKese(final Kes kes, final LocalDateTime casNalezu, final LocalDateTime vuci, final Akce akce, final Runnable poAkci) {
+	JKartaKese(final Kes kes, final LocalDateTime casNalezu, final CasVuciNalezu vuci, final Akce akce, final Runnable poAkci) {
 		super(new BorderLayout(0, 6));
 		setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 		nazev.setText(kes.getMainWpt() == null || kes.getNazev() == null ? kes.getIdentifier() : kes.getNazev());
@@ -75,7 +75,7 @@ final class JKartaKese extends JPanel {
 		final EKesSize size = kes.getSize() == null ? EKesSize.UNKNOWN : kes.getSize();
 		velikost.setText(velikost(size));
 		velikost.setIcon(ikonaVelikosti(size));
-		nalez.setText(CAS.format(casNalezu) + (vuci == null ? "" : " (" + new CasVuciNalezu(vuci, null).popis(casNalezu) + ")"));
+		nalez.setText(CAS.format(casNalezu) + (vuci == null ? "" : " (" + vuci.popis(casNalezu) + ")"));
 		final JPanel udaje = new JPanel(new GridBagLayout());
 		udaje.setOpaque(false);
 		radek(udaje, 0, "D/T", dt);

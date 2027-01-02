@@ -92,6 +92,12 @@
   po 5 minutách, s přichycením k nálezu a fotce. Vznikne volba „Vlastní“
   s časy (Alt+6), platí do zavření okénka. Dvojklik na osu vrátí
   Do sousedních.
+- Fotku z mapy otevře dvojklik na její bod, Enter u vybrané fotky nebo
+  tlačítko Otevřít v detailu fotky. Otevře se totéž okénko jako fotky
+  z nálezu, vždy v mřížce, s fotkami kolem času fotky a vybranou fotkou.
+  Na časové ose je oranžová čárka fotky a všechny nálezy v rozsahu, zúžení
+  Do sousedních nálezů, ±30 min, ±1 h, ±N h a Celý den, čas fotek a nálezů
+  je vůči fotce z mapy.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší

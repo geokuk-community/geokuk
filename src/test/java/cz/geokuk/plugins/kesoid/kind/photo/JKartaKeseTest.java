@@ -57,7 +57,7 @@ public class JKartaKeseTest {
 		naEdt(() -> {
 			final Zaznam akce = new Zaznam();
 			final int[] zavreno = { 0 };
-			final JKartaKese k = new JKartaKese(kes(), NALEZ, NALEZ.plusMinutes(25), akce, () -> zavreno[0]++);
+			final JKartaKese k = new JKartaKese(kes(), NALEZ, new CasVuciNalezu(NALEZ.plusMinutes(25), null), akce, () -> zavreno[0]++);
 			assertThat(k.text()).isEqualTo("Mlýnský náhon | GC2B7 · Multi-cache | 1 / 1 | malá | 1. 6. 2026 10:05 (−25 min od nálezu) | …");
 			akce.pocet.accept(6);
 			assertThat(k.text()).endsWith("| 6 fotek");

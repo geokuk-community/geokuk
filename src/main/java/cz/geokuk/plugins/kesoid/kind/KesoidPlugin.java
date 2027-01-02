@@ -66,6 +66,14 @@ public interface KesoidPlugin {
 	}
 
 	/**
+	 * Vlastní otevření kešoidu waypointu dvojklikem na mapě nebo Enterem u vybraného waypointu; null = plugin ho nemá a dvojklik otevře listing. Ve vlákně Swingu,
+	 * nesmí číst z disku.
+	 */
+	default Runnable otevreni(final Wpt wpt) {
+		return null;
+	}
+
+	/**
 	 * Modely a služby pluginu, které program zaregistruje vedle pluginu (injekce, události). Vrací pokaždé tytéž instance. Testy bez programu je nevolají, plugin
 	 * pak běží bez nich.
 	 */

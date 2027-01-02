@@ -12,8 +12,14 @@ import java.time.temporal.ChronoUnit;
  *            čas nálezu, null když se počítá jen se dnem
  * @param den
  *            den nálezu (u eventu den konání), když čas chybí
+ * @param ceho
+ *            vůči čemu s časem („nálezu“, „fotky z mapy“)
  */
-record CasVuciNalezu(LocalDateTime cas, LocalDate den) {
+record CasVuciNalezu(LocalDateTime cas, LocalDate den, String ceho) {
+
+	CasVuciNalezu(final LocalDateTime cas, final LocalDate den) {
+		this(cas, den, "nálezu");
+	}
 
 	/** Prázdné, když fotka čas pořízení neuvádí. */
 	String popis(final LocalDateTime porizeno) {
@@ -23,9 +29,9 @@ record CasVuciNalezu(LocalDateTime cas, LocalDate den) {
 		if (cas != null) {
 			final long minut = Duration.between(cas, porizeno).toMinutes();
 			if (minut == 0) {
-				return "v čase nálezu";
+				return "v čase " + ceho;
 			}
-			return (minut < 0 ? "−" : "+") + delka(Math.abs(minut)) + " od nálezu";
+			return (minut < 0 ? "−" : "+") + delka(Math.abs(minut)) + " od " + ceho;
 		}
 		final long dni = ChronoUnit.DAYS.between(den, porizeno.toLocalDate());
 		if (dni == 0) {
