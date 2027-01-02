@@ -30,6 +30,7 @@ def pismo(velikost, tucne, meritko):
     try:
         f.set_variation_by_name("Semibold" if tucne else "Regular")
     except (OSError, ValueError):
+        # Písmo bez pojmenovaných řezů zůstane ve výchozím řezu, pozadí jde nakreslit i tak.
         pass
     return f
 

@@ -309,6 +309,8 @@
   zápis zdroje keší vyřizuje chybějící slovo zvlášť (nálezy Code Quality).
 - Testy ověřují návratové hodnoty volání souborů a čtení a pomocné metody
   cest kontrolují sudý počet souřadnic.
+- Skript pozadí dmg vysvětluje, proč pokračuje i s písmem bez pojmenovaných
+  řezů (nález Code Quality).
 
 ## 6.5.1
 
