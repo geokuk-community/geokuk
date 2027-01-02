@@ -214,7 +214,7 @@ public class JKesoidySlide extends JSingleSlide0 implements AfterEventReceiverRe
 
 	private PoziceModel poziceModel;
 	/** Komponenta s fokusem; nahraditelné v testech. */
-	transient java.util.function.Supplier<Component> fokus = () -> KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+	java.util.function.Supplier<Component> fokus = () -> KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
 
 	private KesoidModel kesoidModel;
 
