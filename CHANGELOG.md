@@ -315,6 +315,8 @@
 ### Vývoj
 - Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
   test to hlídá i u nových workflow.
+- Job Smoke, který nedostal počítač GitHubu (zrušený bez jediného kroku),
+  se jednou automaticky pustí znovu; skutečný pád testů se neopakuje.
 - Bublina fotek a výsledek matice challenge drží neměnnou kopii seznamů,
   zápis zdroje keší vyřizuje chybějící slovo zvlášť (nálezy Code Quality).
 - Testy ověřují návratové hodnoty volání souborů a čtení a pomocné metody
