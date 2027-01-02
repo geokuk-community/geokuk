@@ -2,11 +2,13 @@ package cz.geokuk.plugins.kesoid.kind.photo;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.swing.*;
@@ -132,6 +134,16 @@ final class JZuzeniFotek extends JPanel {
 
 	void setVybrana(final FotkaVKatalogu fotka) {
 		osa.setVybrana(fotka);
+	}
+
+	/** Kdo dostane nález, na který uživatel klikl na ose, a kde na ose je. */
+	void setPriKlikuNaNalez(final BiConsumer<ZuzeniFotek.Znacka, Rectangle> priKliku) {
+		osa.setPriKlikuNaNalez(priKliku);
+	}
+
+	/** Značka nálezu, ke kterému je okénko otevřené; null bez osy. */
+	ZuzeniFotek.Znacka nalez() {
+		return zuzeni.osa() == null ? null : zuzeni.osa().nalez();
 	}
 
 	private static String fotek(final int n) {

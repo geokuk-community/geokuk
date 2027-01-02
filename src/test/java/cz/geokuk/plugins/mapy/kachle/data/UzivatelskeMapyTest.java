@@ -496,7 +496,7 @@ public class UzivatelskeMapyTest {
 	@Test
 	public void nactouSeJenSouborySPriponouMapa() throws Exception {
 		final File slozka = slozka("a.mapa", "nazev=A\nurl=" + URL, "B.MAPA", "nazev=B\nurl=" + URL, "c.mapa.priklad", "nazev=C\nurl=" + URL, "d.properties", "nazev=D\nurl=" + URL);
-		new File(slozka, "e.mapa").mkdir();
+		Assert.assertTrue(new File(slozka, "e.mapa").mkdir());
 		Assert.assertEquals(Collections.emptyList(), UzivatelskeMapy.nactiSlozku(slozka));
 		Assert.assertEquals(Arrays.asList("user-a", "user-b"), Arrays.asList(EKaType.values()).subList(EKaType.vestavene().size(), EKaType.values().length).stream().map(EKaType::name).collect(Collectors.toList()));
 	}

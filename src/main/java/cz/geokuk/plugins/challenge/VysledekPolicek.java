@@ -1,6 +1,5 @@
 package cz.geokuk.plugins.challenge;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -63,8 +62,8 @@ public final class VysledekPolicek {
 		this.splnenoNalezu = splneno;
 		this.limitKandidatu = limitKandidatu;
 		this.celkem = celkem;
-		this.stitky = Collections.unmodifiableList(new ArrayList<>(chybejici));
-		this.kandidati = Collections.unmodifiableList(new ArrayList<>(kandidati));
+		this.stitky = List.copyOf(chybejici);
+		this.kandidati = List.copyOf(kandidati);
 		this.vstup = vstup == null ? this : vstup;
 	}
 

@@ -84,6 +84,10 @@
   s kódem keše a časem ve dvou řádcích, zkrácenými až na kód, aby se
   nepřekrývaly. Když se nevejdou ani tak, mají nálezy na ose čísla a pod osou
   je legenda s časem, kódem a názvem keše.
+- Klik na nález na časové ose okénka fotek z nálezu otevře kartu keše: typ,
+  D/T, velikost, čas nálezu vůči nálezu okénka a počet fotek z nálezu,
+  s tlačítky Fotky této keše, Ukázat na mapě a Listing. Najetí na nález ukáže
+  jeho název a čas.
 - Otevřít složku v okénku fotek z nálezu otevře ve Windows a na macOS složku
   s fotkou rovnou označenou.
 - Fotku v okénku fotek z nálezu jde dočasně otočit a zvětšit: kolečko zvětší
@@ -301,6 +305,10 @@
 ### Vývoj
 - Všechny akce ve workflow jsou připnuté na plné SHA s komentářem verze a
   test to hlídá i u nových workflow.
+- Bublina fotek a výsledek matice challenge drží neměnnou kopii seznamů,
+  zápis zdroje keší vyřizuje chybějící slovo zvlášť (nálezy Code Quality).
+- Testy ověřují návratové hodnoty volání souborů a čtení a pomocné metody
+  cest kontrolují sudý počet souřadnic.
 - Skript pozadí dmg vysvětluje, proč pokračuje i s písmem bez pojmenovaných
   řezů (nález Code Quality).
 

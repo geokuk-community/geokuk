@@ -48,7 +48,7 @@ final class IkonaPruhuFotek implements Icon {
 
 	IkonaPruhuFotek(final NahledyFotek nahledy, final List<FotkaVKatalogu> fotky, final Runnable poNacteni, final int strana, final Dimension mapa) {
 		this.nahledy = nahledy;
-		this.fotky = fotky;
+		this.fotky = List.copyOf(fotky);
 		this.poNacteni = poNacteni;
 		this.strana = omezStranu(strana);
 		popisek = fotky.stream().anyMatch(f -> f.poloha() == null) ? 2 * POPISEK : POPISEK;

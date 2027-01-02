@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import javax.swing.JComponent;
@@ -20,7 +21,7 @@ import cz.geokuk.plugins.kesoid.importek.KatalogFotek.CasoveOkno;
 import cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu;
 
 /**
- * Časová osa nálezu: celý interval, pruh zvoleného zúžení, čárky fotek, nález a sousední nálezy. Klik vybere nejbližší fotku v pruhu. Nálezy mají nad osou kód
+ * Časová osa nálezu: celý interval, pruh zvoleného zúžení, čárky fotek, nález a sousední nálezy. Klik vybere nejbližší fotku v pruhu, klik na nález otevře kartu keše. Nálezy mají nad osou kód
  * a čas ve dvou řádcích, zkrácené až na kód; když se ani tak nevejdou, mají nad osou čísla a pod osou legendu s časem, kódem a názvem.
  */
 final class JOsaNalezu extends JComponent {
@@ -63,6 +64,10 @@ final class JOsaNalezu extends JComponent {
 	private transient List<FotkaVKatalogu> fotky = List.of();
 	private transient ZuzeniFotek.Volba volba;
 	private transient FotkaVKatalogu vybrana;
+	private transient BiConsumer<ZuzeniFotek.Znacka, Rectangle> priKlikuNaNalez = (z, r) -> {};
+
+	/** Nález pod myší: značka a kde je (čárka nebo popisek). */
+	record Zasah(ZuzeniFotek.Znacka znacka, Rectangle kde) {}
 
 	JOsaNalezu(final Consumer<FotkaVKatalogu> priKliku) {
 		addComponentListener(new ComponentAdapter() {
@@ -77,6 +82,11 @@ final class JOsaNalezu extends JComponent {
 		addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(final MouseEvent e) {
+				final Zasah z = nalezU(e.getPoint());
+				if (z != null) {
+					priKlikuNaNalez.accept(z.znacka(), z.kde());
+					return;
+				}
 				final FotkaVKatalogu f = fotkaU(e.getX());
 				if (f != null) {
 					priKliku.accept(f);
@@ -90,6 +100,47 @@ final class JOsaNalezu extends JComponent {
 		this.fotky = List.copyOf(fotky);
 		revalidate();
 		repaint();
+	}
+
+	/** Kdo dostane nález, na který uživatel klikl, a kde na ose je. */
+	void setPriKlikuNaNalez(final BiConsumer<ZuzeniFotek.Znacka, Rectangle> priKlikuNaNalez) {
+		this.priKlikuNaNalez = priKlikuNaNalez;
+	}
+
+	/** Nad nálezem název a čas, jinak nápověda osy. */
+	@Override
+	public String getToolTipText(final MouseEvent e) {
+		final Zasah z = nalezU(e.getPoint());
+		return z == null ? super.getToolTipText(e) : z.znacka().popis() + ", nález " + HODINY.format(z.znacka().cas());
+	}
+
+	/** Nález, jehož čárka nebo popisek je v bodě; null jinde. */
+	Zasah nalezU(final Point p) {
+		if (osa == null || getWidth() <= 0) {
+			return null;
+		}
+		final FontMetrics fm = getFontMetrics(pismo());
+		final Rozvrzeni r = rozvrzeni(fm, getWidth());
+		final int y = osaY(r, fm);
+		for (final Popisek po : r.nadOsou()) {
+			final Rectangle kde = new Rectangle(po.x(), y - PRESAH - (po.radek() + 1) * fm.getHeight(), fm.stringWidth(po.text()), fm.getHeight());
+			if (kde.contains(p)) {
+				return new Zasah(po.znacka(), kde);
+			}
+		}
+		for (final Popisek po : r.vLegende()) {
+			final Rectangle kde = new Rectangle(po.x(), legendaY(r, fm) + po.radek() * fm.getHeight(), fm.stringWidth(po.text()), fm.getHeight());
+			if (kde.contains(p)) {
+				return new Zasah(po.znacka(), kde);
+			}
+		}
+		for (final ZuzeniFotek.Znacka z : naOse()) {
+			final Rectangle kde = new Rectangle(x(z.cas()) - 3, y - PRESAH, 7, 2 * PRESAH + 1);
+			if (kde.contains(p)) {
+				return new Zasah(z, kde);
+			}
+		}
+		return null;
 	}
 
 	void setVolba(final ZuzeniFotek.Volba volba) {

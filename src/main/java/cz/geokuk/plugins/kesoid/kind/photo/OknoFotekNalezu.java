@@ -5,6 +5,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -45,6 +46,7 @@ final class OknoFotekNalezu extends JDialog {
 	private final JZuzeniFotek zuzeni;
 	private final transient Ulozeni ulozeni;
 	private boolean umisteno;
+	private transient JKartaKese.Akce akceKarty;
 	/** Pro nejbližší {@link #ukaz(String, List, int)}. */
 	private transient CasVuciNalezu vuciNalezu;
 
@@ -55,6 +57,7 @@ final class OknoFotekNalezu extends JDialog {
 		prohlizec = new JProhlizecFotekNalezu(nahledy);
 		zuzeni = new JZuzeniFotek(prohlizec::zmenVyber, prohlizec::vyberFotku);
 		prohlizec.setPriVyberu(zuzeni::setVybrana);
+		zuzeni.setPriKlikuNaNalez(this::ukazKartu);
 		final JPanel obsah = new JPanel(new BorderLayout());
 		obsah.add(zuzeni, BorderLayout.NORTH);
 		obsah.add(prohlizec, BorderLayout.CENTER);
@@ -117,6 +120,29 @@ final class OknoFotekNalezu extends JDialog {
 	void setRozsireni(final List<FotkaVKatalogu> vsechny, final List<FotkaVKatalogu> fotkyDne, final ZuzeniFotek z, final Map<String, String> takeU) {
 		prohlizec.setTakeU(takeU);
 		zuzeni.nastav(vsechny, fotkyDne, z);
+	}
+
+	/** Co umí karta keše otevřená z osy; bez nich se karta neotevře. */
+	void setAkceKarty(final JKartaKese.Akce akce) {
+		akceKarty = akce;
+	}
+
+	private void ukazKartu(final ZuzeniFotek.Znacka z, final Rectangle kde) {
+		if (akceKarty == null || z.kese().isEmpty()) {
+			return;
+		}
+		final JPopupMenu karta = new JPopupMenu();
+		for (final JKartaKese k : karty(z, () -> karta.setVisible(false))) {
+			karta.add(k);
+		}
+		karta.show(zuzeni.osa(), kde.x, kde.y + kde.height);
+	}
+
+	/** Karty keší nálezu; u jiného nálezu s časem vůči nálezu okénka. */
+	List<JKartaKese> karty(final ZuzeniFotek.Znacka z, final Runnable zavri) {
+		final ZuzeniFotek.Znacka nalez = zuzeni.nalez();
+		final LocalDateTime vuci = nalez == null || z == nalez ? null : nalez.cas();
+		return z.kese().stream().map(k -> new JKartaKese(k, z.cas(), vuci, akceKarty, zavri)).toList();
 	}
 
 	/** Pro testy. */

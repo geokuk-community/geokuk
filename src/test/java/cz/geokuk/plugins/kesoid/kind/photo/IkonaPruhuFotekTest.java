@@ -68,6 +68,16 @@ public class IkonaPruhuFotekTest {
 		assertThat(IkonaPruhuFotek.rozloz(1000, 64, new Dimension(3840, 2160)).ukazanych()).isEqualTo(NahledyFotek.V_PAMETI);
 	}
 
+	/** Bublina si fotky zkopíruje, pozdější změna seznamu ji nezmění. */
+	@Test
+	public void pozdejsiZmenaSeznamuBublinuNezmeni() {
+		final java.util.List<cz.geokuk.plugins.kesoid.importek.KatalogFotek.FotkaVKatalogu> fotky = FotkyUNalezuTest.seznam(30);
+		final IkonaPruhuFotek ikona = new IkonaPruhuFotek(null, fotky, () -> {}, IkonaPruhuFotek.NEJMENSI_STRANA, new Dimension(1280, 800));
+		final int dalsich = ikona.dalsich();
+		fotky.addAll(FotkyUNalezuTest.seznam(5));
+		assertThat(ikona.dalsich()).isEqualTo(dalsich);
+	}
+
 	/** Úzká bublina s jednou fotkou má místo i na radu pod náhledem. */
 	@Test
 	public void radaSeVejde() {

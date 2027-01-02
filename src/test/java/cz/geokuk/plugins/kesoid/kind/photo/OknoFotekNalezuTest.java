@@ -12,6 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.*;
 
 import cz.geokuk.framework.JMyDialog0;
+import cz.geokuk.plugins.kesoid.kind.kes.Kes;
 
 /** Okénko fotek z nálezu se otevře na uloženém místě a nové místo uloží. */
 public class OknoFotekNalezuTest {
@@ -77,6 +78,39 @@ public class OknoFotekNalezuTest {
 			okno.ukaz("GC1 Keš", seznam(2), 0);
 			final Rectangle plocha = JMyDialog0.pracovniPlocha(okno.getGraphicsConfiguration());
 			assertThat(okno.getSize()).isEqualTo(JMyDialog0.omezNaPlochu(OknoFotekNalezu.VYCHOZI_VELIKOST, plocha));
+		});
+	}
+
+	/** Karta nálezu okénka je bez času vůči nálezu a bez Fotky této keše, karta jiného nálezu s nimi; bez akcí se neotevře. */
+	@Test
+	public void kartyKesiZOsy() throws Exception {
+		naEdt(() -> {
+			okno = new OknoFotekNalezu(null, new NahledyFotek(), OknoFotekNalezu.Ulozeni.ZADNE);
+			final Kes a = ZuzeniFotekTest.tradicni("GC1A", "2026-06-01T11:40");
+			final Kes b = ZuzeniFotekTest.tradicni("GC1B", "2026-06-01T13:10");
+			final ZuzeniFotek z = ZuzeniFotek.pro(b, new PoradiNalezu(List.of(a, b), NastaveniFotekKNalezu.VYCHOZI, java.time.ZoneId.of("Europe/Prague")),
+					java.time.ZoneId.of("Europe/Prague"), NastaveniFotekKNalezu.VYCHOZI);
+			okno.ukaz("GC1B Keš", seznam(2), 0);
+			okno.setRozsireni(seznam(2), List.of(), z, java.util.Map.of());
+			okno.setAkceKarty(new JKartaKese.Akce() {
+				@Override
+				public void fotky(final Kes kes) {}
+
+				@Override
+				public void naMape(final Kes kes) {}
+
+				@Override
+				public void listing(final Kes kes) {}
+
+				@Override
+				public void pocetFotek(final Kes kes, final java.util.function.IntConsumer naEdt) {}
+			});
+			final List<JKartaKese> vlastni = okno.karty(z.osa().nalez(), () -> {});
+			assertThat(vlastni).hasSize(1);
+			assertThat(vlastni.get(0).maFotky()).isFalse();
+			final List<JKartaKese> jina = okno.karty(z.osa().sousede().get(0), () -> {});
+			assertThat(jina.get(0).maFotky()).isTrue();
+			assertThat(jina.get(0).text()).contains("(−1 h 30 min od nálezu)");
 		});
 	}
 }
